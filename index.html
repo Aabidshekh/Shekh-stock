@@ -219,7 +219,7 @@ th,td{text-align:left;padding:11px;border-bottom:1px solid #34445b}
 <label>Mobile Return by IMEI</label><div class="row"><div><input id="customerReturnLookup" inputmode="numeric" maxlength="15" placeholder="Enter or scan sold mobile IMEI"></div><div><button type="button" onclick="lookupCustomerReturnIMEI()">Find IMEI</button></div></div><p id="customerReturnLookupStatus" class="muted">Scan or enter IMEI to find the sold mobile automatically. Accessories can be selected below.</p>
 <label>Product</label><select id="customerReturnProduct"></select>
 <div id="customerReturnMobile"><label>Returned IMEI (15 digits)</label><input id="customerReturnImei" inputmode="numeric" maxlength="15" placeholder="Enter returned mobile IMEI"></div>
-<div id="customerReturnAccessory" style="display:none"><label>Returned Quantity</label><input id="customerReturnQty" type="number" min="1" value="1"></div>
+<div id="customerReturnAccessory" style="display:none"><label>Original Sale Invoice / Item</label><select id="customerReturnSaleItem" onchange="updateCustomerReturnMaxQty()"></select><label>Returned Quantity</label><input id="customerReturnQty" type="number" min="1" value="1"></div>
 <label>Product Condition</label><select id="customerReturnCondition"><option value="good">Good — Add to usable stock</option><option value="damaged">Damaged — Send to Damage Register</option></select>
 <label>Customer Name (optional)</label><input id="returnCustomer" placeholder="Customer name">
 <label>Reason / Note</label><input id="customerReturnNote" placeholder="Return reason">
@@ -559,6 +559,15 @@ $("customerReturnImei").value=imei;
 $("customerReturnLookupStatus").textContent="Found: "+pname(p)+" · Invoice "+found.sale.invoiceNo+" · Sold at "+found.sale.location+". Choose return location and condition.";
 syncReturnForms();
 }
+function accessorySaleReturnOptions(productId){
+ const used={};db.returns.filter(r=>r.type==="customer"&&r.saleId&&Number.isInteger(r.saleItemIndex)).forEach(r=>{const k=r.saleId+"::"+r.saleItemIndex;used[k]=(used[k]||0)+Number(r.qty||0);});
+ const options=[];db.sales.forEach(s=>(s.items||[]).forEach((item,index)=>{if(item.productId!==productId||item.imei||!Number(item.qty))return;const key=s.id+"::"+index,remaining=Number(item.qty)-Number(used[key]||0);if(remaining>0)options.push({key,sale:s,item,index,remaining});}));
+ return options.sort((a,b)=>new Date(b.sale.at)-new Date(a.sale.at));
+}
+function updateCustomerReturnMaxQty(){
+ const selected=$("customerReturnSaleItem")?.value||"",p=product($("customerReturnProduct").value),opt=accessorySaleReturnOptions(p?.id).find(x=>x.key===selected),qty=$("customerReturnQty");
+ if(!qty)return;qty.max=opt?String(opt.remaining):"1";if(Number(qty.value)>Number(qty.max))qty.value=qty.max;
+}
 function syncReturnForms(){
 let type=$("returnType").value,customer=type==="customer";
 $("customerReturnFields").style.display=customer?"block":"none";
@@ -566,6 +575,7 @@ $("shopReturnFields").style.display=customer?"none":"block";
 let cp=product($("customerReturnProduct").value),cm=cp&&cp.type==="mobile";
 $("customerReturnMobile").style.display=cm?"block":"none";
 $("customerReturnAccessory").style.display=cm?"none":"block";
+if(cp&&!cm){const select=$("customerReturnSaleItem"),previous=select.value,opts=accessorySaleReturnOptions(cp.id);select.innerHTML=opts.map(o=>'<option value="'+esc(o.key)+'">'+esc(o.sale.invoiceNo||"Invoice")+' · '+date(o.sale.at)+' · Sold '+o.item.qty+' · Returnable '+o.remaining+' · '+esc(o.sale.location)+'</option>').join("")||'<option value="">No eligible accessory sale found</option>';if(opts.some(o=>o.key===previous))select.value=previous;updateCustomerReturnMaxQty();}
 let sp=product($("shopReturnProduct").value),sm=sp&&sp.type==="mobile",from=$("shopReturnFrom").value;
 $("shopReturnMobile").style.display=sm?"block":"none";
 $("shopReturnAccessory").style.display=sm?"none":"block";
@@ -1048,10 +1058,14 @@ record.imei=imei;record.qty=1;
 if(condition==="good"){const sold=findSoldMobileByIMEI(imei),soldLayers=sold?.item?.costLayers||[];const layer=soldLayers[0]||{unitCost:sold?.item?.costOfGoodsSold??null,costVerified:!!sold?.item?.costVerified};const batchId=crypto.randomUUID(),cost=layer.unitCost==null?null:Number(layer.unitCost),verified=!!layer.costVerified&&Number.isFinite(cost)&&cost>0;db.batches.push({id:batchId,productId:p.id,location:loc,qty:1,unitCost:verified?cost:null,source:"customer-return",costVerified:verified,barcode:imei,createdAt:new Date().toISOString(),returnedFromBatchId:layer.batchId||null});db.devices.push({id:crypto.randomUUID(),productId:p.id,imei,location:loc,batchId,unitCost:verified?cost:null,costVerified:verified});record.costLayers=[{batchId,qty:1,unitCost:verified?cost:null,costVerified:verified}];}
 else{const soldLayers=soldReturn.item?.costLayers||[];const fallback=soldReturn.item?.costOfGoodsSold;const damageLayers=soldLayers.length?soldLayers:[{batchId:null,qty:1,unitCost:fallback??null,costVerified:!!soldReturn.item?.costVerified}];addDamageRecord({productId:p.id,location:loc,qty:1,imeis:[imei],company:"",reason:"Customer returned damaged item",source:"customer-return",costLayers:damageLayers});}
 }else{
-let qty=Number($("customerReturnQty").value);if(!Number.isInteger(qty)||qty<1)return alert("Enter a valid return quantity");
-record.qty=qty;
-if(condition==="good"){let a=db.accessories.find(x=>x.productId===p.id&&x.location===loc);if(a)a.qty+=qty;else db.accessories.push({productId:p.id,location:loc,qty});const batchAllocations=restoreReturnedCostLayers(p.id,loc,qty,[],"customer-return");record.batchAllocations=batchAllocations;}
-else addDamageRecord({productId:p.id,location:loc,qty,company:"",reason:"Customer returned damaged item",source:"customer-return"});
+const selected=$("customerReturnSaleItem").value,match=accessorySaleReturnOptions(p.id).find(x=>x.key===selected);if(!match)return alert("Select an original sale invoice item. Only sold and not-yet-returned quantity can be returned.");
+let qty=Number($("customerReturnQty").value);if(!Number.isInteger(qty)||qty<1||qty>match.remaining)return alert("Return quantity must be between 1 and "+match.remaining);
+const originalLayers=match.item.costLayers||[],alreadyReturned=db.returns.filter(r=>r.type==="customer"&&r.saleId===match.sale.id&&r.saleItemIndex===match.index).reduce((n,r)=>n+Number(r.qty||0),0);let skip=alreadyReturned,remaining=qty,returnLayers=[];
+for(const layer of originalLayers){const layerQty=Number(layer.qty||0);if(skip>=layerQty){skip-=layerQty;continue;}const take=Math.min(remaining,layerQty-skip);if(take>0)returnLayers.push({...layer,qty:take});remaining-=take;skip=0;if(remaining<=0)break;}
+if(remaining>0)returnLayers.push({batchId:null,qty:remaining,unitCost:null,costVerified:false});
+record.qty=qty;record.saleId=match.sale.id;record.saleItemIndex=match.index;record.invoiceNo=match.sale.invoiceNo;record.originalCostLayers=returnLayers;
+if(condition==="good"){let a=db.accessories.find(x=>x.productId===p.id&&x.location===loc);if(a)a.qty+=qty;else db.accessories.push({productId:p.id,location:loc,qty});const batchAllocations=restoreReturnedCostLayers(p.id,loc,qty,returnLayers,"customer-return");record.batchAllocations=batchAllocations;record.costVerified=batchAllocations.every(x=>x.costVerified);}
+else{addDamageRecord({productId:p.id,location:loc,qty,company:"",reason:"Customer returned damaged item",source:"customer-return",costLayers:returnLayers});record.costLayers=returnLayers;record.costVerified=returnLayers.length>0&&returnLayers.every(x=>x.costVerified&&Number(x.unitCost)>0);}
 }
 p.catalogLocations=p.catalogLocations||[];if(!p.catalogLocations.includes(loc))p.catalogLocations.push(loc);db.categoryLocations=db.categoryLocations||{};db.categoryLocations[p.category]=db.categoryLocations[p.category]||[];if(!db.categoryLocations[p.category].includes(loc))db.categoryLocations[p.category].push(loc);db.returns.push(record);
 }else{
@@ -1175,7 +1189,7 @@ $("saleLocation").value=activeLocation;
 if($("damageLocation")&&!isGodownView())$("damageLocation").value=activeLocation;
 addOptions();
 $("saleProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
-$("customerReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
+$("customerReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");syncReturnForms();
 $("shopReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
 $("damageProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
 syncSale();renderSaleCart();renderSalesHistory();
