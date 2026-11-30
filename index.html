@@ -370,6 +370,18 @@ body.sidebar-collapsed .menu-toggle:before{content:"☰"}
 .kpi-profit .kpi-icon{background:radial-gradient(circle at 32% 25%,#ffe3a0 0%,#ffb62f 42%,#f18b00 80%,#d86b00 100%)!important}
 .kpi small{font-size:12px!important;font-weight:800!important}.kpi strong{font-size:23px!important;font-weight:900!important}
 @media(max-width:900px){.action-tile{height:82px!important;min-height:82px!important}.kpi-art{opacity:.55!important}}
+
+/* Emergency containment: keep dashboard SVG artwork inside its own card */
+.dashboard-analytics-grid,.dashboard-analytics-grid>.panel{position:relative!important;overflow:hidden!important;isolation:isolate!important}
+#salesProfitChart{position:relative!important;display:block!important;width:100%!important;height:132px!important;min-height:132px!important;max-height:132px!important;overflow:hidden!important;contain:layout paint!important}
+#salesProfitChart>svg{position:relative!important;inset:auto!important;display:block!important;width:100%!important;height:132px!important;max-width:100%!important;max-height:132px!important;overflow:hidden!important;transform:none!important}
+#stockLocationDonut{position:relative!important;flex:0 0 118px!important;width:118px!important;height:118px!important;min-width:118px!important;max-width:118px!important;max-height:118px!important;overflow:hidden!important}
+#stockLocationDonut:before{inset:19px!important}
+#stockLocationDonut svg,.analytics-value-panel svg{display:none!important}
+.analytics-value-panel:before,.analytics-value-panel:after{content:none!important;display:none!important}
+.kpi-icon{position:relative!important;overflow:hidden!important;flex:0 0 70px!important}
+.kpi-icon svg{position:static!important;width:31px!important;height:31px!important;max-width:31px!important;max-height:31px!important;transform:none!important}
+.dashboard-analytics-grid svg:not(#salesProfitChart>svg){max-width:100%!important;max-height:130px!important}
 </style>
 </head>
 <body>
