@@ -47,6 +47,47 @@ th,td{text-align:left;padding:11px;border-bottom:1px solid #34445b}
 .category-manager-item-actions .danger{background:#853f4b}
 .category-manager-note{font-size:12px;margin-bottom:0}
 @media(max-width:650px){.category-manager-form{grid-template-columns:1fr}.category-manager-actions button{flex:1}.category-manager-item{align-items:flex-start}}
+
+/* Shekh Stock: simple, clear light interface */
+:root{color-scheme:light}
+body{background:#f5f6fa;color:#202435;font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:14px;line-height:1.5}
+header{background:#fff;color:#202435;padding:15px 22px;border-bottom:1px solid #e8e9f0;box-shadow:0 2px 8px rgba(25,32,56,.04);position:sticky;top:0;z-index:20}
+header h2{color:#6541c8;font-size:21px;letter-spacing:.2px}
+header select{width:auto;min-width:180px;max-width:260px;margin:0;background:#fff;color:#303447;border:1px solid #dedfeb}
+nav{background:#fff;padding:10px 18px;gap:8px;border-bottom:1px solid #e8e9f0;position:sticky;top:62px;z-index:19}
+nav button{background:#f1effa;color:#514477;border:1px solid #e8e3f6;border-radius:8px;padding:9px 13px;font-weight:600;transition:background .15s,border-color .15s}
+nav button:hover{background:#e7e0fb;border-color:#d5c9f4}
+nav button.nav-active{background:#6541c8;color:#fff;border-color:#6541c8}
+main{max-width:1280px;padding:22px 24px 40px}
+main>section>h2{font-size:23px;letter-spacing:-.3px;color:#202435;margin:4px 0 5px}
+.panel{background:#fff;border:1px solid #e7e8ef;border-radius:12px;padding:18px;margin:16px 0;box-shadow:0 2px 9px rgba(25,32,56,.035)}
+.panel h3{color:#292d40;margin-top:0}
+.cards{gap:14px}
+.card{background:#fff;border:1px solid #e7e8ef;border-radius:11px;padding:17px;box-shadow:0 2px 8px rgba(25,32,56,.035)}
+.card small{color:#72778a;font-weight:600}
+.num{color:#6541c8;font-size:26px}
+button{background:#6541c8;color:#fff;border-radius:8px;padding:10px 15px;font-weight:600;transition:background .15s,transform .15s}
+button:hover{background:#5232ad}
+button.secondary{background:#eceaf4;color:#514477}
+input,select,textarea{background:#fff;color:#25283a;border:1px solid #dfe1ea;border-radius:8px;padding:10px 12px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:#8b70db;box-shadow:0 0 0 3px rgba(101,65,200,.10)}
+label{color:#555b70;font-weight:600;margin-top:10px}
+table{color:#303447}
+th,td{border-bottom:1px solid #ececf2;padding:12px}
+th{background:#f7f7fb;color:#62677a;font-size:12px;font-weight:700;text-transform:none}
+tr:hover td{background:#faf9fe}
+.muted{color:#777d90}
+.product-icon{background:#f0ecfb;color:#6541c8}
+.category-chip{background:#f0ecfb;color:#6043b2;border:1px solid #e2daf8}
+.category-group-row td{background:#f5f2fc}
+.category-toggle{color:#49358a}
+.category-toggle:hover{background:#eee9fa}
+.category-manager{border-color:#e6e0f5;background:#fff}
+.category-manager-count{background:#f1edfa;border-color:#e2daf8;color:#6043b2}
+.category-manager-item{background:#faf9fd;border-color:#e8e5f0}
+.category-manager-item small{color:#777d90}
+.invoice-paper{box-shadow:0 5px 24px rgba(0,0,0,.08)}
+@media(max-width:650px){header{padding:12px 14px;top:0;flex-wrap:wrap}header select{min-width:140px;max-width:100%;flex:1}nav{position:relative;top:auto;padding:9px 12px;gap:6px}nav button{font-size:12px;padding:8px 10px}main{padding:14px 12px 28px}.panel{padding:14px}.cards{gap:9px}.card{padding:12px}.num{font-size:22px}}
 </style>
 </head>
 <body>
@@ -389,7 +430,7 @@ return paths[key]?'<span class="product-icon" aria-hidden="true"><svg viewBox="0
 }
 const now=()=>new Date().toISOString();
 const date=d=>new Date(d).toLocaleString();
-function show(id){document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");render()}
+function show(id){document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("nav-active",b.getAttribute("onclick")===`show('${id}')`));render()}
 function setActiveLocation(location){if(!locations.includes(location))return;activeLocation=location;localStorage.setItem(ACTIVE_LOCATION_KEY,location);render()}
 
 function downloadBackup(){const payload={app:"Shekh Stock",version:1,createdAt:now(),data:db};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Shekh-Stock-Backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);$("backupInfo").textContent="Backup downloaded: "+new Date().toLocaleString();}
