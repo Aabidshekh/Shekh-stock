@@ -122,6 +122,40 @@ tr:hover td{background:#faf9fe}
 .category-manager-item small{color:#777d90}
 .invoice-paper{box-shadow:0 5px 24px rgba(0,0,0,.08)}
 @media(max-width:650px){header{padding:12px 14px;top:0;flex-wrap:wrap}header select{min-width:140px;max-width:100%;flex:1}nav{position:relative;top:auto;padding:9px 12px;gap:6px}nav button{font-size:12px;padding:8px 10px}main{padding:14px 12px 28px}.panel{padding:14px}.cards{gap:9px}.card{padding:12px}.num{font-size:22px}}
+/* Full application layout: grouped sidebar, clear workspace */
+body{display:grid;grid-template-columns:238px minmax(0,1fr);grid-template-rows:68px minmax(calc(100vh - 68px),auto);min-height:100vh;background:#f6f7fb}
+#sidebar{grid-column:1;grid-row:1 / span 2;background:#fff;border-right:1px solid #e8e9f0;padding:15px 12px;display:flex;flex-direction:column;gap:4px;min-height:100vh;position:sticky;top:0;height:100vh;overflow-y:auto}
+.side-brand{display:flex;align-items:center;gap:10px;padding:5px 8px 19px;border-bottom:1px solid #eff0f5;margin-bottom:9px}
+.brand-mark{width:36px;height:36px;border-radius:10px;background:#6541c8;color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px}
+.side-brand strong{display:block;font-size:14px;color:#26283a;letter-spacing:.3px}
+.side-brand small{display:block;color:#9296a7;font-size:11px;margin-top:1px}
+.side-label{font-size:10px;font-weight:800;letter-spacing:1px;color:#9a9eae;padding:13px 10px 5px}
+#sidebar .side-link{width:100%;display:flex;align-items:center;gap:11px;text-align:left;background:transparent;color:#555a6d;border:0;border-radius:8px;padding:9px 11px;font-size:13px;font-weight:600;white-space:normal}
+#sidebar .side-link:hover{background:#f5f2fc;color:#5e3db8}
+#sidebar .side-link.nav-active{background:#eee9fa;color:#5d3db7}
+.side-icon{width:19px;min-width:19px;text-align:center;font-size:17px;color:#85899b;font-weight:400}
+#sidebar .nav-active .side-icon{color:#6541c8}
+.side-footer{margin-top:auto;padding:15px 9px 5px;border-top:1px solid #eff0f5;color:#a0a3b1;font-size:11px}
+header{grid-column:2;grid-row:1;position:sticky;top:0;height:68px;z-index:30;padding:0 26px;display:flex;align-items:center;justify-content:space-between}
+header h2{font-size:0}
+header h2:after{content:"Workspace";font-size:18px;color:#292d40;font-weight:700}
+header select{max-width:230px}
+main{grid-column:2;grid-row:2;width:100%;max-width:none;padding:24px 28px 42px}
+main>section>h2{font-size:24px;margin:0 0 4px}
+main>section>p.muted{margin:0 0 18px}
+#dashboard .cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+#dashboard .card{min-height:92px}
+.panel{margin:16px 0;padding:19px}
+.panel h3{font-size:16px}
+form{max-width:100%}
+form .row,.row{gap:14px}
+input,select,textarea{min-height:40px}
+button{min-height:38px}
+.tablewrap{border:1px solid #eff0f4;border-radius:9px}
+table{min-width:640px}
+th{position:sticky;top:0}
+@media(max-width:900px){body{grid-template-columns:205px minmax(0,1fr)}#sidebar{padding:12px 9px}main{padding:20px 18px}#dashboard .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){body{display:flex;flex-direction:column}#sidebar{position:relative;top:auto;width:100%;height:auto;min-height:0;max-height:270px;overflow-y:auto;border-right:0;border-bottom:1px solid #e8e9f0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:10px} .side-brand,.side-footer{grid-column:1/-1}.side-label{grid-column:1/-1;padding:8px 7px 3px}#sidebar .side-link{font-size:12px;padding:8px}header{position:relative;top:auto;order:-1;height:58px;padding:0 14px}header h2:after{font-size:16px}main{padding:17px 12px 28px}#dashboard .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
