@@ -715,7 +715,7 @@ db.sales.push(sale);save();saleCart=[];render();showInvoice(sale);alert("Sale sa
 function renderReturns(){
 if(!$("returnRows"))return;
 let q=($("returnSearch").value||"").toLowerCase();
-$("returnRows").innerHTML=db.returns.slice().reverse().filter(r=>locationVisible(r.location)&&(pname(product(r.productId)||{})+" "+(r.imei||"")+" "+r.location+" "+(r.customer||"")+" "+(r.note||"")+" "+r.type).toLowerCase().includes(q)).map(r=>'<tr><td>'+date(r.at)+'</td><td>'+esc(r.type==="customer"?"Customer Return":"Shop Return")+'</td><td>'+esc(pname(product(r.productId)||{}))+'</td><td>'+esc(r.imei||r.qty+" units")+'</td><td>'+esc(r.location)+'</td><td>'+esc(r.condition||r.note||"")+'</td></tr>').join("")||'<tr><td colspan="6">No return records yet</td></tr>';
+$("returnRows").innerHTML=db.returns.slice().reverse().filter(r=>locationVisible(r.location)&&(pname(product(r.productId)||{})+" "+(r.imei||"")+" "+r.location+" "+(r.customer||"")+" "+(r.note||"")+" "+(r.invoiceNo||"")+" "+r.type).toLowerCase().includes(q)).map(r=>'<tr><td>'+date(r.at)+'</td><td>'+esc(r.type==="customer"?"Customer Return":"Shop Return")+'</td><td>'+esc(pname(product(r.productId)||{}))+'</td><td>'+esc(r.imei||r.qty+" units")+'</td><td>'+esc(r.location)+'</td><td>'+esc(r.condition||r.note||"")+(r.invoiceNo?'<br><small>Original Invoice: '+esc(r.invoiceNo)+'</small>':"")+'</td></tr>').join("")||'<tr><td colspan="6">No return records yet</td></tr>';
 }
 function renderDamages(){
 if(!$("damageRows"))return;
