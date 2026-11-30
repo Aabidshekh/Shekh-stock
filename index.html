@@ -217,7 +217,7 @@ th,td{text-align:left;padding:11px;border-bottom:1px solid #34445b}
 <div id="customerReturnFields">
 <label>Return Location</label><select id="customerReturnLocation"></select>
 <label>Mobile Return by IMEI</label><div class="row"><div><input id="customerReturnLookup" inputmode="numeric" maxlength="15" placeholder="Enter or scan sold mobile IMEI"></div><div><button type="button" onclick="lookupCustomerReturnIMEI()">Find IMEI</button></div></div><p id="customerReturnLookupStatus" class="muted">Scan or enter IMEI to find the sold mobile automatically. Accessories can be selected below.</p>
-<label>Product</label><select id="customerReturnProduct"></select>
+<label>Product</label><select id="customerReturnProduct" onchange="syncReturnForms()"></select>
 <div id="customerReturnMobile"><label>Returned IMEI (15 digits)</label><input id="customerReturnImei" inputmode="numeric" maxlength="15" placeholder="Enter returned mobile IMEI"></div>
 <div id="customerReturnAccessory" style="display:none"><label>Original Sale Invoice / Item</label><select id="customerReturnSaleItem" onchange="updateCustomerReturnMaxQty()"></select><label>Returned Quantity</label><input id="customerReturnQty" type="number" min="1" value="1"></div>
 <label>Product Condition</label><select id="customerReturnCondition"><option value="good">Good — Add to usable stock</option><option value="damaged">Damaged — Send to Damage Register</option></select>
