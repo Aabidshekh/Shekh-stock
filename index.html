@@ -411,6 +411,17 @@ body.sidebar-collapsed .menu-toggle:before{content:"☰"}
 .action-arrow{z-index:4!important;width:24px!important;height:24px!important;min-width:24px!important;right:7px!important;bottom:6px!important}
 @media(max-width:900px){.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}.dashboard-kpis>.kpi{min-height:92px!important}.dashboard-kpis>.kpi .kpi-art{opacity:.5!important}}
 @media(max-width:650px){.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}.dashboard-kpis>.kpi{padding:10px!important;gap:8px!important}.dashboard-kpis>.kpi .kpi-icon{flex-basis:44px!important;width:44px!important;height:44px!important;min-width:44px!important}.dashboard-kpis>.kpi .kpi-icon svg{width:24px!important;height:24px!important}.dashboard-kpis>.kpi strong{font-size:18px!important}.action-tile{height:86px!important;min-height:86px!important}}
+
+/* Quick actions: smaller tiles, clean icon area without framed boxes */
+.quick-actions{gap:10px!important}
+.action-tile{height:82px!important;min-height:82px!important;padding:7px 8px!important;border-radius:15px!important;gap:0!important}
+.action-icon{width:40px!important;height:34px!important;min-width:40px!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important;background:transparent!important;padding:0!important;margin:0!important}
+.action-icon:before,.action-icon:after{content:none!important;display:none!important}
+.action-icon svg{width:32px!important;height:32px!important;max-width:32px!important;max-height:32px!important;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+.action-name{font-size:13px!important;line-height:1.05!important}
+.action-arrow{width:21px!important;height:21px!important;min-width:21px!important;right:6px!important;bottom:5px!important}
+@media(max-width:900px){.action-tile{height:76px!important;min-height:76px!important}}
+@media(max-width:650px){.action-tile{height:74px!important;min-height:74px!important}.action-icon{height:30px!important}.action-icon svg{width:29px!important;height:29px!important}}
 </style>
 </head>
 <body>
