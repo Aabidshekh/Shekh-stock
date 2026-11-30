@@ -444,7 +444,7 @@ const address=prompt("Address:",s.address||"");if(address===null)return;
 s.name=name.trim();s.phone=phone.trim();s.gstin=gstin.trim().toUpperCase();s.address=address.trim();save();renderSuppliers();renderPurchases();
 }
 function syncPurchaseReturn(){
-const supplierId=$("purchaseReturnSupplier").value,loc=$("purchaseReturnLocation").value,p=product($("purchaseReturnProduct").value),select=$("purchaseReturnBatch");
+const supplierId=$("purchaseReturnSupplier").value,loc=$("purchaseReturnLocation").value,productSelect=$("purchaseReturnProduct"),previousProduct=productSelect.value,availableProducts=catalogProducts(loc);productSelect.innerHTML=availableProducts.map(p=>'<option value="'+p.id+'">'+esc(pname(p))+'</option>').join("");if(availableProducts.some(p=>p.id===previousProduct))productSelect.value=previousProduct;const p=product(productSelect.value),select=$("purchaseReturnBatch");
 const prior=select.value;
 const batches=p?db.batches.filter(b=>b.productId===p.id&&b.location===loc&&Number(b.qty)>0&&db.purchases.some(x=>x.id===b.purchaseId&&x.supplierId===supplierId)).sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||""))):[];
 select.innerHTML=batches.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.barcode||b.id.slice(0,8))+' · Available '+Number(b.qty)+' · Cost '+(b.costVerified?'₹'+Number(b.unitCost).toFixed(2):'Unverified')+'</option>').join("")||'<option value="">No returnable purchase batch</option>';
