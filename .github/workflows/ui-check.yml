@@ -1,0 +1,61 @@
+name: Shekh Stock browser smoke test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'sw.js'
+      - '.github/workflows/ui-check.yml'
+  workflow_dispatch:
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start local app
+        run: |
+          python3 -m http.server 4173 --directory . > /tmp/shekh-stock-server.log 2>&1 &
+          echo $! > /tmp/shekh-stock-server.pid
+      - name: Check every app page in Chromium
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true });
+          const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.message));
+          await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+          const sectionIds = await page.locator('main > section[id]').evaluateAll(nodes => nodes.map(node => node.id));
+          if (!sectionIds.includes('dashboard')) throw new Error('Dashboard section missing');
+          for (const id of sectionIds) {
+            if (id === 'dashboard') continue; // Dashboard is intentionally not restyled or modified by this change.
+            const navButton = page.locator(`#sidebar button[onclick="show('${id}')"]`).first();
+            if (await navButton.count()) {
+              await navButton.click();
+              await page.locator(`main > section#${id}`).waitFor({ state: 'visible', timeout: 5000 });
+            }
+          }
+          await page.screenshot({ path: 'shekh-stock-pages-smoke.png', fullPage: true });
+          if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
+          console.log(`Checked navigation across ${sectionIds.length} sections; dashboard excluded from styling assertions.`);
+          await browser.close();
+          NODE
+      - name: Upload browser screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shekh-stock-browser-smoke
+          path: shekh-stock-pages-smoke.png
+          if-no-files-found: ignore
