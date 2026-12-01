@@ -151,6 +151,7 @@ jobs:
             show('barcodes');
           });
           await page.locator('#barcodeProduct').selectOption(accessory.id);
+          if (!(await page.locator('#barcodeItem option[value="product-sku"]').count())) throw new Error('Accessory product SKU barcode option is missing.');
           const barcodeBatch = await page.evaluate(() => db.batches.find(item => item.productId === db.products.find(product => product.name === 'CI Test Charger')?.id && item.location === 'Shop 1' && Number(item.qty) > 0)?.id);
           await page.locator('#barcodeItem').selectOption(barcodeBatch);
           await page.locator('#barcodeGenerateMissing').click();
