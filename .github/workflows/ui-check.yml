@@ -48,6 +48,7 @@ jobs:
           const browser = await chromium.launch({ headless: true });
           const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
           const errors = [];
+          page.on('dialog', dialog => dialog.accept());
           page.on('pageerror', error => errors.push(error.message));
           page.on('console', message => { if (message.type() === 'error') errors.push('console: ' + message.text()); });
           await page.addInitScript(() => localStorage.setItem('shekh-stock-active-location', 'Shop 1'));
@@ -88,6 +89,59 @@ jobs:
             const transferVisible = await page.locator('main > section#transfer').evaluate(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().height > 0);
             if (!transferVisible) throw new Error('Godown transfer page did not become visible');
           }
+          // End-to-end regression: create an accessory with opening stock, find it in Product List, then add more stock.
+          await page.evaluate(() => show('addProduct'));
+          await page.locator('#pType').selectOption('accessory');
+          await page.locator('#pName').fill('CI Test Charger');
+          await page.locator('#pBrand').fill('CI Test');
+          await page.locator('#pCategory').fill('CI Test Accessories');
+          await page.locator('#pPurchasePrice').fill('125');
+          await page.locator('#pSalePrice').fill('199');
+          await page.locator('#pQty').fill('5');
+          await page.locator('#productForm button[type="submit"]').click();
+          let inventory = await page.evaluate(() => JSON.parse(localStorage.getItem('shekh-stock-v3')));
+          const accessory = inventory.products.find(product => product.name === 'CI Test Charger');
+          if (!accessory) throw new Error('Add Product did not save the accessory.');
+          const accessoryStock = inventory.accessories.find(item => item.productId === accessory.id && item.location === 'Shop 1');
+          const openingBatch = inventory.batches.find(batch => batch.productId === accessory.id && batch.location === 'Shop 1' && batch.source === 'opening-stock');
+          if (Number(accessoryStock?.qty) !== 5 || Number(openingBatch?.qty) !== 5 || Number(openingBatch?.unitCost) !== 125 || openingBatch?.costVerified !== true) {
+            throw new Error('Accessory opening stock or its purchase-cost batch was not saved correctly.');
+          }
+          await page.evaluate(() => show('productList'));
+          await page.locator('#productSearch').fill('CI Test Charger');
+          const productCard = await page.locator('#productRows').innerText();
+          if (!productCard.includes('CI Test Charger') || !productCard.includes('5 units')) throw new Error('New accessory is not visible with the correct quantity in Product List.');
+          await page.evaluate(() => show('stock'));
+          await page.locator('#stockProduct').selectOption(accessory.id);
+          await page.locator('#stockQty').fill('3');
+          await page.locator('#stockForm button[type="submit"]').click();
+          inventory = await page.evaluate(() => JSON.parse(localStorage.getItem('shekh-stock-v3')));
+          const updatedStock = inventory.accessories.find(item => item.productId === accessory.id && item.location === 'Shop 1');
+          const stockInBatch = inventory.batches.find(batch => batch.productId === accessory.id && batch.location === 'Shop 1' && batch.source === 'stock-in');
+          if (Number(updatedStock?.qty) !== 8 || Number(stockInBatch?.qty) !== 3) throw new Error('Stock In did not increase the accessory quantity and create its batch.');
+          await page.evaluate(() => show('productList'));
+          await page.locator('#productSearch').fill('CI Test Charger');
+          if (!(await page.locator('#productRows').innerText()).includes('8 units')) throw new Error('Product List did not refresh to show the new Stock In quantity.');
+          console.log('END-TO-END ACCESSORY TEST PASSED: Add Product → Product List → Stock In.');
+
+          // End-to-end regression: mobile opening IMEIs must each have a cost-tracked batch.
+          await page.evaluate(() => show('addProduct'));
+          await page.locator('#pType').selectOption('mobile');
+          await page.locator('#pName').fill('CI Test Mobile');
+          await page.locator('#pCategory').fill('Mobile');
+          await page.locator('#pPurchasePrice').fill('10000');
+          await page.locator('#pSalePrice').fill('12000');
+          await page.locator('#pImeis').fill('356789012345671\\n356789012345672');
+          await page.locator('#productForm button[type="submit"]').click();
+          inventory = await page.evaluate(() => JSON.parse(localStorage.getItem('shekh-stock-v3')));
+          const mobile = inventory.products.find(product => product.name === 'CI Test Mobile');
+          const mobileDevices = inventory.devices.filter(device => device.productId === mobile?.id && device.location === 'Shop 1');
+          const mobileBatches = inventory.batches.filter(batch => batch.productId === mobile?.id && batch.location === 'Shop 1' && batch.source === 'opening-stock');
+          if (mobileDevices.length !== 2 || mobileBatches.length !== 2 || mobileDevices.some(device => !device.batchId || !mobileBatches.some(batch => batch.id === device.batchId && Number(batch.unitCost) === 10000 && batch.costVerified === true))) {
+            throw new Error('Mobile opening IMEIs are missing their purchase-cost batches.');
+          }
+          console.log('END-TO-END MOBILE TEST PASSED: IMEI opening stock → verified cost batches.');
+
           await page.screenshot({ path: 'shekh-stock-pages-smoke.png', fullPage: true });
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
           console.log(`Checked navigation across ${sectionIds.length} sections; dashboard excluded from styling assertions.`);
