@@ -1342,7 +1342,7 @@ main>section#productList .product-category-browser .product-category-grid button
   </div>
   <div class="panel sales-step-panel">
    <div class="sales-step-heading"><span class="sales-step-number">2</span><div><h3>Add Products</h3><p>Select a product to add it to the invoice.</p></div></div>
-   <label>Scan Barcode / IMEI <small>(optional)</small></label><input id="saleScanCode" autocomplete="off" placeholder="Scan a barcode or IMEI. Press Enter to add the item to the invoice.">
+   <label>Scan Barcode / IMEI <small>(optional)</small></label><input id="saleScanCode" autocomplete="off" placeholder="Scan barcode / IMEI — item will auto-add to the bill"><p class="muted">Hands-free billing: scan products one after another. Each barcode is added automatically; no need to press Add to Bill.</p>
    <div class="sales-form-grid sales-product-grid">
     <div class="sales-product-select"><label>Product</label><select id="saleProduct"></select><div id="saleProductIcon" class="sale-product-icon"></div></div>
     <div id="saleMobileFields"><label>Mobile IMEI</label><select id="saleImei"></select></div>
@@ -2300,17 +2300,24 @@ function processSaleBarcodeScan(){
  if(added){field.value="";field.focus();return true;}
  field.select();return false;
 }
+let saleScanAutoTimer=null;
 $("saleScanCode").addEventListener("input",()=>{
- const code=$("saleScanCode").value.trim();if(!code)return;
+ const field=$("saleScanCode"),code=field.value.trim();if(!code)return;
+ const normalized=code.toLowerCase();
  const device=db.devices.find(d=>d.imei===code&&d.location===activeLocation);
- if(device){$("saleProduct").value=device.productId;syncSale();$("saleImei").value=device.id;return;}
- const batch=db.batches.find(b=>b.barcode&&b.barcode.toLowerCase()===code.toLowerCase()&&b.location===activeLocation&&Number(b.qty)>0);
- if(batch){$("saleProduct").value=batch.productId;syncSale();if($("saleBatchSelect"))$("saleBatchSelect").value=batch.id;return;}
- const p=db.products.find(x=>x.type==="accessory"&&x.barcode&&x.barcode.toLowerCase()===code.toLowerCase());
- if(p){$("saleProduct").value=p.id;syncSale();}
+ if(device){$("saleProduct").value=device.productId;syncSale();$("saleImei").value=device.id;}
+ else{
+  const batch=db.batches.find(b=>b.barcode&&b.barcode.toLowerCase()===normalized&&b.location===activeLocation&&Number(b.qty)>0);
+  if(batch){$("saleProduct").value=batch.productId;syncSale();if($("saleBatchSelect"))$("saleBatchSelect").value=batch.id;if($("saleQty"))$("saleQty").value=1;}
+  else{const p=db.products.find(x=>x.type==="accessory"&&x.barcode&&x.barcode.toLowerCase()===normalized);if(p){$("saleProduct").value=p.id;syncSale();$("saleQty").value=1;}}
+ }
+ // Most USB/Bluetooth scanners type the whole code rapidly. Auto-add after input settles,
+ // so scanners without an Enter suffix work too. Enter suffix is handled immediately below.
+ clearTimeout(saleScanAutoTimer);
+ saleScanAutoTimer=setTimeout(()=>{if(field.value.trim())processSaleBarcodeScan();},450);
 });
 $("saleScanCode").addEventListener("keydown",e=>{
- if(e.key==="Enter"){e.preventDefault();processSaleBarcodeScan();}
+ if(e.key==="Enter"){e.preventDefault();clearTimeout(saleScanAutoTimer);processSaleBarcodeScan();}
 });
 $("saleLocation").onchange=syncSale;
 $("returnType").onchange=syncReturnForms;$("customerReturnProduct").onchange=syncReturnForms;$("customerReturnLookup").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();lookupCustomerReturnIMEI();}});$("shopReturnProduct").onchange=syncReturnForms;$("shopReturnFrom").onchange=syncReturnForms;$("damageProduct").onchange=syncDamage;$("damageLocation").onchange=syncDamage;
