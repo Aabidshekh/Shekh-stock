@@ -1655,6 +1655,7 @@ db.transfers.push(t);save();e.target.reset();render();alert("Transfer completed 
 };
 function render(){
 renderLocationControls();
+if($("addProductLocationName"))$("addProductLocationName").textContent=activeLocation;
 renderBarcodeOptions();
 $("adjustProduct").innerHTML=db.products.map(p=>'<option value="'+p.id+'">'+esc(pname(p))+'</option>').join("");
 $("purchaseProduct").innerHTML=catalogProducts().map(p=>'<option value="'+p.id+'">'+esc(pname(p))+'</option>').join("");
