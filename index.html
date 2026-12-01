@@ -1374,29 +1374,66 @@ main>section#productList .product-category-browser .product-category-grid button
  region.setAttribute("aria-relevant","additions");
  document.body.appendChild(region);
  window.appNotify=function(message){
-  const text=String(message??"");
+  const text=String(message??"").trim();
   const lower=text.toLowerCase();
-  const isWarning=/\b(warning|low stock|running low|stock is low|below minimum|near minimum)\b/.test(lower);
-  const isError=/\b(error|invalid|cannot|can't|not found|missing|failed|failure|not enough|exceed|already exists|must be|please select|please enter|could not)\b/.test(lower);
-  const isSuccess=/\b(saved successfully|completed successfully|added successfully|updated successfully|has been deleted|has been added|generated and saved|recorded successfully|transferred successfully|sale saved successfully|stock added)\b/.test(lower);
-  const type=isWarning?"warning":isError?"error":isSuccess?"success":"info";
-  let shortText=text;
-  if(/gst rate.*(missing|required)|select a gst rate/i.test(text))shortText="GST rate required";
-  else if(/add this shop's gstin/i.test(text))shortText="Shop GSTIN required";
-  else if(/enter a valid sale price/i.test(text))shortText="Invalid sale price";
-  else if(/quantity exceeds available stock/i.test(text))shortText="Insufficient stock";
-  else if(/sale saved successfully/i.test(text))shortText="Sale saved";
-  else if(/product saved|product has been added/i.test(text))shortText="Product saved";
-  else if(/stock added/i.test(text))shortText="Stock added";
-  else if(/enter staff name/i.test(text))shortText="Staff name required";
-  else if(/select a customer state/i.test(text))shortText="Customer state required";
-  else if(/not enough stock/i.test(text))shortText="Insufficient stock";
-  else if(/duplicate imei/i.test(text))shortText="Duplicate IMEI";
-  else if(/barcode.*not found/i.test(text))shortText="Barcode not found";
-  else if(/please select a backup/i.test(text))shortText="Select a backup file";
-  else if(/invalid|failed|failure|cannot|not found|missing|must be|please enter|please select/i.test(text))shortText=text.length>58?text.slice(0,55).trimEnd()+"…":text;
-  else if(type==="success")shortText=text.replace(/ successfully/ig,"").replace(/\.$/,"");
-  if(shortText.length>64)shortText=shortText.slice(0,61).trimEnd()+"…";
+  const rules=[
+   [/sale saved successfully/,"success","Sale saved"],
+   [/product saved|product details have been updated/,"success","Product saved"],
+   [/stock added|purchase recorded|stock adjustment saved/,"success","Stock updated"],
+   [/supplier payment recorded/,"success","Payment saved"],
+   [/supplier saved/,"success","Supplier saved"],
+   [/return saved successfully|purchase return saved/,"success","Return saved"],
+   [/damage recorded/,"success","Damage recorded"],
+   [/stock out completed successfully/,"success","Stock removed"],
+   [/transfer completed successfully|transferred from/,"success","Transfer complete"],
+   [/backup restored/,"success","Backup restored"],
+   [/generated and saved/,"success","Barcode created"],
+   [/has been deleted/,"success","Deleted successfully"],
+   [/has been added successfully/,"success","Location added"],
+   [/remaining quantity marked as total loss/,"success","Loss recorded"],
+   [/gst rate.*(missing|required)|select a gst rate/,"error","Select GST rate"],
+   [/shop's gstin|gstin.*required/,"error","Add shop GSTIN"],
+   [/customer state/,"error","Select customer state"],
+   [/state code in the shop gstin/,"error","Check shop GSTIN"],
+   [/valid gst rate|gst rate must/,"error","Enter valid GST rate"],
+   [/valid.*gstin|gstin must/,"error","Check GSTIN"],
+   [/staff name required|enter staff name/,"error","Enter staff name"],
+   [/duplicate imei|already in usable stock/,"error","IMEI already exists"],
+   [/imei.*15 digits|valid 15-digit imei|enter imei/,"error","Check IMEI"],
+   [/imei.*not available|no available imei|imei not found|not found in sales history/,"error","IMEI not found"],
+   [/quantity exceeds|not enough stock|insufficient stock|stock.*not enough/,"error","Not enough stock"],
+   [/valid quantity|quantity.*between|enter.*quantity/,"error","Check quantity"],
+   [/sale price/,"error","Check sale price"],
+   [/purchase price|replacement cost/,"error","Check purchase price"],
+   [/discount cannot/,"error","Check discount"],
+   [/barcode.*not found|barcode is missing/,"error","Barcode not found"],
+   [/barcode already exists|already assigned/,"error","Barcode already exists"],
+   [/select.*product|product.*not found|add a product first/,"error","Select a product"],
+   [/select.*shop|different locations|destination shop/,"error","Select a shop"],
+   [/supplier.*required|supplier name required/,"error","Enter supplier name"],
+   [/category.*required|select or enter a category|enter a category/,"error","Select a category"],
+   [/backup.*(valid|read)|not a valid.*backup/,"error","Invalid backup file"],
+   [/select a backup/,"error","Choose backup file"],
+   [/pop-ups|popups/,"warning","Allow pop-ups to print"],
+   [/low stock|running low|below minimum/,"warning","Low stock warning"],
+   [/no pending quantity/,"info","Nothing pending"],
+   [/no categories/,"info","No categories available"],
+   [/cannot be removed|cannot be deleted|cannot be deleted/,"error","Cannot delete this item"],
+   [/transaction history|history and cannot/,"error","Item has transaction history"],
+   [/location already exists/,"error","Location already exists"],
+   [/complete all required fields/,"error","Complete required fields"],
+   [/select or scan an available batch|batch barcode not found/,"error","Select a valid batch"],
+   [/selected batch.*(only|insufficient|no longer)/,"error","Check selected batch"],
+   [/copy count|maximum 500 labels/,"error","Check label quantity"],
+   [/backup/,"info","Backup notice"]
+  ];
+  let type="info",shortText="Please check the details";
+  for(const [pattern,kind,label] of rules){if(pattern.test(lower)){type=kind;shortText=label;break;}}
+  if(shortText==="Please check the details"){
+   if(/successfully|saved|completed|recorded|added/.test(lower)){type="success";shortText="Completed successfully";}
+   else if(/invalid|failed|cannot|not found|missing|must be|please enter|please select|exceed/.test(lower)){type="error";shortText="Please check the details";}
+   else if(text.length<=30)shortText=text;
+  }
   const toast=document.createElement("div");
   toast.className="app-toast "+type;
   const icon=document.createElement("span");
@@ -1413,8 +1450,8 @@ main>section#productList .product-category-browser .product-category-grid button
   close.addEventListener("click",()=>toast.remove());
   toast.append(icon,body,close);
   region.appendChild(toast);
-  while(region.children.length>5)region.firstElementChild.remove();
-  const duration=(isError||isWarning)?7000:5000;
+  while(region.children.length>3)region.firstElementChild.remove();
+  const duration=(type==="error"||type==="warning")?5000:3200;
   window.setTimeout(()=>{if(toast.isConnected)toast.remove();},duration);
  };
 })();
