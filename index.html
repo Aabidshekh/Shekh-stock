@@ -1905,7 +1905,7 @@ function renderBarcodeOptions(){
 const ps=$("barcodeProduct"),ls=$("barcodeLocation"),it=$("barcodeItem");if(!ps||!ls||!it)return;
 const oldProduct=ps.value,oldItem=it.value;ps.innerHTML=db.products.map(p=>"<option value='"+esc(p.id)+"'>"+esc(pname(p))+"</option>").join("");if(db.products.some(p=>p.id===oldProduct))ps.value=oldProduct;
 ls.innerHTML="<option value='"+esc(activeLocation)+"'>"+esc(activeLocation)+"</option>";ls.value=activeLocation;
-const p=product(ps.value),items=p&&p.type==="mobile"?db.devices.filter(d=>d.productId===p.id&&d.location===activeLocation).map(d=>({id:d.id,code:d.imei,qty:1})):p?db.batches.filter(x=>x.productId===p.id&&x.location===activeLocation&&Number(x.qty)>0).map(x=>({id:x.id,code:x.barcode||"",qty:Number(x.qty)})):[];
+const p=product(ps.value);let items=p&&p.type==="mobile"?db.devices.filter(d=>d.productId===p.id&&d.location===activeLocation).map(d=>({id:d.id,code:d.imei,qty:1,label:"IMEI: "+d.imei})):p?db.batches.filter(x=>x.productId===p.id&&x.location===activeLocation&&Number(x.qty)>0).map(x=>({id:x.id,code:x.barcode||"",qty:Number(x.qty),label:(x.barcode||"Barcode missing")+" - "+Number(x.qty)+" batch unit(s)"})):[];if(p&&p.type==="accessory"&&p.barcode)items.unshift({id:"product-sku",code:p.barcode,qty:1,label:"Product SKU: "+p.barcode});
 it.innerHTML=items.map(x=>"<option value='"+esc(x.id)+"' data-code='"+esc(x.code)+"' data-qty='"+x.qty+"'>"+esc(x.code||"Barcode missing")+" - "+x.qty+" unit(s)</option>").join("");if(items.some(x=>x.id===oldItem))it.value=oldItem;
 if($("barcodeItemHint"))$("barcodeItemHint").textContent=p&&p.type==="mobile"?"Mobile labels use the original unique IMEI.":"Accessory labels use one barcode per batch.";
 }
