@@ -37,6 +37,8 @@ jobs:
           const errors = [];
           page.on('pageerror', error => errors.push(error.message));
           await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+          const shopOption = await page.locator('#locationFilter option').evaluateAll(options => options.find(option => !/godown/i.test(option.textContent))?.value);
+          if (shopOption) { await page.locator('#locationFilter').selectOption(shopOption); await page.waitForTimeout(150); }
           const sectionIds = await page.locator('main > section[id]').evaluateAll(nodes => nodes.map(node => node.id));
           if (!sectionIds.includes('dashboard')) throw new Error('Dashboard section missing');
           for (const id of sectionIds) {
