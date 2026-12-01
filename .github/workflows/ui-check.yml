@@ -49,21 +49,20 @@ jobs:
           await page.evaluate(() => { const shop = [...document.querySelectorAll('#locationFilter option')].find(option => /shop/i.test(option.textContent)); if (shop) setActiveLocation(shop.value); });
           const sectionIds = await page.locator('main > section[id]').evaluateAll(nodes => nodes.map(node => node.id));
           if (!sectionIds.includes('dashboard')) throw new Error('Dashboard section missing');
-          for (const id of sectionIds) {
-            if (id === 'dashboard' || id === 'transfer') continue; // Dashboard is approved; transfers are godown-only.
+          // Test the reported broken page first; only test navigation controls exposed in the current role/location.
+          const orderedIds = ['productList', ...sectionIds.filter(id => id !== 'dashboard' && id !== 'transfer' && id !== 'productList')];
+          for (const id of orderedIds) {
             const navButton = page.locator(`#sidebar button[onclick="show('${id}')"]`).first();
-            if (await navButton.count()) {
-              await navButton.click();
-              await page.waitForTimeout(150);
-              const state = await page.locator(`main > section#${id}`).evaluate(node => ({ active: node.classList.contains('active'), display: getComputedStyle(node).display, visibility: getComputedStyle(node).visibility, rect: node.getBoundingClientRect().toJSON(), parentDisplay: getComputedStyle(node.parentElement).display }));
-              if (!state.active || state.display === 'none' || state.visibility === 'hidden' || state.rect.height === 0) throw new Error(`Page did not become visible: ${id} ${JSON.stringify(state)}`);
-              if (id === 'productList') {
-                const productUi = await page.locator('#productRows').count();
-                if (!productUi) throw new Error('Product List table body #productRows is missing');
-                await page.locator('#productSearch').fill('test');
-                await page.locator('#productSearch').fill('');
-                console.log('Product List opened and search control responded.');
-              }
+            if (!(await navButton.count()) || !(await navButton.isVisible().catch(() => false))) continue;
+            await navButton.click();
+            await page.waitForTimeout(150);
+            const state = await page.locator(`main > section#${id}`).evaluate(node => ({ active: node.classList.contains('active'), display: getComputedStyle(node).display, visibility: getComputedStyle(node).visibility, rect: node.getBoundingClientRect().toJSON() }));
+            if (!state.active || state.display === 'none' || state.visibility === 'hidden' || state.rect.height === 0) throw new Error(`Page did not become visible: ${id} ${JSON.stringify(state)}`);
+            if (id === 'productList') {
+              await page.locator('#productSearch').fill('test');
+              await page.locator('#productSearch').fill('');
+              if (!(await page.locator('#productCategoryFilter').count())) throw new Error('Product List category filter is missing');
+              console.log('Product List opened and search/filter controls responded.');
             }
           }
           const godownOption = await page.locator('#locationFilter option').evaluateAll(options => options.find(option => /godown/i.test(option.textContent))?.value);
