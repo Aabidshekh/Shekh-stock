@@ -1065,7 +1065,20 @@ main>section#productList .product-category-browser .product-category-grid button
 @media(max-width:760px){#sales .sales-layout{grid-template-columns:1fr}#sales .sales-summary-panel{position:static;order:-1}#sales .sales-summary-panel .sales-summary-title{margin-bottom:10px}}
 @media(max-width:520px){#sales .sales-step-panel,#sales .sales-summary-panel{padding:14px!important}#sales .sales-form-grid{grid-template-columns:1fr}#sales .sales-product-grid{grid-template-columns:1fr}#sales .sales-stock-hint{grid-template-columns:auto 1fr;gap:7px 10px}#sales .sales-invoice-mode{align-items:flex-start;flex-direction:column}#sales .sales-invoice-mode select{max-width:none;width:100%}#sales .sales-discount-row{justify-content:space-between}}
 
-.sale-line-gst{width:86px;min-width:76px;margin:0 0 3px;padding:6px 7px;min-height:32px;font-size:12px}.sales-cart-wrap td .sale-line-gst{display:block}.sales-cart-wrap td small{display:block;font-size:10px}</style>
+.sale-line-gst{width:86px;min-width:76px;margin:0 0 3px;padding:6px 7px;min-height:32px;font-size:12px}.sales-cart-wrap td .sale-line-gst{display:block}.sales-cart-wrap td small{display:block;font-size:10px}
+/* In-app toast notifications: replace native browser alert dialogs */
+#appToastRegion{position:fixed;top:92px;right:24px;z-index:99999;display:flex;flex-direction:column;gap:10px;width:min(390px,calc(100vw - 32px));pointer-events:none}
+.app-toast{pointer-events:auto;display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border:1px solid rgba(123,92,190,.18);border-radius:14px;background:rgba(255,255,255,.96);box-shadow:0 12px 35px rgba(39,24,79,.18);backdrop-filter:blur(18px);color:#29213f;font:500 13px/1.5 Inter,"Segoe UI",Arial,sans-serif;animation:appToastIn .22s ease-out}
+.app-toast-icon{width:25px;height:25px;min-width:25px;border-radius:50%;display:grid;place-items:center;background:#eee7ff;color:#7428df;font-weight:800}
+.app-toast.success .app-toast-icon{background:#e5f8ec;color:#168344}
+.app-toast.error .app-toast-icon{background:#fff0ed;color:#d64032}
+.app-toast-message{flex:1;overflow-wrap:anywhere}
+.app-toast-close{border:0;background:transparent!important;color:#8b849c!important;padding:0!important;min-height:0!important;font-size:19px;line-height:1;box-shadow:none!important}
+.app-toast-close:hover{color:#33264f!important}
+@keyframes appToastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:650px){#appToastRegion{top:70px;right:12px;width:calc(100vw - 24px)}}
+
+</style>
 </head>
 <body>
 <header class="topbar"><div class="topbar-left"><button class="menu-toggle" type="button" onclick="toggleSidebar()" aria-label="Toggle menu">☰</button><select id="locationFilter" onchange="setActiveLocation(this.value)" aria-label="Select shop"></select></div><div class="topbar-search"><span>⌕</span><input id="globalSearch" placeholder="Search Product / IMEI / Invoice..." onkeydown="if(event.key==='Enter')globalSearchGo()"></div><div class="topbar-right"><button class="notification-button" type="button" title="Barcode tools" aria-label="Barcode tools" onclick="show('barcodes')">▦</button><button class="notification-button" type="button" title="Print page" aria-label="Print page" onclick="window.print()">▤</button><button class="notification-button has-notice" type="button" title="Notifications" aria-label="Notifications">♧</button><div class="admin-chip"><span class="admin-avatar">♙</span><strong>Admin</strong><span>⌄</span></div></div></header>
@@ -1351,6 +1364,40 @@ main>section#productList .product-category-browser .product-category-grid button
 </section>
 </main>
 <script>
+/* Professional in-app notifications. Native alert() dialogs are intentionally replaced. */
+(function(){
+ const region=document.createElement("div");
+ region.id="appToastRegion";
+ region.setAttribute("aria-live","polite");
+ region.setAttribute("aria-relevant","additions");
+ document.body.appendChild(region);
+ window.alert=function(message){
+  const text=String(message??"");
+  const lower=text.toLowerCase();
+  const isError=/\b(error|invalid|cannot|can't|not found|missing|failed|failure|not enough|exceed|already exists|must be|please select|please enter|warning)\b/.test(lower);
+  const isSuccess=/\b(saved successfully|completed successfully|added successfully|updated successfully|has been deleted|has been added|generated and saved|recorded successfully|transferred successfully)\b/.test(lower);
+  const toast=document.createElement("div");
+  toast.className="app-toast "+(isError?"error":isSuccess?"success":"");
+  const icon=document.createElement("span");
+  icon.className="app-toast-icon";
+  icon.textContent=isError?"!":isSuccess?"✓":"i";
+  const body=document.createElement("span");
+  body.className="app-toast-message";
+  body.textContent=text;
+  const close=document.createElement("button");
+  close.type="button";
+  close.className="app-toast-close";
+  close.setAttribute("aria-label","Dismiss notification");
+  close.textContent="×";
+  close.addEventListener("click",()=>toast.remove());
+  toast.append(icon,body,close);
+  region.appendChild(toast);
+  while(region.children.length>5)region.firstElementChild.remove();
+  const duration=isError?6500:4500;
+  window.setTimeout(()=>{if(toast.isConnected)toast.remove();},duration);
+ };
+})();
+
 const KEY="shekh-stock-v3";
 const ACTIVE_LOCATION_KEY="shekh-stock-active-location";
 let db;
