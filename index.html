@@ -1781,7 +1781,7 @@ $("saleCartRows").innerHTML=saleCart.map((x,i)=>{
  const p=product(x.productId)||{},taxMode=(x.taxType||"exclusive")==="inclusive"?"Inclusive":"Extra";
  const rates=[0,5,12,18,28];if(x.gstRate!=null&&!rates.includes(Number(x.gstRate)))rates.push(Number(x.gstRate));
  const gstControl=gstOn?'<select class="sale-line-gst" aria-label="GST percentage" onchange="updateSaleLineTax('+i+',\'gstRate\',this.value)"><option value="">Select %</option>'+rates.sort((a,b)=>a-b).map(v=>'<option value="'+v+'" '+(x.gstRate!=null&&Number(x.gstRate)===v?'selected':'')+'>'+v+'%</option>').join('')+'</select><small class="muted">'+taxMode+'</small>':"—";
- return "<tr><td>"+iconMarkup(p.icon)+" <strong>"+esc(pname(p))+"</strong><br><small>HSN: "+esc(x.hsn||p.hsn||"-")+"</small></td><td>"+esc(x.imei||x.qty+" units")+"</td><td>₹"+Number(x.unitPrice).toFixed(2)+"</td><td>"+gstControl+"</td><td>₹"+Number(x.amount).toFixed(2)+"</td><td><button class=\\"secondary sales-remove-item\\" type=\\"button\\" onclick=\\"removeSaleItem("+i+")\\">Remove</button></td></tr>";
+ return "<tr><td>"+iconMarkup(p.icon)+" <strong>"+esc(pname(p))+"</strong><br><small>HSN: "+esc(x.hsn||p.hsn||"-")+"</small></td><td>"+esc(x.imei||x.qty+" units")+"</td><td>₹"+Number(x.unitPrice).toFixed(2)+"</td><td>"+gstControl+"</td><td>₹"+Number(x.amount).toFixed(2)+"</td><td><button class=\"secondary sales-remove-item\" type=\"button\" onclick=\"removeSaleItem("+i+")\">Remove</button></td></tr>";
  }).join("")||"<tr><td colspan='6' class='sales-empty-cart'>Abhi bill mein koi product nahi hai.</td></tr>";
  const total=gstOn?(breakdown?.grand||0):Math.max(0,subtotal-discount);
  $("saleTotal").textContent=total.toFixed(2);
