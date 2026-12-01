@@ -42,8 +42,13 @@ jobs:
           const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
           const errors = [];
           page.on('pageerror', error => errors.push(error.message));
+          page.on('console', message => { if (message.type() === 'error') errors.push('console: ' + message.text()); });
           await page.addInitScript(() => localStorage.setItem('shekh-stock-active-location', 'Shop 1'));
           await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+          const syntaxCheck = await page.evaluate(() => { try { new Function(document.querySelector('script')?.textContent || ''); return 'OK'; } catch (e) { return e.name + ': ' + e.message; } });
+          console.log('APP SCRIPT SYNTAX CHECK ' + syntaxCheck);
+          if (syntaxCheck !== 'OK') throw new Error('App JavaScript syntax error: ' + syntaxCheck);
+          console.log('APP GLOBAL CHECK ' + JSON.stringify(await page.evaluate(() => ({show: typeof show, render: typeof render, scriptCount: document.scripts.length}))));
           const shopOption = await page.locator('#locationFilter option').evaluateAll(options => options.find(option => !/godown/i.test(option.textContent))?.value);
           if (shopOption) { await page.locator('#locationFilter').selectOption(shopOption); await page.waitForTimeout(150); }
           await page.evaluate(() => { const shop = [...document.querySelectorAll('#locationFilter option')].find(option => /shop/i.test(option.textContent)); if (shop) setActiveLocation(shop.value); });
