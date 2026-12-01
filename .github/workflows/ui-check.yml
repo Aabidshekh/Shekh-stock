@@ -44,7 +44,10 @@ jobs:
             const navButton = page.locator(`#sidebar button[onclick="show('${id}')"]`).first();
             if (await navButton.count()) {
               await navButton.click();
-              await page.locator(`main > section#${id}`).waitFor({ state: 'visible', timeout: 5000 });
+              await page.waitForTimeout(150);
+              const state = await page.locator(`main > section#${id}`).evaluate(node => ({ active: node.classList.contains('active'), display: getComputedStyle(node).display, visibility: getComputedStyle(node).visibility, rect: node.getBoundingClientRect().toJSON(), parentDisplay: getComputedStyle(node.parentElement).display }));
+              console.log(id, JSON.stringify(state));
+              if (!state.active || state.display === 'none' || state.visibility === 'hidden' || state.rect.height === 0) throw new Error(`Page did not become visible: ${id} ${JSON.stringify(state)}`);
             }
           }
           await page.screenshot({ path: 'shekh-stock-pages-smoke.png', fullPage: true });
