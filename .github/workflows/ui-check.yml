@@ -1,6 +1,12 @@
 name: Shekh Stock browser smoke test
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'sw.js'
+      - '.github/workflows/ui-check.yml'
   pull_request:
     branches: [main]
     paths:
@@ -51,6 +57,13 @@ jobs:
               await page.waitForTimeout(150);
               const state = await page.locator(`main > section#${id}`).evaluate(node => ({ active: node.classList.contains('active'), display: getComputedStyle(node).display, visibility: getComputedStyle(node).visibility, rect: node.getBoundingClientRect().toJSON(), parentDisplay: getComputedStyle(node.parentElement).display }));
               if (!state.active || state.display === 'none' || state.visibility === 'hidden' || state.rect.height === 0) throw new Error(`Page did not become visible: ${id} ${JSON.stringify(state)}`);
+              if (id === 'productList') {
+                const productUi = await page.locator('#productRows').count();
+                if (!productUi) throw new Error('Product List table body #productRows is missing');
+                await page.locator('#productSearch').fill('test');
+                await page.locator('#productSearch').fill('');
+                console.log('Product List opened and search control responded.');
+              }
             }
           }
           const godownOption = await page.locator('#locationFilter option').evaluateAll(options => options.find(option => /godown/i.test(option.textContent))?.value);
