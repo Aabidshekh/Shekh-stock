@@ -173,9 +173,17 @@ jobs:
             return output;
           });
           if ((barcodePrint.match(/class='label'/g) || []).length !== 5 || !barcodePrint.includes(generatedBatch.barcode) || !barcodePrint.includes('50mm 30mm')) {
-            throw new Error('Barcode print output did not contain the expected quantity, code, and label dimensions.');
+            throw new Error('Barcode print output did not contain the expected quantity, code, and small label dimensions.');
           }
-          console.log('END-TO-END BARCODE TEST PASSED: missing batch code generation → quantity copies → print layout.');
+          await page.locator('#barcodeSize').selectOption('70x35');
+          const mediumBarcodePrint = await page.evaluate(() => {
+            let output = '';
+            window.open = () => ({ document: { write: html => { output = html; }, close: () => {} } });
+            printBarcodeLabel();
+            return output;
+          });
+          if (!mediumBarcodePrint.includes('70mm 35mm')) throw new Error('Medium barcode label dimensions were not applied.');
+          console.log('END-TO-END BARCODE TEST PASSED: missing batch code generation → quantity copies → small/medium print layout → Sales and Stock Out scanning.');
 
           await page.screenshot({ path: 'shekh-stock-pages-smoke.png', fullPage: true });
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
