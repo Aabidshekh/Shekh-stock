@@ -1309,7 +1309,7 @@ main>section#productList .product-category-browser .product-category-grid button
   </div>
   <div class="panel sales-step-panel">
    <div class="sales-step-heading"><span class="sales-step-number">2</span><div><h3>Add Products</h3><p>Product select karein aur bill mein add karein</p></div></div>
-   <label>Scan Barcode / IMEI <small>(optional)</small></label><input id="saleScanCode" autocomplete="off" placeholder="Barcode ya mobile IMEI scan karein">
+   <label>Scan Barcode / IMEI <small>(optional)</small></label><input id="saleScanCode" autocomplete="off" placeholder="Scan karein — Enter hote hi bill mein add hoga">
    <div class="sales-form-grid sales-product-grid">
     <div class="sales-product-select"><label>Product</label><select id="saleProduct"></select><div id="saleProductIcon" class="sale-product-icon"></div></div>
     <div id="saleMobileFields"><label>Mobile IMEI</label><select id="saleImei"></select></div>
@@ -2114,6 +2114,30 @@ $("outHistoryRows").innerHTML=db.stockOuts.slice().reverse().filter(t=>locationV
 $("barcodeProduct").onchange=renderBarcodeOptions;$("barcodeLocation").onchange=renderBarcodeOptions;$("barcodeForm").onsubmit=e=>{e.preventDefault();printBarcodeLabel();};
 $("stockProduct").onchange=syncStock;$("transferProduct").onchange=syncTransfer;$("fromLocation").onchange=syncTransfer;
 $("saleProduct").onchange=syncSale;
+function processSaleBarcodeScan(){
+ const field=$("saleScanCode"),code=field.value.trim();if(!code)return false;
+ const normalized=code.toLowerCase();
+ const device=db.devices.find(d=>d.imei===code&&d.location===activeLocation);
+ if(device){
+  $("saleProduct").value=device.productId;syncSale();$("saleImei").value=device.id;
+ }else{
+  const batch=db.batches.find(b=>b.barcode&&b.barcode.toLowerCase()===normalized&&b.location===activeLocation&&Number(b.qty)>0);
+  if(batch){
+   $("saleProduct").value=batch.productId;syncSale();
+   if($("saleBatchSelect"))$("saleBatchSelect").value=batch.id;
+   if($("saleQty"))$("saleQty").value=1;
+  }else{
+   const p=db.products.find(x=>x.type==="accessory"&&x.barcode&&x.barcode.toLowerCase()===normalized);
+   if(!p){alert("Barcode / IMEI nahi mila ya is location par stock available nahi hai.");field.select();return false;}
+   $("saleProduct").value=p.id;syncSale();$("saleQty").value=1;
+  }
+ }
+ const before=saleCart.length;
+ addSaleItem();
+ const added=saleCart.length>before;
+ if(added){field.value="";field.focus();return true;}
+ field.select();return false;
+}
 $("saleScanCode").addEventListener("input",()=>{
  const code=$("saleScanCode").value.trim();if(!code)return;
  const device=db.devices.find(d=>d.imei===code&&d.location===activeLocation);
@@ -2122,6 +2146,9 @@ $("saleScanCode").addEventListener("input",()=>{
  if(batch){$("saleProduct").value=batch.productId;syncSale();if($("saleBatchSelect"))$("saleBatchSelect").value=batch.id;return;}
  const p=db.products.find(x=>x.type==="accessory"&&x.barcode&&x.barcode.toLowerCase()===code.toLowerCase());
  if(p){$("saleProduct").value=p.id;syncSale();}
+});
+$("saleScanCode").addEventListener("keydown",e=>{
+ if(e.key==="Enter"){e.preventDefault();processSaleBarcodeScan();}
 });
 $("saleLocation").onchange=syncSale;
 $("returnType").onchange=syncReturnForms;$("customerReturnProduct").onchange=syncReturnForms;$("customerReturnLookup").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();lookupCustomerReturnIMEI();}});$("shopReturnProduct").onchange=syncReturnForms;$("shopReturnFrom").onchange=syncReturnForms;$("damageProduct").onchange=syncDamage;$("damageLocation").onchange=syncDamage;
