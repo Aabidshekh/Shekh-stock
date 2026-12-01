@@ -160,6 +160,8 @@ jobs:
           if (!generatedBatch?.barcode || !/^SHB[A-Z0-9]{12}$/.test(generatedBatch.barcode)) throw new Error('Missing batch barcode was not generated and saved.');
           const barcodeSvg = await page.evaluate(code => code39Svg(code), generatedBatch.barcode);
           if (!barcodeSvg.includes("viewBox='0 0 ") || !barcodeSvg.includes(" 120'") || !barcodeSvg.includes("height='120'")) throw new Error('Barcode bar height / SVG dimensions are not suitable for label printing.');
+          await page.evaluate(() => show('sales'));
+          await page.waitForTimeout(150);
           await page.locator('#saleScanCode').fill(generatedBatch.barcode);
           const saleScanState = await page.evaluate(() => ({ product: document.querySelector('#saleProduct').value, batch: document.querySelector('#saleBatchSelect').value }));
           if (saleScanState.product !== accessory.id || saleScanState.batch !== barcodeBatch) throw new Error('Sales barcode scan did not select the correct accessory batch.');
