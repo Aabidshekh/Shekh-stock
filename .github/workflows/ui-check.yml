@@ -51,7 +51,7 @@ jobs:
           page.on('dialog', dialog => dialog.accept());
           page.on('pageerror', error => errors.push(error.message));
           page.on('console', message => { if (message.type() === 'error') errors.push('console: ' + message.text()); });
-          await page.addInitScript(() => localStorage.setItem('shekh-stock-active-location', 'Shop 1'));
+          await page.addInitScript(() => { localStorage.setItem('shekh-stock-active-location', 'Shop 1'); localStorage.setItem('shekh-stock-auto-title-case', 'false'); });
           await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
           const syntaxCheck = await page.evaluate(() => { try { new Function(document.querySelector('script')?.textContent || ''); return 'OK'; } catch (e) { return e.name + ': ' + e.message; } });
           console.log('APP SCRIPT SYNTAX CHECK ' + syntaxCheck);
