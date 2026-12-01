@@ -2531,6 +2531,21 @@ let q=($("historySearch").value||"").toLowerCase();
 $("historyRows").innerHTML=db.transfers.slice().reverse().filter(t=>(isGodownView()||t.from===activeLocation||t.to===activeLocation)&&(pname(product(t.productId)||{})+" "+(t.imei||"")+" "+t.from+" "+t.to+" "+t.staff).toLowerCase().includes(q)).map(t=>`<tr><td>${date(t.at)}</td><td>${esc(pname(product(t.productId)||{}))}</td><td>${esc(t.imei||t.qty+" units")}</td><td>${esc(t.from)}</td><td>${esc(t.to)}</td><td>${esc(t.staff)}</td></tr>`).join("")||"<tr><td colspan='6'>No transfers yet</td></tr>";
 }
 render();
+
+/* Automatically format customer names in Sales as Title Case. */
+(function(){
+ const customerName=document.getElementById("saleCustomer");
+ if(!customerName)return;
+ customerName.addEventListener("input",function(){
+  const start=this.selectionStart;
+  const end=this.selectionEnd;
+  const formatted=this.value.toLocaleLowerCase("en-IN").replace(/(^|[\\s'-])([a-zà-öø-ÿ])/g,(match,separator,letter)=>separator+letter.toLocaleUpperCase("en-IN"));
+  if(formatted!==this.value){
+   this.value=formatted;
+   if(start!==null&&end!==null)this.setSelectionRange(start,end);
+  }
+ });
+})();
 </script>
 </body>
 </html>
