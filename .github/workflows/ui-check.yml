@@ -131,7 +131,7 @@ jobs:
           await page.locator('#pCategory').fill('Mobile');
           await page.locator('#pPurchasePrice').fill('10000');
           await page.locator('#pSalePrice').fill('12000');
-          await page.locator('#pImeis').fill('356789012345671\\n356789012345672');
+          await page.locator('#pImeis').fill('356789012345671\n356789012345672');
           await page.locator('#productForm button[type="submit"]').click();
           inventory = await page.evaluate(() => JSON.parse(localStorage.getItem('shekh-stock-v3')));
           const mobile = inventory.products.find(product => product.name === 'CI Test Mobile');
