@@ -907,6 +907,32 @@ main>section:not(#dashboard) .tablewrap::-webkit-scrollbar-track{background:#f8f
  #productList .product-category-result-heading{align-items:flex-start}
 }
 
+
+/* Clear category tiles: calm surfaces, distinct category accents */
+#productList .product-category-card{background:#fff!important;color:#172235!important;border:1px solid #e3e7ee!important;border-left:4px solid #d5dce6!important;box-shadow:0 2px 7px rgba(24,39,58,.055)!important}
+#productList .product-category-card:hover{background:#fbfcfe!important;border-color:#cbd5e1!important;box-shadow:0 6px 15px rgba(24,39,58,.10)!important}
+#productList .product-category-card-info strong{color:#1d2939!important}
+#productList .product-category-card-info small{color:#667085!important}
+#productList .product-category-card-info em{color:#475467!important}
+#productList .product-category-card-arrow{color:#98a2b3!important}
+#productList .product-category-card-icon{background:#eef2f6!important;color:#475467!important;border:1px solid rgba(16,24,40,.045)}
+#productList .product-category-card:nth-child(8n+1){border-left-color:#16a34a!important}
+#productList .product-category-card:nth-child(8n+1) .product-category-card-icon{background:#eaf7ee!important;color:#15803d!important}
+#productList .product-category-card:nth-child(8n+2){border-left-color:#2563eb!important}
+#productList .product-category-card:nth-child(8n+2) .product-category-card-icon{background:#eaf2ff!important;color:#1d4ed8!important}
+#productList .product-category-card:nth-child(8n+3){border-left-color:#d97706!important}
+#productList .product-category-card:nth-child(8n+3) .product-category-card-icon{background:#fff4df!important;color:#b45309!important}
+#productList .product-category-card:nth-child(8n+4){border-left-color:#0891b2!important}
+#productList .product-category-card:nth-child(8n+4) .product-category-card-icon{background:#e6f7fb!important;color:#0e7490!important}
+#productList .product-category-card:nth-child(8n+5){border-left-color:#9333ea!important}
+#productList .product-category-card:nth-child(8n+5) .product-category-card-icon{background:#f5edff!important;color:#7e22ce!important}
+#productList .product-category-card:nth-child(8n+6){border-left-color:#e11d48!important}
+#productList .product-category-card:nth-child(8n+6) .product-category-card-icon{background:#fff0f2!important;color:#be123c!important}
+#productList .product-category-card:nth-child(8n+7){border-left-color:#0d9488!important}
+#productList .product-category-card:nth-child(8n+7) .product-category-card-icon{background:#e7f8f5!important;color:#0f766e!important}
+#productList .product-category-card:nth-child(8n){border-left-color:#64748b!important}
+#productList .product-category-card:nth-child(8n) .product-category-card-icon{background:#eef2f6!important;color:#475569!important}
+
 </style>
 </head>
 <body>
@@ -1867,7 +1893,9 @@ function renderProducts(){
        const group=allProducts.filter(p=>productCategory(p)===category);
        const units=group.reduce((sum,p)=>sum+productLocationQty(p,loc),0);
        const representative=group[0];
-       const icon=representative?iconMarkup(representative.icon):iconMarkup("box");
+       const label=category.toLowerCase();
+       const categoryIcon=label.includes("mobile")||label.includes("phone")?"phone":label.includes("battery")||label.includes("power bank")?"battery":label.includes("charger")||label.includes("cable")?"charger":label.includes("ear")||label.includes("speaker")?"earbuds":label.includes("cover")||label.includes("glass")?"case":label.includes("watch")?"watch":label.includes("repair")||label.includes("part")?"parts":representative?.icon||"box";
+       const icon=iconMarkup(categoryIcon);
        return '<button type="button" class="product-category-card" data-category="'+esc(category)+'" onclick="openProductCategory(this.dataset.category)"><span class="product-category-card-icon">'+icon+'</span><span class="product-category-card-info"><strong>'+esc(category)+'</strong><small>'+group.length+' product'+(group.length===1?'':'s')+'</small><em>'+units+' units / IMEIs</em></span><span class="product-category-card-arrow">›</span></button>';
      }).join("")||'<div class="inventory-empty-row">No categories available yet.</div>';
    }
