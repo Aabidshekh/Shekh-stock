@@ -1910,9 +1910,15 @@ it.innerHTML=items.map(x=>"<option value='"+esc(x.id)+"' data-code='"+esc(x.code
 if($("barcodeItemHint"))$("barcodeItemHint").textContent=p&&p.type==="mobile"?"Mobile labels use the original unique IMEI.":"Accessory labels use one barcode per batch.";
 }
 function generateMissingBarcode(){
-const p=product($("barcodeProduct").value),id=$("barcodeItem").value;if(!p||p.type==="mobile"||!id)return alert("Select an accessory batch first.");
-const b=db.batches.find(x=>x.id===id&&x.productId===p.id&&x.location===activeLocation);if(!b)return alert("Batch not found.");if(b.barcode)return alert("This batch already has a barcode.");
-let code;do{code="SHB"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();}while(db.batches.some(x=>x.barcode===code)||db.products.some(x=>x.barcode===code));b.barcode=code;save();renderBarcodeOptions();$("barcodeItem").value=id;alert("Barcode generated and saved.");
+const p=product($("barcodeProduct").value);if(!p||p.type==="mobile")return alert("Mobile ke liye original IMEI hi barcode hota hai.");
+const selectedId=$("barcodeItem").value;
+let b=db.batches.find(x=>x.id===selectedId&&x.productId===p.id&&x.location===activeLocation);
+if(!b||b.barcode){
+ b=db.batches.find(x=>x.productId===p.id&&x.location===activeLocation&&Number(x.qty)>0&&!x.barcode);
+}
+if(!b)return alert("Is product ke available stock batches par barcode pehle se maujood hai. Naya barcode banane ki zaroorat nahi hai.");
+let code;do{code="SHB"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();}while(db.batches.some(x=>x.barcode===code)||db.products.some(x=>x.barcode===code));
+b.barcode=code;save();renderBarcodeOptions();$("barcodeItem").value=b.id;alert("Missing batch barcode generate hokar save ho gaya.");
 }
 function setBarcodeCopiesToBatchQty(){
 const p=product($("barcodeProduct").value),o=$("barcodeItem").selectedOptions[0];if(!p||!o)return alert("Select a product and barcode item.");const qty=p.type==="mobile"?1:Number(o.dataset.qty||1);$("barcodeCopies").value=Math.min(qty,500);if(qty>500)alert("Maximum 500 labels per print. Repeat for remaining labels.");
