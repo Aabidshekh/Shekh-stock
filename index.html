@@ -1615,7 +1615,7 @@ function applyDashboardDate(){
 function clearSalesDateFilter(){salesHistoryDateFilter="";if($("dashboardDateLookup"))$("dashboardDateLookup").value="";renderSalesHistory();}
 function renderDashboardSummary(){
  const today=new Date(),day=localDateKey(today),[todayYear,todayMonth,todayDay]=day.split("-").map(Number);
- const rangeStart=dashboardRange==="today"?day:dashboardRange==="week"?localDateKey(new Date(Date.UTC(todayYear,todayMonth-1,todayDay-6))):dashboardRange==="month"?day.slice(0,7)+"-01":todayYear+"-01-01";
+ const rangeStart=dashboardRange==="today"?day:dashboardRange==="week"?[day.slice(0,7)+"-01",localDateKey(new Date(Date.UTC(todayYear,todayMonth-1,todayDay-6)))].sort().at(-1):dashboardRange==="month"?day.slice(0,7)+"-01":todayYear+"-01-01";
  const rangeSales=db.sales.filter(s=>{const saleDay=localDateKey(s.at);return saleDay>=rangeStart&&saleDay<=day&&locationVisible(s.location);});
  const total=rangeSales.reduce((n,s)=>n+Number(s.total||0),0);
  const saleProfit=s=>{
@@ -1646,7 +1646,7 @@ function renderDashboardSummary(){
  if($("stockLocationDonut")){let deg=0;const stops=locData.map((x,i)=>{const span=sum?x.qty/sum*360:0,v=palette[i%palette.length]+" "+deg+"deg "+(deg+span)+"deg";deg+=span;return v;});$("stockLocationDonut").style.background=sum?"conic-gradient("+stops.join(",")+")":"conic-gradient(#e9e1f4 0deg 360deg)";$("stockLocationDonut").style.border=sum?"0":"1px solid #e4d9f4";}
  if($("stockLocationLegend"))$("stockLocationLegend").innerHTML=locData.map((x,i)=>'<div><i style="background:'+palette[i%palette.length]+'"></i><span>'+esc(x.name)+'</span><strong>'+x.qty.toLocaleString("en-IN")+(sum?" ("+Math.round(x.qty/sum*100)+"%)":"")+'</strong></div>').join("")||'<p class="muted">No stock locations</p>';
  const labels=[],sv=[],pv=[];
- const chartDays=dashboardRange==="today"?1:dashboardRange==="month"?todayDay:dashboardRange==="year"?12:7;
+ const chartDays=dashboardRange==="today"?1:dashboardRange==="month"?todayDay:dashboardRange==="year"?12:Math.min(todayDay,7);
  for(let n=chartDays-1;n>=0;n--){
   const d=dashboardRange==="year"?new Date(Date.UTC(todayYear,todayMonth-1-n,1)):new Date(Date.UTC(todayYear,todayMonth-1,todayDay-n));
   const key=dashboardRange==="year"?d.toISOString().slice(0,7):d.toISOString().slice(0,10);
