@@ -1646,7 +1646,6 @@ function renderDashboardSummary(){
  if($("stockLocationDonut")){let deg=0;const stops=locData.map((x,i)=>{const span=sum?x.qty/sum*360:0,v=palette[i%palette.length]+" "+deg+"deg "+(deg+span)+"deg";deg+=span;return v;});$("stockLocationDonut").style.background=sum?"conic-gradient("+stops.join(",")+")":"conic-gradient(#e9e1f4 0deg 360deg)";$("stockLocationDonut").style.border=sum?"0":"1px solid #e4d9f4";}
  if($("stockLocationLegend"))$("stockLocationLegend").innerHTML=locData.map((x,i)=>'<div><i style="background:'+palette[i%palette.length]+'"></i><span>'+esc(x.name)+'</span><strong>'+x.qty.toLocaleString("en-IN")+(sum?" ("+Math.round(x.qty/sum*100)+"%)":"")+'</strong></div>').join("")||'<p class="muted">No stock locations</p>';
  const labels=[],sv=[],pv=[];
- const [todayYear,todayMonth,todayDay]=localDateKey(today).split("-").map(Number);
  const chartDays=dashboardRange==="today"?1:dashboardRange==="month"?todayDay:dashboardRange==="year"?12:7;
  for(let n=chartDays-1;n>=0;n--){
   const d=dashboardRange==="year"?new Date(Date.UTC(todayYear,todayMonth-1-n,1)):new Date(Date.UTC(todayYear,todayMonth-1,todayDay-n));
