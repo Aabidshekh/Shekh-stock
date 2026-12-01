@@ -684,7 +684,7 @@ main>section:not(#dashboard) .status,.status-badge{border-radius:20px}
 <div class="panel product-stock-panel">
 <div class="product-panel-heading"><div><span class="product-section-kicker">LIVE INVENTORY</span><h3>Current Stock</h3><p class="muted">Category kholkar IMEI, barcode, location aur selling price dekhein.</p></div><span class="product-panel-icon">▦</span></div>
 <div class="product-filter-toolbar"><div class="product-search-field"><label>Search Product / IMEI</label><div class="product-search-wrap"><span>⌕</span><input id="productSearch" placeholder="Search product, barcode or IMEI" oninput="renderProducts()"></div></div><div class="product-category-field"><label>Filter by Category</label><select id="productCategoryFilter" onchange="renderProducts()"><option value="All Categories">All Categories</option></select></div></div>
-<div class="tablewrap"><table><thead><tr><th>Icon</th><th>Product</th><th>Type</th><th>IMEI / Barcode</th><th>Location</th><th>Stock</th><th>Sale Price</th></tr></thead><tbody id="productRows"></tbody></table></div>
+<div class="product-table-meta"><span>INVENTORY OVERVIEW</span><small>Purchase & selling price · Available quantity · Current location</small></div><div class="tablewrap product-inventory-wrap"><table class="product-inventory-table"><thead><tr><th>Product Details</th><th>Category</th><th>Type</th><th>Purchase Price</th><th>Selling Price</th><th>Available Stock</th><th>Stock Status</th></tr></thead><tbody id="productRows"></tbody></table></div><div class="product-table-footnote">Mobile stock is counted by individual IMEI. Accessories are counted by quantity. Purchase price is shown here for owner inventory review.</div>
 </div>
 <div class="panel product-batch-panel"><div class="product-panel-heading"><div><span class="product-section-kicker">COST & TRACEABILITY</span><h3>Price-wise Batch Stock</h3><p class="muted">Har purchase/restock ka alag batch, quantity aur purchase cost. Unverified legacy cost alag dikhaya jayega.</p></div><span class="product-panel-icon">▤</span></div><div class="product-search-wrap"><span>⌕</span><input id="batchInventorySearch" placeholder="Search product or batch barcode" oninput="renderBatchInventory()"></div><div class="tablewrap"><table><thead><tr><th>Product</th><th>Batch Barcode / IMEI</th><th>Quantity</th><th>Purchase Cost / Unit</th><th>Source</th><th>Created</th></tr></thead><tbody id="batchInventoryRows"></tbody></table></div></div>
 </section>
@@ -1366,7 +1366,46 @@ const z=$("barcodeSize").value.split("x").map(Number);let labels="";
 for(let i=0;i<copies;i++)labels+="<div class='label'><b>"+esc(pname(p))+"</b>"+svg+"<small>"+esc(code)+"</small></div>";
 const w=window.open("","_blank","width=600,height=600");if(!w)return alert("Pop-up allow karein.");
 const css="@page{size:"+z[0]+"mm "+z[1]+"mm;margin:0}body{margin:0;font-family:Arial}.label{width:"+z[0]+"mm;height:"+z[1]+"mm;box-sizing:border-box;padding:2mm;display:flex;flex-direction:column;align-items:center;justify-content:center;page-break-after:always}.label svg{width:100%;max-height:"+(z[1]-12)+"mm;fill:black}b{font-size:9pt}small{font-size:8pt}";
-w.document.write("<html><head><style>"+css+"</style></head><body>"+labels+"<script>window.onload=function(){window.print()}<"+"/script></body></html>");w.document.close();
+w.document.write("<html><head><style>"+css+"
+/* Product List — clean professional inventory table */
+#productList .product-stock-panel{border:1px solid #e6e3ef!important;background:#fff!important;box-shadow:0 5px 18px rgba(35,24,62,.055)!important}
+#productList .product-stock-panel .product-panel-heading{margin-bottom:17px}
+#productList .product-stock-panel .product-panel-heading h3{font-size:19px!important;letter-spacing:-.25px}
+#productList .product-filter-toolbar{grid-template-columns:minmax(0,1fr) minmax(220px,.38fr);gap:14px;padding:13px 14px;background:#faf9fd;border:1px solid #eeebf4;border-radius:12px}
+#productList .product-filter-toolbar label{font-size:11px!important;color:#6d687b!important;font-weight:750!important;margin:0 0 6px!important}
+#productList .product-filter-toolbar .product-search-wrap{background:#fff;border-color:#e3e0eb;box-shadow:none}
+#productList #productCategoryFilter{margin:0;min-height:42px;border-color:#e3e0eb;background:#fff;color:#332b45;font-size:12px}
+.product-table-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 2px 9px}
+.product-table-meta>span{font-size:10px;font-weight:850;letter-spacing:1px;color:#7b55b7}
+.product-table-meta small{font-size:11px;color:#8b8798}
+#productList .product-inventory-wrap{max-height:590px;border:1px solid #e9e7ef;border-radius:12px;overflow:auto}
+#productList .product-inventory-table{width:100%;min-width:830px;border-collapse:separate;border-spacing:0;color:#292538}
+#productList .product-inventory-table th{position:sticky;top:0;z-index:2;padding:13px 14px;background:#f7f6fa;color:#777286;border-bottom:1px solid #e9e6ef;font-size:10px;font-weight:850;letter-spacing:.45px;white-space:nowrap}
+#productList .product-inventory-table td{padding:13px 14px;border-bottom:1px solid #f0eef4;background:#fff;vertical-align:middle;font-size:12px}
+#productList .product-inventory-table tr:last-child td{border-bottom:0}
+#productList .product-inventory-table tbody tr:hover td{background:#fcfbff}
+.inventory-product-cell{display:flex;align-items:center;gap:11px;min-width:205px}
+.inventory-product-cell .product-icon{width:39px;height:39px;min-width:39px;border-radius:11px;background:#f1edfa;color:#6541c8}
+.inventory-product-cell strong,.inventory-product-cell small{display:block}
+.inventory-product-cell strong{font-size:12px;color:#2c263b;font-weight:800;max-width:235px;overflow-wrap:anywhere}
+.inventory-product-cell small{font-size:10px;color:#898497;margin-top:2px}
+.inventory-product-cell .inventory-code{color:#a09aaa;font-size:9px}
+.inventory-type{display:inline-flex;align-items:center;padding:5px 9px;border-radius:6px;font-size:10px;font-weight:800;white-space:nowrap}
+.inventory-mobile{background:#edf5ff;color:#2874c7}
+.inventory-accessory{background:#eef8f1;color:#27824b}
+.inventory-money{font-variant-numeric:tabular-nums;white-space:nowrap;color:#716a7d}
+.inventory-sale{font-weight:800;color:#34264e}
+.inventory-qty{font-size:12px;color:#34264e;white-space:nowrap}
+.inventory-status{display:inline-flex;align-items:center;padding:5px 9px;border-radius:20px;font-size:10px;font-weight:800;white-space:nowrap}
+.inventory-good{background:#eaf7ef;color:#23824a}
+.inventory-low{background:#fff5e5;color:#b16a0c}
+.inventory-empty{background:#f1f0f4;color:#777283}
+.inventory-empty-row{text-align:center!important;padding:28px!important;color:#898497!important}
+.product-table-footnote{margin:10px 2px 0;color:#9691a0;font-size:10px;line-height:1.5}
+@media(max-width:900px){#productList .product-filter-toolbar{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){#productList .product-filter-toolbar{grid-template-columns:1fr}.product-table-meta{align-items:flex-start;flex-direction:column;gap:3px}#productList .product-inventory-table{min-width:790px}}
+
+</style></head><body>"+labels+"<script>window.onload=function(){window.print()}<"+"/script></body></html>");w.document.close();
 }
 
 function renderBatchInventory(){
@@ -1495,30 +1534,23 @@ renderProducts();
 }
 function renderProducts(){
 if(!$("productRows"))return;
-const loc=activeLocation,visibleLocs=[activeLocation],q=($("productSearch").value||"").toLowerCase(),selectedCategory=$("productCategoryFilter")?.value||"All Categories",groups=new Map();
-const visibleProducts=catalogProducts(loc),allCategories=catalogCategories(loc);
-if(!productCategoryExpansionInitialized){allCategories.forEach(c=>expandedProductCategories.add(c));productCategoryExpansionInitialized=true;}
-allCategories.filter(c=>selectedCategory==="All Categories"||c===selectedCategory).forEach(c=>groups.set(c,[]));
-visibleProducts.forEach(p=>{
-const category=productCategory(p);
-if(selectedCategory!=="All Categories"&&category!==selectedCategory)return;
-const matches=(pname(p)+" "+category+" "+(p.barcode||"")).toLowerCase().includes(q);
-let itemRows=[];
-if(p.type==="mobile"){
-db.devices.filter(d=>d.productId===p.id&&visibleLocs.includes(d.location)&&(!q||matches||d.imei.toLowerCase().includes(q))).forEach(d=>itemRows.push('<tr><td class="icon-preview">'+iconMarkup(p.icon)+'</td><td>'+esc(pname(p))+'</td><td>Mobile</td><td>'+esc(d.imei)+'</td><td>'+esc(d.location)+'</td><td>1 device</td><td>₹'+Number(p.salePrice||0).toFixed(2)+'</td></tr>'));
-}else{
-db.accessories.filter(a=>a.productId===p.id&&visibleLocs.includes(a.location)&&(!q||matches)).forEach(a=>{if(Number(a.qty||0)>0)itemRows.push('<tr><td class="icon-preview">'+iconMarkup(p.icon)+'</td><td>'+esc(pname(p))+'</td><td>Accessory</td><td>'+esc(p.barcode||"-")+'</td><td>'+esc(a.location)+'</td><td>'+a.qty+' units</td><td>₹'+Number(p.salePrice||0).toFixed(2)+'</td></tr>');});
-}
-if(!itemRows.length&&matches){const isMobile=p.type==="mobile";itemRows.push('<tr><td class="icon-preview">'+iconMarkup(p.icon)+'</td><td>'+esc(pname(p))+'</td><td>'+(isMobile?"Mobile":"Accessory")+'</td><td>'+esc(isMobile?"—":(p.barcode||"—"))+'</td><td>'+esc(loc)+'</td><td>'+(isMobile?"0 devices":"0 units")+'</td><td>₹'+Number(p.salePrice||0).toFixed(2)+'</td></tr>');}
-if(!groups.has(category))groups.set(category,[]);if(itemRows.length)groups.get(category).push(...itemRows);
+const loc=activeLocation,q=($("productSearch").value||"").trim().toLowerCase(),selectedCategory=$("productCategoryFilter")?.value||"All Categories";
+const products=catalogProducts(loc).filter(p=>{
+ const category=productCategory(p),base=(pname(p)+" "+category+" "+(p.brand||"")+" "+(p.model||"")+" "+(p.barcode||"")).toLowerCase();
+ const imeiMatch=p.type==="mobile"&&db.devices.some(d=>d.productId===p.id&&d.location===loc&&String(d.imei||"").toLowerCase().includes(q));
+ return (selectedCategory==="All Categories"||category===selectedCategory)&&(!q||base.includes(q)||imeiMatch);
+}).sort((a,b)=>productCategory(a).localeCompare(productCategory(b))||pname(a).localeCompare(pname(b)));
+const money=v=>v==null||v===""||!Number.isFinite(Number(v))?"—":formatMoney(Number(v));
+const rows=products.map(p=>{
+ const qty=productLocationQty(p,loc),mobile=p.type==="mobile",min=Number(p.minStock||0);
+ const status=qty===0?'<span class="inventory-status inventory-empty">Out of stock</span>':min>0&&qty<=min?'<span class="inventory-status inventory-low">Low stock</span>':'<span class="inventory-status inventory-good">In stock</span>';
+ const detail=mobile?db.devices.filter(d=>d.productId===p.id&&d.location===loc).map(d=>d.imei).filter(x=>!q||String(x).toLowerCase().includes(q)).length:qty;
+ const stockLabel=mobile?qty+" IMEI"+(qty===1?"":"s"):qty+" units";
+ return '<tr><td><div class="inventory-product-cell">'+iconMarkup(p.icon)+'<div><strong>'+esc(pname(p))+'</strong><small>'+esc([p.brand,p.model].filter(Boolean).join(" · ")||"—")+'</small><small class="inventory-code">'+(p.barcode?'SKU: '+esc(p.barcode):mobile?'IMEI tracked':'Quantity tracked')+'</small></div></div></td><td><span class="category-chip">'+esc(productCategory(p))+'</span></td><td><span class="inventory-type '+(mobile?'inventory-mobile':'inventory-accessory')+'">'+(mobile?'Mobile':'Accessory')+'</span></td><td class="inventory-money">'+money(p.purchasePrice)+'</td><td class="inventory-money inventory-sale">'+money(p.salePrice)+'</td><td><strong class="inventory-qty">'+stockLabel+'</strong></td><td>'+status+'</td></tr>';
 });
-let rows=[];
-[...groups.keys()].sort((a,b)=>a.localeCompare(b)).forEach(category=>{
-const items=groups.get(category),expanded=expandedProductCategories.has(category)||!!q,encoded=encodeURIComponent(category).replaceAll("'","%27");
-rows.push('<tr class="category-group-row"><td colspan="7"><button type="button" class="category-toggle" aria-expanded="'+expanded+'" onclick="toggleProductCategory(decodeURIComponent(\''+encoded+'\'))"><span class="category-chevron">'+(expanded?'▾':'▸')+'</span> '+esc(category)+' <span class="category-count">'+items.length+' stock entries</span></button></td></tr>');
-if(expanded){if(items.length)rows.push(...items);else rows.push('<tr><td colspan="7">Is category mein is location par abhi stock nahi hai.</td></tr>');}
-});
-$("productRows").innerHTML=rows.join("")||"<tr><td colspan='7'>No stock found in this location</td></tr>";
+$("productRows").innerHTML=rows.join("")||'<tr><td colspan="7" class="inventory-empty-row">No products match this search in '+esc(loc)+'.</td></tr>';
+const meta=$("productList").querySelector(".product-table-meta small");
+if(meta)meta.textContent=products.length+" product"+(products.length===1?"":"s")+" · "+loc+" · "+(isGodownView()?"Location stock overview":"This shop only");
 }
 function renderOutHistory(){
 if(!$("outHistoryRows"))return;
