@@ -41,7 +41,9 @@ jobs:
           import fs from 'node:fs';
           import vm from 'node:vm';
           const htmlSource = fs.readFileSync('index.html', 'utf8');
-          const inlineScript = htmlSource.match(/<script>([\\s\\S]*?)<\\/script>/)?.[1] || '';
+          const scriptStart = htmlSource.indexOf('<script>') + 8;
+          const scriptEnd = htmlSource.indexOf('</script>', scriptStart);
+          const inlineScript = htmlSource.slice(scriptStart, scriptEnd);
           try { new vm.Script(inlineScript, { filename: 'index.inline.js' }); console.log('NODE SCRIPT PARSE OK'); } catch (error) { console.error('NODE SCRIPT PARSE ERROR', error.stack); throw error; }
           const browser = await chromium.launch({ headless: true });
           const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
