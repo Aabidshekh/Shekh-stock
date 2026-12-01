@@ -41,20 +41,24 @@ jobs:
           const shopOption = await page.locator('#locationFilter option').evaluateAll(options => options.find(option => !/godown/i.test(option.textContent))?.value);
           if (shopOption) { await page.locator('#locationFilter').selectOption(shopOption); await page.waitForTimeout(150); }
           await page.evaluate(() => { const shop = [...document.querySelectorAll('#locationFilter option')].find(option => /shop/i.test(option.textContent)); if (shop) setActiveLocation(shop.value); });
-          console.log('Selected test location:', await page.locator('#locationFilter').inputValue());
           const sectionIds = await page.locator('main > section[id]').evaluateAll(nodes => nodes.map(node => node.id));
           if (!sectionIds.includes('dashboard')) throw new Error('Dashboard section missing');
           for (const id of sectionIds) {
-            if (id === 'dashboard') continue; // Dashboard is intentionally not restyled or modified by this change.
+            if (id === 'dashboard' || id === 'transfer') continue; // Dashboard is approved; transfers are godown-only.
             const navButton = page.locator(`#sidebar button[onclick="show('${id}')"]`).first();
             if (await navButton.count()) {
               await navButton.click();
               await page.waitForTimeout(150);
               const state = await page.locator(`main > section#${id}`).evaluate(node => ({ active: node.classList.contains('active'), display: getComputedStyle(node).display, visibility: getComputedStyle(node).visibility, rect: node.getBoundingClientRect().toJSON(), parentDisplay: getComputedStyle(node.parentElement).display }));
-              console.log(id, JSON.stringify(state));
-              if (id === 'transfer') console.log('matching display rules', await page.locator('main > section#transfer').evaluate(node => [...document.styleSheets].flatMap(sheet => { try { return [...sheet.cssRules].filter(rule => rule.selectorText && node.matches(rule.selectorText) && rule.style?.display).map(rule => ({selector:rule.selectorText,display:rule.style.display,important:rule.style.getPropertyPriority('display')})); } catch { return []; } })));
               if (!state.active || state.display === 'none' || state.visibility === 'hidden' || state.rect.height === 0) throw new Error(`Page did not become visible: ${id} ${JSON.stringify(state)}`);
             }
+          }
+          const godownOption = await page.locator('#locationFilter option').evaluateAll(options => options.find(option => /godown/i.test(option.textContent))?.value);
+          if (godownOption) {
+            await page.evaluate(value => setActiveLocation(value), godownOption);
+            await page.evaluate(() => show('transfer'));
+            const transferVisible = await page.locator('main > section#transfer').evaluate(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().height > 0);
+            if (!transferVisible) throw new Error('Godown transfer page did not become visible');
           }
           await page.screenshot({ path: 'shekh-stock-pages-smoke.png', fullPage: true });
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
