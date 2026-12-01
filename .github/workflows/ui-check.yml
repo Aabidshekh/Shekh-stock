@@ -142,6 +142,34 @@ jobs:
           }
           console.log('END-TO-END MOBILE TEST PASSED: IMEI opening stock → verified cost batches.');
 
+          // Barcode regression: recover a missing accessory batch barcode, set copies from stock quantity, and verify print output.
+          await page.evaluate(() => {
+            const batch = db.batches.find(item => item.productId === db.products.find(product => product.name === 'CI Test Charger')?.id && item.location === 'Shop 1');
+            if (!batch) throw new Error('Accessory batch missing before barcode test.');
+            batch.barcode = '';
+            save();
+            show('barcodes');
+          });
+          await page.locator('#barcodeProduct').selectOption(accessory.id);
+          const barcodeBatch = await page.evaluate(() => db.batches.find(item => item.productId === db.products.find(product => product.name === 'CI Test Charger')?.id && item.location === 'Shop 1' && Number(item.qty) > 0)?.id);
+          await page.locator('#barcodeItem').selectOption(barcodeBatch);
+          await page.locator('#barcodeGenerateMissing').click();
+          inventory = await page.evaluate(() => JSON.parse(localStorage.getItem('shekh-stock-v3')));
+          const generatedBatch = inventory.batches.find(item => item.id === barcodeBatch);
+          if (!generatedBatch?.barcode || !/^SHB[A-Z0-9]{12}$/.test(generatedBatch.barcode)) throw new Error('Missing batch barcode was not generated and saved.');
+          await page.locator('#barcodeUseBatchQty').click();
+          if (await page.locator('#barcodeCopies').inputValue() !== '5') throw new Error('Barcode copies did not match the available batch quantity.');
+          const barcodePrint = await page.evaluate(() => {
+            let output = '';
+            window.open = () => ({ document: { write: html => { output = html; }, close: () => {} } });
+            printBarcodeLabel();
+            return output;
+          });
+          if ((barcodePrint.match(/class='label'/g) || []).length !== 5 || !barcodePrint.includes(generatedBatch.barcode) || !barcodePrint.includes('50mm 30mm')) {
+            throw new Error('Barcode print output did not contain the expected quantity, code, and label dimensions.');
+          }
+          console.log('END-TO-END BARCODE TEST PASSED: missing batch code generation → quantity copies → print layout.');
+
           await page.screenshot({ path: 'shekh-stock-pages-smoke.png', fullPage: true });
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
           console.log(`Checked navigation across ${sectionIds.length} sections; dashboard excluded from styling assertions.`);
