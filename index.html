@@ -1005,6 +1005,66 @@ main>section#productList .product-category-browser .product-category-grid button
 main>section#productList .product-category-browser .product-category-grid button.product-category-card:nth-child(8n){border-left-color:#64748b!important}
 main>section#productList .product-category-browser .product-category-grid button.product-category-card:nth-child(8n) .product-category-card-icon{background:#eef2f6!important;color:#475569!important}
 
+
+/* Simple, guided sales and GST billing workspace */
+#sales.sales-workspace{max-width:1440px!important}
+#sales.sales-workspace>h2{font-size:27px!important;color:#172235!important;margin-bottom:5px!important}
+#sales.sales-workspace>.muted{margin-bottom:18px!important}
+#sales .sales-layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:17px;align-items:start}
+#sales .sales-main-column{min-width:0}
+#sales .sales-step-panel,#sales .sales-summary-panel{margin:0 0 14px!important;padding:20px!important;border:1px solid #e5e9ef!important;border-radius:15px!important;background:#fff!important;box-shadow:0 3px 12px rgba(20,35,55,.045)!important}
+#sales .sales-step-heading,#sales .sales-summary-title{display:flex;align-items:center;gap:12px;margin-bottom:17px}
+#sales .sales-step-number{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border-radius:50%;background:#eaf2ff;color:#2563eb;font-size:14px;font-weight:850}
+#sales .sales-step-heading h3,#sales .sales-summary-title h3{margin:0!important;color:#172235!important;font-size:16px!important;font-weight:800!important}
+#sales .sales-step-heading p,#sales .sales-summary-title p{margin:3px 0 0!important;color:#7b8494;font-size:11px}
+#sales .sales-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 15px;align-items:start}
+#sales .sales-form-grid>div{min-width:0}
+#sales .sales-form-grid label,#sales .sales-step-panel>label,#sales .sales-summary-panel>label{display:block;margin:7px 0 4px;color:#465266;font-size:12px;font-weight:750}
+#sales .sales-form-grid input,#sales .sales-form-grid select,#sales .sales-step-panel>input,#sales .sales-summary-panel>select{width:100%;min-height:42px;margin:0 0 9px;padding:10px 12px;border:1px solid #dce2ea;border-radius:9px;background:#fff;color:#202b3b;font-size:13px}
+#sales .sales-required{color:#dc2626}
+#sales .sales-invoice-mode{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:12px;padding:13px 14px;border:1px solid #e3e9f0;border-radius:11px;background:#f8fafc}
+#sales .sales-invoice-mode strong,#sales .sales-invoice-mode small{display:block}
+#sales .sales-invoice-mode strong{font-size:13px;color:#263449}
+#sales .sales-invoice-mode small{margin-top:3px;color:#778295;font-size:10px}
+#sales .sales-invoice-mode select{width:190px;max-width:48%;margin:0;min-height:40px;border:1px solid #d7dee8;border-radius:8px;background:#fff;color:#1f2937;padding:8px}
+#sales .sales-state-row{margin-top:8px;align-items:end}
+#sales .sales-state-row p{margin:0 0 15px;font-size:11px}
+#sales .sales-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#sales .sale-product-icon{min-height:25px;margin:1px 0 4px;color:#687589;font-size:11px}
+#sales .sale-product-icon .product-icon{width:23px;height:23px;display:inline-grid;vertical-align:middle;margin-right:5px}
+#sales .sales-stock-hint{display:grid;grid-template-columns:auto 1fr auto 1fr;align-items:center;gap:8px 12px;padding:11px 13px;border-radius:10px;background:#f5f8fb;color:#687589;font-size:11px}
+#sales .sales-stock-hint strong{color:#253449;font-size:12px}
+#sales .sales-add-button{margin-top:13px!important;background:#eaf2ff!important;color:#1d4ed8!important;border:1px solid #cfe0ff!important;box-shadow:none!important}
+#sales .sales-advanced{margin-top:12px;border-top:1px solid #edf0f4;padding-top:10px}
+#sales .sales-advanced summary{cursor:pointer;color:#667085;font-size:11px;font-weight:700}
+#sales .sales-advanced label{display:block;margin:9px 0 3px;font-size:11px}
+#sales .sales-advanced select{width:100%;min-height:38px;border:1px solid #dce2ea;border-radius:8px;padding:8px;background:#fff;color:#263449}
+#sales .sales-advanced p{font-size:10px;margin:4px 0}
+#sales .sales-cart-wrap{border:1px solid #e8edf2;border-radius:10px;overflow:auto}
+#sales .sales-cart-wrap table{min-width:640px}
+#sales .sales-cart-wrap th{background:#f7f9fc;color:#667085;font-size:10px}
+#sales .sales-cart-wrap td{font-size:12px;vertical-align:middle}
+#sales .sales-cart-wrap td small{color:#8791a1;font-size:10px}
+#sales .sales-cart-wrap .product-icon{width:25px;height:25px;display:inline-grid;vertical-align:middle;margin-right:5px}
+#sales .sales-remove-item{min-height:30px!important;padding:5px 9px!important;font-size:10px!important}
+#sales .sales-empty-cart{text-align:center;padding:25px!important;color:#98a2b3}
+#sales .sales-discount-row{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:13px}
+#sales .sales-discount-row label{color:#475467;font-size:12px;font-weight:700}
+#sales .sales-discount-row input{width:150px;min-height:38px;margin:0;border:1px solid #dce2ea;border-radius:8px;padding:8px 10px}
+#sales .sales-summary-panel{position:sticky;top:90px}
+#sales .sales-tax-breakdown{padding:13px 0;border-top:1px solid #edf0f4;border-bottom:1px solid #edf0f4}
+#sales .sales-tax-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;color:#687589;font-size:12px}
+#sales .sales-tax-row strong{color:#263449;font-weight:750}
+#sales .sales-tax-note{margin-top:8px;padding:8px 10px;border-radius:8px;background:#f0f7ff;color:#35649b;font-size:10px;line-height:1.5}
+#sales .sales-summary-total{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px 0;color:#263449;font-size:13px;font-weight:800}
+#sales .sales-summary-total strong{font-size:23px;color:#15803d;white-space:nowrap}
+#sales .sales-summary-panel>select{min-height:42px;margin:5px 0 12px}
+#sales .sales-complete-button{width:100%;min-height:48px!important;background:#16803c!important;border:1px solid #147336!important;border-radius:10px!important;color:#fff!important;box-shadow:0 4px 10px rgba(22,128,60,.16)!important;font-size:12px!important}
+#sales .sales-summary-note{margin:10px 0 0;color:#8993a2;font-size:10px;line-height:1.5;text-align:center}
+@media(max-width:980px){#sales .sales-layout{grid-template-columns:minmax(0,1fr) 290px}}
+@media(max-width:760px){#sales .sales-layout{grid-template-columns:1fr}#sales .sales-summary-panel{position:static;order:-1}#sales .sales-summary-panel .sales-summary-title{margin-bottom:10px}}
+@media(max-width:520px){#sales .sales-step-panel,#sales .sales-summary-panel{padding:14px!important}#sales .sales-form-grid{grid-template-columns:1fr}#sales .sales-product-grid{grid-template-columns:1fr}#sales .sales-stock-hint{grid-template-columns:auto 1fr;gap:7px 10px}#sales .sales-invoice-mode{align-items:flex-start;flex-direction:column}#sales .sales-invoice-mode select{max-width:none;width:100%}#sales .sales-discount-row{justify-content:space-between}}
+
 </style>
 </head>
 <body>
@@ -1230,24 +1290,52 @@ main>section#productList .product-category-browser .product-category-grid button
 </div>
 <div class="panel"><h3>Damage & Replacement Register</h3><input id="damageSearch" placeholder="Search product, IMEI, company or status" oninput="renderDamages()"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Product</th><th>IMEI / Qty</th><th>Company</th><th>Received</th><th>Pending</th><th>Total Loss</th><th>Status / Action</th></tr></thead><tbody id="damageRows"></tbody></table></div></div>
 </section>
-<section id="sales">
+<section id="sales" class="sales-workspace">
 <h2>Sale & Invoice</h2>
-<p class="muted">Add multiple products to one bill. Stock will reduce automatically after confirming the sale.</p>
-<div class="panel">
-<div class="row"><div><label>Sale Location (Active Shop)</label><select id="saleLocation" disabled></select></div><div><label>Staff Name</label><input id="saleStaff" placeholder="Staff name"></div></div>
-<div class="row"><div><label>Customer Name (optional)</label><input id="saleCustomer" placeholder="Customer name"></div><div><label>Customer Mobile (optional)</label><input id="salePhone" placeholder="Mobile number"></div><div><label>Customer State</label><select id="saleCustomerState"><option value="">Select customer state</option></select></div></div><p class="muted">GST invoice: customer state ke hisaab se CGST + SGST ya IGST apply hoga. Walk-in customer ke liye apne shop ka state select karein.</p>
-<label>Scan Batch Barcode / Mobile IMEI (optional)</label><input id="saleScanCode" autocomplete="off" placeholder="Scan exact batch barcode or 15-digit IMEI"><label>Product</label><select id="saleProduct"></select><div id="saleProductIcon" class="sale-product-icon"></div>
-<div id="saleMobileFields"><label>Select IMEI</label><select id="saleImei"></select></div>
-<div id="saleAccessoryFields" style="display:none"><label>Quantity</label><input id="saleQty" type="number" min="1" value="1"><label>Batch Selection</label><select id="saleBatchSelect"><option value="">Automatic FIFO (oldest batch first)</option></select><p class="muted">Barcode/manual batch select karne par selected batch pehle use hoga; baaki quantity FIFO se adjust hogi.</p></div>
-<label>Unit Sale Price (₹)</label><input id="saleUnitPrice" type="number" min="0" step="0.01" value="0">
-<div class="row"><div><label>Available Stock</label><div id="saleAvailable" class="card">Select a product</div></div><div><label>Current Item Amount</label><div id="saleLineAmount" class="card">₹0.00</div></div></div>
-<button type="button" onclick="addSaleItem()">＋ Add Product to Bill</button>
-<div class="tablewrap" style="margin-top:16px"><table><thead><tr><th>Product / HSN</th><th>IMEI / Qty</th><th>Price</th><th>GST Rate / Type</th><th>Amount</th><th></th></tr></thead><tbody id="saleCartRows"></tbody></table></div>
-<p><strong>Total: ₹<span id="saleTotal">0.00</span></strong></p>
-<div class="row"><div><label>Discount (₹)</label><input id="saleDiscount" type="number" min="0" step="0.01" value="0" oninput="renderSaleCart()"></div><div><label>Invoice Type</label><select id="saleInvoiceType" onchange="syncSaleGstUI()"><option value="non">Non-GST Invoice</option><option value="gst">GST Invoice</option></select></div><div id="saleGstRateWrap" style="display:none"><label>Default GST Rate (%) — optional</label><input id="saleGstRate" type="number" min="0" max="100" step="0.01" value="" placeholder="Blank = only product GST rates" oninput="renderSaleCart()"><small class="muted">Blank chhodne par sirf un products par GST lagega jinka GST rate product mein saved hai. Baaki products par GST nahi lagega.</small></div><div><label>Payment Mode</label><select id="salePayment"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option><option>Credit / Due</option></select></div></div>
-<button type="button" onclick="completeSale()">Complete Sale & Generate Invoice</button>
+<p class="muted">Simple billing — product add karein, GST automatic calculate hoga, phir bill complete karein.</p>
+<div class="sales-layout">
+ <div class="sales-main-column">
+  <div class="panel sales-step-panel">
+   <div class="sales-step-heading"><span class="sales-step-number">1</span><div><h3>Bill Details</h3><p>Customer aur staff ki basic details</p></div></div>
+   <div class="sales-form-grid">
+    <div><label>Sale Location</label><select id="saleLocation" disabled></select></div>
+    <div><label>Staff Name <span class="sales-required">*</span></label><input id="saleStaff" placeholder="Apna naam likhein"></div>
+    <div><label>Customer Name <small>(optional)</small></label><input id="saleCustomer" placeholder="Walk-in customer"></div>
+    <div><label>Customer Mobile <small>(optional)</small></label><input id="salePhone" placeholder="Mobile number"></div>
+   </div>
+   <div class="sales-invoice-mode"><div><strong>Bill Type</strong><small>Customer ko kis tarah ka bill dena hai?</small></div><select id="saleInvoiceType" onchange="syncSaleGstUI()"><option value="non">Normal Bill (No GST)</option><option value="gst">GST Bill</option></select></div>
+   <div id="saleCustomerStateWrap" class="sales-form-grid sales-state-row"><div><label>Customer State</label><select id="saleCustomerState"><option value="">Select customer state</option></select></div><p class="muted">GST bill mein state select karna zaroori hai. Same state par CGST + SGST, doosre state par IGST lagega.</p></div>
+   <div id="saleGstRateWrap" style="display:none"><input id="saleGstRate" type="hidden" value=""></div>
+  </div>
+  <div class="panel sales-step-panel">
+   <div class="sales-step-heading"><span class="sales-step-number">2</span><div><h3>Add Products</h3><p>Product select karein aur bill mein add karein</p></div></div>
+   <label>Scan Barcode / IMEI <small>(optional)</small></label><input id="saleScanCode" autocomplete="off" placeholder="Barcode ya mobile IMEI scan karein">
+   <div class="sales-form-grid sales-product-grid">
+    <div class="sales-product-select"><label>Product</label><select id="saleProduct"></select><div id="saleProductIcon" class="sale-product-icon"></div></div>
+    <div id="saleMobileFields"><label>Mobile IMEI</label><select id="saleImei"></select></div>
+    <div id="saleAccessoryFields" style="display:none"><label>Quantity</label><input id="saleQty" type="number" min="1" value="1"></div>
+    <div><label>Selling Price (₹)</label><input id="saleUnitPrice" type="number" min="0" step="0.01" value="0"></div>
+   </div>
+   <div class="sales-stock-hint"><span>Available Stock</span><strong id="saleAvailable">Select a product</strong><span>Item Amount</span><strong id="saleLineAmount">₹0.00</strong></div>
+   <details class="sales-advanced"><summary>Advanced: Batch selection</summary><label>Choose Batch (optional)</label><select id="saleBatchSelect"><option value="">Automatic FIFO (oldest batch first)</option></select><p class="muted">Agar batch choose nahi karte, software oldest stock pehle use karega.</p></details>
+   <button type="button" class="sales-add-button" onclick="addSaleItem()">＋ Add to Bill</button>
+  </div>
+  <div class="panel sales-step-panel">
+   <div class="sales-step-heading"><span class="sales-step-number">3</span><div><h3>Bill Items</h3><p>Added products aur unki quantity check karein</p></div></div>
+   <div class="tablewrap sales-cart-wrap"><table><thead><tr><th>Product</th><th>IMEI / Qty</th><th>Rate</th><th>GST</th><th>Amount</th><th></th></tr></thead><tbody id="saleCartRows"></tbody></table></div>
+   <div class="sales-discount-row"><label for="saleDiscount">Discount (₹)</label><input id="saleDiscount" type="number" min="0" step="0.01" value="0" oninput="renderSaleCart()"></div>
+  </div>
+ </div>
+ <aside class="panel sales-summary-panel">
+  <div class="sales-summary-title"><span class="sales-step-number">4</span><div><h3>Bill Summary</h3><p>Amount aur GST ka hisaab</p></div></div>
+  <div id="saleGstPreview" class="sales-tax-breakdown"><span class="muted">Products add karne par bill details yahan dikhenge.</span></div>
+  <div class="sales-summary-total"><span>Grand Total</span><strong>₹<span id="saleTotal">0.00</span></strong></div>
+  <label>Payment Method</label><select id="salePayment"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option><option>Credit / Due</option></select>
+  <button type="button" class="sales-complete-button" onclick="completeSale()">Complete Sale & Generate Invoice</button>
+  <p class="sales-summary-note">Stock sale confirm hone ke baad hi reduce hoga.</p>
+ </aside>
 </div>
-<p id="saleGstPreview" class="muted">GST: Not applied</p><div id="invoicePreview"></div>
+<div id="invoicePreview"></div>
 </section>
 <section id="salesHistory">
 <h2>Sales & Invoice History</h2>
@@ -1686,10 +1774,25 @@ const GST_STATE_CODES={"01":"Jammu and Kashmir","02":"Himachal Pradesh","03":"Pu
 function saleTaxBreakdown(items,discount,defaultRate){const subtotal=items.reduce((n,x)=>n+Number(x.amount||0),0);let gst=0,taxableTotal=0,grand=0;const rows=items.map(x=>{const share=subtotal?discount*Number(x.amount||0)/subtotal:0,rate=Number(x.gstRate==null?(defaultRate??0):x.gstRate),gross=Math.max(0,Number(x.amount||0)-share);let taxable=0,tax=0,total=0;if((x.taxType||"exclusive")==="inclusive"){taxable=rate?gross/(1+rate/100):gross;tax=gross-taxable;total=gross;}else{taxable=gross;tax=taxable*rate/100;total=taxable+tax;}gst+=tax;taxableTotal+=taxable;grand+=total;return {...x,taxableValue:taxable,taxAmount:tax,discountShare:share,lineTotal:total,appliedGstRate:rate};});return {gst,taxableTotal,grand,rows};}function calculateSaleGst(items,discount,defaultRate){return saleTaxBreakdown(items,discount,defaultRate).gst;}
 function renderSaleCart(){
 if(!$("saleCartRows"))return;
-$("saleCartRows").innerHTML=saleCart.map((x,i)=>{let p=product(x.productId)||{};return "<tr><td>"+iconMarkup(p.icon)+" "+esc(pname(p))+"<br><small>HSN: "+esc(x.hsn||p.hsn||"-")+"</small></td><td>"+esc(x.imei||x.qty+" units")+"</td><td>₹"+x.unitPrice.toFixed(2)+"</td><td><select onchange=\"updateSaleLineTax("+i+",\'gstRate\',this.value)\"><option value=\"\">Default</option>"+[0,5,12,18,28].map(r=>"<option value=\""+r+"\" "+(Number(x.gstRate)===r?"selected":"")+">"+r+"%</option>").join("")+"</select><select onchange=\"updateSaleLineTax("+i+",\'taxType\',this.value)\"><option value=\"exclusive\" "+((x.taxType||"exclusive")==="exclusive"?"selected":"")+">Exclusive</option><option value=\"inclusive\" "+(x.taxType==="inclusive"?"selected":"")+">Inclusive</option></select></td><td>₹"+x.amount.toFixed(2)+"</td><td><button class=\"secondary\" type=\"button\" onclick=\"removeSaleItem("+i+")\">Remove</button></td></tr>";}).join("")||"<tr><td colspan=\"6\">No items added</td></tr>";
-let subtotal=saleCart.reduce((s,x)=>s+x.amount,0),discount=Number($("saleDiscount").value)||0,gstOn=$("saleInvoiceType").value==="gst",rate=Number($("saleGstRate").value||0),tax=gstOn?calculateSaleGst(saleCart,discount,rate):0;
-$("saleTotal").textContent=Math.max(0,gstOn?saleTaxBreakdown(saleCart,discount,rate).grand:subtotal-discount).toFixed(2);
-const taxPreview=$("saleGstPreview");if(taxPreview){if(!gstOn)taxPreview.textContent="GST: Not applied";else{const shopState=stateFromGstin(db.locationGstins?.[activeLocation]),buyerState=$("saleCustomerState")?.value||shopState,split=gstPlaceSplit(tax,shopState,buyerState);taxPreview.textContent=split.type==="IGST"?"IGST: ₹"+split.igst.toFixed(2):"CGST: ₹"+split.cgst.toFixed(2)+" | SGST: ₹"+split.sgst.toFixed(2);}}
+const gstOn=$("saleInvoiceType").value==="gst",discount=Number($("saleDiscount").value)||0,defaultRate=null;
+const subtotal=saleCart.reduce((sum,x)=>sum+Number(x.amount||0),0);
+const breakdown=gstOn?saleTaxBreakdown(saleCart,discount,defaultRate):null;
+$("saleCartRows").innerHTML=saleCart.map((x,i)=>{
+ const p=product(x.productId)||{},rate=Number(x.gstRate??0),taxMode=(x.taxType||"exclusive")==="inclusive"?"Inclusive":"Extra";
+ return "<tr><td>"+iconMarkup(p.icon)+" <strong>"+esc(pname(p))+"</strong><br><small>HSN: "+esc(x.hsn||p.hsn||"-")+"</small></td><td>"+esc(x.imei||x.qty+" units")+"</td><td>₹"+Number(x.unitPrice).toFixed(2)+"</td><td>"+(gstOn?(rate+"% · "+taxMode):"—")+"</td><td>₹"+Number(x.amount).toFixed(2)+"</td><td><button class=\"secondary sales-remove-item\" type=\"button\" onclick=\"removeSaleItem("+i+")\">Remove</button></td></tr>";
+ }).join("")||"<tr><td colspan='6' class='sales-empty-cart'>Abhi bill mein koi product nahi hai.</td></tr>";
+ const total=gstOn?(breakdown?.grand||0):Math.max(0,subtotal-discount);
+ $("saleTotal").textContent=total.toFixed(2);
+ const preview=$("saleGstPreview");
+ if(preview){
+  const money=v=>"₹"+Number(v||0).toFixed(2);
+  if(!saleCart.length){preview.innerHTML='<span class="muted">Products add karne par bill details yahan dikhenge.</span>';}
+  else if(!gstOn){preview.innerHTML='<div class="sales-tax-row"><span>Subtotal</span><strong>'+money(subtotal)+'</strong></div><div class="sales-tax-row"><span>Discount</span><strong>− '+money(discount)+'</strong></div><div class="sales-tax-row"><span>GST</span><strong>Not applied</strong></div>';}
+  else{
+   const shopState=stateFromGstin(db.locationGstins?.[activeLocation]),buyerState=$("saleCustomerState")?.value||shopState,split=gstPlaceSplit(breakdown.gst,shopState,buyerState);
+   preview.innerHTML='<div class="sales-tax-row"><span>Items Total</span><strong>'+money(subtotal)+'</strong></div><div class="sales-tax-row"><span>Discount</span><strong>− '+money(discount)+'</strong></div><div class="sales-tax-row"><span>Taxable Amount</span><strong>'+money(breakdown.taxableTotal)+'</strong></div>'+(split.type==="IGST"?'<div class="sales-tax-row"><span>IGST</span><strong>'+money(split.igst)+'</strong></div>':'<div class="sales-tax-row"><span>CGST</span><strong>'+money(split.cgst)+'</strong></div><div class="sales-tax-row"><span>SGST</span><strong>'+money(split.sgst)+'</strong></div>')+'<div class="sales-tax-note">GST rate product ke saved rate se automatic liya gaya hai.</div>';
+  }
+ }
 }
 function invoiceMarkup(s){
 const gstOn=s.invoiceType==="gst",subtotal=Number(s.subtotal||0),discount=Number(s.discount||0),sellerState=stateFromGstin(s.gstin),buyerState=s.customerState||sellerState,gstSplit=gstPlaceSplit(Number(s.gstAmount||0),sellerState,buyerState);
