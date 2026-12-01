@@ -1066,16 +1066,18 @@ main>section#productList .product-category-browser .product-category-grid button
 @media(max-width:520px){#sales .sales-step-panel,#sales .sales-summary-panel{padding:14px!important}#sales .sales-form-grid{grid-template-columns:1fr}#sales .sales-product-grid{grid-template-columns:1fr}#sales .sales-stock-hint{grid-template-columns:auto 1fr;gap:7px 10px}#sales .sales-invoice-mode{align-items:flex-start;flex-direction:column}#sales .sales-invoice-mode select{max-width:none;width:100%}#sales .sales-discount-row{justify-content:space-between}}
 
 .sale-line-gst{width:86px;min-width:76px;margin:0 0 3px;padding:6px 7px;min-height:32px;font-size:12px}.sales-cart-wrap td .sale-line-gst{display:block}.sales-cart-wrap td small{display:block;font-size:10px}
-/* In-app toast notifications: replace native browser alert dialogs */
-#appToastRegion{position:fixed;top:92px;right:24px;z-index:99999;display:flex;flex-direction:column;gap:10px;width:min(390px,calc(100vw - 32px));pointer-events:none}
-.app-toast{pointer-events:auto;display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border:1px solid rgba(123,92,190,.18);border-radius:14px;background:rgba(255,255,255,.96);box-shadow:0 12px 35px rgba(39,24,79,.18);backdrop-filter:blur(18px);color:#29213f;font:500 13px/1.5 Inter,"Segoe UI",Arial,sans-serif;animation:appToastIn .22s ease-out}
-.app-toast-icon{width:25px;height:25px;min-width:25px;border-radius:50%;display:grid;place-items:center;background:#eee7ff;color:#7428df;font-weight:800}
-.app-toast.success .app-toast-icon{background:#e5f8ec;color:#168344}
-.app-toast.error .app-toast-icon{background:#fff0ed;color:#d64032}
-.app-toast-message{flex:1;overflow-wrap:anywhere}
-.app-toast-close{border:0;background:transparent!important;color:#8b849c!important;padding:0!important;min-height:0!important;font-size:19px;line-height:1;box-shadow:none!important}
-.app-toast-close:hover{color:#33264f!important}
-@keyframes appToastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+/* Clean modern in-app notifications with restrained colour accents */
+#appToastRegion{position:fixed;top:88px;right:22px;z-index:99999;display:flex;flex-direction:column;gap:10px;width:min(400px,calc(100vw - 32px));pointer-events:none}
+.app-toast{--toast-accent:#64748b;--toast-tint:#f8fafc;pointer-events:auto;position:relative;display:flex;align-items:flex-start;gap:13px;padding:15px 16px;border:1px solid color-mix(in srgb,var(--toast-accent) 22%,#e5e7eb);border-left:4px solid var(--toast-accent);border-radius:13px;background:var(--toast-tint);box-shadow:0 7px 22px rgba(15,23,42,.10);color:#202938;font:500 13px/1.55 Inter,"Segoe UI",Arial,sans-serif;animation:appToastIn .2s ease-out}
+.app-toast.success{--toast-accent:#16a34a;--toast-tint:#f0fdf4}
+.app-toast.error{--toast-accent:#dc2626;--toast-tint:#fff5f5}
+.app-toast.warning{--toast-accent:#d97706;--toast-tint:#fffbeb}
+.app-toast.info{--toast-accent:#2563eb;--toast-tint:#eff6ff}
+.app-toast-icon{width:32px;height:32px;min-width:32px;border-radius:10px;display:grid;place-items:center;background:var(--toast-accent);color:#fff;font-size:17px;font-weight:800;box-shadow:none}
+.app-toast-message{flex:1;overflow-wrap:anywhere;color:#263244;padding-top:1px}
+.app-toast-close{border:0;background:transparent!important;color:#64748b!important;padding:0!important;min-height:0!important;font-size:19px;line-height:1;box-shadow:none!important}
+.app-toast-close:hover{color:#111827!important}
+@keyframes appToastIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:650px){#appToastRegion{top:70px;right:12px;width:calc(100vw - 24px)}}
 
 </style>
@@ -1374,13 +1376,15 @@ main>section#productList .product-category-browser .product-category-grid button
  window.appNotify=function(message){
   const text=String(message??"");
   const lower=text.toLowerCase();
-  const isError=/\b(error|invalid|cannot|can't|not found|missing|failed|failure|not enough|exceed|already exists|must be|please select|please enter|warning)\b/.test(lower);
+  const isWarning=/\b(warning|low stock|running low|stock is low|below minimum|near minimum)\b/.test(lower);
+  const isError=/\b(error|invalid|cannot|can't|not found|missing|failed|failure|not enough|exceed|already exists|must be|please select|please enter)\b/.test(lower);
   const isSuccess=/\b(saved successfully|completed successfully|added successfully|updated successfully|has been deleted|has been added|generated and saved|recorded successfully|transferred successfully)\b/.test(lower);
+  const type=isWarning?"warning":isError?"error":isSuccess?"success":"info";
   const toast=document.createElement("div");
-  toast.className="app-toast "+(isError?"error":isSuccess?"success":"");
+  toast.className="app-toast "+type;
   const icon=document.createElement("span");
   icon.className="app-toast-icon";
-  icon.textContent=isError?"!":isSuccess?"✓":"i";
+  icon.textContent=type==="error"?"×":type==="success"?"✓":type==="warning"?"!":"i";
   const body=document.createElement("span");
   body.className="app-toast-message";
   body.textContent=text;
@@ -1393,7 +1397,7 @@ main>section#productList .product-category-browser .product-category-grid button
   toast.append(icon,body,close);
   region.appendChild(toast);
   while(region.children.length>5)region.firstElementChild.remove();
-  const duration=isError?6500:4500;
+  const duration=(isError||isWarning)?7000:5000;
   window.setTimeout(()=>{if(toast.isConnected)toast.remove();},duration);
  };
 })();
