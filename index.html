@@ -1364,14 +1364,14 @@ main>section#productList .product-category-browser .product-category-grid button
 </section>
 </main>
 <script>
-/* Professional in-app notifications. Native alert() dialogs are intentionally replaced. */
+/* Professional in-app notifications. Native appNotify() dialogs are intentionally replaced. */
 (function(){
  const region=document.createElement("div");
  region.id="appToastRegion";
  region.setAttribute("aria-live","polite");
  region.setAttribute("aria-relevant","additions");
  document.body.appendChild(region);
- window.alert=function(message){
+ window.appNotify=function(message){
   const text=String(message??"");
   const lower=text.toLowerCase();
   const isError=/\b(error|invalid|cannot|can't|not found|missing|failed|failure|not enough|exceed|already exists|must be|please select|please enter|warning)\b/.test(lower);
@@ -1503,7 +1503,7 @@ return paths[key]?'<span class="product-icon" aria-hidden="true"><svg viewBox="0
 const now=()=>new Date().toISOString();
 const date=d=>new Date(d).toLocaleString();
 function toggleSidebar(){document.body.classList.toggle("sidebar-collapsed");}
-function globalSearchGo(){const q=($("globalSearch").value||"").trim().toLowerCase();if(!q)return;const p=db.products.find(x=>(pname(x)+" "+(x.barcode||"")+" "+(x.brand||"")+" "+(x.model||"")).toLowerCase().includes(q));const d=db.devices.find(x=>String(x.imei||"").toLowerCase().includes(q));if(p||d){show("productList");$("productSearch").value=q;renderProducts();return;}const sale=db.sales.find(x=>String(x.invoiceNo||"").toLowerCase().includes(q));if(sale){show("salesHistory");return;}alert("No matching product, IMEI or invoice was found in this location.");}
+function globalSearchGo(){const q=($("globalSearch").value||"").trim().toLowerCase();if(!q)return;const p=db.products.find(x=>(pname(x)+" "+(x.barcode||"")+" "+(x.brand||"")+" "+(x.model||"")).toLowerCase().includes(q));const d=db.devices.find(x=>String(x.imei||"").toLowerCase().includes(q));if(p||d){show("productList");$("productSearch").value=q;renderProducts();return;}const sale=db.sales.find(x=>String(x.invoiceNo||"").toLowerCase().includes(q));if(sale){show("salesHistory");return;}appNotify("No matching product, IMEI or invoice was found in this location.");}
 let dashboardRange="week";
 function setDashboardRange(button,range){dashboardRange=range;document.querySelectorAll(".date-filter").forEach(x=>x.classList.toggle("active",x===button));renderDashboardSummary();}
 function renderDashboardSummary(){
@@ -1532,7 +1532,7 @@ function show(id){document.querySelectorAll("main section").forEach(s=>s.classLi
 function setActiveLocation(location){if(!locations.includes(location))return;activeLocation=location;localStorage.setItem(ACTIVE_LOCATION_KEY,location);render()}
 
 function downloadBackup(){const payload={app:"Shekh Stock",version:1,createdAt:now(),data:db};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Shekh-Stock-Backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);$("backupInfo").textContent="Backup downloaded: "+new Date().toLocaleString();}
-async function restoreBackup(){const file=$("restoreFile").files[0];if(!file)return alert("Please select a backup JSON file");try{const parsed=JSON.parse(await file.text()),data=parsed.data||parsed;if(!data||!Array.isArray(data.products)||!Array.isArray(data.devices)||!Array.isArray(data.accessories))return alert("This file is not a valid Shekh Stock backup");if(!confirm("WARNING: Current browser data will be replaced. Have you downloaded a backup of current data? Continue?"))return;localStorage.setItem(KEY,JSON.stringify(data));alert("Backup restored. The app will reload.");window.location.reload();}catch(e){alert("Backup file could not be read. Please select a valid JSON backup.");}}
+async function restoreBackup(){const file=$("restoreFile").files[0];if(!file)return appNotify("Please select a backup JSON file");try{const parsed=JSON.parse(await file.text()),data=parsed.data||parsed;if(!data||!Array.isArray(data.products)||!Array.isArray(data.devices)||!Array.isArray(data.accessories))return appNotify("This file is not a valid Shekh Stock backup");if(!confirm("WARNING: Current browser data will be replaced. Have you downloaded a backup of current data? Continue?"))return;localStorage.setItem(KEY,JSON.stringify(data));appNotify("Backup restored. The app will reload.");window.location.reload();}catch(e){appNotify("Backup file could not be read. Please select a valid JSON backup.");}}
 function productLocationQty(p,loc){return p.type==="mobile"?db.devices.filter(d=>d.productId===p.id&&d.location===loc).length:(db.accessories.find(a=>a.productId===p.id&&a.location===loc)?.qty||0);}
 function isGodownView(){return db.locationTypes[activeLocation]==="godown";}
 function locationVisible(loc){return isGodownView()||loc===activeLocation;}
@@ -1583,10 +1583,10 @@ $("supplierPaymentSupplier").innerHTML=db.suppliers.map(s=>'<option value="'+esc
 }
 function editSupplier(id){
 const s=db.suppliers.find(x=>x.id===id);if(!s)return;
-const name=prompt("Supplier name:",s.name);if(name===null)return;if(!name.trim())return alert("Supplier name required");
+const name=prompt("Supplier name:",s.name);if(name===null)return;if(!name.trim())return appNotify("Supplier name required");
 const phone=prompt("Mobile number:",s.phone||"");if(phone===null)return;
 const gstin=prompt("GSTIN (optional):",s.gstin||"");if(gstin===null)return;
-if(gstin.trim()&&!/^[0-9A-Z]{15}$/i.test(gstin.trim()))return alert("GSTIN must be 15 alphanumeric characters");
+if(gstin.trim()&&!/^[0-9A-Z]{15}$/i.test(gstin.trim()))return appNotify("GSTIN must be 15 alphanumeric characters");
 const address=prompt("Address:",s.address||"");if(address===null)return;
 s.name=name.trim();s.phone=phone.trim();s.gstin=gstin.trim().toUpperCase();s.address=address.trim();save();renderSuppliers();renderPurchases();
 }
@@ -1649,12 +1649,12 @@ function renderLocationManager(){
 const body=$("locationManageRows");if(!body)return;
 body.innerHTML=locations.map(name=>{const gst=db.locationGstins?.[name]||"";return '<tr><td>'+esc(name)+'</td><td>'+((db.locationTypes[name]==="godown")?"Godown":"Shop")+'</td><td>'+(db.locationTypes[name]==="shop"?(gst?"GSTIN: "+esc(gst):"GSTIN not added")+' <button type="button" class="secondary" onclick="editLocationGstin(\''+esc(name).replace(/'/g,"\\'")+'\')">'+(gst?"Edit GSTIN":"Add GSTIN")+'</button>':"—")+' <button type="button" class="secondary" onclick="removeLocation(\''+esc(name).replace(/'/g,"\\'")+'\')">Remove</button></td></tr>';}).join("");
 }
-function editLocationGstin(name){if(db.locationTypes[name]!=="shop")return;db.locationGstins=db.locationGstins||{};const current=db.locationGstins[name]||"",value=prompt("Enter the shop GSTIN. Leave blank to remove the GSTIN:",current);if(value===null)return;const gst=value.trim().toUpperCase();if(gst&&!/^[0-9A-Z]{15}$/.test(gst))return alert("GSTIN must contain exactly 15 letters/numbers");if(gst)db.locationGstins[name]=gst;else delete db.locationGstins[name];save();renderLocationManager();}
+function editLocationGstin(name){if(db.locationTypes[name]!=="shop")return;db.locationGstins=db.locationGstins||{};const current=db.locationGstins[name]||"",value=prompt("Enter the shop GSTIN. Leave blank to remove the GSTIN:",current);if(value===null)return;const gst=value.trim().toUpperCase();if(gst&&!/^[0-9A-Z]{15}$/.test(gst))return appNotify("GSTIN must contain exactly 15 letters/numbers");if(gst)db.locationGstins[name]=gst;else delete db.locationGstins[name];save();renderLocationManager();}
 function removeLocation(name){
 if(!locations.includes(name))return;
 const type=db.locationTypes[name];
-if(locations.filter(x=>db.locationTypes[x]===type).length<=1)return alert("At least one "+(type==="shop"?"shop":"godown")+" must remain.");
-if(locationInUse(name))return alert("This location contains stock or transaction history and cannot be removed to protect your data.");
+if(locations.filter(x=>db.locationTypes[x]===type).length<=1)return appNotify("At least one "+(type==="shop"?"shop":"godown")+" must remain.");
+if(locationInUse(name))return appNotify("This location contains stock or transaction history and cannot be removed to protect your data.");
 if(!confirm("Are you sure you want to remove "+name+"?"))return;
 locations=locations.filter(x=>x!==name);delete db.locationTypes[name];db.locations=locations;
 if(activeLocation===name){activeLocation=locations.find(x=>db.locationTypes[x]==="shop")||locations[0];localStorage.setItem(ACTIVE_LOCATION_KEY,activeLocation);}
@@ -1686,13 +1686,13 @@ return matches[0]||null;
 }
 function lookupCustomerReturnIMEI(){
 let imei=$("customerReturnLookup").value.trim();
-if(!/^\d{15}$/.test(imei)){ $("customerReturnLookupStatus").textContent="Please enter a valid 15-digit IMEI.";return alert("Enter a valid 15-digit IMEI");}
-if(db.devices.some(d=>d.imei===imei)){ $("customerReturnLookupStatus").textContent="This IMEI is already in usable stock.";return alert("This IMEI is already in usable stock");}
-if(db.returns.some(r=>r.type==="customer"&&r.imei===imei)){ $("customerReturnLookupStatus").textContent="This IMEI already has a customer return record.";return alert("This IMEI has already been returned");}
+if(!/^\d{15}$/.test(imei)){ $("customerReturnLookupStatus").textContent="Please enter a valid 15-digit IMEI.";return appNotify("Enter a valid 15-digit IMEI");}
+if(db.devices.some(d=>d.imei===imei)){ $("customerReturnLookupStatus").textContent="This IMEI is already in usable stock.";return appNotify("This IMEI is already in usable stock");}
+if(db.returns.some(r=>r.type==="customer"&&r.imei===imei)){ $("customerReturnLookupStatus").textContent="This IMEI already has a customer return record.";return appNotify("This IMEI has already been returned");}
 let found=findSoldMobileByIMEI(imei);
-if(!found){$("customerReturnLookupStatus").textContent="IMEI not found in Sales History. Check the IMEI or sale record.";return alert("This IMEI was not found in Sales History. Please check the IMEI.");}
+if(!found){$("customerReturnLookupStatus").textContent="IMEI not found in Sales History. Check the IMEI or sale record.";return appNotify("This IMEI was not found in Sales History. Please check the IMEI.");}
 let p=product(found.item.productId);
-if(!p||p.type!=="mobile"){ $("customerReturnLookupStatus").textContent="Matching mobile product could not be found.";return alert("Product record not found");}
+if(!p||p.type!=="mobile"){ $("customerReturnLookupStatus").textContent="Matching mobile product could not be found.";return appNotify("Product record not found");}
 $("customerReturnProduct").value=p.id;
 $("customerReturnImei").value=imei;
 $("customerReturnLookupStatus").textContent="Found: "+pname(p)+" · Invoice "+found.sale.invoiceNo+" · Sold at "+found.sale.location+". Choose return location and condition.";
@@ -1800,11 +1800,11 @@ $("saleAvailable").textContent=mobile?available+" device(s) available":available
 $("saleLineAmount").textContent="₹"+(Math.max(0,qty)*Math.max(0,price)).toFixed(2);
 }
 function addSaleItem(){
-let p=product($("saleProduct").value),loc=activeLocation;if(!p)return alert("Add a product first");
+let p=product($("saleProduct").value),loc=activeLocation;if(!p)return appNotify("Add a product first");
 let qty=1,device=null,imei="";
-if(p.type==="mobile"){device=db.devices.find(d=>d.id===$("saleImei").value&&d.productId===p.id&&d.location===loc);if(!device)return alert("No available IMEI at this location");imei=device.imei;if(saleCart.some(x=>x.imei===imei))return alert("This IMEI is already in the invoice");}
-else{qty=Number($("saleQty").value);let available=db.accessories.find(a=>a.productId===p.id&&a.location===loc)?.qty||0;let already=saleCart.filter(x=>x.productId===p.id).reduce((s,x)=>s+x.qty,0);if(!Number.isInteger(qty)||qty<1||qty+already>available)return alert("Quantity exceeds available stock");}
-let price=Number($("saleUnitPrice").value);if(!Number.isFinite(price)||price<0)return alert("Enter a valid sale price");
+if(p.type==="mobile"){device=db.devices.find(d=>d.id===$("saleImei").value&&d.productId===p.id&&d.location===loc);if(!device)return appNotify("No available IMEI at this location");imei=device.imei;if(saleCart.some(x=>x.imei===imei))return appNotify("This IMEI is already in the invoice");}
+else{qty=Number($("saleQty").value);let available=db.accessories.find(a=>a.productId===p.id&&a.location===loc)?.qty||0;let already=saleCart.filter(x=>x.productId===p.id).reduce((s,x)=>s+x.qty,0);if(!Number.isInteger(qty)||qty<1||qty+already>available)return appNotify("Quantity exceeds available stock");}
+let price=Number($("saleUnitPrice").value);if(!Number.isFinite(price)||price<0)return appNotify("Enter a valid sale price");
 let batchAllocations=[];
 if(p.type==="mobile"){const b=db.batches.find(x=>x.id===device.batchId);batchAllocations=[{batchId:b?.id||null,qty:1,unitCost:device.unitCost??b?.unitCost??null,costVerified:device.costVerified??b?.costVerified??false}];}
 else{
@@ -1862,19 +1862,19 @@ const preview=$("invoicePreview");if(preview){preview.innerHTML="";preview.style
 }
 function printInvoice(id){
 let s=db.sales.find(x=>x.id===id);if(!s)return;
-let w=window.open("","_blank","width=850,height=700");if(!w)return alert("Please allow pop-ups to print the invoice");
+let w=window.open("","_blank","width=850,height=700");if(!w)return appNotify("Please allow pop-ups to print the invoice");
 w.document.write(`<!doctype html><html><head><title>${esc(s.invoiceNo)}</title><style>body{font:14px Arial;margin:24px;color:#111}.invoice-paper{max-width:760px;margin:auto}.product-icon{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:#edf4fb;color:#245b91;vertical-align:middle}.product-icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #ddd}@media print{button{display:none}}</style></head><body>${invoiceMarkup(s)}<script>window.onload=()=>window.print()<\/script></body></html>`);
 w.document.close();
 }
 function completeSale(){
-let staff=$("saleStaff").value.trim();if(!staff)return alert("Enter staff name");if(!saleCart.length){addSaleItem();if(!saleCart.length)return;}
+let staff=$("saleStaff").value.trim();if(!staff)return appNotify("Enter staff name");if(!saleCart.length){addSaleItem();if(!saleCart.length)return;}
 let loc=activeLocation;
-for(let x of saleCart){if(x.location!==loc)return alert("All invoice items must be from the selected sale location. Clear the invoice and add items again.");let p=product(x.productId);if(!p)return alert("A product is missing");if(p.type==="mobile"){if(!db.devices.some(d=>d.imei===x.imei&&d.location===loc&&d.productId===p.id))return alert("IMEI stock changed. Please refresh invoice items");}else{let stock=db.accessories.find(a=>a.productId===p.id&&a.location===loc)?.qty||0;if(stock<x.qty)return alert("Not enough stock for "+pname(p));}}
-let subtotal=saleCart.reduce((s,x)=>s+x.amount,0),discount=Number($("saleDiscount").value)||0;if(discount<0||discount>subtotal)return alert("Discount cannot exceed subtotal");
+for(let x of saleCart){if(x.location!==loc)return appNotify("All invoice items must be from the selected sale location. Clear the invoice and add items again.");let p=product(x.productId);if(!p)return appNotify("A product is missing");if(p.type==="mobile"){if(!db.devices.some(d=>d.imei===x.imei&&d.location===loc&&d.productId===p.id))return appNotify("IMEI stock changed. Please refresh invoice items");}else{let stock=db.accessories.find(a=>a.productId===p.id&&a.location===loc)?.qty||0;if(stock<x.qty)return appNotify("Not enough stock for "+pname(p));}}
+let subtotal=saleCart.reduce((s,x)=>s+x.amount,0),discount=Number($("saleDiscount").value)||0;if(discount<0||discount>subtotal)return appNotify("Discount cannot exceed subtotal");
 let seq=db.sales.length+1,invoiceNo="SHS-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+String(seq).padStart(4,"0");
-const invoiceType=$("saleInvoiceType").value,gstRateRaw=$("saleGstRate").value.trim(),defaultGstRate=gstRateRaw===""?null:Number(gstRateRaw),gstin=db.locationGstins?.[loc]||"",customerState=$("saleCustomerState").value,sellerState=stateFromGstin(gstin);if(invoiceType==="gst"&&!gstin)return alert("Add this shop's GSTIN using the Add GSTIN option in Manage Shops / Godowns.");if(invoiceType==="gst"&&!sellerState)return alert("The state code in the shop GSTIN could not be identified. Please check the GSTIN.");if(invoiceType==="gst"&&!customerState)return alert("Select a customer state for the GST invoice.");if(invoiceType==="gst"&&defaultGstRate!==null&&(!Number.isFinite(defaultGstRate)||defaultGstRate<0||defaultGstRate>100))return alert("Enter a valid GST rate from 0 to 100");let items=saleCart.map(x=>({...x,gstRate:x.gstRate==null?defaultGstRate:Number(x.gstRate)}));if(invoiceType==="gst"&&items.some(x=>x.gstRate==null||!Number.isFinite(x.gstRate)||x.gstRate<0||x.gstRate>100))return alert("Select a GST rate for every product using the GST column in Bill Items.");let gstAmount=invoiceType==="gst"?calculateSaleGst(items,discount,defaultGstRate):0;let taxSummary=invoiceType==="gst"?saleTaxBreakdown(items,discount,defaultGstRate):null;let sale={id:crypto.randomUUID(),invoiceNo,at:now(),location:loc,staff,customer:$("saleCustomer").value.trim(),phone:$("salePhone").value.trim(),customerState,sellerState,payment:$("salePayment").value,invoiceType,gstin:invoiceType==="gst"?gstin:"",defaultGstRate,items,subtotal,discount,gstAmount,taxableTotal:taxSummary?.taxableTotal??subtotal-discount,total:invoiceType==="gst"?taxSummary.grand:subtotal-discount};
+const invoiceType=$("saleInvoiceType").value,gstRateRaw=$("saleGstRate").value.trim(),defaultGstRate=gstRateRaw===""?null:Number(gstRateRaw),gstin=db.locationGstins?.[loc]||"",customerState=$("saleCustomerState").value,sellerState=stateFromGstin(gstin);if(invoiceType==="gst"&&!gstin)return appNotify("Add this shop's GSTIN using the Add GSTIN option in Manage Shops / Godowns.");if(invoiceType==="gst"&&!sellerState)return appNotify("The state code in the shop GSTIN could not be identified. Please check the GSTIN.");if(invoiceType==="gst"&&!customerState)return appNotify("Select a customer state for the GST invoice.");if(invoiceType==="gst"&&defaultGstRate!==null&&(!Number.isFinite(defaultGstRate)||defaultGstRate<0||defaultGstRate>100))return appNotify("Enter a valid GST rate from 0 to 100");let items=saleCart.map(x=>({...x,gstRate:x.gstRate==null?defaultGstRate:Number(x.gstRate)}));if(invoiceType==="gst"&&items.some(x=>x.gstRate==null||!Number.isFinite(x.gstRate)||x.gstRate<0||x.gstRate>100))return appNotify("Select a GST rate for every product using the GST column in Bill Items.");let gstAmount=invoiceType==="gst"?calculateSaleGst(items,discount,defaultGstRate):0;let taxSummary=invoiceType==="gst"?saleTaxBreakdown(items,discount,defaultGstRate):null;let sale={id:crypto.randomUUID(),invoiceNo,at:now(),location:loc,staff,customer:$("saleCustomer").value.trim(),phone:$("salePhone").value.trim(),customerState,sellerState,payment:$("salePayment").value,invoiceType,gstin:invoiceType==="gst"?gstin:"",defaultGstRate,items,subtotal,discount,gstAmount,taxableTotal:taxSummary?.taxableTotal??subtotal-discount,total:invoiceType==="gst"?taxSummary.grand:subtotal-discount};
 for(let x of sale.items){let p=product(x.productId);if(p.type==="mobile"){const device=db.devices.find(d=>d.imei===x.imei&&d.location===loc&&d.productId===p.id);if(device?.batchId){const batch=db.batches.find(b=>b.id===device.batchId);if(batch)batch.qty=Math.max(0,Number(batch.qty||0)-1);}db.devices=db.devices.filter(d=>d.imei!==x.imei);}else{let stock=db.accessories.find(a=>a.productId===p.id&&a.location===loc);stock.qty-=x.qty;(x.batchAllocations||[]).forEach(layer=>{const batch=db.batches.find(b=>b.id===layer.batchId);if(batch)batch.qty=Math.max(0,Number(batch.qty||0)-layer.qty);});}const costs=(x.batchAllocations||[]).map(layer=>({batchId:layer.batchId,qty:layer.qty,unitCost:layer.unitCost,costVerified:layer.costVerified}));x.costLayers=costs;x.costOfGoodsSold=costs.every(c=>c.costVerified&&Number(c.unitCost)>0)?costs.reduce((sum,c)=>sum+c.qty*Number(c.unitCost),0):null;x.costVerified=x.costOfGoodsSold!==null;}
-db.sales.push(sale);save();saleCart=[];render();showInvoice(sale);alert("Sale saved successfully. Invoice "+invoiceNo+" has been generated below. Use Print Invoice to print or save as PDF.");
+db.sales.push(sale);save();saleCart=[];render();showInvoice(sale);appNotify("Sale saved successfully. Invoice "+invoiceNo+" has been generated below. Use Print Invoice to print or save as PDF.");
 }
 function renderReturns(){
 if(!$("returnRows"))return;
@@ -1894,28 +1894,28 @@ return '<tr><td>'+date(d.at)+'</td><td>'+esc(pname(product(d.productId)||{}))+'<
 }
 function moveDamageRecord(id){
 const d=db.damages.find(x=>x.id===id);if(!d)return;
-const target=$("damageMove_"+id)?.value;if(!target||target===d.location)return alert("Select a different destination shop");
+const target=$("damageMove_"+id)?.value;if(!target||target===d.location)return appNotify("Select a different destination shop");
 const from=d.location;d.location=target;if(!Array.isArray(d.movements))d.movements=[];
 d.movements.push({from,to:target,at:now()});save();render();
-alert("The damage/replacement record has been transferred from "+from+" to "+target+". The replacement will now be received for the selected shop.");
+appNotify("The damage/replacement record has been transferred from "+from+" to "+target+". The replacement will now be received for the selected shop.");
 }
 function receiveReplacement(id){
 let d=db.damages.find(x=>x.id===id);if(!d)return;
-let pending=d.qty-d.replacementReceived-d.lossQty;if(pending<1)return alert("No pending quantity");
+let pending=d.qty-d.replacementReceived-d.lossQty;if(pending<1)return appNotify("No pending quantity");
 let shops=locations.filter(x=>db.locationTypes[x]==="shop"),choice=prompt("Select the shop where the replacement should be received.\n"+shops.map((x,i)=>(i+1)+". "+x).join("\n")+"\nLeave blank to use the current damage location: "+d.location);
 if(choice===null)return;let destination=d.location;
-if(choice.trim()){let n=Number(choice);if(!Number.isInteger(n)||n<1||n>shops.length)return alert("Select a valid shop number.");destination=shops[n-1];}
+if(choice.trim()){let n=Number(choice);if(!Number.isInteger(n)||n<1||n>shops.length)return appNotify("Select a valid shop number.");destination=shops[n-1];}
 let raw=prompt("How many replacement items received? Pending: "+pending);if(raw===null)return;
-let qty=Number(raw);if(!Number.isInteger(qty)||qty<1||qty>pending)return alert("Enter a valid quantity up to "+pending);
+let qty=Number(raw);if(!Number.isInteger(qty)||qty<1||qty>pending)return appNotify("Enter a valid quantity up to "+pending);
 let p=product(d.productId);
 let costRaw=prompt("Enter the actual per-unit cost of the replacement item (₹). Leave blank if the cost is unknown; it will remain unverified.");
 if(costRaw===null)return;
 let replacementCost=costRaw.trim()===""?null:Number(costRaw);
-if(replacementCost!==null&&(!Number.isFinite(replacementCost)||replacementCost<0))return alert("Enter a valid replacement cost or leave the field blank.");
+if(replacementCost!==null&&(!Number.isFinite(replacementCost)||replacementCost<0))return appNotify("Enter a valid replacement cost or leave the field blank.");
 if(p.type==="mobile"){
 let rawImeis=prompt("Enter "+qty+" NEW replacement IMEI(s), one per line (15 digits):");if(rawImeis===null)return;
 let arr=rawImeis.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
-if(arr.length!==qty||arr.some(x=>!/^[0-9]{15}$/.test(x))||new Set(arr).size!==arr.length||arr.some(x=>db.devices.some(v=>v.imei===x)))return alert("Enter exactly "+qty+" unique, unused 15-digit IMEI(s)");
+if(arr.length!==qty||arr.some(x=>!/^[0-9]{15}$/.test(x))||new Set(arr).size!==arr.length||arr.some(x=>db.devices.some(v=>v.imei===x)))return appNotify("Enter exactly "+qty+" unique, unused 15-digit IMEI(s)");
 arr.forEach(imei=>{const batchId=crypto.randomUUID(),verified=replacementCost!==null&&replacementCost>0;db.batches.push({id:batchId,productId:p.id,location:destination,qty:1,unitCost:verified?replacementCost:null,source:"replacement",costVerified:verified,barcode:imei,createdAt:new Date().toISOString(),replacementForDamageId:d.id});db.devices.push({id:crypto.randomUUID(),productId:p.id,imei,location:destination,batchId,unitCost:verified?replacementCost:null,costVerified:verified});});
 d.replacementImeis.push(...arr);
 }else{
@@ -1926,14 +1926,14 @@ p.catalogLocations=p.catalogLocations||[];if(!p.catalogLocations.includes(destin
 db.categoryLocations=db.categoryLocations||{};db.categoryLocations[p.category]=db.categoryLocations[p.category]||[];if(!db.categoryLocations[p.category].includes(destination))db.categoryLocations[p.category].push(destination);
 d.replacementReceived+=qty;d.replacementLocations=d.replacementLocations||[];d.replacementLocations.push({location:destination,qty,unitCost:replacementCost,costVerified:replacementCost!==null&&replacementCost>0,at:now()});
 let left=d.qty-d.replacementReceived-d.lossQty;d.status=left===0?(d.lossQty>0?"Closed - Partial Replacement / Loss":"Replacement Received"):"Partially Received";
-save();render();alert(qty+" replacement item(s) added to "+destination+" stock.");
+save();render();appNotify(qty+" replacement item(s) added to "+destination+" stock.");
 }
 function markTotalLoss(id){
 let d=db.damages.find(x=>x.id===id);if(!d)return;
 let pending=d.qty-d.replacementReceived-d.lossQty;if(pending<1)return;
 if(!confirm("Mark remaining "+pending+" item(s) as Total Loss? This cannot be undone from this screen."))return;
 d.lossQty+=pending;d.status=d.replacementReceived>0?"Closed - Partial Replacement / Loss":"Total Loss";
-save();render();alert("Remaining quantity marked as Total Loss.");
+save();render();appNotify("Remaining quantity marked as Total Loss.");
 }
 function renderSalesHistory(){
 if(!$("salesRows"))return;
@@ -1957,28 +1957,28 @@ it.innerHTML=items.map(x=>"<option value='"+esc(x.id)+"' data-code='"+esc(x.code
 if($("barcodeItemHint"))$("barcodeItemHint").textContent=p&&p.type==="mobile"?"Mobile labels use the original unique IMEI.":"Accessory labels use one barcode per batch.";
 }
 function generateMissingBarcode(){
-const p=product($("barcodeProduct").value);if(!p||p.type==="mobile")return alert("Mobile devices use their original IMEI as the barcode.");
+const p=product($("barcodeProduct").value);if(!p||p.type==="mobile")return appNotify("Mobile devices use their original IMEI as the barcode.");
 const selectedId=$("barcodeItem").value;
 let b=db.batches.find(x=>x.id===selectedId&&x.productId===p.id&&x.location===activeLocation);
 if(!b||b.barcode){
  b=db.batches.find(x=>x.productId===p.id&&x.location===activeLocation&&Number(x.qty)>0&&!x.barcode);
 }
-if(!b)return alert("All available stock batches for this product already have barcodes. No new barcode is required.");
+if(!b)return appNotify("All available stock batches for this product already have barcodes. No new barcode is required.");
 let code;do{code="SHB"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();}while(db.batches.some(x=>x.barcode===code)||db.products.some(x=>x.barcode===code));
-b.barcode=code;save();renderBarcodeOptions();$("barcodeItem").value=b.id;alert("The missing batch barcode has been generated and saved.");
+b.barcode=code;save();renderBarcodeOptions();$("barcodeItem").value=b.id;appNotify("The missing batch barcode has been generated and saved.");
 }
 function setBarcodeCopiesToBatchQty(){
-const p=product($("barcodeProduct").value),o=$("barcodeItem").selectedOptions[0];if(!p||!o)return alert("Select a product and barcode item.");const qty=p.type==="mobile"?1:Number(o.dataset.qty||1);$("barcodeCopies").value=Math.min(qty,500);if(qty>500)alert("Maximum 500 labels per print. Repeat for remaining labels.");
+const p=product($("barcodeProduct").value),o=$("barcodeItem").selectedOptions[0];if(!p||!o)return appNotify("Select a product and barcode item.");const qty=p.type==="mobile"?1:Number(o.dataset.qty||1);$("barcodeCopies").value=Math.min(qty,500);if(qty>500)appNotify("Maximum 500 labels per print. Repeat for remaining labels.");
 }
 
 function printBarcodeLabel(){
-const p=product($("barcodeProduct").value),o=$("barcodeItem").selectedOptions[0];if(!p||!o)return alert("Select a product and location stock item.");
-const code=o.dataset.code||"",copies=p.type==="mobile"?1:Number($("barcodeCopies").value);if(!code)return alert("Barcode is missing. Generate a barcode or select another item.");
-if(!Number.isInteger(copies)||copies<1||copies>500)return alert("Enter a copy count between 1 and 500.");
-let svg;try{svg=code39Svg(code)}catch(e){return alert(e.message)}
+const p=product($("barcodeProduct").value),o=$("barcodeItem").selectedOptions[0];if(!p||!o)return appNotify("Select a product and location stock item.");
+const code=o.dataset.code||"",copies=p.type==="mobile"?1:Number($("barcodeCopies").value);if(!code)return appNotify("Barcode is missing. Generate a barcode or select another item.");
+if(!Number.isInteger(copies)||copies<1||copies>500)return appNotify("Enter a copy count between 1 and 500.");
+let svg;try{svg=code39Svg(code)}catch(e){return appNotify(e.message)}
 const z=$("barcodeSize").value.split("x").map(Number);let labels="";
 for(let i=0;i<copies;i++)labels+="<div class='label'><b>"+esc(pname(p))+"</b>"+svg+"<small>"+esc(code)+"</small></div>";
-const w=window.open("","_blank","width=600,height=600");if(!w)return alert("Allow pop-ups in your browser to print barcode labels.");
+const w=window.open("","_blank","width=600,height=600");if(!w)return appNotify("Allow pop-ups in your browser to print barcode labels.");
 const css="@page{size:"+z[0]+"mm "+z[1]+"mm;margin:0}body{margin:0;font-family:Arial}.label{width:"+z[0]+"mm;height:"+z[1]+"mm;box-sizing:border-box;padding:2mm;display:flex;flex-direction:column;align-items:center;justify-content:center;page-break-after:always}.label svg{width:100%;max-height:"+(z[1]-12)+"mm;fill:black}b{font-size:9pt}small{font-size:8pt}";
 w.document.write("<html><head><style>"+css+"\\n\\n</style></head><body>"+labels+"<script>window.onload=function(){window.print()}<"+"/script></body></html>");w.document.close();
 }
@@ -2006,7 +2006,7 @@ return '<tr><td class="icon-preview">'+iconMarkup(p.icon)+'</td><td>'+esc(pname(
 }).join("")||"<tr><td colspan='7'>No products found</td></tr>";
 }
 function editProduct(id){
-const p=product(id);if(!p)return alert("Product not found");
+const p=product(id);if(!p)return appNotify("Product not found");
 $("editProductId").value=p.id;$("editProductName").value=p.name||"";$("editProductBrand").value=p.brand||"";$("editProductModel").value=p.model||"";$("editProductCategory").value=productCategory(p);
 $("editProductSalePrice").value=Number(p.salePrice||0);$("editProductPurchasePrice").value=p.purchasePrice==null?"":p.purchasePrice;$("editProductGstRate").value=p.gstRate==null?"":String(p.gstRate);$("editProductTaxType").value=p.saleTaxType||"exclusive";$("editProductHsn").value=p.hsn||"";
 $("editProductMinStock").value=Number(p.minStock||0);$("editProductBarcode").value=p.barcode||"";const knownIcons=["phone","charger","earbuds","battery","box","case","watch","laptop","parts","gadget"];if(knownIcons.includes(p.icon||"box")){$("editProductIcon").value=p.icon||"box";$("editCustomIcon").value="";}else{$("editProductIcon").value="custom";$("editCustomIcon").value=p.icon||"";}toggleEditCustomIcon();
@@ -2016,23 +2016,23 @@ function cancelProductEdit(){$("productEditForm").reset();$("productEditPanel").
 function deleteProduct(id){
 const p=product(id);if(!p)return;
 const qty=p.type==="mobile"?db.devices.some(d=>d.productId===id):db.accessories.some(x=>x.productId===id&&Number(x.qty||0)>0);
-if(qty)return alert("This product still has stock. Sell, transfer, or otherwise clear the stock before deleting the product.");
+if(qty)return appNotify("This product still has stock. Sell, transfer, or otherwise clear the stock before deleting the product.");
 const historyKeys=["transfers","stockOuts","sales","returns","damages","adjustments","purchases"];
 const hasHistory=historyKeys.some(k=>Array.isArray(db[k])&&db[k].some(x=>x&&(x.productId===id||(Array.isArray(x.items)&&x.items.some(it=>it&&it.productId===id)))));
-if(hasHistory)return alert("This product has transaction history and cannot be deleted to preserve your records.");
+if(hasHistory)return appNotify("This product has transaction history and cannot be deleted to preserve your records.");
 if(!confirm('"'+pname(p)+'" will be permanently deleted. Continue?'))return;
 db.products=db.products.filter(x=>x.id!==id);db.accessories=db.accessories.filter(x=>x.productId!==id);save();cancelProductEdit();render();
 }
 $("productEditForm").onsubmit=e=>{
-e.preventDefault();const p=product($("editProductId").value);if(!p)return alert("Product not found");
+e.preventDefault();const p=product($("editProductId").value);if(!p)return appNotify("Product not found");
 const name=$("editProductName").value.trim(),barcode=$("editProductBarcode").value.trim(),salePrice=Number($("editProductSalePrice").value),purchaseRaw=$("editProductPurchasePrice").value.trim(),purchasePrice=purchaseRaw===""?null:Number(purchaseRaw),minStock=Number($("editProductMinStock").value);
-if(!name)return alert("Enter a product name.");
-if(!Number.isFinite(salePrice)||salePrice<0)return alert("Enter a valid selling price.");
-if(purchasePrice!==null&&(!Number.isFinite(purchasePrice)||purchasePrice<0))return alert("Enter a valid purchase price.");
-if(!Number.isInteger(minStock)||minStock<0)return alert("Minimum stock must be zero or a positive whole number.");
-if(barcode&&db.products.some(x=>x.id!==p.id&&x.barcode&&x.barcode.toLowerCase()===barcode.toLowerCase()))return alert("This barcode is already assigned to another product.");
-const category=$("editProductCategory").value.trim();if(!category)return alert("Enter a category.");const selectedIcon=$("editProductIcon").value,customIcon=$("editCustomIcon").value.trim();if(selectedIcon==="custom"&&!customIcon)return alert("Enter a custom emoji icon.");p.name=name;p.brand=$("editProductBrand").value.trim();p.model=$("editProductModel").value.trim();p.category=category;if(!db.categories.includes(category))db.categories.push(category);const gr=$("editProductGstRate").value.trim();p.gstRate=gr===""?null:Number(gr);p.saleTaxType=$("editProductTaxType").value;p.hsn=$("editProductHsn").value.trim();p.salePrice=salePrice;p.purchasePrice=purchasePrice;p.minStock=minStock;p.barcode=barcode;p.icon=selectedIcon==="custom"?customIcon:selectedIcon;
-save();cancelProductEdit();render();alert("Product details have been updated.");
+if(!name)return appNotify("Enter a product name.");
+if(!Number.isFinite(salePrice)||salePrice<0)return appNotify("Enter a valid selling price.");
+if(purchasePrice!==null&&(!Number.isFinite(purchasePrice)||purchasePrice<0))return appNotify("Enter a valid purchase price.");
+if(!Number.isInteger(minStock)||minStock<0)return appNotify("Minimum stock must be zero or a positive whole number.");
+if(barcode&&db.products.some(x=>x.id!==p.id&&x.barcode&&x.barcode.toLowerCase()===barcode.toLowerCase()))return appNotify("This barcode is already assigned to another product.");
+const category=$("editProductCategory").value.trim();if(!category)return appNotify("Enter a category.");const selectedIcon=$("editProductIcon").value,customIcon=$("editCustomIcon").value.trim();if(selectedIcon==="custom"&&!customIcon)return appNotify("Enter a custom emoji icon.");p.name=name;p.brand=$("editProductBrand").value.trim();p.model=$("editProductModel").value.trim();p.category=category;if(!db.categories.includes(category))db.categories.push(category);const gr=$("editProductGstRate").value.trim();p.gstRate=gr===""?null:Number(gr);p.saleTaxType=$("editProductTaxType").value;p.hsn=$("editProductHsn").value.trim();p.salePrice=salePrice;p.purchasePrice=purchasePrice;p.minStock=minStock;p.barcode=barcode;p.icon=selectedIcon==="custom"?customIcon:selectedIcon;
+save();cancelProductEdit();render();appNotify("Product details have been updated.");
 };
 let editingCategoryName=null;
 function renderCategoryManager(){
@@ -2056,7 +2056,7 @@ $("categoryManagerCancel").style.display="none";
 }
 function startCategoryEdit(category){
 const linked=db.products.filter(p=>productCategory(p)===category);
-if(linked.length)return alert('This category is linked to '+linked.length+' product(s). Change their categories in Product Edit. The category can be renamed once no products are linked to it.');
+if(linked.length)return appNotify('This category is linked to '+linked.length+' product(s). Change their categories in Product Edit. The category can be renamed once no products are linked to it.');
 editingCategoryName=category;
 $("categoryManagerName").value=category;
 $("categoryManagerSave").textContent="Save Changes";
@@ -2068,7 +2068,7 @@ const assigned=catalogProducts(activeLocation).filter(p=>productCategory(p)===ca
 const inStock=assigned.filter(p=>productLocationQty(p,activeLocation)>0);
 if(assigned.length){
  const details=inStock.length?inStock.length+" product(s) still have stock.":"This category has "+assigned.length+" product(s) linked to it.";
- return alert("WARNING: CATEGORY CANNOT BE DELETED\n\n"+details+"\n\nChange these products to another category or remove them from this location first. Product records, stock, and history will not be deleted.");
+ return appNotify("WARNING: CATEGORY CANNOT BE DELETED\n\n"+details+"\n\nChange these products to another category or remove them from this location first. Product records, stock, and history will not be deleted.");
 }
 const warning="WARNING: You are about to delete '"+category+"' from '"+activeLocation+"'.\n\n• The category will be removed only from this location.\n• Categories at other locations will not be affected.\n• No product, stock, or transaction history will be deleted.\n• You can create this category again if needed.\n\nAre you sure you want to continue?";
 if(!confirm(warning))return;
@@ -2080,28 +2080,28 @@ if(Array.isArray(db.categoryLocations?.[category])){
 db.categories=(db.categories||[]).filter(c=>c!==category);
 if(editingCategoryName===category)cancelCategoryEdit();
 save();render();
-alert("'"+category+"' category at '"+activeLocation+"' has been deleted. Product and stock data remain safe.");
+appNotify("'"+category+"' category at '"+activeLocation+"' has been deleted. Product and stock data remain safe.");
 }
 function deleteUnusedCategory(){
 const currentCategories=catalogCategories(activeLocation);
-if(!currentCategories.length)return alert("No categories are available at this location.");
+if(!currentCategories.length)return appNotify("No categories are available at this location.");
 const choice=prompt(activeLocation+": Select a category to delete from \n"+currentCategories.map((c,i)=>(i+1)+". "+c).join("\n")+"\nEnter the category number:");
 if(choice===null)return;
 const n=Number(choice);
-if(!Number.isInteger(n)||n<1||n>currentCategories.length)return alert("Enter a valid category number.");
+if(!Number.isInteger(n)||n<1||n>currentCategories.length)return appNotify("Enter a valid category number.");
 const category=currentCategories[n-1];
 const assignedProducts=catalogProducts(activeLocation).filter(p=>productCategory(p)===category);
 if(assignedProducts.length){
   const inStock=assignedProducts.filter(p=>productLocationQty(p,activeLocation)>0);
-  if(inStock.length)return alert('"'+category+'" cannot be deleted because '+inStock.length+' product(s) in this category still have stock at this location. Transfer the stock or clear it first.');
-  return alert('"'+category+'" has '+assignedProducts.length+' product(s) listed in this location. Remove those products or change their category before deleting this category.');
+  if(inStock.length)return appNotify('"'+category+'" cannot be deleted because '+inStock.length+' product(s) in this category still have stock at this location. Transfer the stock or clear it first.');
+  return appNotify('"'+category+'" has '+assignedProducts.length+' product(s) listed in this location. Remove those products or change their category before deleting this category.');
 }
 if(!confirm('"'+category+'" category only from '+activeLocation+'? Data at other locations will not be affected.'))return;
 if(Array.isArray(db.categoryLocations?.[category])){
   db.categoryLocations[category]=db.categoryLocations[category].filter(loc=>loc!==activeLocation);
   if(!db.categoryLocations[category].length)delete db.categoryLocations[category];
 }
-save();render();alert('"'+category+'" has been deleted from '+activeLocation+'.');
+save();render();appNotify('"'+category+'" has been deleted from '+activeLocation+'.');
 }
 function toggleProductCategory(category){
 if(expandedProductCategories.has(category))expandedProductCategories.delete(category);else expandedProductCategories.add(category);
@@ -2188,7 +2188,7 @@ function processSaleBarcodeScan(){
    if($("saleQty"))$("saleQty").value=1;
   }else{
    const p=db.products.find(x=>x.type==="accessory"&&x.barcode&&x.barcode.toLowerCase()===normalized);
-   if(!p){alert("Barcode or IMEI not found, or no stock is available at this location.");field.select();return false;}
+   if(!p){appNotify("Barcode or IMEI not found, or no stock is available at this location.");field.select();return false;}
    $("saleProduct").value=p.id;syncSale();$("saleQty").value=1;
   }
  }
@@ -2223,89 +2223,89 @@ $("outScanAccessoryQty").style.display=((p&&p.type==="accessory")||batch)?"block
 });
 $("locationForm").onsubmit=e=>{
 e.preventDefault();let name=$("newLocationName").value.trim(),type=$("newLocationType").value;
-if(!name)return alert("Enter a location name.");
-if(locations.some(x=>x.toLowerCase()===name.toLowerCase()))return alert("This location already exists.");
-let gstin=$("newLocationGstin").value.trim().toUpperCase();if(type==="shop"&&gstin&&!/^[0-9A-Z]{15}$/.test(gstin))return alert("GSTIN must contain exactly 15 letters/numbers");locations.push(name);db.locations=locations;db.locationTypes[name]=type;db.locationGstins=db.locationGstins||{};if(type==="shop"&&gstin)db.locationGstins[name]=gstin;save();e.target.reset();render();alert(name+" has been added successfully.");
+if(!name)return appNotify("Enter a location name.");
+if(locations.some(x=>x.toLowerCase()===name.toLowerCase()))return appNotify("This location already exists.");
+let gstin=$("newLocationGstin").value.trim().toUpperCase();if(type==="shop"&&gstin&&!/^[0-9A-Z]{15}$/.test(gstin))return appNotify("GSTIN must contain exactly 15 letters/numbers");locations.push(name);db.locations=locations;db.locationTypes[name]=type;db.locationGstins=db.locationGstins||{};if(type==="shop"&&gstin)db.locationGstins[name]=gstin;save();e.target.reset();render();appNotify(name+" has been added successfully.");
 };
 $("adjustProduct").innerHTML=catalogProducts().map(p=>'<option value="'+p.id+'">'+esc(pname(p))+'</option>').join("");
-$("adjustProduct").onchange=syncAdjustment;$("adjustLocation").onchange=syncAdjustmentBatches;$("adjustAccessoryAction").onchange=syncAdjustmentBatches;$("adjustBatchMethod").onchange=syncAdjustmentBatches;$("adjustBatchScan").onchange=()=>{const code=$("adjustBatchScan").value.trim(),b=db.batches.find(x=>x.productId===$("adjustProduct").value&&x.location===$("adjustLocation").value&&x.barcode===code&&Number(x.qty)>0);if(!b){alert("Batch barcode not found at this location");return;} $("adjustBatchSelect").value=b.id;$("adjustBatchMethod").value="manual";syncAdjustmentBatches();$("adjustBatchSelect").value=b.id;};
+$("adjustProduct").onchange=syncAdjustment;$("adjustLocation").onchange=syncAdjustmentBatches;$("adjustAccessoryAction").onchange=syncAdjustmentBatches;$("adjustBatchMethod").onchange=syncAdjustmentBatches;$("adjustBatchScan").onchange=()=>{const code=$("adjustBatchScan").value.trim(),b=db.batches.find(x=>x.productId===$("adjustProduct").value&&x.location===$("adjustLocation").value&&x.barcode===code&&Number(x.qty)>0);if(!b){appNotify("Batch barcode not found at this location");return;} $("adjustBatchSelect").value=b.id;$("adjustBatchMethod").value="manual";syncAdjustmentBatches();$("adjustBatchSelect").value=b.id;};
 $("purchaseProduct").onchange=syncPurchase;
 $("adjustmentForm").onsubmit=e=>{
-e.preventDefault();let p=product($("adjustProduct").value),loc=$("adjustLocation").value,reason=$("adjustReason").value.trim(),staff=$("adjustStaff").value.trim();if(!p||!reason||!staff)return alert("Complete all required fields");
+e.preventDefault();let p=product($("adjustProduct").value),loc=$("adjustLocation").value,reason=$("adjustReason").value.trim(),staff=$("adjustStaff").value.trim();if(!p||!reason||!staff)return appNotify("Complete all required fields");
 if(p.type==="mobile"){
-let arr=$("adjustImeis").value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);if(!arr.length)return alert("Enter IMEI(s)");if(arr.some(x=>!/^\d{15}$/.test(x)))return alert("Each IMEI must be 15 digits");
-if($("adjustMobileAction").value==="add"){if(new Set(arr).size!==arr.length||arr.some(x=>db.devices.some(d=>d.imei===x)))return alert("Duplicate IMEI found");let before=productLocationQty(p,loc);arr.forEach(imei=>{const d={id:crypto.randomUUID(),productId:p.id,imei,location:loc};db.devices.push(d);ensureDeviceBatch(d);});let after=productLocationQty(p,loc);db.adjustments.push({id:crypto.randomUUID(),productId:p.id,location:loc,before,after,reason,staff,at:now(),items:arr,unitCostVerified:false});}
-else{let found=arr.map(imei=>db.devices.find(d=>d.imei===imei&&d.productId===p.id&&d.location===loc));if(found.some(x=>!x))return alert("One or more IMEIs are not at this location");let before=productLocationQty(p,loc),costLayers=found.map(d=>{const b=ensureDeviceBatch(d);b.qty=Math.max(0,Number(b.qty||0)-1);return {batchId:b.id,qty:1,unitCost:b.unitCost,costVerified:b.costVerified};});db.devices=db.devices.filter(d=>!arr.includes(d.imei));let after=productLocationQty(p,loc);db.adjustments.push({id:crypto.randomUUID(),productId:p.id,location:loc,before,after,reason,staff,at:now(),items:arr,costLayers});}
-}else{let qty=Number($("adjustQty").value),action=$("adjustAccessoryAction").value,stock=db.accessories.find(a=>a.productId===p.id&&a.location===loc),before=stock?stock.qty:0;if(!Number.isInteger(qty)||qty<1)return alert("Enter valid quantity");if(action==="remove"&&before<qty)return alert("Not enough stock to decrease");if(!stock&&action==="add"){stock={productId:p.id,location:loc,qty:0};db.accessories.push(stock);}if(action==="add"){stock.qty+=qty;const batch=addAccessoryBatch(p.id,loc,qty,null,"adjustment-add");db.adjustments.push({id:crypto.randomUUID(),productId:p.id,location:loc,before,after:stock.qty,reason,staff,at:now(),addedBatchId:batch.id,costVerified:false});}else{const method=$("adjustBatchMethod").value,chosenId=method==="fifo"?null:$("adjustBatchSelect").value,chosen=db.batches.find(b=>b.id===chosenId&&b.productId===p.id&&b.location===loc&&Number(b.qty)>0);if(method!=="fifo"&&!chosen)return alert("Select or scan an available batch");if(method!=="fifo"&&Number(chosen.qty)<qty)return alert("Selected batch has only "+Number(chosen.qty)+" units. Choose a batch with enough stock or use FIFO.");const costLayers=consumeAccessoryBatches(p.id,loc,qty,chosenId);if(method!=="fifo"&&(costLayers.length!==1||costLayers[0].batchId!==chosenId||costLayers[0].qty!==qty))return alert("Selected batch quantity is insufficient; no other batch was used.");stock.qty-=qty;db.adjustments.push({id:crypto.randomUUID(),productId:p.id,location:loc,before,after:stock.qty,reason,staff,at:now(),removalMethod:method,selectedBatchId:chosenId||null,costLayers});}}
-save();e.target.reset();syncAdjustment();render();alert("Stock adjustment saved with history.");
+let arr=$("adjustImeis").value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);if(!arr.length)return appNotify("Enter IMEI(s)");if(arr.some(x=>!/^\d{15}$/.test(x)))return appNotify("Each IMEI must be 15 digits");
+if($("adjustMobileAction").value==="add"){if(new Set(arr).size!==arr.length||arr.some(x=>db.devices.some(d=>d.imei===x)))return appNotify("Duplicate IMEI found");let before=productLocationQty(p,loc);arr.forEach(imei=>{const d={id:crypto.randomUUID(),productId:p.id,imei,location:loc};db.devices.push(d);ensureDeviceBatch(d);});let after=productLocationQty(p,loc);db.adjustments.push({id:crypto.randomUUID(),productId:p.id,location:loc,before,after,reason,staff,at:now(),items:arr,unitCostVerified:false});}
+else{let found=arr.map(imei=>db.devices.find(d=>d.imei===imei&&d.productId===p.id&&d.location===loc));if(found.some(x=>!x))return appNotify("One or more IMEIs are not at this location");let before=productLocationQty(p,loc),costLayers=found.map(d=>{const b=ensureDeviceBatch(d);b.qty=Math.max(0,Number(b.qty||0)-1);return {batchId:b.id,qty:1,unitCost:b.unitCost,costVerified:b.costVerified};});db.devices=db.devices.filter(d=>!arr.includes(d.imei));let after=productLocationQty(p,loc);db.adjustments.push({id:crypto.randomUUID(),productId:p.id,location:loc,before,after,reason,staff,at:now(),items:arr,costLayers});}
+}else{let qty=Number($("adjustQty").value),action=$("adjustAccessoryAction").value,stock=db.accessories.find(a=>a.productId===p.id&&a.location===loc),before=stock?stock.qty:0;if(!Number.isInteger(qty)||qty<1)return appNotify("Enter valid quantity");if(action==="remove"&&before<qty)return appNotify("Not enough stock to decrease");if(!stock&&action==="add"){stock={productId:p.id,location:loc,qty:0};db.accessories.push(stock);}if(action==="add"){stock.qty+=qty;const batch=addAccessoryBatch(p.id,loc,qty,null,"adjustment-add");db.adjustments.push({id:crypto.randomUUID(),productId:p.id,location:loc,before,after:stock.qty,reason,staff,at:now(),addedBatchId:batch.id,costVerified:false});}else{const method=$("adjustBatchMethod").value,chosenId=method==="fifo"?null:$("adjustBatchSelect").value,chosen=db.batches.find(b=>b.id===chosenId&&b.productId===p.id&&b.location===loc&&Number(b.qty)>0);if(method!=="fifo"&&!chosen)return appNotify("Select or scan an available batch");if(method!=="fifo"&&Number(chosen.qty)<qty)return appNotify("Selected batch has only "+Number(chosen.qty)+" units. Choose a batch with enough stock or use FIFO.");const costLayers=consumeAccessoryBatches(p.id,loc,qty,chosenId);if(method!=="fifo"&&(costLayers.length!==1||costLayers[0].batchId!==chosenId||costLayers[0].qty!==qty))return appNotify("Selected batch quantity is insufficient; no other batch was used.");stock.qty-=qty;db.adjustments.push({id:crypto.randomUUID(),productId:p.id,location:loc,before,after:stock.qty,reason,staff,at:now(),removalMethod:method,selectedBatchId:chosenId||null,costLayers});}}
+save();e.target.reset();syncAdjustment();render();appNotify("Stock adjustment saved with history.");
 };
 function syncPurchase(){let p=product($("purchaseProduct").value),mobile=p&&p.type==="mobile";$("purchaseMobileFields").style.display=mobile?"block":"none";$("purchaseAccessoryFields").style.display=mobile?"none":"block";}
 $("supplierLedgerSelect").onchange=renderSupplierLedger;
-$("supplierPaymentForm").onsubmit=e=>{e.preventDefault();const s=db.suppliers.find(x=>x.id===$("supplierPaymentSupplier").value),amount=Number($("supplierPaymentAmount").value),dateValue=$("supplierPaymentDate").value,staff=$("supplierPaymentStaff").value.trim();if(!s||!Number.isFinite(amount)||amount<=0||!dateValue||!staff)return alert("Supplier, valid amount, date and staff name are required");db.supplierPayments.push({id:crypto.randomUUID(),supplierId:s.id,supplier:s.name,amount,mode:$("supplierPaymentMode").value,reference:$("supplierPaymentReference").value.trim(),note:$("supplierPaymentNote").value.trim(),staff,at:new Date(dateValue+"T12:00:00").toISOString()});save();e.target.reset();$("supplierPaymentDate").value=new Date().toISOString().slice(0,10);renderSuppliers();alert("Supplier payment recorded");};
-$("supplierForm").onsubmit=e=>{e.preventDefault();const name=$("supplierName").value.trim(),phone=$("supplierPhone").value.trim(),gstin=$("supplierGstin").value.trim().toUpperCase();if(!name)return alert("Supplier name required");if(gstin&&!/^[0-9A-Z]{15}$/.test(gstin))return alert("GSTIN must be 15 alphanumeric characters");if(db.suppliers.some(s=>s.name.toLowerCase()===name.toLowerCase()))return alert("Supplier already exists");db.suppliers.push({id:crypto.randomUUID(),name,phone,gstin,address:$("supplierAddress").value.trim(),note:$("supplierNote").value.trim(),createdAt:now()});save();e.target.reset();renderSuppliers();alert("Supplier saved");};
+$("supplierPaymentForm").onsubmit=e=>{e.preventDefault();const s=db.suppliers.find(x=>x.id===$("supplierPaymentSupplier").value),amount=Number($("supplierPaymentAmount").value),dateValue=$("supplierPaymentDate").value,staff=$("supplierPaymentStaff").value.trim();if(!s||!Number.isFinite(amount)||amount<=0||!dateValue||!staff)return appNotify("Supplier, valid amount, date and staff name are required");db.supplierPayments.push({id:crypto.randomUUID(),supplierId:s.id,supplier:s.name,amount,mode:$("supplierPaymentMode").value,reference:$("supplierPaymentReference").value.trim(),note:$("supplierPaymentNote").value.trim(),staff,at:new Date(dateValue+"T12:00:00").toISOString()});save();e.target.reset();$("supplierPaymentDate").value=new Date().toISOString().slice(0,10);renderSuppliers();appNotify("Supplier payment recorded");};
+$("supplierForm").onsubmit=e=>{e.preventDefault();const name=$("supplierName").value.trim(),phone=$("supplierPhone").value.trim(),gstin=$("supplierGstin").value.trim().toUpperCase();if(!name)return appNotify("Supplier name required");if(gstin&&!/^[0-9A-Z]{15}$/.test(gstin))return appNotify("GSTIN must be 15 alphanumeric characters");if(db.suppliers.some(s=>s.name.toLowerCase()===name.toLowerCase()))return appNotify("Supplier already exists");db.suppliers.push({id:crypto.randomUUID(),name,phone,gstin,address:$("supplierAddress").value.trim(),note:$("supplierNote").value.trim(),createdAt:now()});save();e.target.reset();renderSuppliers();appNotify("Supplier saved");};
 $("purchaseReturnSupplier").onchange=syncPurchaseReturn;$("purchaseReturnLocation").onchange=syncPurchaseReturn;$("purchaseReturnProduct").onchange=syncPurchaseReturn;$("purchaseReturnBatch").onchange=syncPurchaseReturn;
-$("purchaseReturnForm").onsubmit=e=>{e.preventDefault();const supplier=db.suppliers.find(s=>s.id===$("purchaseReturnSupplier").value),p=product($("purchaseReturnProduct").value),loc=$("purchaseReturnLocation").value,batch=db.batches.find(b=>b.id===$("purchaseReturnBatch").value),staff=$("purchaseReturnStaff").value.trim(),reason=$("purchaseReturnReason").value.trim();if(!supplier||!p||!batch||!staff||!reason)return alert("Complete all required fields");if(batch.location!==loc||batch.productId!==p.id||Number(batch.qty)<=0)return alert("Selected batch is no longer available");const purchase=db.purchases.find(x=>x.id===batch.purchaseId&&x.supplierId===supplier.id);if(!purchase)return alert("Selected batch does not belong to this supplier");let record={id:crypto.randomUUID(),purchaseId:purchase.id,batchId:batch.id,supplier:supplier.name,supplierId:supplier.id,productId:p.id,location:loc,unitCost:batch.unitCost??null,costVerified:!!batch.costVerified,reason,reference:$("purchaseReturnReference").value.trim(),staff,at:now()};if(p.type==="mobile"){const imei=$("purchaseReturnImei").value,d=db.devices.find(x=>x.imei===imei&&x.productId===p.id&&x.location===loc&&x.batchId===batch.id);if(!d)return alert("IMEI not available in selected purchase batch");db.devices=db.devices.filter(x=>x.id!==d.id);batch.qty=Math.max(0,Number(batch.qty)-1);record.imei=imei;record.qty=1;}else{const qty=Number($("purchaseReturnQty").value),stock=db.accessories.find(x=>x.productId===p.id&&x.location===loc);if(!Number.isInteger(qty)||qty<1||qty>Number(batch.qty)||!stock||stock.qty<qty)return alert("Return quantity exceeds available batch or stock");batch.qty-=qty;stock.qty-=qty;record.qty=qty;}db.purchaseReturns.push(record);save();e.target.reset();render();syncPurchaseReturn();alert("Purchase return saved. Stock and selected purchase batch have been reduced.");};
+$("purchaseReturnForm").onsubmit=e=>{e.preventDefault();const supplier=db.suppliers.find(s=>s.id===$("purchaseReturnSupplier").value),p=product($("purchaseReturnProduct").value),loc=$("purchaseReturnLocation").value,batch=db.batches.find(b=>b.id===$("purchaseReturnBatch").value),staff=$("purchaseReturnStaff").value.trim(),reason=$("purchaseReturnReason").value.trim();if(!supplier||!p||!batch||!staff||!reason)return appNotify("Complete all required fields");if(batch.location!==loc||batch.productId!==p.id||Number(batch.qty)<=0)return appNotify("Selected batch is no longer available");const purchase=db.purchases.find(x=>x.id===batch.purchaseId&&x.supplierId===supplier.id);if(!purchase)return appNotify("Selected batch does not belong to this supplier");let record={id:crypto.randomUUID(),purchaseId:purchase.id,batchId:batch.id,supplier:supplier.name,supplierId:supplier.id,productId:p.id,location:loc,unitCost:batch.unitCost??null,costVerified:!!batch.costVerified,reason,reference:$("purchaseReturnReference").value.trim(),staff,at:now()};if(p.type==="mobile"){const imei=$("purchaseReturnImei").value,d=db.devices.find(x=>x.imei===imei&&x.productId===p.id&&x.location===loc&&x.batchId===batch.id);if(!d)return appNotify("IMEI not available in selected purchase batch");db.devices=db.devices.filter(x=>x.id!==d.id);batch.qty=Math.max(0,Number(batch.qty)-1);record.imei=imei;record.qty=1;}else{const qty=Number($("purchaseReturnQty").value),stock=db.accessories.find(x=>x.productId===p.id&&x.location===loc);if(!Number.isInteger(qty)||qty<1||qty>Number(batch.qty)||!stock||stock.qty<qty)return appNotify("Return quantity exceeds available batch or stock");batch.qty-=qty;stock.qty-=qty;record.qty=qty;}db.purchaseReturns.push(record);save();e.target.reset();render();syncPurchaseReturn();appNotify("Purchase return saved. Stock and selected purchase batch have been reduced.");};
 $("purchaseForm").onsubmit=e=>{
-e.preventDefault();let p=product($("purchaseProduct").value),loc=$("purchaseLocation").value,supplier=$("purchaseSupplier").value.trim(),staff=$("purchaseStaff").value.trim(),unitPrice=Number($("purchaseUnitPrice").value),reference=$("purchaseInvoice").value.trim();if(!p||!supplier||!staff)return alert("Complete all required fields");if(!Number.isFinite(unitPrice)||unitPrice<0)return alert("Enter a valid purchase price");let supplierMaster=db.suppliers.find(s=>s.name.toLowerCase()===supplier.toLowerCase());if(!supplierMaster){supplierMaster={id:crypto.randomUUID(),name:supplier,phone:"",gstin:"",address:"",note:"",createdAt:now()};db.suppliers.push(supplierMaster);}let record={id:crypto.randomUUID(),productId:p.id,location:loc,supplier,supplierId:supplierMaster.id,staff,unitPrice,reference,at:now()};
+e.preventDefault();let p=product($("purchaseProduct").value),loc=$("purchaseLocation").value,supplier=$("purchaseSupplier").value.trim(),staff=$("purchaseStaff").value.trim(),unitPrice=Number($("purchaseUnitPrice").value),reference=$("purchaseInvoice").value.trim();if(!p||!supplier||!staff)return appNotify("Complete all required fields");if(!Number.isFinite(unitPrice)||unitPrice<0)return appNotify("Enter a valid purchase price");let supplierMaster=db.suppliers.find(s=>s.name.toLowerCase()===supplier.toLowerCase());if(!supplierMaster){supplierMaster={id:crypto.randomUUID(),name:supplier,phone:"",gstin:"",address:"",note:"",createdAt:now()};db.suppliers.push(supplierMaster);}let record={id:crypto.randomUUID(),productId:p.id,location:loc,supplier,supplierId:supplierMaster.id,staff,unitPrice,reference,at:now()};
 if(p.type==="mobile"){
 let arr=$("purchaseImeis").value.split(/[\\n,]+/).map(x=>x.trim()).filter(Boolean);
-if(!arr.length)return alert("Enter received IMEI(s)");
-if(arr.some(x=>!/^[0-9]{15}$/.test(x)))return alert("Every IMEI must be 15 digits");
-if(new Set(arr).size!==arr.length||arr.some(x=>db.devices.some(d=>d.imei===x)))return alert("Duplicate IMEI found");
+if(!arr.length)return appNotify("Enter received IMEI(s)");
+if(arr.some(x=>!/^[0-9]{15}$/.test(x)))return appNotify("Every IMEI must be 15 digits");
+if(new Set(arr).size!==arr.length||arr.some(x=>db.devices.some(d=>d.imei===x)))return appNotify("Duplicate IMEI found");
 const batchId=crypto.randomUUID();
 arr.forEach(imei=>db.devices.push({id:crypto.randomUUID(),productId:p.id,imei,location:loc,batchId,unitCost:unitPrice,costVerified:true}));
 db.batches.push({id:batchId,productId:p.id,location:loc,qty:arr.length,unitCost:unitPrice,source:"purchase",costVerified:true,barcode:"",createdAt:new Date().toISOString(),purchaseId:record.id});
 record.batchId=batchId;record.imeis=arr;record.qty=arr.length;
 }else{
-let qty=Number($("purchaseQty").value);if(!Number.isInteger(qty)||qty<1)return alert("Enter valid quantity");
+let qty=Number($("purchaseQty").value);if(!Number.isInteger(qty)||qty<1)return appNotify("Enter valid quantity");
 const batchId=crypto.randomUUID(),batchBarcode="SHB"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();
 let stock=db.accessories.find(a=>a.productId===p.id&&a.location===loc);
 if(stock){stock.qty+=qty;stock.batchIds=stock.batchIds||[];stock.batchIds.push(batchId);}else db.accessories.push({productId:p.id,location:loc,qty,batchIds:[batchId]});
 db.batches.push({id:batchId,productId:p.id,location:loc,qty,unitCost:unitPrice,source:"purchase",costVerified:true,barcode:batchBarcode,createdAt:new Date().toISOString(),purchaseId:record.id});
 record.batchId=batchId;record.barcode=batchBarcode;record.qty=qty;
 }
-p.purchasePrice=unitPrice;db.purchases.push(record);save();e.target.reset();render();alert("Purchase recorded. New stock has been added as a separate cost batch.");
+p.purchasePrice=unitPrice;db.purchases.push(record);save();e.target.reset();render();appNotify("Purchase recorded. New stock has been added as a separate cost batch.");
 };
 $("productForm").onsubmit=e=>{
 e.preventDefault();
-let type=$("pType").value,name=$("pName").value.trim(),category=$("pCategory").value.trim(),barcode=$("pBarcode").value.trim(),createdAtLocation=$("pLocation").value||activeLocation;if(!category)return alert("Select or enter a category.");if(!barcode)barcode="SHK"+Date.now().toString().slice(-10);
-if(db.products.some(p=>barcode&&String(p.barcode||"").toLowerCase()===barcode.toLowerCase()))return alert("Barcode already exists");
+let type=$("pType").value,name=$("pName").value.trim(),category=$("pCategory").value.trim(),barcode=$("pBarcode").value.trim(),createdAtLocation=$("pLocation").value||activeLocation;if(!category)return appNotify("Select or enter a category.");if(!barcode)barcode="SHK"+Date.now().toString().slice(-10);
+if(db.products.some(p=>barcode&&String(p.barcode||"").toLowerCase()===barcode.toLowerCase()))return appNotify("Barcode already exists");
 let salePrice=Number($("pSalePrice").value);
-if(!Number.isFinite(salePrice)||salePrice<0)return alert("Enter a valid sale price");
-let gstRaw=$("pGstRate").value.trim(),gstRate=gstRaw===""?null:Number(gstRaw);if(gstRate!==null&&(!Number.isFinite(gstRate)||gstRate<0||gstRate>100))return alert("GST rate must be between 0 and 100");let saleTaxType=$("pSaleTaxType").value,hsn=$("pHsn").value.trim();
+if(!Number.isFinite(salePrice)||salePrice<0)return appNotify("Enter a valid sale price");
+let gstRaw=$("pGstRate").value.trim(),gstRate=gstRaw===""?null:Number(gstRaw);if(gstRate!==null&&(!Number.isFinite(gstRate)||gstRate<0||gstRate>100))return appNotify("GST rate must be between 0 and 100");let saleTaxType=$("pSaleTaxType").value,hsn=$("pHsn").value.trim();
 let purchaseRaw=$("pPurchasePrice").value.trim(),purchasePrice=purchaseRaw===""?null:Number(purchaseRaw);
-if(purchasePrice!==null&&(!Number.isFinite(purchasePrice)||purchasePrice<0))return alert("Enter a valid purchase price");
-let minStock=Number($("pMinStock").value||0);if(!Number.isInteger(minStock)||minStock<0)return alert("Minimum stock must be zero or a positive whole number");
-let selectedIcon=$("pIcon").value,customIcon=$("pCustomIcon").value.trim();if(selectedIcon==="custom"&&!customIcon)return alert("Enter a custom emoji icon.");let p={id:Date.now().toString(),type,name,brand:$("pBrand").value.trim(),model:$("pModel").value.trim(),category,barcode,icon:selectedIcon==="custom"?customIcon:selectedIcon,salePrice,purchasePrice,gstRate,saleTaxType,hsn,minStock,createdLocation:createdAtLocation,catalogLocations:[createdAtLocation]};
+if(purchasePrice!==null&&(!Number.isFinite(purchasePrice)||purchasePrice<0))return appNotify("Enter a valid purchase price");
+let minStock=Number($("pMinStock").value||0);if(!Number.isInteger(minStock)||minStock<0)return appNotify("Minimum stock must be zero or a positive whole number");
+let selectedIcon=$("pIcon").value,customIcon=$("pCustomIcon").value.trim();if(selectedIcon==="custom"&&!customIcon)return appNotify("Enter a custom emoji icon.");let p={id:Date.now().toString(),type,name,brand:$("pBrand").value.trim(),model:$("pModel").value.trim(),category,barcode,icon:selectedIcon==="custom"?customIcon:selectedIcon,salePrice,purchasePrice,gstRate,saleTaxType,hsn,minStock,createdLocation:createdAtLocation,catalogLocations:[createdAtLocation]};
 let imeis=$("pImeis").value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
 if(type==="mobile"){
-if(imeis.some(x=>!/^\d{15}$/.test(x)))return alert("Every IMEI must be 15 digits");
-if(new Set(imeis).size!==imeis.length||imeis.some(x=>db.devices.some(d=>d.imei===x)))return alert("Duplicate IMEI found");
-}else{let qty=Number($("pQty").value);if(!Number.isInteger(qty)||qty<0)return alert("Enter valid quantity")}
+if(imeis.some(x=>!/^\d{15}$/.test(x)))return appNotify("Every IMEI must be 15 digits");
+if(new Set(imeis).size!==imeis.length||imeis.some(x=>db.devices.some(d=>d.imei===x)))return appNotify("Duplicate IMEI found");
+}else{let qty=Number($("pQty").value);if(!Number.isInteger(qty)||qty<0)return appNotify("Enter valid quantity")}
 db.products.push(p);if(!db.categories.includes(category))db.categories.push(category);db.categoryLocations[category]=db.categoryLocations[category]||[];if(!db.categoryLocations[category].includes(createdAtLocation))db.categoryLocations[category].push(createdAtLocation);
 if(type==="mobile")imeis.forEach(imei=>{const batchId=crypto.randomUUID(),unitCost=purchasePrice!==null&&purchasePrice>0?purchasePrice:null,costVerified=unitCost!==null;db.batches.push({id:batchId,productId:p.id,location:createdAtLocation,qty:1,unitCost,source:"opening-stock",costVerified,barcode:imei,createdAt:now()});db.devices.push({id:crypto.randomUUID(),productId:p.id,imei,location:createdAtLocation,batchId,unitCost,costVerified});});
 else{let qty=Number($("pQty").value);if(qty){db.accessories.push({productId:p.id,location:createdAtLocation,qty});addAccessoryBatch(p.id,createdAtLocation,qty,purchasePrice,"opening-stock");}}
-save();e.target.reset();toggleType();toggleCustomIcon();render();alert("Product saved");
+save();e.target.reset();toggleType();toggleCustomIcon();render();appNotify("Product saved");
 };
 $("returnForm").onsubmit=e=>{
 e.preventDefault();
 let type=$("returnType").value;
 if(type==="customer"){
 let p=product($("customerReturnProduct").value),loc=$("customerReturnLocation").value,condition=$("customerReturnCondition").value;
-if(!p)return alert("Select a product");
+if(!p)return appNotify("Select a product");
 let record={id:crypto.randomUUID(),type:"customer",productId:p.id,location:loc,customer:$("returnCustomer").value.trim(),note:$("customerReturnNote").value.trim(),condition,at:now()};
 if(p.type==="mobile"){
 let imei=$("customerReturnImei").value.trim();
-if(!/^\d{15}$/.test(imei))return alert("Enter a valid 15-digit IMEI");
-const soldReturn=findSoldMobileByIMEI(imei);if(!soldReturn)return alert("This IMEI was not found in Sales History. Use Find IMEI first.");
-if(db.returns.some(r=>r.type==="customer"&&r.imei===imei))return alert("This IMEI has already been returned");
-if(db.devices.some(d=>d.imei===imei))return alert("This IMEI is already in usable stock");
+if(!/^\d{15}$/.test(imei))return appNotify("Enter a valid 15-digit IMEI");
+const soldReturn=findSoldMobileByIMEI(imei);if(!soldReturn)return appNotify("This IMEI was not found in Sales History. Use Find IMEI first.");
+if(db.returns.some(r=>r.type==="customer"&&r.imei===imei))return appNotify("This IMEI has already been returned");
+if(db.devices.some(d=>d.imei===imei))return appNotify("This IMEI is already in usable stock");
 record.imei=imei;record.qty=1;
 if(condition==="good"){const sold=findSoldMobileByIMEI(imei),soldLayers=sold?.item?.costLayers||[];const layer=soldLayers[0]||{unitCost:sold?.item?.costOfGoodsSold??null,costVerified:!!sold?.item?.costVerified};const batchId=crypto.randomUUID(),cost=layer.unitCost==null?null:Number(layer.unitCost),verified=!!layer.costVerified&&Number.isFinite(cost)&&cost>0;db.batches.push({id:batchId,productId:p.id,location:loc,qty:1,unitCost:verified?cost:null,source:"customer-return",costVerified:verified,barcode:imei,createdAt:new Date().toISOString(),returnedFromBatchId:layer.batchId||null});db.devices.push({id:crypto.randomUUID(),productId:p.id,imei,location:loc,batchId,unitCost:verified?cost:null,costVerified:verified});record.costLayers=[{batchId,qty:1,unitCost:verified?cost:null,costVerified:verified}];}
 else{const soldLayers=soldReturn.item?.costLayers||[];const fallback=soldReturn.item?.costOfGoodsSold;const damageLayers=soldLayers.length?soldLayers:[{batchId:null,qty:1,unitCost:fallback??null,costVerified:!!soldReturn.item?.costVerified}];addDamageRecord({productId:p.id,location:loc,qty:1,imeis:[imei],company:"",reason:"Customer returned damaged item",source:"customer-return",costLayers:damageLayers});}
 }else{
-const selected=$("customerReturnSaleItem").value,match=accessorySaleReturnOptions(p.id).find(x=>x.key===selected);if(!match)return alert("Select an original sale invoice item. Only sold and not-yet-returned quantity can be returned.");
-let qty=Number($("customerReturnQty").value);if(!Number.isInteger(qty)||qty<1||qty>match.remaining)return alert("Return quantity must be between 1 and "+match.remaining);
+const selected=$("customerReturnSaleItem").value,match=accessorySaleReturnOptions(p.id).find(x=>x.key===selected);if(!match)return appNotify("Select an original sale invoice item. Only sold and not-yet-returned quantity can be returned.");
+let qty=Number($("customerReturnQty").value);if(!Number.isInteger(qty)||qty<1||qty>match.remaining)return appNotify("Return quantity must be between 1 and "+match.remaining);
 const originalLayers=match.item.costLayers||[],alreadyReturned=db.returns.filter(r=>r.type==="customer"&&r.saleId===match.sale.id&&r.saleItemIndex===match.index).reduce((n,r)=>n+Number(r.qty||0),0);let skip=alreadyReturned,remaining=qty,returnLayers=[];
 for(const layer of originalLayers){const layerQty=Number(layer.qty||0);if(skip>=layerQty){skip-=layerQty;continue;}const take=Math.min(remaining,layerQty-skip);if(take>0)returnLayers.push({...layer,qty:take});remaining-=take;skip=0;if(remaining<=0)break;}
 if(remaining>0)returnLayers.push({batchId:null,qty:remaining,unitCost:null,costVerified:false});
@@ -2316,105 +2316,105 @@ else{addDamageRecord({productId:p.id,location:loc,qty,company:"",reason:"Custome
 p.catalogLocations=p.catalogLocations||[];if(!p.catalogLocations.includes(loc))p.catalogLocations.push(loc);db.categoryLocations=db.categoryLocations||{};db.categoryLocations[p.category]=db.categoryLocations[p.category]||[];if(!db.categoryLocations[p.category].includes(loc))db.categoryLocations[p.category].push(loc);db.returns.push(record);
 }else{
 let p=product($("shopReturnProduct").value),from=$("shopReturnFrom").value,to="Main Godown",staff=$("shopReturnStaff").value.trim();
-if(!p)return alert("Select a product");
-if(from===to)return alert("Select a shop");
+if(!p)return appNotify("Select a product");
+if(from===to)return appNotify("Select a shop");
 let record={id:crypto.randomUUID(),type:"shop",productId:p.id,location:to,from,at:now(),note:$("shopReturnNote").value.trim(),staff};
 if(p.type==="mobile"){
-let d=db.devices.find(x=>x.id===$("shopReturnImei").value&&x.productId===p.id&&x.location===from);if(!d)return alert("IMEI not available at selected shop");
+let d=db.devices.find(x=>x.id===$("shopReturnImei").value&&x.productId===p.id&&x.location===from);if(!d)return appNotify("IMEI not available at selected shop");
 d.location=to;const batch=ensureDeviceBatch(d);batch.location=to;record.imei=d.imei;record.qty=1;record.batchId=batch.id;
 }else{
 let qty=Number($("shopReturnQty").value),src=db.accessories.find(x=>x.productId===p.id&&x.location===from);
-if(!Number.isInteger(qty)||qty<1||!src||src.qty<qty)return alert("Not enough stock at selected shop");
+if(!Number.isInteger(qty)||qty<1||!src||src.qty<qty)return appNotify("Not enough stock at selected shop");
 const batchAllocations=moveAccessoryBatches(p.id,from,to,qty);src.qty-=qty;let dst=db.accessories.find(x=>x.productId===p.id&&x.location===to);if(dst){dst.qty+=qty;dst.batchIds=dst.batchIds||[];batchAllocations.forEach(x=>dst.batchIds.push(x.batchId));}else db.accessories.push({productId:p.id,location:to,qty,batchIds:batchAllocations.map(x=>x.batchId)});record.qty=qty;record.batchAllocations=batchAllocations;
 }
 db.returns.push(record);
 }
-save();e.target.reset();syncReturnForms();render();alert("Return saved successfully.");
+save();e.target.reset();syncReturnForms();render();appNotify("Return saved successfully.");
 };
 $("damageForm").onsubmit=e=>{
 e.preventDefault();
 let p=product($("damageProduct").value),loc=$("damageLocation").value,company=$("damageCompany").value.trim(),reason=$("damageReason").value.trim();
-if(!p)return alert("Select a product");
-if(!reason)return alert("Enter damage reason");
+if(!p)return appNotify("Select a product");
+if(!reason)return appNotify("Enter damage reason");
 if(p.type==="mobile"){
 let ids=Array.from($("damageImei").selectedOptions).map(o=>o.value);
-if(!ids.length)return alert("Select at least one damaged IMEI");
+if(!ids.length)return appNotify("Select at least one damaged IMEI");
 let devices=ids.map(id=>db.devices.find(d=>d.id===id&&d.productId===p.id&&d.location===loc));
-if(devices.some(d=>!d))return alert("One or more IMEIs are no longer available");
+if(devices.some(d=>!d))return appNotify("One or more IMEIs are no longer available");
 let imeis=devices.map(d=>d.imei),costLayers=devices.map(d=>{const b=ensureDeviceBatch(d);b.qty=Math.max(0,Number(b.qty||0)-1);return {batchId:b.id,qty:1,unitCost:b.unitCost,costVerified:b.costVerified};});
 db.devices=db.devices.filter(d=>!ids.includes(d.id));
 addDamageRecord({productId:p.id,location:loc,qty:ids.length,imeis,company,reason,costLayers});
 }else{
 let qty=Number($("damageQty").value),stock=db.accessories.find(a=>a.productId===p.id&&a.location===loc);
-if(!Number.isInteger(qty)||qty<1||!stock||stock.qty<qty)return alert("Not enough stock at selected location");
+if(!Number.isInteger(qty)||qty<1||!stock||stock.qty<qty)return appNotify("Not enough stock at selected location");
 const costLayers=consumeAccessoryBatches(p.id,loc,qty);stock.qty-=qty;
 addDamageRecord({productId:p.id,location:loc,qty,company,reason,costLayers});
 }
-save();e.target.reset();syncDamage();render();alert("Damage recorded. Items removed from usable stock.");
+save();e.target.reset();syncDamage();render();appNotify("Damage recorded. Items removed from usable stock.");
 };
 $("stockForm").onsubmit=e=>{
-e.preventDefault();let p=product($("stockProduct").value),loc=$("stockLocation").value;if(!p)return alert("Add a product first");
+e.preventDefault();let p=product($("stockProduct").value),loc=$("stockLocation").value;if(!p)return appNotify("Add a product first");
 if(p.type==="mobile"){
 let arr=$("stockImeis").value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
-if(!arr.length)return alert("Enter IMEI");
-if(arr.some(x=>!/^\d{15}$/.test(x)))return alert("IMEI must be 15 digits");
-if(new Set(arr).size!==arr.length||arr.some(x=>db.devices.some(d=>d.imei===x)))return alert("Duplicate IMEI found");
+if(!arr.length)return appNotify("Enter IMEI");
+if(arr.some(x=>!/^\d{15}$/.test(x)))return appNotify("IMEI must be 15 digits");
+if(new Set(arr).size!==arr.length||arr.some(x=>db.devices.some(d=>d.imei===x)))return appNotify("Duplicate IMEI found");
 arr.forEach(imei=>{const d={id:crypto.randomUUID(),productId:p.id,imei,location:loc};db.devices.push(d);ensureDeviceBatch(d);});
 }else{
-let qty=Number($("stockQty").value);if(!Number.isInteger(qty)||qty<1)return alert("Enter valid quantity");
+let qty=Number($("stockQty").value);if(!Number.isInteger(qty)||qty<1)return appNotify("Enter valid quantity");
 let a=db.accessories.find(x=>x.productId===p.id&&x.location===loc);if(a)a.qty+=qty;else db.accessories.push({productId:p.id,location:loc,qty});
 addAccessoryBatch(p.id,loc,qty,null,"stock-in");
 }
-save();e.target.reset();render();alert("Stock added");
+save();e.target.reset();render();appNotify("Stock added");
 };
 $("stockOutForm").onsubmit=e=>{
 e.preventDefault();
 let method=$("outMethod").value,loc=$("outLocation").value,staff=$("outStaff").value.trim(),note=$("outNote").value.trim();
-if(!staff)return alert("Enter staff name");
+if(!staff)return appNotify("Enter staff name");
 let p,device=null,imei="",qty=1;
 if(method==="scan"){
-let code=$("outScanCode").value.trim();if(!code)return alert("Scan barcode or enter IMEI");
+let code=$("outScanCode").value.trim();if(!code)return appNotify("Scan barcode or enter IMEI");
 if(/^\d{15}$/.test(code)){
-device=db.devices.find(d=>d.imei===code&&d.location===loc);if(!device)return alert("This IMEI is not available at the selected location");
+device=db.devices.find(d=>d.imei===code&&d.location===loc);if(!device)return appNotify("This IMEI is not available at the selected location");
 p=product(device.productId);imei=device.imei;
 }else{
 const scannedBatch=db.batches.find(b=>b.barcode&&b.barcode.toLowerCase()===code.toLowerCase()&&b.location===loc&&Number(b.qty)>0);
 p=scannedBatch?product(scannedBatch.productId):db.products.find(x=>x.type==="accessory"&&x.barcode&&x.barcode.toLowerCase()===code.toLowerCase());
-if(!p)return alert("Barcode not found. Check product/batch barcode or use Manual Entry");
+if(!p)return appNotify("Barcode not found. Check product/batch barcode or use Manual Entry");
 $("outScanCode").dataset.batchId=scannedBatch?.id||"";
 qty=Number($("outScanQty").value);
 }
 }else{
-p=product($("outProduct").value);if(!p)return alert("Select a product");
+p=product($("outProduct").value);if(!p)return appNotify("Select a product");
 if(p.type==="mobile"){
 device=db.devices.find(d=>d.id===$("outImei").value&&d.location===loc&&d.productId===p.id);
-if(!device)return alert("No available IMEI at this location");
+if(!device)return appNotify("No available IMEI at this location");
 imei=device.imei;
 }else qty=Number($("outQty").value);
 }
-if(!p)return alert("Product not found");
+if(!p)return appNotify("Product not found");
 let t={id:crypto.randomUUID(),productId:p.id,location:loc,staff,note,at:now(),method,qty};
 if(p.type==="mobile"){
-if(!device)return alert("IMEI not available");
+if(!device)return appNotify("IMEI not available");
 const batch=ensureDeviceBatch(device);t.imei=imei;t.qty=1;t.costLayers=[{batchId:batch.id,qty:1,unitCost:batch.unitCost,costVerified:batch.costVerified}];batch.qty=Math.max(0,Number(batch.qty||0)-1);
 db.devices=db.devices.filter(d=>d.id!==device.id);
 }else{
 let stock=db.accessories.find(a=>a.productId===p.id&&a.location===loc);
-if(!Number.isInteger(qty)||qty<1)return alert("Enter a valid quantity");
-if(!stock||stock.qty<qty)return alert("Not enough stock at selected location");
+if(!Number.isInteger(qty)||qty<1)return appNotify("Enter a valid quantity");
+if(!stock||stock.qty<qty)return appNotify("Not enough stock at selected location");
 t.costLayers=consumeAccessoryBatches(p.id,loc,qty,$("outScanCode").dataset.batchId||null);stock.qty-=qty;
 }
-db.stockOuts.push(t);save();e.target.reset();$("outMethod").value="scan";$("outScanCode").dataset.kind="";$("outScanAccessoryQty").style.display="none";syncOut();render();alert("Stock out completed successfully");
+db.stockOuts.push(t);save();e.target.reset();$("outMethod").value="scan";$("outScanCode").dataset.kind="";$("outScanAccessoryQty").style.display="none";syncOut();render();appNotify("Stock out completed successfully");
 };
 $("transferForm").onsubmit=e=>{
 e.preventDefault();let p=product($("transferProduct").value),from=$("fromLocation").value,to=$("toLocation").value,staff=$("transferStaff").value.trim();
-if(!p||!staff)return alert("Complete all required fields");if(from===to)return alert("Select different locations");
+if(!p||!staff)return appNotify("Complete all required fields");if(from===to)return appNotify("Select different locations");
 let t={id:crypto.randomUUID(),productId:p.id,from,to,staff,note:$("transferNote").value,at:now()};
 if(p.type==="mobile"){
-let d=db.devices.find(x=>x.id===$("transferImei").value&&x.location===from);if(!d)return alert("No IMEI available at source location");d.location=to;if(d.batchId){const b=db.batches.find(x=>x.id===d.batchId);if(b)b.location=to;}t.imei=d.imei;t.qty=1;t.batchId=d.batchId||null;
+let d=db.devices.find(x=>x.id===$("transferImei").value&&x.location===from);if(!d)return appNotify("No IMEI available at source location");d.location=to;if(d.batchId){const b=db.batches.find(x=>x.id===d.batchId);if(b)b.location=to;}t.imei=d.imei;t.qty=1;t.batchId=d.batchId||null;
 }else{
 let qty=Number($("transferQty").value),src=db.accessories.find(x=>x.productId===p.id&&x.location===from);
-if(!Number.isInteger(qty)||qty<1||!src||src.qty<qty)return alert("Not enough stock at source");
+if(!Number.isInteger(qty)||qty<1||!src||src.qty<qty)return appNotify("Not enough stock at source");
 let remaining=qty,allocations=[];
 const layers=db.batches.filter(b=>b.productId===p.id&&b.location===from&&Number(b.qty)>0).sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||"")));
 for(const b of layers){if(remaining<=0)break;const take=Math.min(remaining,Number(b.qty));b.qty-=take;const moved={...b,id:crypto.randomUUID(),location:to,qty:take,barcode:"SHB"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase(),source:"transfer",transferredFromBatchId:b.id,createdAt:new Date().toISOString()};db.batches.push(moved);allocations.push({sourceBatchId:b.id,batchId:moved.id,qty:take,unitCost:b.unitCost,costVerified:b.costVerified});remaining-=take;}
@@ -2422,7 +2422,7 @@ if(remaining>0){const movedId=crypto.randomUUID();db.batches.push({id:movedId,pr
 src.qty-=qty;let dst=db.accessories.find(x=>x.productId===p.id&&x.location===to);if(dst){dst.qty+=qty;dst.batchIds=dst.batchIds||[];dst.batchIds.push(...allocations.map(x=>x.batchId));}else db.accessories.push({productId:p.id,location:to,qty,batchIds:allocations.map(x=>x.batchId)});t.qty=qty;t.batchAllocations=allocations;
 }
 if(!Array.isArray(p.catalogLocations))p.catalogLocations=[p.createdLocation||from];if(!p.catalogLocations.includes(to))p.catalogLocations.push(to);const category=productCategory(p);db.categoryLocations=db.categoryLocations||{};db.categoryLocations[category]=db.categoryLocations[category]||[];if(!db.categoryLocations[category].includes(to))db.categoryLocations[category].push(to);
-db.transfers.push(t);save();e.target.reset();render();alert("Transfer completed successfully. Product and category are now available at "+to+".");
+db.transfers.push(t);save();e.target.reset();render();appNotify("Transfer completed successfully. Product and category are now available at "+to+".");
 };
 function render(){
 renderLocationControls();
