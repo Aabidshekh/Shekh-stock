@@ -1587,8 +1587,21 @@ let dashboardRange="week";
 function setDashboardRange(button,range){dashboardRange=range;document.querySelectorAll(".date-filter").forEach(x=>x.classList.toggle("active",x===button));renderDashboardSummary();}
 function renderDashboardSummary(){
  const today=new Date(),day=today.toLocaleDateString("en-CA"),sales=db.sales.filter(s=>String(s.at||"").slice(0,10)===day&&locationVisible(s.location)),total=sales.reduce((n,s)=>n+Number(s.total||0),0);
- const verified=sales.filter(s=>(s.items||[]).length&&(s.items||[]).every(i=>i.costVerified===true&&i.costOfGoodsSold!=null));
- const profit=verified.reduce((n,s)=>n+Number(s.subtotal??(s.items||[]).reduce((a,i)=>a+Number(i.amount||0),0))-Number(s.discount||0)-(s.items||[]).reduce((a,i)=>a+Number(i.costOfGoodsSold||0),0),0);
+ const profitable=sales.map(s=>{
+  const items=s.items||[];if(!items.length)return null;
+  let cogs=0;
+  for(const item of items){
+   if(item.costVerified===true&&item.costOfGoodsSold!=null){cogs+=Number(item.costOfGoodsSold);continue;}
+   const p=product(item.productId),fallback=Number(p?.purchasePrice);
+   if(!(fallback>0))return null;
+   const layers=item.costLayers||item.batchAllocations||[];
+   if(layers.length){
+    for(const layer of layers){const qty=Number(layer.qty||0),unit=Number(layer.unitCost);cogs+=qty>0&&layer.costVerified===true&&unit>0?qty*unit:qty*fallback;}
+   }else cogs+=Number(item.qty||1)*fallback;
+  }
+  return Number(s.subtotal??items.reduce((a,i)=>a+Number(i.amount||0),0))-Number(s.discount||0)-cogs;
+ }).filter(v=>v!==null);
+ const profit=profitable.reduce((n,v)=>n+v,0);
  const locs=scopedLocations(),qty=locs.reduce((n,l)=>n+db.devices.filter(d=>d.location===l).length+db.accessories.filter(a=>a.location===l).reduce((a,x)=>a+Number(x.qty||0),0),0),purchase=locs.reduce((n,l)=>n+getLocationValuation(l).purchase,0),selling=locs.reduce((n,l)=>n+getLocationValuation(l).selling,0);
  $("dashTodaySales").textContent=formatMoney(total);$("dashTotalStock").textContent=qty.toLocaleString("en-IN");$("dashStockValue").textContent=formatMoney(purchase);$("dashTodayProfit").textContent=formatMoney(profit);
  $("dashboardSubline").textContent=activeLocation+" • "+today.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short",year:"numeric"});$("dashboardDate").textContent=today.toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
