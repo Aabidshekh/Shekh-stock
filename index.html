@@ -1157,7 +1157,7 @@ main>section#productList .product-category-browser .product-category-grid button
 <div class="add-product-tip-card"><span class="add-product-tip-icon">⌁</span><div><strong>Barcode ready</strong><p>Add your own SKU or leave it blank to generate one automatically. Barcode labels can be printed later.</p></div></div>
 </aside>
 </div></section>
-<section id="barcodes"><h2>Barcode Generate & Print</h2><div class="panel"><form id="barcodeForm"><label>Product</label><select id="barcodeProduct"></select><label>Location</label><select id="barcodeLocation"></select><label>Barcode Item</label><select id="barcodeItem"></select><label>Copies</label><input id="barcodeCopies" type="number" min="1" max="100" value="1"><label>Label Size</label><select id="barcodeSize"><option value="50x30">50 x 30 mm</option><option value="70x35">70 x 35 mm</option></select><button type="submit">Print Barcode Label</button></form></div></section><section id="categories">
+<section id="barcodes"><h2>Barcode Generate & Print</h2><p class="muted">Generate missing batch barcodes and print labels for accessories or individual mobile IMEIs.</p><div class="panel"><form id="barcodeForm"><label>Product</label><select id="barcodeProduct"></select><label>Location</label><select id="barcodeLocation"></select><label>Barcode Item / Batch / IMEI</label><select id="barcodeItem"></select><p class="muted" id="barcodeItemHint">Select a product and available batch or IMEI.</p><div class="row"><button type="button" class="secondary" id="barcodeGenerateMissing">Generate Missing Barcode</button><button type="button" class="secondary" id="barcodeUseBatchQty">Use Batch Quantity</button></div><div class="row"><div><label>Copies</label><input id="barcodeCopies" type="number" min="1" max="500" value="1"></div><div><label>Label Size</label><select id="barcodeSize"><option value="50x30">Small - 50 x 30 mm</option><option value="70x35">Medium - 70 x 35 mm</option></select></div></div><button type="submit">Print Barcode Labels</button></form><p class="muted">Print dialog opens in the browser. Check printer alignment with one test label first.</p></div></section><section id="categories">
 <h2>Category Management</h2>
 <p class="muted">Categories ko yahan alag se manage karein. Product List mein category delete/edit controls nahi honge.</p>
 <div class="panel category-manager">
@@ -1903,18 +1903,25 @@ return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 "+(x+10)+" 50'><rec
 }
 function renderBarcodeOptions(){
 const ps=$("barcodeProduct"),ls=$("barcodeLocation"),it=$("barcodeItem");if(!ps||!ls||!it)return;
-const selectedProduct=ps.value,selectedItem=it.value;
-ps.innerHTML=db.products.map(p=>"<option value='"+esc(p.id)+"'>"+esc(pname(p))+"</option>").join("");
-if(db.products.some(p=>p.id===selectedProduct))ps.value=selectedProduct;
+const oldProduct=ps.value,oldItem=it.value;ps.innerHTML=db.products.map(p=>"<option value='"+esc(p.id)+"'>"+esc(pname(p))+"</option>").join("");if(db.products.some(p=>p.id===oldProduct))ps.value=oldProduct;
 ls.innerHTML="<option value='"+esc(activeLocation)+"'>"+esc(activeLocation)+"</option>";ls.value=activeLocation;
-const p=product(ps.value),items=p&&p.type==="mobile"?db.devices.filter(d=>d.productId===p.id&&d.location===activeLocation).map(d=>({id:d.id,code:d.imei})):p?db.batches.filter(b=>b.productId===p.id&&b.location===activeLocation&&Number(b.qty)>0).map(b=>({id:b.id,code:b.barcode||"",qty:b.qty,cost:b.unitCost})):[];
-it.innerHTML=items.map(x=>"<option value='"+esc(x.id)+"' data-code='"+esc(x.code)+"'>"+esc(x.code||"Barcode missing")+"</option>").join("");
-if(items.some(x=>x.id===selectedItem))it.value=selectedItem;
+const p=product(ps.value),items=p&&p.type==="mobile"?db.devices.filter(d=>d.productId===p.id&&d.location===activeLocation).map(d=>({id:d.id,code:d.imei,qty:1})):p?db.batches.filter(x=>x.productId===p.id&&x.location===activeLocation&&Number(x.qty)>0).map(x=>({id:x.id,code:x.barcode||"",qty:Number(x.qty)})):[];
+it.innerHTML=items.map(x=>"<option value='"+esc(x.id)+"' data-code='"+esc(x.code)+"' data-qty='"+x.qty+"'>"+esc(x.code||"Barcode missing")+" - "+x.qty+" unit(s)</option>").join("");if(items.some(x=>x.id===oldItem))it.value=oldItem;
+if($("barcodeItemHint"))$("barcodeItemHint").textContent=p&&p.type==="mobile"?"Mobile labels use the original unique IMEI.":"Accessory labels use one barcode per batch.";
 }
+function generateMissingBarcode(){
+const p=product($("barcodeProduct").value),id=$("barcodeItem").value;if(!p||p.type==="mobile"||!id)return alert("Select an accessory batch first.");
+const b=db.batches.find(x=>x.id===id&&x.productId===p.id&&x.location===activeLocation);if(!b)return alert("Batch not found.");if(b.barcode)return alert("This batch already has a barcode.");
+let code;do{code="SHB"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();}while(db.batches.some(x=>x.barcode===code)||db.products.some(x=>x.barcode===code));b.barcode=code;save();renderBarcodeOptions();$("barcodeItem").value=id;alert("Barcode generated and saved.");
+}
+function setBarcodeCopiesToBatchQty(){
+const p=product($("barcodeProduct").value),o=$("barcodeItem").selectedOptions[0];if(!p||!o)return alert("Select a product and barcode item.");const qty=p.type==="mobile"?1:Number(o.dataset.qty||1);$("barcodeCopies").value=Math.min(qty,500);if(qty>500)alert("Maximum 500 labels per print. Repeat for remaining labels.");
+}
+
 function printBarcodeLabel(){
 const p=product($("barcodeProduct").value),o=$("barcodeItem").selectedOptions[0];if(!p||!o)return alert("Product/location stock select karein.");
 const code=o.dataset.code||"",copies=p.type==="mobile"?1:Number($("barcodeCopies").value);if(!code)return alert("Barcode missing hai.");
-if(!Number.isInteger(copies)||copies<1||copies>100)return alert("Copies 1 se 100 honi chahiye.");
+if(!Number.isInteger(copies)||copies<1||copies>500)return alert("Copies 1 se 500 honi chahiye.");
 let svg;try{svg=code39Svg(code)}catch(e){return alert(e.message)}
 const z=$("barcodeSize").value.split("x").map(Number);let labels="";
 for(let i=0;i<copies;i++)labels+="<div class='label'><b>"+esc(pname(p))+"</b>"+svg+"<small>"+esc(code)+"</small></div>";
@@ -2111,7 +2118,7 @@ if(!$("outHistoryRows"))return;
 let q=($("outHistorySearch").value||"").toLowerCase();
 $("outHistoryRows").innerHTML=db.stockOuts.slice().reverse().filter(t=>locationVisible(t.location)&&(pname(product(t.productId)||{})+" "+(t.imei||"")+" "+t.location+" "+t.staff+" "+(t.note||"")).toLowerCase().includes(q)).map(t=>`<tr><td>${date(t.at)}</td><td>${esc(pname(product(t.productId)||{}))}</td><td>${esc(t.imei||t.qty+" units")}</td><td>${esc(t.location)}</td><td>${esc(t.method==="scan"?"Barcode Scan":"Manual Entry")}</td><td>${esc(t.staff)}</td><td>${esc(t.note||"")}</td></tr>`).join("")||"<tr><td colspan='7'>No stock out records yet</td></tr>";
 }
-$("barcodeProduct").onchange=renderBarcodeOptions;$("barcodeLocation").onchange=renderBarcodeOptions;$("barcodeForm").onsubmit=e=>{e.preventDefault();printBarcodeLabel();};
+$("barcodeProduct").onchange=renderBarcodeOptions;$("barcodeLocation").onchange=renderBarcodeOptions;$("barcodeGenerateMissing").onclick=generateMissingBarcode;$("barcodeUseBatchQty").onclick=setBarcodeCopiesToBatchQty;$("barcodeForm").onsubmit=e=>{e.preventDefault();printBarcodeLabel();};
 $("stockProduct").onchange=syncStock;$("transferProduct").onchange=syncTransfer;$("fromLocation").onchange=syncTransfer;
 $("saleProduct").onchange=syncSale;
 function processSaleBarcodeScan(){
