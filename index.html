@@ -1066,19 +1066,19 @@ main>section#productList .product-category-browser .product-category-grid button
 @media(max-width:520px){#sales .sales-step-panel,#sales .sales-summary-panel{padding:14px!important}#sales .sales-form-grid{grid-template-columns:1fr}#sales .sales-product-grid{grid-template-columns:1fr}#sales .sales-stock-hint{grid-template-columns:auto 1fr;gap:7px 10px}#sales .sales-invoice-mode{align-items:flex-start;flex-direction:column}#sales .sales-invoice-mode select{max-width:none;width:100%}#sales .sales-discount-row{justify-content:space-between}}
 
 .sale-line-gst{width:86px;min-width:76px;margin:0 0 3px;padding:6px 7px;min-height:32px;font-size:12px}.sales-cart-wrap td .sale-line-gst{display:block}.sales-cart-wrap td small{display:block;font-size:10px}
-/* Clean modern in-app notifications with restrained colour accents */
-#appToastRegion{position:fixed;top:88px;right:22px;z-index:99999;display:flex;flex-direction:column;gap:10px;width:min(400px,calc(100vw - 32px));pointer-events:none}
-.app-toast{--toast-accent:#64748b;--toast-tint:#f8fafc;pointer-events:auto;position:relative;display:flex;align-items:flex-start;gap:13px;padding:15px 16px;border:1px solid color-mix(in srgb,var(--toast-accent) 22%,#e5e7eb);border-left:4px solid var(--toast-accent);border-radius:13px;background:var(--toast-tint);box-shadow:0 7px 22px rgba(15,23,42,.10);color:#202938;font:500 13px/1.55 Inter,"Segoe UI",Arial,sans-serif;animation:appToastIn .2s ease-out}
-.app-toast.success{--toast-accent:#16a34a;--toast-tint:#f0fdf4}
-.app-toast.error{--toast-accent:#dc2626;--toast-tint:#fff5f5}
-.app-toast.warning{--toast-accent:#d97706;--toast-tint:#fffbeb}
-.app-toast.info{--toast-accent:#2563eb;--toast-tint:#eff6ff}
-.app-toast-icon{width:32px;height:32px;min-width:32px;border-radius:10px;display:grid;place-items:center;background:var(--toast-accent);color:#fff;font-size:17px;font-weight:800;box-shadow:none}
-.app-toast-message{flex:1;overflow-wrap:anywhere;color:#263244;padding-top:1px}
-.app-toast-close{border:0;background:transparent!important;color:#64748b!important;padding:0!important;min-height:0!important;font-size:19px;line-height:1;box-shadow:none!important}
+/* Compact, modern colour-filled toast notifications */
+#appToastRegion{position:fixed;top:86px;right:20px;z-index:99999;display:flex;flex-direction:column;gap:9px;width:min(350px,calc(100vw - 28px));pointer-events:none}
+.app-toast{--toast-accent:#475569;--toast-bg:#f1f5f9;--toast-border:#cbd5e1;pointer-events:auto;display:flex;align-items:center;gap:11px;padding:12px 13px;border:1px solid var(--toast-border);border-radius:12px;background:var(--toast-bg);box-shadow:0 5px 16px rgba(15,23,42,.09);color:#1f2937;font:600 13px/1.35 Inter,"Segoe UI",Arial,sans-serif;animation:appToastIn .18s ease-out}
+.app-toast.success{--toast-accent:#15803d;--toast-bg:#dcfce7;--toast-border:#86efac}
+.app-toast.error{--toast-accent:#b91c1c;--toast-bg:#fee2e2;--toast-border:#fca5a5}
+.app-toast.warning{--toast-accent:#b45309;--toast-bg:#fef3c7;--toast-border:#fcd34d}
+.app-toast.info{--toast-accent:#1d4ed8;--toast-bg:#dbeafe;--toast-border:#93c5fd}
+.app-toast-icon{width:27px;height:27px;min-width:27px;border-radius:8px;display:grid;place-items:center;background:var(--toast-accent);color:#fff;font-size:15px;font-weight:800}
+.app-toast-message{flex:1;min-width:0;overflow-wrap:anywhere;color:#1f2937}
+.app-toast-close{border:0;background:transparent!important;color:#475569!important;padding:0!important;min-height:0!important;font-size:18px;line-height:1;box-shadow:none!important}
 .app-toast-close:hover{color:#111827!important}
-@keyframes appToastIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:650px){#appToastRegion{top:70px;right:12px;width:calc(100vw - 24px)}}
+@keyframes appToastIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:650px){#appToastRegion{top:68px;right:10px;width:calc(100vw - 20px)}}
 
 </style>
 </head>
@@ -1377,9 +1377,26 @@ main>section#productList .product-category-browser .product-category-grid button
   const text=String(message??"");
   const lower=text.toLowerCase();
   const isWarning=/\b(warning|low stock|running low|stock is low|below minimum|near minimum)\b/.test(lower);
-  const isError=/\b(error|invalid|cannot|can't|not found|missing|failed|failure|not enough|exceed|already exists|must be|please select|please enter)\b/.test(lower);
-  const isSuccess=/\b(saved successfully|completed successfully|added successfully|updated successfully|has been deleted|has been added|generated and saved|recorded successfully|transferred successfully)\b/.test(lower);
+  const isError=/\b(error|invalid|cannot|can't|not found|missing|failed|failure|not enough|exceed|already exists|must be|please select|please enter|could not)\b/.test(lower);
+  const isSuccess=/\b(saved successfully|completed successfully|added successfully|updated successfully|has been deleted|has been added|generated and saved|recorded successfully|transferred successfully|sale saved successfully|stock added)\b/.test(lower);
   const type=isWarning?"warning":isError?"error":isSuccess?"success":"info";
+  let shortText=text;
+  if(/gst rate.*(missing|required)|select a gst rate/i.test(text))shortText="GST rate required";
+  else if(/add this shop's gstin/i.test(text))shortText="Shop GSTIN required";
+  else if(/enter a valid sale price/i.test(text))shortText="Invalid sale price";
+  else if(/quantity exceeds available stock/i.test(text))shortText="Insufficient stock";
+  else if(/sale saved successfully/i.test(text))shortText="Sale saved";
+  else if(/product saved|product has been added/i.test(text))shortText="Product saved";
+  else if(/stock added/i.test(text))shortText="Stock added";
+  else if(/enter staff name/i.test(text))shortText="Staff name required";
+  else if(/select a customer state/i.test(text))shortText="Customer state required";
+  else if(/not enough stock/i.test(text))shortText="Insufficient stock";
+  else if(/duplicate imei/i.test(text))shortText="Duplicate IMEI";
+  else if(/barcode.*not found/i.test(text))shortText="Barcode not found";
+  else if(/please select a backup/i.test(text))shortText="Select a backup file";
+  else if(/invalid|failed|failure|cannot|not found|missing|must be|please enter|please select/i.test(text))shortText=text.length>58?text.slice(0,55).trimEnd()+"…":text;
+  else if(type==="success")shortText=text.replace(/ successfully/ig,"").replace(/\.$/,"");
+  if(shortText.length>64)shortText=shortText.slice(0,61).trimEnd()+"…";
   const toast=document.createElement("div");
   toast.className="app-toast "+type;
   const icon=document.createElement("span");
@@ -1387,7 +1404,7 @@ main>section#productList .product-category-browser .product-category-grid button
   icon.textContent=type==="error"?"×":type==="success"?"✓":type==="warning"?"!":"i";
   const body=document.createElement("span");
   body.className="app-toast-message";
-  body.textContent=text;
+  body.textContent=shortText;
   const close=document.createElement("button");
   close.type="button";
   close.className="app-toast-close";
