@@ -792,6 +792,77 @@ main>section:not(#dashboard) .invoice-paper{border:1px solid #e5e5ec;box-shadow:
  main>section:not(#dashboard) .row{grid-template-columns:minmax(0,1fr)}
 }
 
+
+/* 2026 workspace polish — form hierarchy, action areas and responsive data views */
+main>section:not(#dashboard) .panel form{
+  max-width:820px;
+}
+main>section:not(#dashboard) .panel form>button[type="submit"],
+main>section:not(#dashboard) .panel form>button{
+  margin-top:16px;
+  min-height:44px;
+  padding:11px 20px;
+  border-radius:10px;
+  background:linear-gradient(110deg,#6541c8,#7b4ed5);
+  box-shadow:0 5px 12px rgba(101,65,200,.17);
+}
+main>section:not(#dashboard) .panel form>button:hover{
+  background:linear-gradient(110deg,#5532b4,#6a3dc5);
+  transform:translateY(-1px);
+}
+main>section:not(#dashboard) input::placeholder,
+main>section:not(#dashboard) textarea::placeholder{color:#aaa5b7}
+main>section:not(#dashboard) input:disabled,
+main>section:not(#dashboard) select:disabled{background:#f4f3f7;color:#858094;cursor:not-allowed}
+main>section:not(#dashboard) .panel>input:not([type="file"]),
+main>section:not(#dashboard) .panel>select{max-width:520px}
+main>section:not(#dashboard) .tablewrap{scrollbar-width:thin;scrollbar-color:#d7cde9 #f8f7fb}
+main>section:not(#dashboard) .tablewrap::-webkit-scrollbar{height:8px}
+main>section:not(#dashboard) .tablewrap::-webkit-scrollbar-thumb{background:#d7cde9;border-radius:10px}
+main>section:not(#dashboard) .tablewrap::-webkit-scrollbar-track{background:#f8f7fb}
+#addProduct .add-product-heading{padding:8px 2px 20px;border-bottom:1px solid #ebe7f2;margin-bottom:18px}
+#addProduct .add-product-form-card{border:1px solid #e7e1f0;border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(40,25,70,.06)}
+#addProduct .add-product-section-heading{padding:14px 15px;border-radius:12px;background:#f7f4fc;border:1px solid #eee8f7}
+#addProduct .add-product-section-heading>span{background:#6842c4;color:#fff;border-radius:9px;width:30px;height:30px;display:grid;place-items:center;font-size:11px;font-weight:800}
+#addProduct .add-product-field label{font-size:11px;font-weight:750;color:#514563}
+#addProduct .add-product-field input,#addProduct .add-product-field select{border:1px solid #e1dce9;border-radius:10px;min-height:44px}
+#addProduct .add-product-save-button{min-height:48px;border-radius:11px;font-weight:800}
+#purchase .panel:first-of-type,#purchaseReturns .panel:first-of-type,#stock .panel:first-of-type,
+#transfer .panel:first-of-type,#stockout .panel:first-of-type,#adjustment .panel:first-of-type,
+#damage .panel:first-of-type,#returns .panel:first-of-type{border-top:3px solid #7650cb}
+#sales>.panel{border-top:3px solid #7650cb}
+#sales #saleAvailable,#sales #saleLineAmount{min-height:62px;display:flex;align-items:center;font-weight:750}
+#sales #saleLineAmount{color:#5d35b7;font-size:18px}
+#sales #saleTotal{color:#5d35b7;font-size:24px;font-weight:850}
+#sales #saleCartRows tr:last-child td{border-bottom:0}
+#reports .cards .card{min-height:90px}
+#reports .cards .num{font-size:23px}
+#backup .panel{position:relative;overflow:hidden}
+#backup .panel h3{display:flex;align-items:center;gap:9px}
+#backup .panel h3:before{content:"";width:8px;height:8px;border-radius:50%;background:#7650cb;box-shadow:0 0 0 5px #f0eafb}
+#backup input[type="file"]{max-width:100%;padding:12px;background:#faf9fd;border:1px dashed #cfc5df}
+#barcodes form{max-width:600px}
+#locations form{max-width:620px}
+#suppliers #supplierForm,#suppliers #supplierPaymentForm{max-width:680px}
+#purchase #purchaseForm,#purchaseReturns #purchaseReturnForm{max-width:720px}
+#history input,#salesHistory input,#outHistory input,#purchase input[oninput],#returns input[oninput],#damage input[oninput],#suppliers input[oninput],#purchaseReturns input[oninput]{max-width:480px}
+#productList .product-stock-panel,#productList .product-manager-panel{border-radius:17px}
+#productList .product-filter-toolbar{align-items:end}
+#productList .product-search-wrap{border-radius:11px}
+#productList .product-item-card{transition:transform .16s ease,box-shadow .16s ease}
+#productList .product-item-card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(40,25,70,.08)}
+#categories .category-manager{box-shadow:0 5px 18px rgba(39,29,78,.045)}
+@media(max-width:700px){
+  main>section:not(#dashboard) .panel form{max-width:none}
+  main>section:not(#dashboard) .panel form>button{width:100%}
+  #addProduct .add-product-heading{padding-bottom:14px}
+  #sales #saleTotal{font-size:21px}
+  #reports .cards .card{min-height:78px}
+}
+@media(prefers-reduced-motion:reduce){
+  main>section:not(#dashboard) *{transition:none!important;scroll-behavior:auto!important}
+}
+
 </style>
 </head>
 <body>
