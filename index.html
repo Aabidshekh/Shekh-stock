@@ -762,7 +762,7 @@ main>section:not(#dashboard) .status,.status-badge{border-radius:20px}
 <div class="panel product-stock-panel">
 <div class="product-panel-heading"><div><span class="product-section-kicker">LIVE INVENTORY</span><h3>Current Stock</h3><p class="muted">Category kholkar IMEI, barcode, location aur selling price dekhein.</p></div><span class="product-panel-icon">▦</span></div>
 <div class="product-filter-toolbar"><div class="product-search-field"><label>Search Product / IMEI</label><div class="product-search-wrap"><span>⌕</span><input id="productSearch" placeholder="Search product, barcode or IMEI" oninput="renderProducts()"></div></div><div class="product-category-field"><label>Filter by Category</label><select id="productCategoryFilter" onchange="renderProducts()"><option value="All Categories">All Categories</option></select></div></div>
-<div class="product-table-meta"><span>INVENTORY OVERVIEW</span><small>Purchase & selling price · Available quantity · Current location</small></div><div class="tablewrap product-inventory-wrap"><table class="product-inventory-table"><thead><tr><th>Product Details</th><th>Category</th><th>Type</th><th>Purchase Price</th><th>Selling Price</th><th>Available Stock</th><th>Stock Status</th></tr></thead><tbody id="productRows"></tbody></table></div><div class="product-table-footnote">Mobile stock is counted by individual IMEI. Accessories are counted by quantity. Purchase price is shown here for owner inventory review.</div>
+<div class="product-table-meta"><span>YOUR PRODUCTS</span><small>Purchase price · Selling price · Available stock</small></div><div id="productRows" class="product-card-list"></div><div class="product-table-footnote">Mobile stock is counted by individual IMEI. Accessories are counted by quantity. Purchase price is shown here for owner inventory review.</div>
 </div>
 <div class="panel product-manager-panel"><div class="product-panel-heading"><div><span class="product-section-kicker">CATALOG CONTROL</span><h3>Manage Products</h3><p class="muted">Product details edit karein. Delete sirf tab hoga jab stock zero ho aur transaction history na ho.</p></div><span class="product-panel-icon">⚙</span></div><div class="product-search-wrap"><span>⌕</span><input id="manageProductSearch" placeholder="Search name, brand, model or barcode" oninput="renderProductManager()"></div><div class="tablewrap"><table><thead><tr><th>Icon</th><th>Product</th><th>Category</th><th>Type</th><th>Current Location Stock</th><th>Barcode / SKU</th><th>Action</th></tr></thead><tbody id="productManageRows"></tbody></table></div></div>
 <div class="panel" id="productEditPanel" style="display:none"><h3>Edit Product</h3><form id="productEditForm"><input id="editProductId" type="hidden"><label>Product Name</label><input id="editProductName" required maxlength="100"><div class="row"><div><label>Brand</label><input id="editProductBrand"></div><div><label>Model / Category</label><input id="editProductModel"></div></div><div class="row"><div><label>Selling Price (₹)</label><input id="editProductSalePrice" type="number" min="0" step="0.01" required></div><div><label>Purchase Price (₹)</label><input id="editProductPurchasePrice" type="number" min="0" step="0.01"></div></div><div class="row"><div><label>GST Rate</label><select id="editProductGstRate"><option value="">No GST / Set at sale</option><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option></select></div><div><label>Sale Price Type</label><select id="editProductTaxType"><option value="exclusive">Without GST (Exclusive)</option><option value="inclusive">Including GST (Inclusive)</option></select></div></div><label>HSN / SAC Code</label><input id="editProductHsn" maxlength="20"><div class="row"><div><label>Minimum Stock Alert</label><input id="editProductMinStock" type="number" min="0" step="1"></div><div><label>Barcode / SKU</label><input id="editProductBarcode" maxlength="80"></div></div><label>Category</label><input id="editProductCategory" list="productCategoryOptions" required><label>Product Icon</label><select id="editProductIcon" onchange="toggleEditCustomIcon()"><option value="phone">Mobile phone</option><option value="charger">Fast charger / adapter</option><option value="earbuds">Earbuds / headphones</option><option value="battery">Battery / power bank</option><option value="box">Accessories / other</option><option value="case">Cover / glass</option><option value="watch">Smartwatch</option><option value="laptop">Laptop / tablet</option><option value="parts">Repair parts</option><option value="gadget">Gadget</option><option value="custom">Other — choose your own emoji</option></select><div id="editCustomIconWrap" style="display:none"><label>Choose Your Icon (Emoji)</label><input id="editCustomIcon" maxlength="8" placeholder="e.g. 🖨️ 💡 🎮 🔊"></div><button type="submit">Save Changes</button> <button type="button" class="secondary" onclick="cancelProductEdit()">Cancel</button></form></div>
@@ -1446,7 +1446,85 @@ const z=$("barcodeSize").value.split("x").map(Number);let labels="";
 for(let i=0;i<copies;i++)labels+="<div class='label'><b>"+esc(pname(p))+"</b>"+svg+"<small>"+esc(code)+"</small></div>";
 const w=window.open("","_blank","width=600,height=600");if(!w)return alert("Pop-up allow karein.");
 const css="@page{size:"+z[0]+"mm "+z[1]+"mm;margin:0}body{margin:0;font-family:Arial}.label{width:"+z[0]+"mm;height:"+z[1]+"mm;box-sizing:border-box;padding:2mm;display:flex;flex-direction:column;align-items:center;justify-content:center;page-break-after:always}.label svg{width:100%;max-height:"+(z[1]-12)+"mm;fill:black}b{font-size:9pt}small{font-size:8pt}";
-w.document.write("<html><head><style>"+css+"\n\n</style></head><body>"+labels+"<script>window.onload=function(){window.print()}<"+"/script></body></html>");w.document.close();
+w.document.write("<html><head><style>"+css+"\n\n
+/* Approved Product List direction: bright green product cards */
+#productList{max-width:1440px!important}
+#productList .product-page-heading{align-items:center!important;border:0!important;padding:4px 2px 16px!important;margin-bottom:8px!important}
+#productList .product-eyebrow{display:none!important}
+#productList .product-page-heading h2{font-size:29px!important;color:#101827!important;letter-spacing:-.8px!important;margin:0 0 5px!important}
+#productList .product-page-heading h2 span{display:none}
+#productList .product-page-heading p{font-size:13px!important;color:#536176!important}
+#productList .product-heading-actions{gap:10px}
+#productList .product-location-pill{border:1px solid #dce3eb!important;border-radius:13px!important;padding:11px 15px!important;font-size:13px!important;color:#182438!important;box-shadow:0 2px 5px #18243808}
+#productList .product-location-dot{width:9px;height:9px;border-radius:50%;background:#16a34a}
+#productList .product-add-cta{background:linear-gradient(110deg,#159b3d,#0b8534)!important;border-radius:12px!important;min-height:48px!important;padding:11px 19px!important;font-size:14px!important;box-shadow:0 5px 13px #148b3a22!important}
+#productList .product-summary-grid{gap:12px!important;margin-bottom:18px!important}
+#productList .product-summary-card{min-height:94px!important;border-radius:16px!important;padding:15px!important;box-shadow:0 3px 12px #1b293b0b!important}
+#productList .product-summary-total{background:#e8f8ed!important;border-color:#d8f1df!important}
+#productList .product-summary-mobile{background:#eaf3ff!important;border-color:#d9e9ff!important}
+#productList .product-summary-accessory{background:#fff7df!important;border-color:#f8ebc6!important}
+#productList .product-summary-batches{background:#fff0f0!important;border-color:#f8dddd!important}
+#productList .product-summary-total .product-summary-icon{background:#d4f3dd!important;color:#11933a!important}
+#productList .product-summary-mobile .product-summary-icon{background:#d8eaff!important;color:#1264c4!important}
+#productList .product-summary-accessory .product-summary-icon{background:#fff0c4!important;color:#d28a00!important}
+#productList .product-summary-batches .product-summary-icon{background:#ffdddd!important;color:#ce4b4b!important}
+#productList .product-summary-card strong{color:#101827!important;font-size:25px!important}
+#productList .product-summary-card small{color:#253247!important;font-size:12px!important}
+#productList .product-summary-card em{color:#5b6678!important;font-size:10px!important}
+#productList .product-stock-panel{padding:19px!important;border:1px solid #e4e8ee!important;border-radius:18px!important;background:#fff!important;box-shadow:0 4px 16px #17263b0c!important}
+#productList .product-stock-panel .product-panel-heading{margin-bottom:15px!important}
+#productList .product-stock-panel .product-panel-heading h3{font-size:21px!important;color:#101827!important}
+#productList .product-panel-icon{background:#e5f7eb!important;color:#11883a!important}
+#productList .product-section-kicker{color:#168a3c!important}
+#productList .product-filter-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr) 250px!important;gap:12px!important;background:transparent!important;border:0!important;padding:0!important;margin:12px 0 14px!important}
+#productList .product-filter-toolbar label{font-size:11px!important;color:#657084!important}
+#productList .product-search-wrap{border:1px solid #dce2ea!important;border-radius:12px!important;background:#fff!important;min-height:46px!important}
+#productList .product-search-wrap input{font-size:13px!important}
+#productList #productCategoryFilter{border:1px solid #dce2ea!important;border-radius:12px!important;min-height:46px!important;color:#172235!important}
+#productList .product-table-meta{margin:0 2px 10px!important}
+#productList .product-table-meta>span{color:#168a3c!important}
+#productList .product-table-meta small{color:#657084!important}
+#productList .product-card-list{display:grid;gap:10px}
+#productList .product-item-card{display:flex;align-items:center;gap:16px;min-width:0;padding:10px 13px;border:1px solid #e2e7ed;border-left:5px solid #22c55e;border-radius:17px;background:linear-gradient(105deg,#fff,#fcfdff);box-shadow:0 2px 7px #17263b08;transition:box-shadow .15s,transform .15s}
+#productList .product-item-card:hover{box-shadow:0 6px 16px #17263b12;transform:translateY(-1px)}
+#productList .product-item-icon{width:88px;height:82px;flex:0 0 88px;display:grid;place-items:center;border-radius:15px;background:#f0f3f6;color:#148d3b}
+#productList .product-item-icon .product-icon{width:58px;height:58px;background:transparent!important;color:#26364b!important}
+#productList .product-item-icon .product-icon svg{width:46px;height:46px}
+#productList .product-item-info{min-width:0;flex:1}
+#productList .product-item-name{display:block;color:#101827;font-size:16px;font-weight:850;line-height:1.3;margin-bottom:3px}
+#productList .product-card-meta,#productList .product-item-subtitle{display:block;color:#526075;font-size:12px;line-height:1.45}
+#productList .product-item-prices{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-top:5px;color:#354155;font-size:12px}
+#productList .product-item-prices b{color:#172235;font-weight:750}
+#productList .product-item-prices i{width:1px;height:14px;background:#cbd3dd}
+#productList .product-item-stock{display:flex;align-items:center;flex-direction:column;gap:5px;min-width:125px}
+#productList .product-item-stock>strong{display:inline-flex;align-items:center;justify-content:center;padding:8px 13px;border-radius:999px;background:#e4f8e9;color:#087b2c;font-size:14px;white-space:nowrap}
+#productList .inventory-status{font-size:11px!important;font-weight:750!important}
+#productList .inventory-good{color:#13833a!important}
+#productList .inventory-low{color:#b77908!important}
+#productList .inventory-empty{color:#c43e3e!important}
+#productList .product-item-card:has(.inventory-low){border-left-color:#f2bd28}
+#productList .product-item-card:has(.inventory-empty){border-left-color:#ef6666}
+#productList .product-item-edit{width:43px;height:43px;flex:0 0 43px;border-radius:12px!important;background:#f0f3f6!important;color:#243247!important;font-size:22px!important;padding:0!important}
+#productList .product-table-footnote{margin-top:13px;color:#788397;font-size:11px}
+#productList .product-manager-panel,#productList .product-batch-panel{border-radius:16px!important}
+@media(max-width:900px){#productList .product-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:650px){
+#productList .product-page-heading{align-items:flex-start!important;flex-direction:column!important}
+#productList .product-heading-actions{width:100%;justify-content:space-between}
+#productList .product-summary-card{min-height:78px!important}
+#productList .product-filter-toolbar{grid-template-columns:1fr!important}
+#productList .product-item-card{gap:10px;padding:9px;border-radius:14px}
+#productList .product-item-icon{width:62px;height:66px;flex-basis:62px;border-radius:12px}
+#productList .product-item-icon .product-icon{width:44px;height:44px}
+#productList .product-item-icon .product-icon svg{width:36px;height:36px}
+#productList .product-item-name{font-size:13px}
+#productList .product-card-meta,#productList .product-item-subtitle{font-size:10px}
+#productList .product-item-prices{font-size:10px;gap:6px}
+#productList .product-item-stock{min-width:0;align-items:flex-end}
+#productList .product-item-stock>strong{font-size:10px;padding:6px 8px}
+#productList .product-item-edit{width:34px;height:34px;flex-basis:34px;font-size:18px!important}
+}
+</style></head><body>"+labels+"<script>window.onload=function(){window.print()}<"+"/script></body></html>");w.document.close();
 }
 
 function renderBatchInventory(){
@@ -1587,9 +1665,11 @@ const rows=products.map(p=>{
  const status=qty===0?'<span class="inventory-status inventory-empty">Out of stock</span>':min>0&&qty<=min?'<span class="inventory-status inventory-low">Low stock</span>':'<span class="inventory-status inventory-good">In stock</span>';
  const detail=mobile?db.devices.filter(d=>d.productId===p.id&&d.location===loc).map(d=>d.imei).filter(x=>!q||String(x).toLowerCase().includes(q)).length:qty;
  const stockLabel=mobile?qty+" IMEI"+(qty===1?"":"s"):qty+" units";
- return '<tr><td><div class="inventory-product-cell">'+iconMarkup(p.icon)+'<div><strong>'+esc(pname(p))+'</strong><small>'+esc([p.brand,p.model].filter(Boolean).join(" · ")||"—")+'</small><small class="inventory-code">'+(p.barcode?'SKU: '+esc(p.barcode):mobile?'IMEI tracked':'Quantity tracked')+'</small></div></div></td><td><span class="category-chip">'+esc(productCategory(p))+'</span></td><td><span class="inventory-type '+(mobile?'inventory-mobile':'inventory-accessory')+'">'+(mobile?'Mobile':'Accessory')+'</span></td><td class="inventory-money">'+money(p.purchasePrice)+'</td><td class="inventory-money inventory-sale">'+money(p.salePrice)+'</td><td><strong class="inventory-qty">'+stockLabel+'</strong></td><td>'+status+'</td></tr>';
+ const subtitle=[p.brand,p.model].filter(Boolean).join(" · ")||productCategory(p);
+ const extra=mobile?'<small class="product-card-meta">📱 Mobile · '+esc(p.brand||"Device")+'</small>':'<small class="product-card-meta">🎧 Accessory · '+esc(p.brand||"General")+'</small>';
+ return '<article class="product-item-card"><div class="product-item-icon">'+iconMarkup(p.icon)+'</div><div class="product-item-info"><strong class="product-item-name">'+esc(pname(p))+'</strong>'+extra+'<small class="product-item-subtitle">'+esc(subtitle)+(p.barcode?' · '+esc(p.barcode):'')+'</small><div class="product-item-prices"><span>Purchase: <b>'+money(p.purchasePrice)+'</b></span><i></i><span>Selling: <b>'+money(p.salePrice)+'</b></span></div></div><div class="product-item-stock"><strong>'+stockLabel+'</strong>'+status+'</div><button type="button" class="product-item-edit" title="Edit product" onclick="editProduct(\''+p.id+'\')">✎</button></article>';
 });
-$("productRows").innerHTML=rows.join("")||'<tr><td colspan="7" class="inventory-empty-row">No products match this search in '+esc(loc)+'.</td></tr>';
+$("productRows").innerHTML=rows.join("")||'<div class="inventory-empty-row">No products match this search in '+esc(loc)+'.</div>';
 const meta=$("productList").querySelector(".product-table-meta small");
 if(meta)meta.textContent=products.length+" product"+(products.length===1?"":"s")+" · "+loc+" · "+(isGodownView()?"Location stock overview":"This shop only");
 }
