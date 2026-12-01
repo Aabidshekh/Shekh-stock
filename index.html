@@ -1885,11 +1885,16 @@ if(p.type==="mobile"){device=db.devices.find(d=>d.id===$("saleImei").value&&d.pr
 else{qty=Number($("saleQty").value);let available=db.accessories.find(a=>a.productId===p.id&&a.location===loc)?.qty||0;let already=saleCart.filter(x=>x.productId===p.id).reduce((s,x)=>s+x.qty,0);if(!Number.isInteger(qty)||qty<1||qty+already>available)return appNotify("Quantity exceeds available stock");}
 let price=Number($("saleUnitPrice").value);if(!Number.isFinite(price)||price<0)return appNotify("Enter a valid sale price");
 let batchAllocations=[];
-if(p.type==="mobile"){const b=db.batches.find(x=>x.id===device.batchId);batchAllocations=[{batchId:b?.id||null,qty:1,unitCost:device.unitCost??b?.unitCost??null,costVerified:device.costVerified??b?.costVerified??false}];}
+if(p.type==="mobile"){
+const b=db.batches.find(x=>x.id===device.batchId);
+let unitCost=device.unitCost??b?.unitCost??null,verified=!!(device.costVerified??b?.costVerified);
+if((!verified||!(Number(unitCost)>0))&&Number(p.purchasePrice)>0){unitCost=Number(p.purchasePrice);verified=true;device.unitCost=unitCost;device.costVerified=true;if(b){b.unitCost=unitCost;b.costVerified=true;}}
+batchAllocations=[{batchId:b?.id||null,qty:1,unitCost,costVerified:verified}];
+}
 else{
 let remaining=qty,preferredBatchId=$("saleBatchSelect")?.value||null;
 const layers=db.batches.filter(b=>b.productId===p.id&&b.location===loc&&Number(b.qty)>0).sort((a,b)=>{if(a.id===preferredBatchId)return -1;if(b.id===preferredBatchId)return 1;return String(a.createdAt||"").localeCompare(String(b.createdAt||""));});
-for(const b of layers){if(remaining<=0)break;const take=Math.min(remaining,Number(b.qty));batchAllocations.push({batchId:b.id,qty:take,unitCost:b.unitCost,costVerified:!!b.costVerified});remaining-=take;}
+for(const b of layers){if(remaining<=0)break;const take=Math.min(remaining,Number(b.qty));let unitCost=b.unitCost??null,verified=!!b.costVerified;if((!verified||!(Number(unitCost)>0))&&Number(p.purchasePrice)>0){unitCost=Number(p.purchasePrice);verified=true;b.unitCost=unitCost;b.costVerified=true;}batchAllocations.push({batchId:b.id,qty:take,unitCost,costVerified:verified});remaining-=take;}
 if(remaining>0){const legacyId=crypto.randomUUID();db.batches.push({id:legacyId,productId:p.id,location:loc,qty:remaining,unitCost:null,source:"legacy-untracked",costVerified:false,barcode:"",createdAt:new Date().toISOString(),legacy:true});batchAllocations.push({batchId:legacyId,qty:remaining,unitCost:null,costVerified:false});}
 }
 saleCart.push({productId:p.id,qty,imei,unitPrice:price,amount:qty*price,location:loc,gstRate:p.gstRate??null,taxType:p.saleTaxType||"exclusive",hsn:p.hsn||"",batchAllocations});
