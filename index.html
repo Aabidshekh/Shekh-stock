@@ -1723,7 +1723,7 @@ const verified=costLayers.length&&costLayers.every(x=>x.costVerified&&Number(x.u
 const lossValue=verified?costLayers.reduce((sum,x)=>sum+Number(x.qty)*Number(x.unitCost),0):null;
 db.damages.push({id:crypto.randomUUID(),productId,location,qty,imeis:[...imeis],company,reason,source,costLayers,lossValue,costVerified:!!verified,at:now(),replacementReceived:0,replacementImeis:[],lossQty:0,status:"Pending"});
 }
-function syncSaleGstUI(){const gst=$("saleInvoiceType").value==="gst";$("saleGstRateWrap").style.display=gst?"block":"none";syncCustomerState();}
+function syncSaleGstUI(){const gst=$("saleInvoiceType").value==="gst";$("saleGstRateWrap").style.display="none";if($("saleCustomerStateWrap"))$("saleCustomerStateWrap").style.display=gst?"grid":"none";syncCustomerState();}
 function syncSale(){
 syncSaleGstUI();$("saleCustomerState").onchange=()=>{if($("saleInvoiceType").value==="gst")renderSaleCart();};
 $("saleLocation").value=activeLocation;
