@@ -2047,7 +2047,7 @@ const assignedProducts=catalogProducts(activeLocation).filter(p=>productCategory
 if(assignedProducts.length){
   const inStock=assignedProducts.filter(p=>productLocationQty(p,activeLocation)>0);
   if(inStock.length)return alert('"'+category+'" cannot be deleted because '+inStock.length+' product(s) in this category still have stock at this location. Transfer the stock or clear it first.');
-  return alert('"'+category+'" has '+assignedProducts.length+' product(s) in this location's catalog. Remove those products or change their category before deleting this category.');
+  return alert('"'+category+'" has '+assignedProducts.length+' product(s) listed in this location. Remove those products or change their category before deleting this category.');
 }
 if(!confirm('"'+category+'" category only from '+activeLocation+'? Data at other locations will not be affected.'))return;
 if(Array.isArray(db.categoryLocations?.[category])){
