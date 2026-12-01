@@ -1614,8 +1614,11 @@ function applyDashboardDate(){
 }
 function clearSalesDateFilter(){salesHistoryDateFilter="";if($("dashboardDateLookup"))$("dashboardDateLookup").value="";renderSalesHistory();}
 function renderDashboardSummary(){
- const today=new Date(),day=localDateKey(today),sales=db.sales.filter(s=>localDateKey(s.at)===day&&locationVisible(s.location)),total=sales.reduce((n,s)=>n+Number(s.total||0),0);
- const profitable=sales.map(s=>{
+ const today=new Date(),day=localDateKey(today),[todayYear,todayMonth,todayDay]=day.split("-").map(Number);
+ const rangeStart=dashboardRange==="today"?day:dashboardRange==="week"?localDateKey(new Date(Date.UTC(todayYear,todayMonth-1,todayDay-6))):dashboardRange==="month"?day.slice(0,7)+"-01":todayYear+"-01-01";
+ const rangeSales=db.sales.filter(s=>{const saleDay=localDateKey(s.at);return saleDay>=rangeStart&&saleDay<=day&&locationVisible(s.location);});
+ const total=rangeSales.reduce((n,s)=>n+Number(s.total||0),0);
+ const saleProfit=s=>{
   const items=s.items||[];if(!items.length)return null;
   let cogs=0;
   for(const item of items){
@@ -1623,13 +1626,17 @@ function renderDashboardSummary(){
    const p=product(item.productId),fallback=Number(p?.purchasePrice);
    if(!(fallback>0))return null;
    const layers=item.costLayers||item.batchAllocations||[];
-   if(layers.length){
-    for(const layer of layers){const qty=Number(layer.qty||0),unit=Number(layer.unitCost);cogs+=qty>0&&layer.costVerified===true&&unit>0?qty*unit:qty*fallback;}
-   }else cogs+=Number(item.qty||1)*fallback;
+   if(layers.length){for(const layer of layers){const qty=Number(layer.qty||0),unit=Number(layer.unitCost);cogs+=qty>0&&layer.costVerified===true&&unit>0?qty*unit:qty*fallback;}}
+   else cogs+=Number(item.qty||1)*fallback;
   }
   return Number(s.subtotal??items.reduce((a,i)=>a+Number(i.amount||0),0))-Number(s.discount||0)-cogs;
- }).filter(v=>v!==null);
- const profit=profitable.reduce((n,v)=>n+v,0);
+ };
+ const profit=rangeSales.map(saleProfit).filter(v=>v!==null).reduce((n,v)=>n+v,0);
+ const rangeTitle=dashboardRange==="today"?"Today's":dashboardRange==="week"?"This Week's":dashboardRange==="month"?"This Month's":"This Year's";
+ const salesLabel=document.querySelector(".kpi-sales small"),profitLabel=document.querySelector(".kpi-profit small"),profitNote=document.querySelector(".kpi-profit em");
+ if(salesLabel)salesLabel.textContent=rangeTitle+" Sales";
+ if(profitLabel)profitLabel.textContent=rangeTitle+" Profit";
+ if(profitNote)profitNote.textContent="Based on available purchase costs";
  const locs=scopedLocations(),qty=locs.reduce((n,l)=>n+db.devices.filter(d=>d.location===l).length+db.accessories.filter(a=>a.location===l).reduce((a,x)=>a+Number(x.qty||0),0),0),purchase=locs.reduce((n,l)=>n+getLocationValuation(l).purchase,0),selling=locs.reduce((n,l)=>n+getLocationValuation(l).selling,0);
  $("dashTodaySales").textContent=formatMoney(total);$("dashTotalStock").textContent=qty.toLocaleString("en-IN");$("dashStockValue").textContent=formatMoney(purchase);$("dashTodayProfit").textContent=formatMoney(profit);
  $("dashboardSubline").textContent=activeLocation+" • "+today.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short",year:"numeric"});$("dashboardDate").textContent=today.toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
@@ -1647,7 +1654,7 @@ function renderDashboardSummary(){
   const group=db.sales.filter(x=>localDateKey(x.at,dashboardRange==="year"?7:10)===key&&locationVisible(x.location));
   labels.push(dashboardRange==="year"?d.toLocaleDateString("en-IN",{month:"short",year:"2-digit",timeZone:"UTC"}):d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",timeZone:"UTC"}));
   sv.push(group.reduce((a,x)=>a+Number(x.total||0),0));
-  pv.push(group.filter(x=>(x.items||[]).length&&(x.items||[]).every(i=>i.costVerified===true&&i.costOfGoodsSold!=null)).reduce((a,x)=>a+Number(x.subtotal??(x.items||[]).reduce((z,i)=>z+Number(i.amount||0),0))-Number(x.discount||0)-(x.items||[]).reduce((z,i)=>z+Number(i.costOfGoodsSold||0),0),0));
+  pv.push(group.map(saleProfit).filter(v=>v!==null).reduce((a,v)=>a+v,0));
  }
  const max=Math.max(1,...sv,...pv),W=640,H=220,pad=38,step=(W-pad*2)/Math.max(1,labels.length-1),pts=arr=>arr.map((v,i)=>(pad+i*step)+","+(H-28-v/max*(H-58))).join(" ");
  if($("salesProfitChart"))$("salesProfitChart").innerHTML='<svg viewBox="0 0 '+W+' '+H+'"><defs><linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a33cf0" stop-opacity=".28"/><stop offset="1" stop-color="#a33cf0" stop-opacity="0"/></linearGradient></defs>'+[0,1,2,3,4].map(i=>'<line x1="'+pad+'" x2="'+(W-pad)+'" y1="'+(H-28-i*(H-58)/4)+'" y2="'+(H-28-i*(H-58)/4)+'" stroke="#ece8f5"/>').join("")+'<polygon points="'+pad+","+(H-28)+" "+pts(sv)+" "+(W-pad)+","+(H-28)+'" fill="url(#salesFill)"/><polyline points="'+pts(sv)+'" fill="none" stroke="#9634ec" stroke-width="4" stroke-linecap="round"/><polyline points="'+pts(pv)+'" fill="none" stroke="#18b94c" stroke-width="4" stroke-linecap="round"/>'+sv.map((v,i)=>'<circle cx="'+(pad+i*step)+'" cy="'+(H-28-v/max*(H-58))+'" r="4" fill="#fff" stroke="#9634ec" stroke-width="3"/><text x="'+(pad+i*step)+'" y="'+Math.max(12,H-40-v/max*(H-58))+'" text-anchor="middle" font-size="10" font-weight="600" fill="#6f36a8">'+(v>0?formatMoney(v):"")+'</text>').join("")+labels.map((x,i)=>'<text x="'+(pad+i*step)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" fill="#77718f">'+x+'</text>').join("")+'</svg>';
