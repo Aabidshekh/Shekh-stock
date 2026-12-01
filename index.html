@@ -1503,7 +1503,7 @@ const locs=isGodownView()?locations:[activeLocation],values=locs.map(getLocation
 const purchase=values.reduce((n,v)=>n+v.purchase,0),selling=values.reduce((n,v)=>n+v.selling,0),missing=values.reduce((n,v)=>n+v.missing,0);
 $("purchaseStockValue").textContent=formatMoney(purchase);$("sellingStockValue").textContent=formatMoney(selling);
 $("valuationHint").textContent=isGodownView()?"Main Godown view: inventory value is shown separately for each location, along with the combined total below.":activeLocation+" inventory valuation.";
-$("missingPurchaseValue").textContent="Products with missing or zero purchase prices (with available stock): "+missing+". Inki value Purchase Total mein include nahi hai.";
+$("missingPurchaseValue").textContent="Products with missing or zero purchase prices (with available stock): "+missing+". Their value is excluded from the Purchase Total.";
 rows.innerHTML=values.map(v=>"<tr><td>"+esc(v.loc)+"</td><td>"+formatMoney(v.purchase)+"</td><td>"+formatMoney(v.selling)+"</td><td>"+v.missing+"</td></tr>").join("");
 if(isGodownView())rows.innerHTML+="<tr><td><strong>All Locations Total</strong></td><td><strong>"+formatMoney(purchase)+"</strong></td><td><strong>"+formatMoney(selling)+"</strong></td><td><strong>"+missing+"</strong></td></tr>";
 }
@@ -1516,7 +1516,7 @@ const quantities=locs.map(l=>productLocationQty(p,l)),total=quantities.reduce((a
 return "<tr><td>"+iconMarkup(p.icon)+" "+esc(pname(p))+"</td><td>"+esc(productCategory(p))+"</td><td>"+(p.type==="mobile"?"Mobile":"Accessory")+"</td>"+quantities.map(n=>"<td><strong>"+n+"</strong></td>").join("")+"<td><strong>"+total+"</strong></td></tr>";
 });
 body.innerHTML=rows.length?rows.join(""):"<tr><td colspan='"+(locs.length+4)+"'>No products found</td></tr>";
-$("dashboardStockHint").textContent=isGodownView()?"Main Godown view: stock from all shops and godowns is displayed together.":"Shop view: only "+activeLocation+" ka stock dikh raha hai.";
+$("dashboardStockHint").textContent=isGodownView()?"Main Godown view: stock from all shops and godowns is displayed together.":"Shop view: only "+activeLocation+" stock is displayed.";
 }
 function renderLowStock(){const el=$("lowStockRows");if(!el)return;let rows=[];db.products.filter(p=>Number(p.minStock||0)>0).forEach(p=>scopedLocations().forEach(loc=>{let qty=productLocationQty(p,loc),min=Number(p.minStock||0);if(qty<=min)rows.push("<tr><td>"+esc(pname(p))+"</td><td>"+esc(loc)+"</td><td>"+qty+"</td><td>"+min+"</td></tr>");}));el.innerHTML=rows.length?'<div class="tablewrap"><table><thead><tr><th>Product</th><th>Location</th><th>Available</th><th>Minimum</th></tr></thead><tbody>'+rows.join("")+'</tbody></table></div>':"<p class='muted'>No low-stock alerts. Set a minimum quantity on products to enable alerts.</p>";}
 function syncAdjustment(){let p=product($("adjustProduct").value),mobile=p&&p.type==="mobile";$("adjustMobileFields").style.display=mobile?"block":"none";$("adjustAccessoryFields").style.display=mobile?"none":"block";syncAdjustmentBatches();} function syncAdjustmentBatches(){const p=product($("adjustProduct").value),loc=$("adjustLocation").value,removing=$("adjustAccessoryAction").value==="remove",method=$("adjustBatchMethod").value;const wrap=$("adjustBatchManualWrap"),scan=$("adjustBatchScanWrap");wrap.style.display=removing&&method==="manual"?"block":"none";scan.style.display=removing&&method==="scan"?"block":"none";const batches=p?db.batches.filter(b=>b.productId===p.id&&b.location===loc&&Number(b.qty)>0).sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||""))):[];const select=$("adjustBatchSelect"),prior=select.value;select.innerHTML=batches.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.barcode||b.id.slice(0,8))+' — Qty: '+Number(b.qty)+' — Cost: '+(b.costVerified?"₹"+Number(b.unitCost||0).toFixed(2):"Unverified")+'</option>').join("")||'<option value="">No available batch</option>';if(batches.some(b=>b.id===prior))select.value=prior;}
@@ -1608,7 +1608,7 @@ if(!locations.includes(name))return;
 const type=db.locationTypes[name];
 if(locations.filter(x=>db.locationTypes[x]===type).length<=1)return alert("At least one "+(type==="shop"?"shop":"godown")+" must remain.");
 if(locationInUse(name))return alert("This location contains stock or transaction history and cannot be removed to protect your data.");
-if(!confirm(name+" ko remove karna hai?"))return;
+if(!confirm("Are you sure you want to remove "+name+"?"))return;
 locations=locations.filter(x=>x!==name);delete db.locationTypes[name];db.locations=locations;
 if(activeLocation===name){activeLocation=locations.find(x=>db.locationTypes[x]==="shop")||locations[0];localStorage.setItem(ACTIVE_LOCATION_KEY,activeLocation);}
 save();render();
@@ -1825,7 +1825,7 @@ let loc=activeLocation;
 for(let x of saleCart){if(x.location!==loc)return alert("All invoice items must be from the selected sale location. Clear the invoice and add items again.");let p=product(x.productId);if(!p)return alert("A product is missing");if(p.type==="mobile"){if(!db.devices.some(d=>d.imei===x.imei&&d.location===loc&&d.productId===p.id))return alert("IMEI stock changed. Please refresh invoice items");}else{let stock=db.accessories.find(a=>a.productId===p.id&&a.location===loc)?.qty||0;if(stock<x.qty)return alert("Not enough stock for "+pname(p));}}
 let subtotal=saleCart.reduce((s,x)=>s+x.amount,0),discount=Number($("saleDiscount").value)||0;if(discount<0||discount>subtotal)return alert("Discount cannot exceed subtotal");
 let seq=db.sales.length+1,invoiceNo="SHS-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+String(seq).padStart(4,"0");
-const invoiceType=$("saleInvoiceType").value,gstRateRaw=$("saleGstRate").value.trim(),defaultGstRate=gstRateRaw===""?null:Number(gstRateRaw),gstin=db.locationGstins?.[loc]||"",customerState=$("saleCustomerState").value,sellerState=stateFromGstin(gstin);if(invoiceType==="gst"&&!gstin)return alert("Is shop ka GSTIN add karein: Manage Shops / Godowns mein Add GSTIN option use karein.");if(invoiceType==="gst"&&!sellerState)return alert("Shop GSTIN ka state code pehchana nahi gaya. GSTIN check karein.");if(invoiceType==="gst"&&!customerState)return alert("GST invoice ke liye customer state select karein.");if(invoiceType==="gst"&&defaultGstRate!==null&&(!Number.isFinite(defaultGstRate)||defaultGstRate<0||defaultGstRate>100))return alert("Enter a valid GST rate from 0 to 100");let items=saleCart.map(x=>({...x,gstRate:x.gstRate==null?defaultGstRate:Number(x.gstRate)}));if(invoiceType==="gst"&&items.some(x=>x.gstRate==null||!Number.isFinite(x.gstRate)||x.gstRate<0||x.gstRate>100))return alert("Select a GST rate for every product using the GST column in Bill Items.");let gstAmount=invoiceType==="gst"?calculateSaleGst(items,discount,defaultGstRate):0;let taxSummary=invoiceType==="gst"?saleTaxBreakdown(items,discount,defaultGstRate):null;let sale={id:crypto.randomUUID(),invoiceNo,at:now(),location:loc,staff,customer:$("saleCustomer").value.trim(),phone:$("salePhone").value.trim(),customerState,sellerState,payment:$("salePayment").value,invoiceType,gstin:invoiceType==="gst"?gstin:"",defaultGstRate,items,subtotal,discount,gstAmount,taxableTotal:taxSummary?.taxableTotal??subtotal-discount,total:invoiceType==="gst"?taxSummary.grand:subtotal-discount};
+const invoiceType=$("saleInvoiceType").value,gstRateRaw=$("saleGstRate").value.trim(),defaultGstRate=gstRateRaw===""?null:Number(gstRateRaw),gstin=db.locationGstins?.[loc]||"",customerState=$("saleCustomerState").value,sellerState=stateFromGstin(gstin);if(invoiceType==="gst"&&!gstin)return alert("Add this shop's GSTIN using the Add GSTIN option in Manage Shops / Godowns.");if(invoiceType==="gst"&&!sellerState)return alert("The state code in the shop GSTIN could not be identified. Please check the GSTIN.");if(invoiceType==="gst"&&!customerState)return alert("GST invoice ke liye customer state select karein.");if(invoiceType==="gst"&&defaultGstRate!==null&&(!Number.isFinite(defaultGstRate)||defaultGstRate<0||defaultGstRate>100))return alert("Enter a valid GST rate from 0 to 100");let items=saleCart.map(x=>({...x,gstRate:x.gstRate==null?defaultGstRate:Number(x.gstRate)}));if(invoiceType==="gst"&&items.some(x=>x.gstRate==null||!Number.isFinite(x.gstRate)||x.gstRate<0||x.gstRate>100))return alert("Select a GST rate for every product using the GST column in Bill Items.");let gstAmount=invoiceType==="gst"?calculateSaleGst(items,discount,defaultGstRate):0;let taxSummary=invoiceType==="gst"?saleTaxBreakdown(items,discount,defaultGstRate):null;let sale={id:crypto.randomUUID(),invoiceNo,at:now(),location:loc,staff,customer:$("saleCustomer").value.trim(),phone:$("salePhone").value.trim(),customerState,sellerState,payment:$("salePayment").value,invoiceType,gstin:invoiceType==="gst"?gstin:"",defaultGstRate,items,subtotal,discount,gstAmount,taxableTotal:taxSummary?.taxableTotal??subtotal-discount,total:invoiceType==="gst"?taxSummary.grand:subtotal-discount};
 for(let x of sale.items){let p=product(x.productId);if(p.type==="mobile"){const device=db.devices.find(d=>d.imei===x.imei&&d.location===loc&&d.productId===p.id);if(device?.batchId){const batch=db.batches.find(b=>b.id===device.batchId);if(batch)batch.qty=Math.max(0,Number(batch.qty||0)-1);}db.devices=db.devices.filter(d=>d.imei!==x.imei);}else{let stock=db.accessories.find(a=>a.productId===p.id&&a.location===loc);stock.qty-=x.qty;(x.batchAllocations||[]).forEach(layer=>{const batch=db.batches.find(b=>b.id===layer.batchId);if(batch)batch.qty=Math.max(0,Number(batch.qty||0)-layer.qty);});}const costs=(x.batchAllocations||[]).map(layer=>({batchId:layer.batchId,qty:layer.qty,unitCost:layer.unitCost,costVerified:layer.costVerified}));x.costLayers=costs;x.costOfGoodsSold=costs.every(c=>c.costVerified&&Number(c.unitCost)>0)?costs.reduce((sum,c)=>sum+c.qty*Number(c.unitCost),0):null;x.costVerified=x.costOfGoodsSold!==null;}
 db.sales.push(sale);save();saleCart=[];render();showInvoice(sale);alert("Sale saved successfully. Invoice "+invoiceNo+" has been generated below. Use Print Invoice to print or save as PDF.");
 }
@@ -1850,12 +1850,12 @@ const d=db.damages.find(x=>x.id===id);if(!d)return;
 const target=$("damageMove_"+id)?.value;if(!target||target===d.location)return alert("Select a different destination shop");
 const from=d.location;d.location=target;if(!Array.isArray(d.movements))d.movements=[];
 d.movements.push({from,to:target,at:now()});save();render();
-alert("Damage / replacement record "+from+" se "+target+" transfer ho gaya. Ab replacement isi selected shop ke liye receive hoga.");
+alert("The damage/replacement record has been transferred from "+from+" to "+target+". The replacement will now be received for the selected shop.");
 }
 function receiveReplacement(id){
 let d=db.damages.find(x=>x.id===id);if(!d)return;
 let pending=d.qty-d.replacementReceived-d.lossQty;if(pending<1)return alert("No pending quantity");
-let shops=locations.filter(x=>db.locationTypes[x]==="shop"),choice=prompt("Replacement kis shop par receive karna hai?\n"+shops.map((x,i)=>(i+1)+". "+x).join("\n")+"\nBlank chhodein to current damage location: "+d.location);
+let shops=locations.filter(x=>db.locationTypes[x]==="shop"),choice=prompt("Select the shop where the replacement should be received.\n"+shops.map((x,i)=>(i+1)+". "+x).join("\n")+"\nLeave blank to use the current damage location: "+d.location);
 if(choice===null)return;let destination=d.location;
 if(choice.trim()){let n=Number(choice);if(!Number.isInteger(n)||n<1||n>shops.length)return alert("Select a valid shop number.");destination=shops[n-1];}
 let raw=prompt("How many replacement items received? Pending: "+pending);if(raw===null)return;
@@ -1973,7 +1973,7 @@ if(qty)return alert("This product still has stock. Sell, transfer, or otherwise 
 const historyKeys=["transfers","stockOuts","sales","returns","damages","adjustments","purchases"];
 const hasHistory=historyKeys.some(k=>Array.isArray(db[k])&&db[k].some(x=>x&&(x.productId===id||(Array.isArray(x.items)&&x.items.some(it=>it&&it.productId===id)))));
 if(hasHistory)return alert("This product has transaction history and cannot be deleted to preserve your records.");
-if(!confirm('"'+pname(p)+'" ko permanently delete karna hai?'))return;
+if(!confirm('"'+pname(p)+'" will be permanently deleted. Continue?'))return;
 db.products=db.products.filter(x=>x.id!==id);db.accessories=db.accessories.filter(x=>x.productId!==id);save();cancelProductEdit();render();
 }
 $("productEditForm").onsubmit=e=>{
@@ -2009,7 +2009,7 @@ $("categoryManagerCancel").style.display="none";
 }
 function startCategoryEdit(category){
 const linked=db.products.filter(p=>productCategory(p)===category);
-if(linked.length)return alert('Is category se '+linked.length+' product(s) jude hue hain. Un products ki category Product Edit se change karein. Category rename tab available hoga jab koi product isse linked na ho.');
+if(linked.length)return alert('This category is linked to '+linked.length+' product(s). Change their categories in Product Edit. The category can be renamed once no products are linked to it.');
 editingCategoryName=category;
 $("categoryManagerName").value=category;
 $("categoryManagerSave").textContent="Save Changes";
@@ -2020,10 +2020,10 @@ function deleteCategoryByName(category){
 const assigned=catalogProducts(activeLocation).filter(p=>productCategory(p)===category);
 const inStock=assigned.filter(p=>productLocationQty(p,activeLocation)>0);
 if(assigned.length){
- const details=inStock.length?inStock.length+" product(s) ka stock bhi maujood hai.":"Is category se "+assigned.length+" product(s) linked hain.";
- return alert("WARNING: CATEGORY DELETE NAHI HO SAKTI\n\n"+details+"\n\nPehle in products ki category change karein ya unhe is location se remove karein. Product, stock aur history delete nahi ki jayegi.");
+ const details=inStock.length?inStock.length+" product(s) still have stock.":"This category has "+assigned.length+" product(s) linked to it.";
+ return alert("WARNING: CATEGORY CANNOT BE DELETED\n\n"+details+"\n\nChange these products to another category or remove them from this location first. Product records, stock, and history will not be deleted.");
 }
-const warning="WARNING: Aap '"+category+"' category ko '"+activeLocation+"' se delete karne ja rahe hain.\n\n• Ye category sirf isi location se remove hogi.\n• Doosri locations ki category par asar nahi padega.\n• Koi product, stock ya transaction history delete nahi hogi.\n• Zarurat padne par category dobara bana sakte hain.\n\nKya aap waqai ise delete karna chahte hain?";
+const warning="WARNING: You are about to delete '"+category+"' from '"+activeLocation+"'.\n\n• The category will be removed only from this location.\n• Categories at other locations will not be affected.\n• No product, stock, or transaction history will be deleted.\n• You can create this category again if needed.\n\nAre you sure you want to continue?";
 if(!confirm(warning))return;
 if(!confirm("FINAL CONFIRMATION\n\n'"+category+"' ko '"+activeLocation+"' se delete kar dein?"))return;
 if(Array.isArray(db.categoryLocations?.[category])){
@@ -2033,28 +2033,28 @@ if(Array.isArray(db.categoryLocations?.[category])){
 db.categories=(db.categories||[]).filter(c=>c!==category);
 if(editingCategoryName===category)cancelCategoryEdit();
 save();render();
-alert("'"+category+"' category '"+activeLocation+"' se delete ho gayi. Product aur stock data safe hai.");
+alert("'"+category+"' category at '"+activeLocation+"' has been deleted. Product and stock data remain safe.");
 }
 function deleteUnusedCategory(){
 const currentCategories=catalogCategories(activeLocation);
-if(!currentCategories.length)return alert("Is location mein koi category available nahi hai.");
-const choice=prompt(activeLocation+" mein kaunsi category delete karni hai?\n"+currentCategories.map((c,i)=>(i+1)+". "+c).join("\n")+"\nCategory number enter karein:");
+if(!currentCategories.length)return alert("No categories are available at this location.");
+const choice=prompt(activeLocation+": Select a category to delete from \n"+currentCategories.map((c,i)=>(i+1)+". "+c).join("\n")+"\nEnter the category number:");
 if(choice===null)return;
 const n=Number(choice);
-if(!Number.isInteger(n)||n<1||n>currentCategories.length)return alert("Sahi category number enter karein.");
+if(!Number.isInteger(n)||n<1||n>currentCategories.length)return alert("Enter a valid category number.");
 const category=currentCategories[n-1];
 const assignedProducts=catalogProducts(activeLocation).filter(p=>productCategory(p)===category);
 if(assignedProducts.length){
   const inStock=assignedProducts.filter(p=>productLocationQty(p,activeLocation)>0);
-  if(inStock.length)return alert('"'+category+'" category delete nahi ho sakti, kyunki is location mein is category ke '+inStock.length+' product(s) ka stock maujood hai. Pehle stock transfer ya zero karein.');
-  return alert('"'+category+'" category ke '+assignedProducts.length+' product(s) abhi is location ke catalog mein hain. Pehle un products ko delete karein ya unki category change karein, phir category delete karein.');
+  if(inStock.length)return alert('"'+category+'" cannot be deleted because '+inStock.length+' product(s) in this category still have stock at this location. Transfer the stock or clear it first.');
+  return alert('"'+category+'" has '+assignedProducts.length+' product(s) in this location's catalog. Remove those products or change their category before deleting this category.');
 }
-if(!confirm('"'+category+'" category ko sirf '+activeLocation+' se delete karna hai? Dusri locations par iska data affect nahi hoga.'))return;
+if(!confirm('"'+category+'" category only from '+activeLocation+'? Data at other locations will not be affected.'))return;
 if(Array.isArray(db.categoryLocations?.[category])){
   db.categoryLocations[category]=db.categoryLocations[category].filter(loc=>loc!==activeLocation);
   if(!db.categoryLocations[category].length)delete db.categoryLocations[category];
 }
-save();render();alert('"'+category+'" category '+activeLocation+' se delete ho gayi.');
+save();render();alert('"'+category+'" category at '+activeLocation+' se delete ho gayi.');
 }
 function toggleProductCategory(category){
 if(expandedProductCategories.has(category))expandedProductCategories.delete(category);else expandedProductCategories.add(category);
@@ -2178,7 +2178,7 @@ $("locationForm").onsubmit=e=>{
 e.preventDefault();let name=$("newLocationName").value.trim(),type=$("newLocationType").value;
 if(!name)return alert("Enter a location name.");
 if(locations.some(x=>x.toLowerCase()===name.toLowerCase()))return alert("This location already exists.");
-let gstin=$("newLocationGstin").value.trim().toUpperCase();if(type==="shop"&&gstin&&!/^[0-9A-Z]{15}$/.test(gstin))return alert("GSTIN must contain exactly 15 letters/numbers");locations.push(name);db.locations=locations;db.locationTypes[name]=type;db.locationGstins=db.locationGstins||{};if(type==="shop"&&gstin)db.locationGstins[name]=gstin;save();e.target.reset();render();alert(name+" add ho gaya.");
+let gstin=$("newLocationGstin").value.trim().toUpperCase();if(type==="shop"&&gstin&&!/^[0-9A-Z]{15}$/.test(gstin))return alert("GSTIN must contain exactly 15 letters/numbers");locations.push(name);db.locations=locations;db.locationTypes[name]=type;db.locationGstins=db.locationGstins||{};if(type==="shop"&&gstin)db.locationGstins[name]=gstin;save();e.target.reset();render();alert(name+" has been added successfully.");
 };
 $("adjustProduct").innerHTML=catalogProducts().map(p=>'<option value="'+p.id+'">'+esc(pname(p))+'</option>').join("");
 $("adjustProduct").onchange=syncAdjustment;$("adjustLocation").onchange=syncAdjustmentBatches;$("adjustAccessoryAction").onchange=syncAdjustmentBatches;$("adjustBatchMethod").onchange=syncAdjustmentBatches;$("adjustBatchScan").onchange=()=>{const code=$("adjustBatchScan").value.trim(),b=db.batches.find(x=>x.productId===$("adjustProduct").value&&x.location===$("adjustLocation").value&&x.barcode===code&&Number(x.qty)>0);if(!b){alert("Batch barcode not found at this location");return;} $("adjustBatchSelect").value=b.id;$("adjustBatchMethod").value="manual";syncAdjustmentBatches();$("adjustBatchSelect").value=b.id;};
