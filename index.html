@@ -1802,8 +1802,15 @@ const taxRows=gstOn?saleTaxBreakdown(s.items,discount,s.defaultGstRate):null;let
 return `<div class="invoice-paper"><div style="display:flex;justify-content:space-between;gap:20px"><div><h2 style="margin:0;color:#17345d">SHEKH STOCK</h2>${gstOn?"<p>GST Invoice</p>":""}${gstOn?`<p><strong>GSTIN:</strong> ${esc(s.gstin||"")}</p>`:""}</div><div style="text-align:right"><strong>${esc(s.invoiceNo)}</strong><br>${esc(date(s.at))}<br>${esc(s.location)}</div></div><hr><p><strong>Customer:</strong> ${esc(s.customer||"Walk-in Customer")}<br><strong>Mobile:</strong> ${esc(s.phone||"-")}<br><strong>Staff:</strong> ${esc(s.staff)}</p><table style="width:100%"><thead><tr><th>Product</th><th>IMEI / Qty</th><th>Rate</th><th>Amount</th>${gstOn?"<th>GST %</th><th>Taxable Value</th><th>GST Amount</th>":""}</tr></thead><tbody>${lines}</tbody></table><div style="text-align:right;margin-top:18px"><p>Subtotal: ₹${subtotal.toFixed(2)}</p><p>Discount: ₹${discount.toFixed(2)}</p>${gstOn?`<p>Taxable Value: ₹${Number(s.taxableTotal??(subtotal-discount)).toFixed(2)}</p>${gstSplit.type==="IGST"?`<p>IGST: ₹${gstSplit.igst.toFixed(2)}</p>`:`<p>CGST: ₹${gstSplit.cgst.toFixed(2)}</p><p>SGST: ₹${gstSplit.sgst.toFixed(2)}</p>`}<p>Customer State: ${esc(buyerState||"Not selected")}</p>`:""}<h3>Grand Total: ₹${Number(s.total||0).toFixed(2)}</h3><p>Payment: ${esc(s.payment)}</p></div><hr><p style="text-align:center">Thank you for your purchase!</p>${gstOn?"<small>Computer-generated GST invoice</small>":"<small>Computer-generated invoice</small>"}</div>`;
 }
 function showInvoice(s){
-$("invoicePreview").innerHTML=invoiceMarkup(s)+`<div class="invoice-actions"><button type="button" onclick="printInvoice('${s.id}')">Print Invoice</button></div>`;
-$("invoicePreview").scrollIntoView({behavior:"smooth",block:"start"});
+if(!s)return;
+const preview=$("invoicePreview");
+if(!$("sales").classList.contains("active"))show("sales");
+preview.innerHTML=invoiceMarkup(s)+`<div class="invoice-actions"><button type="button" onclick="printInvoice('${s.id}')">Print Invoice</button><button type="button" class="secondary" onclick="closeInvoicePreview()">Close</button></div>`;
+preview.style.display="block";
+requestAnimationFrame(()=>preview.scrollIntoView({behavior:"smooth",block:"start"}));
+}
+function closeInvoicePreview(){
+const preview=$("invoicePreview");if(preview){preview.innerHTML="";preview.style.display="none";}
 }
 function printInvoice(id){
 let s=db.sales.find(x=>x.id===id);if(!s)return;
