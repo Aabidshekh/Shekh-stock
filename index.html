@@ -1379,7 +1379,7 @@ main>section#productList .product-category-browser .product-category-grid button
 </section>
 <section id="salesHistory">
 <h2>Sales & Invoice History</h2>
-<div class="panel"><div id="salesDateFilterInfo" style="display:none;justify-content:space-between;align-items:center;margin-bottom:10px"><span></span><button type="button" class="text-link" onclick="clearSalesDateFilter()">Clear date filter ×</button></div><input id="salesSearch" placeholder="Search invoice, customer, phone or staff" oninput="renderSalesHistory()">
+<div class="panel"><div id="salesDateFilterInfo" style="display:none;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><span></span><strong id="salesDateTotal" style="color:#29213f;font-size:14px;white-space:nowrap"></strong><button type="button" class="text-link" onclick="clearSalesDateFilter()">Clear date filter ×</button></div><input id="salesSearch" placeholder="Search invoice, customer, phone or staff" oninput="renderSalesHistory()">
 <div class="tablewrap"><table><thead><tr><th>Invoice No.</th><th>Date & Time</th><th>Customer</th><th>Location</th><th>Total</th><th>Payment</th><th>Invoice</th></tr></thead><tbody id="salesRows"></tbody></table></div></div>
 <div id="invoicePreview" style="display:none" aria-live="polite"></div>
 </section>
@@ -2079,7 +2079,7 @@ function renderSalesHistory(){
 if(!$("salesRows"))return;
 let q=($("salesSearch").value||"").toLowerCase();
 const info=$("salesDateFilterInfo");
-if(info){info.style.display=salesHistoryDateFilter?"flex":"none";const span=info.querySelector("span");if(span)span.textContent="Showing sales for "+salesHistoryDateFilter.split("-").reverse().join("-");}
+if(info){info.style.display=salesHistoryDateFilter?"flex":"none";const span=info.querySelector("span");if(span)span.textContent="Showing sales for "+salesHistoryDateFilter.split("-").reverse().join("-");const daySales=db.sales.filter(s=>locationVisible(s.location)&&localDateKey(s.at)===salesHistoryDateFilter);const dayTotal=daySales.reduce((sum,s)=>sum+Number(s.total||0),0);const totalEl=$("salesDateTotal");if(totalEl)totalEl.textContent="Total Sales: "+formatMoney(dayTotal); }
 $("salesRows").innerHTML=db.sales.slice().reverse().filter(s=>locationVisible(s.location)&&(!salesHistoryDateFilter||localDateKey(s.at)===salesHistoryDateFilter)&&(s.invoiceNo+" "+s.customer+" "+s.phone+" "+s.staff).toLowerCase().includes(q)).map(s=>'<tr><td>'+esc(s.invoiceNo)+'</td><td>'+date(s.at)+'</td><td>'+esc(s.customer||"Walk-in")+'</td><td>'+esc(s.location)+'</td><td>₹'+Number(s.total||0).toFixed(2)+'</td><td>'+esc(s.payment)+'</td><td><button type="button" data-sale-id="'+esc(s.id)+'" onclick="showInvoice(db.sales.find(x=>x.id===this.dataset.saleId))">View / Print</button></td></tr>').join("")||"<tr><td colspan='7'>No sales found for the selected filter.</td></tr>";
 }
 
