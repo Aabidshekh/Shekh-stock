@@ -2223,8 +2223,8 @@ if(imeis.some(x=>!/^\d{15}$/.test(x)))return alert("Every IMEI must be 15 digits
 if(new Set(imeis).size!==imeis.length||imeis.some(x=>db.devices.some(d=>d.imei===x)))return alert("Duplicate IMEI found");
 }else{let qty=Number($("pQty").value);if(!Number.isInteger(qty)||qty<0)return alert("Enter valid quantity")}
 db.products.push(p);if(!db.categories.includes(category))db.categories.push(category);db.categoryLocations[category]=db.categoryLocations[category]||[];if(!db.categoryLocations[category].includes(createdAtLocation))db.categoryLocations[category].push(createdAtLocation);
-if(type==="mobile")imeis.forEach(imei=>db.devices.push({id:crypto.randomUUID(),productId:p.id,imei,location:$("pLocation").value}));
-else{let qty=Number($("pQty").value);if(qty)db.accessories.push({productId:p.id,location:$("pLocation").value,qty})}
+if(type==="mobile")imeis.forEach(imei=>{const batchId=crypto.randomUUID(),unitCost=purchasePrice!==null&&purchasePrice>0?purchasePrice:null,costVerified=unitCost!==null;db.batches.push({id:batchId,productId:p.id,location:createdAtLocation,qty:1,unitCost,source:"opening-stock",costVerified,barcode:imei,createdAt:now()});db.devices.push({id:crypto.randomUUID(),productId:p.id,imei,location:createdAtLocation,batchId,unitCost,costVerified});});
+else{let qty=Number($("pQty").value);if(qty){db.accessories.push({productId:p.id,location:createdAtLocation,qty});addAccessoryBatch(p.id,createdAtLocation,qty,purchasePrice,"opening-stock");}}
 save();e.target.reset();toggleType();toggleCustomIcon();render();alert("Product saved");
 };
 $("returnForm").onsubmit=e=>{
