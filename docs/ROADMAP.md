@@ -18,7 +18,7 @@
 ## Phase 2 — Data and security foundation
 - [x] Route the existing LocalStorage-compatible app state API to SQLite for desktop persistence.\n- [ ] Migrate legacy app state into normalized product/sale/stock tables and connect all business workflows to transactional inventory services.
 - [ ] Build validated LocalStorage JSON import with preview and backup-before-import.
-- [ ] Add owner/staff authentication, shop assignment, backend permission checks, and audit history.
+- [x] Add secure password hashing, first-owner setup, owner sign-in, session expiry, and owner-only access gate.\n- [x] Add service-level staff/shop checks for stock transfer requests and dispatch; staff sign-in remains disabled until the UI is permission-aware.\n- [ ] Complete shop staff administration and enforce permissions in every existing screen and operation.
 - [ ] Keep purchase cost and profit information owner-only.
 
 ## Phase 3 — Inventory correctness
