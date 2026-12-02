@@ -5,7 +5,6 @@ const { randomUUID } = crypto;
 
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const sessions = new Map();
-const loginFailures = new Map();
 const MAX_FAILED_LOGINS = 5;
 const LOGIN_LOCK_MS = 60 * 1000;
 
@@ -31,6 +30,7 @@ async function verifyPassword(password, stored) {
 }
 
 function createAuthService(db) {
+  const loginFailures = new Map();
   const findUser = db.prepare(`
     SELECT id, username, display_name, password_hash, role, assigned_location_id,
            is_active, must_change_password
