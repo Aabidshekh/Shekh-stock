@@ -121,7 +121,75 @@ function createCommerceService(db, auth) {
     return {saleId,invoiceNumber,subtotalMinor:subtotal,discountMinor:discount,taxMinor:tax,totalMinor:total};
   });
 
+  const createReturnTx = db.transaction((user,input) => {
+    const sale=db.prepare("SELECT * FROM sales WHERE id=? AND status='completed'").get(input.saleId);
+    if(!sale) throw new Error("Completed sale not found.");
+    if(user.role!=="owner" && user.locationId!==sale.location_id) throw new Error("Staff can return items only for their assigned shop.");
+    if(!Array.isArray(input.items)||input.items.length===0) throw new Error("Select at least one item to return.");
+    const returnId=randomUUID(), returnNumber=String(input.returnNumber||"").trim()||"RET-"+Date.now().toString(36).toUpperCase();
+    db.prepare("INSERT INTO sale_returns(id,return_number,sale_id,location_id,reason,created_by) VALUES (?,?,?,?,?,?)")
+      .run(returnId,returnNumber,sale.id,sale.location_id,String(input.reason||""),user.id);
+    for(const entry of input.items){
+      const sold=db.prepare("SELECT si.*,p.product_type FROM sale_items si JOIN products p ON p.id=si.product_id WHERE si.id=? AND si.sale_id=?").get(entry.saleItemId,sale.id);
+      if(!sold||!Number.isFinite(entry.quantity)||entry.quantity<=0) throw new Error("Invalid return item or quantity.");
+      const already=db.prepare("SELECT COALESCE(SUM(quantity),0) AS q FROM sale_return_items WHERE sale_item_id=?").get(sold.id).q;
+      if(already+entry.quantity>sold.quantity) throw new Error("Return quantity cannot exceed the quantity sold.");
+      if(sold.product_type==="mobile"){
+        if(entry.quantity!==1||!sold.device_id||entry.deviceId!==sold.device_id) throw new Error("Mobile return must match the original sold IMEI.");
+        const device=db.prepare("SELECT * FROM devices WHERE id=? AND status='sold'").get(sold.device_id);
+        if(!device) throw new Error("This IMEI has already been returned or is not marked sold.");
+        db.prepare("UPDATE devices SET status='returned',location_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(sale.location_id,device.id);
+        if(device.batch_id) db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining+1 WHERE id=?").run(device.batch_id);
+      } else {
+        const batchId=randomUUID();
+        db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,reference_id)
+          VALUES (?,?,?,'RETURN',?,?,?,?)`).run(batchId,sold.product_id,sale.location_id,entry.quantity,entry.quantity,sold.unit_cost_minor,returnId);
+      }
+      const current=balance.get(sold.product_id,sale.location_id)?.quantity||0;
+      setBalance.run(sold.product_id,sale.location_id,current+entry.quantity);
+      db.prepare("INSERT INTO sale_return_items(id,return_id,sale_item_id,product_id,device_id,quantity,unit_cost_minor) VALUES (?,?,?,?,?,?,?)")
+        .run(randomUUID(),returnId,sold.id,sold.product_id,sold.device_id,entry.quantity,sold.unit_cost_minor);
+      movement.run(randomUUID(),sold.product_id,null,sale.location_id,entry.quantity,"return","sale_return",returnId,user.id,"Customer return");
+    }
+    audit.run(randomUUID(),user.id,"customer_return_received","sale_return",returnId,JSON.stringify({saleId:sale.id,itemCount:input.items.length}));
+    return {returnId,returnNumber,status:"recorded"};
+  });
+
+  const createDamageTx = db.transaction((user,input) => {
+    const locationId=user.role==="owner"?input.locationId:user.locationId;
+    if(!locationId||!location.get(locationId)) throw new Error("Select a valid assigned shop or godown.");
+    if(user.role!=="owner"&&input.locationId&&input.locationId!==user.locationId) throw new Error("Staff can record damage only at their assigned shop.");
+    const p=product.get(input.productId);
+    if(!p||!Number.isFinite(input.quantity)||input.quantity<=0) throw new Error("Invalid damaged product or quantity.");
+    const current=balance.get(p.id,locationId)?.quantity||0;
+    if(current<input.quantity) throw new Error("Insufficient stock to record this damage.");
+    let unitCost=0;
+    if(p.product_type==="mobile"){
+      if(input.quantity!==1||!input.deviceId) throw new Error("Damaged mobile phones must be selected by IMEI.");
+      const device=db.prepare("SELECT * FROM devices WHERE id=? AND product_id=? AND location_id=? AND status IN ('in_stock','returned')").get(input.deviceId,p.id,locationId);
+      if(!device) throw new Error("Selected IMEI is not available at this location.");
+      unitCost=device.purchase_price_minor;
+      db.prepare("UPDATE devices SET status='damaged',location_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(device.id);
+      if(device.batch_id) db.prepare("UPDATE batches SET quantity_remaining=MAX(0,quantity_remaining-1) WHERE id=?").run(device.batch_id);
+    } else {
+      let remaining=input.quantity,cost=0;
+      const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,id").all(p.id,locationId);
+      for(const batch of batches){if(remaining<=0)break;const take=Math.min(remaining,batch.quantity_remaining);db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(take,batch.id);cost+=take*batch.unit_cost_minor;remaining-=take;}
+      if(remaining>0) throw new Error("Stock batches are missing. Reconcile opening stock before recording damage.");
+      unitCost=Math.round(cost/input.quantity);
+    }
+    setBalance.run(p.id,locationId,current-input.quantity);
+    const damageId=randomUUID(),damageNumber="DMG-"+Date.now().toString(36).toUpperCase();
+    db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,reason,created_by) VALUES (?,?,?,?,?,?,?,?,?)")
+      .run(damageId,damageNumber,locationId,p.id,input.deviceId||null,input.quantity,unitCost,String(input.reason||""),user.id);
+    movement.run(randomUUID(),p.id,locationId,null,input.quantity,"damage","damage",damageId,user.id,String(input.reason||"Damaged stock"));
+    audit.run(randomUUID(),user.id,"stock_damaged","damage",damageId,JSON.stringify({productId:p.id,quantity:input.quantity,unitCostMinor:unitCost}));
+    return {damageId,damageNumber,quantity:input.quantity};
+  });
+
   function createPurchase(token,input){const user=auth.requireSession(token);return createPurchaseTx(user,input);}
+  function createReturn(token,input){const user=auth.requireSession(token);return createReturnTx(user,input);}
+  function createDamage(token,input){const user=auth.requireSession(token);return createDamageTx(user,input);}
   function createSale(token,input){const user=auth.requireSession(token);return createSaleTx(user,input);}
   function getSalesHistory(token,filters={}) {
     const user=auth.requireSession(token);
@@ -143,6 +211,6 @@ function createCommerceService(db, auth) {
       WHERE (? IS NULL OR b.location_id=?) AND p.is_active=1 ORDER BY l.name,p.category,p.name`).all(locationId,locationId);
     return rows;
   }
-  return {createPurchase,createSale,getSalesHistory,getInventoryOverview};
+  return {createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview};
 }
 module.exports={createCommerceService};
