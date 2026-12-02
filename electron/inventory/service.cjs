@@ -1,0 +1,109 @@
+const { randomUUID } = require("node:crypto");
+
+function createInventoryService(db, auth) {
+  const getLocation = db.prepare("SELECT id, type FROM locations WHERE id = ? AND is_active = 1");
+  const getProduct = db.prepare("SELECT id, product_type FROM products WHERE id = ? AND is_active = 1");
+  const getBalance = db.prepare("SELECT quantity FROM inventory_balances WHERE product_id = ? AND location_id = ?");
+  const setBalance = db.prepare(`INSERT INTO inventory_balances(product_id,location_id,quantity,updated_at)
+    VALUES (?,?,?,CURRENT_TIMESTAMP)
+    ON CONFLICT(product_id,location_id) DO UPDATE SET quantity=excluded.quantity,updated_at=CURRENT_TIMESTAMP`);
+  const insertMovement = db.prepare(`INSERT INTO stock_movements(id,product_id,from_location_id,to_location_id,quantity,movement_type,reference_type,reference_id,created_by,note)
+    VALUES (?,?,?,?,?,?,?,?,?,?)`);
+
+  const moveStock = db.transaction(({ productId, fromLocationId = null, toLocationId = null, quantity, movementType, userId, note = null, referenceType = null, referenceId = null }) => {
+    if (!Number.isFinite(quantity) || quantity <= 0) throw new Error("Quantity must be greater than zero.");
+    const product = getProduct.get(productId);
+    if (!product) throw new Error("Product not found or inactive.");
+    if (!fromLocationId && !toLocationId) throw new Error("A source or destination is required.");
+    if (fromLocationId) {
+      const source = getLocation.get(fromLocationId);
+      if (!source) throw new Error("Source location is invalid.");
+      const current = getBalance.get(productId, fromLocationId)?.quantity || 0;
+      if (current < quantity) throw new Error("Insufficient stock at source location.");
+      setBalance.run(productId, fromLocationId, current - quantity);
+    }
+    if (toLocationId) {
+      if (!getLocation.get(toLocationId)) throw new Error("Destination location is invalid.");
+      const current = getBalance.get(productId, toLocationId)?.quantity || 0;
+      setBalance.run(productId, toLocationId, current + quantity);
+    }
+    const id = randomUUID();
+    insertMovement.run(id, productId, fromLocationId, toLocationId, quantity, movementType, referenceType, referenceId, userId, note);
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+      .run(randomUUID(), userId, movementType, "product", productId, JSON.stringify({ quantity, fromLocationId, toLocationId, referenceId }));
+    return { movementId: id };
+  });
+
+  function adjustStock(token, input) {
+    const user = auth.requireSession(token);
+    if (user.role !== "owner" && user.locationId !== input.locationId) throw new Error("You cannot change stock at another shop.");
+    if (input.movementType === "adjustment" && user.role !== "owner") throw new Error("Only the owner can make manual stock adjustments.");
+    return moveStock({ ...input, userId: user.id });
+  }
+
+  const createTransfer = db.transaction(({ fromLocationId, toLocationId, items, user }) => {
+    if (user.role !== "owner" && user.locationId !== toLocationId) throw new Error("Staff can request stock only for their assigned shop.");
+    if (!Array.isArray(items) || !items.length) throw new Error("Transfer must contain at least one item.");
+    if (fromLocationId === toLocationId || !getLocation.get(fromLocationId) || !getLocation.get(toLocationId)) throw new Error("Invalid transfer locations.");
+    const transferId = randomUUID();
+    const transferNumber = "TR-" + Date.now().toString(36).toUpperCase();
+    db.prepare("INSERT INTO transfers(id,transfer_number,from_location_id,to_location_id,status,requested_by) VALUES (?,?,?,?,?,?)")
+      .run(transferId, transferNumber, fromLocationId, toLocationId, "requested", user.id);
+    const insertItem = db.prepare("INSERT INTO transfer_items(id,transfer_id,product_id,requested_quantity) VALUES (?,?,?,?)");
+    for (const item of items) {
+      if (!getProduct.get(item.productId) || !Number.isFinite(item.quantity) || item.quantity <= 0) throw new Error("Invalid transfer item.");
+      insertItem.run(randomUUID(), transferId, item.productId, item.quantity);
+    }
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+      .run(randomUUID(), user.id, "transfer_requested", "transfer", transferId, JSON.stringify({ fromLocationId, toLocationId, itemCount: items.length }));
+    return { transferId, transferNumber, status: "requested" };
+  });
+
+  const dispatchTransfer = db.transaction((token, transferId) => {
+    const user = auth.requireSession(token);
+    const transfer = db.prepare("SELECT * FROM transfers WHERE id = ?").get(transferId);
+    if (!transfer || transfer.status !== "requested" && transfer.status !== "approved") throw new Error("Transfer is not ready for dispatch.");
+    if (user.role !== "owner" && user.locationId !== transfer.from_location_id) throw new Error("Only the sending shop or owner can dispatch.");
+    const items = db.prepare("SELECT * FROM transfer_items WHERE transfer_id = ?").all(transferId);
+    for (const item of items) {
+      const current = getBalance.get(item.product_id, transfer.from_location_id)?.quantity || 0;
+      if (current < item.requested_quantity) throw new Error("Insufficient stock to dispatch all transfer items.");
+    }
+    for (const item of items) {
+      moveStock({ productId:item.product_id,fromLocationId:transfer.from_location_id,quantity:item.requested_quantity,movementType:"transfer_dispatch",userId:user.id,referenceType:"transfer",referenceId:transferId });
+      db.prepare("UPDATE transfer_items SET dispatched_quantity = requested_quantity WHERE id = ?").run(item.id);
+    }
+    db.prepare("UPDATE transfers SET status='dispatched',dispatched_by=?,dispatched_at=CURRENT_TIMESTAMP WHERE id=?").run(user.id,transferId);
+    return { success:true,status:"dispatched" };
+  });
+
+  const receiveTransfer = db.transaction((token, transferId, receivedItems) => {
+    const user = auth.requireSession(token);
+    const transfer = db.prepare("SELECT * FROM transfers WHERE id = ?").get(transferId);
+    if (!transfer || !["dispatched","partially_received"].includes(transfer.status)) throw new Error("Transfer is not awaiting receipt.");
+    if (user.role !== "owner" && user.locationId !== transfer.to_location_id) throw new Error("Only the receiving shop or owner can receive.");
+    const rows = db.prepare("SELECT * FROM transfer_items WHERE transfer_id = ?").all(transferId);
+    const requestedMap = new Map((receivedItems || []).map(x => [x.itemId, x.quantity]));
+    for (const item of rows) {
+      const qty = requestedMap.get(item.id) ?? 0;
+      const remaining = item.dispatched_quantity - item.received_quantity;
+      if (!Number.isFinite(qty) || qty < 0 || qty > remaining) throw new Error("Received quantity is invalid.");
+    }
+    for (const item of rows) {
+      const qty = requestedMap.get(item.id) ?? 0;
+      if (qty > 0) {
+        moveStock({ productId:item.product_id,toLocationId:transfer.to_location_id,quantity:qty,movementType:"transfer_receive",userId:user.id,referenceType:"transfer",referenceId:transferId });
+        db.prepare("UPDATE transfer_items SET received_quantity=received_quantity+? WHERE id=?").run(qty,item.id);
+      }
+    }
+    const pending = db.prepare("SELECT COUNT(*) AS n FROM transfer_items WHERE received_quantity < dispatched_quantity AND transfer_id=?").get(transferId).n;
+    const status = pending ? "partially_received" : "received";
+    db.prepare("UPDATE transfers SET status=?,received_by=?,received_at=CASE WHEN ?='received' THEN CURRENT_TIMESTAMP ELSE received_at END WHERE id=?")
+      .run(status,user.id,status,transferId);
+    return { success:true,status };
+  });
+
+  return { adjustStock, createTransfer:(token,input)=>{const user=auth.requireSession(token);return createTransfer({...input,user});}, dispatchTransfer, receiveTransfer };
+}
+
+module.exports = { createInventoryService };
