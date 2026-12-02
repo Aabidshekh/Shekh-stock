@@ -16,8 +16,6 @@ function createCommerceService(db, auth) {
     const target = location.get(input.locationId);
     if (!target) throw new Error("Select a valid active shop or godown.");
     if (!Array.isArray(input.items) || input.items.length === 0) throw new Error("Purchase must contain at least one item.");
-    const purchaseId = randomUUID();
-    const purchaseNumber = String(input.purchaseNumber || "").trim() || "PO-" + Date.now().toString(36).toUpperCase();
     const prepared = input.items.map(item => {
       const p = product.get(item.productId);
       if (!p || !Number.isInteger(item.quantity) || item.quantity <= 0 ||
@@ -35,8 +33,35 @@ function createCommerceService(db, auth) {
     });
     const subtotal = prepared.reduce((sum,item)=>sum+item.line,0);
     const tax = prepared.reduce((sum,item)=>sum+Math.round(item.line*item.gst/100),0);
+    const idempotencyKey = input.idempotencyKey === undefined || input.idempotencyKey === null ? "" : String(input.idempotencyKey).trim();
+    if (idempotencyKey.length > 160) throw new Error("Purchase request key is too long.");
+    const fingerprint = JSON.stringify({
+      locationId: input.locationId,
+      createdBy: user.id,
+      supplierName: String(input.supplierName || ""),
+      subtotal,
+      tax,
+      items: prepared.map(item => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        unitCostMinor: item.unitCostMinor,
+        gst: item.gst,
+        imeis: Array.isArray(item.imeis) ? [...item.imeis].sort() : [],
+        batchNumber: String(item.batchNumber || "")
+      })).sort((a,b)=>a.productId.localeCompare(b.productId)||a.unitCostMinor-b.unitCostMinor||a.quantity-b.quantity||a.gst-b.gst||a.batchNumber.localeCompare(b.batchNumber))
+    });
+    if (idempotencyKey) {
+      const existing = db.prepare("SELECT * FROM purchases WHERE idempotency_key=?").get(idempotencyKey);
+      if (existing) {
+        if (existing.request_fingerprint !== fingerprint) throw new Error("This purchase request key was already used for a different purchase.");
+        return { purchaseId: existing.id, purchaseNumber: existing.purchase_number, totalMinor: existing.total_minor, itemCount: db.prepare("SELECT COUNT(*) AS n FROM purchase_items WHERE purchase_id=?").get(existing.id).n, replayed: true };
+      }
+    }
+    const purchaseId = randomUUID();
+    const purchaseNumber = String(input.purchaseNumber || "").trim() || "PO-" + Date.now().toString(36).toUpperCase();
     db.prepare(`INSERT INTO purchases(id,purchase_number,location_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by)
       VALUES (?,?,?,?,?,?,?,'received',?)`).run(purchaseId,purchaseNumber,input.locationId,String(input.supplierName||""),subtotal,tax,subtotal+tax,user.id);
+    if (idempotencyKey) db.prepare("UPDATE purchases SET idempotency_key=?,request_fingerprint=? WHERE id=?").run(idempotencyKey,fingerprint,purchaseId);
     for (const item of prepared) {
       const batchId = randomUUID(), purchaseItemId = randomUUID();
       db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,supplier_name,reference_id)
