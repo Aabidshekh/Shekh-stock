@@ -1120,6 +1120,84 @@ main>section#productList .product-category-browser .product-category-grid button
   }
 })();
 </script>
+<style>
+body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not(.ss-authenticated) main{visibility:hidden!important}
+.ss-auth-overlay{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#f3edff,#eef4ff)}
+.ss-auth-card{width:min(440px,100%);background:#fff;border:1px solid #e6def5;border-radius:20px;padding:28px;box-shadow:0 20px 60px #25134a24;color:#28213f}
+.ss-auth-card h2{margin:0 0 7px;color:#5524a7;font-size:24px}.ss-auth-card p{color:#746b86;margin:0 0 18px}
+.ss-auth-card label{display:block;margin:12px 0 5px;font-size:13px;font-weight:700;color:#51476a}
+.ss-auth-card input{width:100%;padding:12px;border:1px solid #ded7ec;border-radius:9px;background:#fff;color:#28213f}
+.ss-auth-card button{width:100%;margin-top:16px;padding:12px;border:0;border-radius:9px;background:#7028d5;color:#fff;font-weight:700;cursor:pointer}
+.ss-auth-error{color:#b42318!important;min-height:20px;margin-top:12px!important;font-size:13px}
+.ss-auth-foot{font-size:12px!important;margin-top:15px!important}
+.ss-user-tools{padding:12px 9px;border-top:1px solid #ffffff22;display:grid;gap:8px;color:#fff}
+.ss-user-tools small{color:#d9c9f4}.ss-user-tools button{width:100%;padding:8px;border-radius:8px;background:#ffffff18;color:#fff;border:1px solid #ffffff28;cursor:pointer}
+</style>
+<script>
+(function(){
+  function start(){
+    const root=document.createElement("div");
+    root.className="ss-auth-overlay";
+    root.innerHTML='<div class="ss-auth-card"><h2>Shekh Stock</h2><p id="ss-auth-subtitle">Secure owner sign in</p><form id="ss-auth-form"><label for="ss-username">Username</label><input id="ss-username" autocomplete="username" required maxlength="40"><div id="ss-display-wrap" hidden><label for="ss-display">Owner name</label><input id="ss-display" autocomplete="name" maxlength="80"></div><label for="ss-password">Password</label><input id="ss-password" type="password" autocomplete="current-password" required minlength="12" maxlength="256"><div id="ss-confirm-wrap" hidden><label for="ss-confirm">Confirm password</label><input id="ss-confirm" type="password" autocomplete="new-password" minlength="12" maxlength="256"></div><button id="ss-submit" type="submit">Sign in</button></form><p class="ss-auth-error" id="ss-auth-error" role="alert"></p><p class="ss-auth-foot">This desktop build requires the owner account. Staff sign-in will be enabled after shop-wise screen permissions are fully connected.</p></div>';
+    document.body.appendChild(root);
+    const $=id=>document.getElementById(id);
+    let setup=false, token=null, owner=null;
+    const setError=message=>{$("ss-auth-error").textContent=message||"";};
+    function showSetup(){
+      setup=true;
+      $("ss-auth-subtitle").textContent="Create the first owner account";
+      $("ss-display-wrap").hidden=false;
+      $("ss-confirm-wrap").hidden=false;
+      $("ss-password").autocomplete="new-password";
+      $("ss-submit").textContent="Create owner account";
+    }
+    async function authenticate(){
+      const status=await window.shekhDesktop.getStatus();
+      if(status.ownerSetupRequired){showSetup();return;}
+      $("ss-auth-subtitle").textContent="Sign in with your owner account";
+      $("ss-submit").textContent="Sign in";
+    }
+    function finishLogin(result){
+      if(result.user.role!=="owner"){
+        window.shekhDesktop.logout(result.token);
+        setError("Staff access is not enabled until shop-level screen permissions are connected. Please use the owner account for now.");
+        return;
+      }
+      token=result.token;owner=result.user;
+      document.body.classList.add("ss-authenticated");
+      root.remove();
+      const sidebar=document.getElementById("sidebar");
+      if(sidebar){
+        const tools=document.createElement("div");
+        tools.className="ss-user-tools";
+        const who=document.createElement("small");
+        who.textContent="Signed in: "+owner.displayName+" (Owner)";
+        const backup=document.createElement("button");backup.textContent="Backup Database";
+        backup.addEventListener("click",async()=>{try{const r=await window.shekhDesktop.createDatabaseBackup();if(!r.canceled)alert("Database backup saved.");}catch(e){alert(e.message);}});
+        const logout=document.createElement("button");logout.textContent="Sign Out";
+        logout.addEventListener("click",()=>{window.shekhDesktop.logout(token);location.reload();});
+        tools.append(who,backup,logout);sidebar.appendChild(tools);
+      }
+      window.shekhDesktopSession=Object.freeze({role:"owner",displayName:owner.displayName});
+    }
+    $("ss-auth-form").addEventListener("submit",async event=>{
+      event.preventDefault();setError("");$("ss-submit").disabled=true;
+      try{
+        const username=$("ss-username").value.trim(),password=$("ss-password").value;
+        if(setup){
+          if(password!==$("ss-confirm").value)throw new Error("Passwords do not match.");
+          await window.shekhDesktop.setupOwner({username,displayName:$("ss-display").value.trim(),password});
+        }
+        const result=await window.shekhDesktop.login({username,password});
+        finishLogin(result);
+      }catch(error){setError(error.message||"Sign in failed.");}
+      finally{$("ss-submit").disabled=false;}
+    });
+    authenticate().catch(error=>setError("Could not initialize secure sign-in: "+error.message));
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
+})();
+</script>
 </head>
 <body>
 <header class="topbar"><div class="topbar-left"><button class="menu-toggle" type="button" onclick="toggleSidebar()" aria-label="Toggle menu">☰</button><select id="locationFilter" onchange="setActiveLocation(this.value)" aria-label="Select shop"></select></div><div class="topbar-search"><span>⌕</span><input id="globalSearch" placeholder="Search Product / IMEI / Invoice..." onkeydown="if(event.key==='Enter')globalSearchGo()"></div><div class="topbar-right"><button class="notification-button" type="button" title="Barcode tools" aria-label="Barcode tools" onclick="show('barcodes')">▦</button><button class="notification-button" type="button" title="Print page" aria-label="Print page" onclick="window.print()">▤</button><button class="notification-button has-notice" type="button" title="Notifications" aria-label="Notifications">♧</button><div class="admin-chip"><span class="admin-avatar">♙</span><strong>Admin</strong><span>⌄</span></div></div></header>
