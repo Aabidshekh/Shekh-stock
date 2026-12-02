@@ -1,0 +1,50 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const Database = require("better-sqlite3");
+const { createAuthService } = require("../electron/security/auth.cjs");
+const { createInventoryService } = require("../electron/inventory/service.cjs");
+
+function fixture() {
+  const db = new Database(":memory:");
+  db.pragma("foreign_keys = ON");
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/schema.sql"),"utf8"));
+  const auth = createAuthService(db);
+  const inventory = createInventoryService(db,auth);
+  return {db,auth,inventory};
+}
+
+test("owner setup is one-time and password is not stored as plaintext", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const stored=db.prepare("SELECT password_hash FROM users WHERE username='owner'").get().password_hash;
+  assert.notEqual(stored,"Correct-Horse-42!");
+  await assert.rejects(auth.setupFirstOwner({username:"second",displayName:"Second",password:"Correct-Horse-42!"}));
+  const login=await auth.login({username:"owner",password:"Correct-Horse-42!"});
+  assert.equal(auth.requireOwner(login.token).role,"owner");
+  await assert.rejects(auth.login({username:"owner",password:"wrong-password"}));
+  db.close();
+});
+
+test("staff cannot perform owner-only stock adjustments", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Test Phone','mobile')").run();
+  await auth.createStaff(owner,{username:"staff",displayName:"Shop Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>inventory.adjustStock(staff,{productId:"p1",toLocationId:"shop-a",quantity:2,movementType:"opening"}),/owner/);
+  inventory.adjustStock(owner,{productId:"p1",toLocationId:"shop-a",quantity:5,movementType:"opening"});
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,5);
+  db.close();
+});
+
+test("duplicate IMEI values are rejected by the database", () => {
+  const {db}=fixture();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Phone','mobile')").run();
+  db.prepare("INSERT INTO devices(id,imei,product_id,status) VALUES ('d1','123456789012345','p1','in_stock')").run();
+  assert.throws(()=>db.prepare("INSERT INTO devices(id,imei,product_id,status) VALUES ('d2','123456789012345','p1','in_stock')").run(),/UNIQUE/);
+  db.close();
+});
