@@ -1,0 +1,128 @@
+const crypto = require("node:crypto");
+const { promisify } = require("node:util");
+const scrypt = promisify(crypto.scrypt);
+const { randomUUID } = crypto;
+
+const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
+const sessions = new Map();
+
+async function hashPassword(password) {
+  if (typeof password !== "string" || password.length < 12 || password.length > 256) {
+    throw new Error("Password must be 12 to 256 characters.");
+  }
+  const salt = crypto.randomBytes(16);
+  const derived = await scrypt(password, salt, 64, { N: 16384, r: 8, p: 1 });
+  return `scrypt$${salt.toString("hex")}$${derived.toString("hex")}`;
+}
+
+async function verifyPassword(password, stored) {
+  if (typeof password !== "string" || typeof stored !== "string") return false;
+  const parts = stored.split("$");
+  if (parts.length !== 3 || parts[0] !== "scrypt") return false;
+  try {
+    const salt = Buffer.from(parts[1], "hex");
+    const expected = Buffer.from(parts[2], "hex");
+    const actual = await scrypt(password, salt, expected.length, { N: 16384, r: 8, p: 1 });
+    return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+  } catch { return false; }
+}
+
+function createAuthService(db) {
+  const findUser = db.prepare(`
+    SELECT id, username, display_name, password_hash, role, assigned_location_id,
+           is_active, must_change_password
+    FROM users WHERE username = ? COLLATE NOCASE
+  `);
+  const countUsers = db.prepare("SELECT COUNT(*) AS count FROM users");
+  const insertUser = db.prepare(`
+    INSERT INTO users(id, username, display_name, password_hash, role, assigned_location_id)
+    VALUES (?, ?, ?, ?, 'owner', NULL)
+  `);
+
+  async function setupFirstOwner({ username, displayName, password }) {
+    if (countUsers.get().count !== 0) throw new Error("Initial owner setup has already been completed.");
+    if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username || "")) throw new Error("Username must be 3–40 letters, numbers, dots, underscores or hyphens.");
+    if (typeof displayName !== "string" || !displayName.trim()) throw new Error("Owner name is required.");
+    const passwordHash = await hashPassword(password);
+    insertUser.run(randomUUID(), username.trim(), displayName.trim(), passwordHash);
+    return { success: true };
+  }
+
+  async function login({ username, password }) {
+    const user = findUser.get(String(username || "").trim());
+    if (!user || !user.is_active || !(await verifyPassword(password, user.password_hash))) {
+      throw new Error("Username or password is incorrect.");
+    }
+    const token = crypto.randomBytes(32).toString("hex");
+    sessions.set(token, { userId: user.id, expiresAt: Date.now() + SESSION_TTL_MS });
+    return {
+      token,
+      user: {
+        id: user.id,
+        username: user.username,
+        displayName: user.display_name,
+        role: user.role,
+        locationId: user.assigned_location_id,
+        mustChangePassword: Boolean(user.must_change_password)
+      }
+    };
+  }
+
+  function requireSession(token) {
+    const session = sessions.get(token);
+    if (!session || session.expiresAt <= Date.now()) {
+      if (session) sessions.delete(token);
+      throw new Error("Session expired. Please sign in again.");
+    }
+    const user = db.prepare("SELECT id, username, display_name, role, assigned_location_id, is_active FROM users WHERE id = ?").get(session.userId);
+    if (!user || !user.is_active) {
+      sessions.delete(token);
+      throw new Error("This account is inactive.");
+    }
+    return {
+      id: user.id,
+      username: user.username,
+      displayName: user.display_name,
+      role: user.role,
+      locationId: user.assigned_location_id
+    };
+  }
+
+  function logout(token) { sessions.delete(token); }
+
+  async function changePassword(token, currentPassword, newPassword) {
+    const sessionUser = requireSession(token);
+    const user = db.prepare("SELECT password_hash FROM users WHERE id = ?").get(sessionUser.id);
+    if (!(await verifyPassword(currentPassword, user.password_hash))) throw new Error("Current password is incorrect.");
+    const passwordHash = await hashPassword(newPassword);
+    db.prepare("UPDATE users SET password_hash = ?, must_change_password = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(passwordHash, sessionUser.id);
+    logout(token);
+    return { success: true, signInAgain: true };
+  }
+
+  function requireOwner(token) {
+    const user = requireSession(token);
+    if (user.role !== "owner") throw new Error("Owner permission is required.");
+    return user;
+  }
+
+  function createStaff(token, { username, displayName, password, locationId }) {
+    const owner = requireOwner(token);
+    if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username || "")) throw new Error("Invalid username.");
+    if (typeof displayName !== "string" || !displayName.trim()) throw new Error("Staff name is required.");
+    if (typeof password !== "string" || password.length < 12) throw new Error("Staff password must contain at least 12 characters.");
+    const location = db.prepare("SELECT id FROM locations WHERE id = ? AND is_active = 1").get(locationId);
+    if (!location) throw new Error("Select a valid active shop.");
+    return hashPassword(password).then(passwordHash => {
+      db.prepare(`INSERT INTO users(id, username, display_name, password_hash, role, assigned_location_id)
+        VALUES (?, ?, ?, ?, 'staff', ?)`).run(randomUUID(), username.trim(), displayName.trim(), passwordHash, locationId);
+      db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,details_json) VALUES (?,?,?,?,?)")
+        .run(randomUUID(), owner.id, "staff_created", "user", JSON.stringify({ username, locationId }));
+      return { success: true };
+    });
+  }
+
+  return { setupFirstOwner, login, requireSession, requireOwner, logout, changePassword, createStaff };
+}
+
+module.exports = { createAuthService, hashPassword, verifyPassword };
