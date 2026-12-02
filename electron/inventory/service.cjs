@@ -89,6 +89,19 @@ function createInventoryService(db, auth) {
     for (const item of items) {
       const current = getBalance.get(item.product_id, transfer.from_location_id)?.quantity || 0;
       if (current < item.requested_quantity) throw new Error("Insufficient stock to dispatch all transfer items.");
+      const p=getProduct.get(item.product_id);
+      if (p.product_type==="mobile") throw new Error("Mobile transfers require an IMEI-level transfer workflow and are not enabled in this build.");
+      const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,id").all(item.product_id,transfer.from_location_id);
+      let remaining=item.requested_quantity,costTotal=0;
+      for(const batch of batches){
+        if(remaining<=0)break;
+        const take=Math.min(remaining,batch.quantity_remaining);
+        db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(take,batch.id);
+        costTotal+=take*batch.unit_cost_minor;
+        remaining-=take;
+      }
+      if(remaining>0) throw new Error("Stock batches are missing at the sending location. Reconcile stock before transfer.");
+      db.prepare("UPDATE transfer_items SET unit_cost_minor=? WHERE id=?").run(Math.round(costTotal/item.requested_quantity),item.id);
     }
     for (const item of items) {
       moveStock({ productId:item.product_id,fromLocationId:transfer.from_location_id,quantity:item.requested_quantity,movementType:"transfer_dispatch",userId:user.id,referenceType:"transfer",referenceId:transferId });
@@ -123,6 +136,8 @@ function createInventoryService(db, auth) {
       const qty = requestedMap.get(item.id) ?? 0;
       if (qty > 0) {
         moveStock({ productId:item.product_id,toLocationId:transfer.to_location_id,quantity:qty,movementType:"transfer_receive",userId:user.id,referenceType:"transfer",referenceId:transferId });
+        db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,reference_id)
+          VALUES (?,?,?,'TRANSFER',?,?,?,?)`).run(randomUUID(),item.product_id,transfer.to_location_id,qty,qty,item.unit_cost_minor,transferId);
         db.prepare("UPDATE transfer_items SET received_quantity=received_quantity+? WHERE id=?").run(qty,item.id);
       }
     }
