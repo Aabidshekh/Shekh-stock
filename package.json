@@ -1,0 +1,47 @@
+{
+  "name": "shekh-stock",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shekh Stock inventory management desktop application",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^39.2.7",
+    "electron-builder": "^26.3.0"
+  },
+  "build": {
+    "appId": "com.shekhstock.desktop",
+    "productName": "Shekh Stock",
+    "asar": true,
+    "files": [
+      "index.html",
+      "manifest.webmanifest",
+      "icon-192.png",
+      "icon-512.png",
+      "electron/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
