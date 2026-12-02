@@ -15,6 +15,10 @@ function createInventoryService(db, auth) {
     const product = getProduct.get(productId);
     if (!product) throw new Error("Product not found or inactive.");
     if (!fromLocationId && !toLocationId) throw new Error("A source or destination is required.");
+    if (["opening","adjustment"].includes(movementType)) {
+      if (fromLocationId && toLocationId) throw new Error("A manual adjustment must have only one stock direction.");
+      if (product.product_type === "mobile") throw new Error("Mobile stock must be received and adjusted by IMEI through the purchase workflow.");
+    }
     if (fromLocationId) {
       const source = getLocation.get(fromLocationId);
       if (!source) throw new Error("Source location is invalid.");
@@ -27,6 +31,23 @@ function createInventoryService(db, auth) {
       const current = getBalance.get(productId, toLocationId)?.quantity || 0;
       setBalance.run(productId, toLocationId, current + quantity);
     }
+    if (["opening","adjustment"].includes(movementType)) {
+      if (toLocationId) {
+        db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,reference_id)
+          VALUES (?,?,?, ?,?,?,?,?)`).run(randomUUID(),productId,toLocationId,movementType.toUpperCase(),quantity,quantity,
+            db.prepare("SELECT purchase_price_minor FROM products WHERE id=?").get(productId).purchase_price_minor,referenceId);
+      } else if (fromLocationId) {
+        let remaining=quantity;
+        const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,id").all(productId,fromLocationId);
+        for (const batch of batches) {
+          if (remaining<=0) break;
+          const take=Math.min(remaining,batch.quantity_remaining);
+          db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(take,batch.id);
+          remaining-=take;
+        }
+        if (remaining>0) throw new Error("Stock batches are missing. Reconcile opening stock before reducing stock.");
+      }
+    }
     const id = randomUUID();
     insertMovement.run(id, productId, fromLocationId, toLocationId, quantity, movementType, referenceType, referenceId, userId, note);
     db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
@@ -37,6 +58,7 @@ function createInventoryService(db, auth) {
   function adjustStock(token, input) {
     const user = auth.requireSession(token);
     if (user.role !== "owner") throw new Error("Manual stock movements are restricted to the owner. Use the sale, purchase, return, or transfer workflow.");
+    if (!["opening","adjustment"].includes(input.movementType)) throw new Error("Manual stock movement type must be opening or adjustment.");
     return moveStock({ ...input, userId: user.id });
   }
 
