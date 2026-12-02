@@ -26,6 +26,11 @@ function createCommerceService(db, auth) {
       }
       const gst = item.gstPercent === undefined ? p.gst_percent : item.gstPercent;
       if (!Number.isFinite(gst) || gst < 0 || gst > 100) throw new Error("GST rate must be between 0 and 100.");
+      if (p.product_type === "mobile" && (!Array.isArray(item.imeis) || item.imeis.length !== item.quantity ||
+          !Number.isInteger(item.quantity) || item.imeis.some(imei => typeof imei !== "string" || !/^\\d{15}$/.test(imei)) ||
+          new Set(item.imeis).size !== item.imeis.length)) {
+        throw new Error("Every purchased mobile phone must have one unique 15-digit IMEI.");
+      }
       return { ...item, gst, line: Math.round(item.quantity * item.unitCostMinor) };
     });
     const subtotal = prepared.reduce((sum,item)=>sum+item.line,0);
@@ -41,6 +46,12 @@ function createCommerceService(db, auth) {
       const current=balance.get(item.productId,input.locationId)?.quantity||0;
       setBalance.run(item.productId,input.locationId,current+item.quantity);
       movement.run(randomUUID(),item.productId,null,input.locationId,item.quantity,"purchase","purchase",purchaseId,user.id,"Purchase received");
+      if (product.get(item.productId).product_type === "mobile") {
+        for (const imei of item.imeis) {
+          db.prepare(`INSERT INTO devices(id,imei,product_id,location_id,batch_id,status,purchase_price_minor,selling_price_minor)
+            VALUES (?,?,?,?,?,'in_stock',?,?)`).run(randomUUID(),imei,item.productId,input.locationId,batchId,item.unitCostMinor,product.get(item.productId).selling_price_minor);
+        }
+      }
       db.prepare("UPDATE products SET purchase_price_minor=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(item.unitCostMinor,item.productId);
     }
     audit.run(randomUUID(),user.id,"purchase_received","purchase",purchaseId,JSON.stringify({purchaseNumber,itemCount:prepared.length,totalMinor:subtotal+tax}));
@@ -81,6 +92,7 @@ function createCommerceService(db, auth) {
         if (!device) throw new Error("Selected IMEI is not available at this shop.");
         unitCost=device.purchase_price_minor;
         db.prepare("UPDATE devices SET status='sold',location_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(device.id);
+        if (device.batch_id) db.prepare("UPDATE batches SET quantity_remaining=MAX(0,quantity_remaining-1) WHERE id=?").run(device.batch_id);
       } else {
         let remaining=item.quantity;
         const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,id").all(item.productId,locationId);
