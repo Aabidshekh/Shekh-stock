@@ -82,7 +82,16 @@ function createInventoryService(db, auth) {
     if (!transfer || !["dispatched","partially_received"].includes(transfer.status)) throw new Error("Transfer is not awaiting receipt.");
     if (user.role !== "owner" && user.locationId !== transfer.to_location_id) throw new Error("Only the receiving shop or owner can receive.");
     const rows = db.prepare("SELECT * FROM transfer_items WHERE transfer_id = ?").all(transferId);
-    const requestedMap = new Map((receivedItems || []).map(x => [x.itemId, x.quantity]));
+    if (!Array.isArray(receivedItems)) throw new Error("Received items must be provided as a list.");
+    const knownItemIds = new Set(rows.map(item => item.id));
+    const requestedMap = new Map();
+    for (const entry of receivedItems) {
+      if (!entry || typeof entry.itemId !== "string" || !knownItemIds.has(entry.itemId)) {
+        throw new Error("Received list contains an item that does not belong to this transfer.");
+      }
+      if (requestedMap.has(entry.itemId)) throw new Error("Received list contains a duplicate transfer item.");
+      requestedMap.set(entry.itemId, entry.quantity);
+    }
     for (const item of rows) {
       const qty = requestedMap.get(item.id) ?? 0;
       const remaining = item.dispatched_quantity - item.received_quantity;
