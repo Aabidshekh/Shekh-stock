@@ -2,6 +2,9 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const os = require("node:os");
+const { openDatabase } = require("../electron/database/database.cjs");
+const { validateLegacyBackup } = require("../electron/import/validate-backup.cjs");
 const Database = require("better-sqlite3");
 const { createAuthService } = require("../electron/security/auth.cjs");
 const { createInventoryService } = require("../electron/inventory/service.cjs");
@@ -58,4 +61,33 @@ test("duplicate IMEI values are rejected by the database", () => {
   db.prepare("INSERT INTO devices(id,imei,product_id,status) VALUES ('d1','123456789012345','p1','in_stock')").run();
   assert.throws(()=>db.prepare("INSERT INTO devices(id,imei,product_id,status) VALUES ('d2','123456789012345','p1','in_stock')").run(),/UNIQUE/);
   db.close();
+});
+
+test("database migrations reach version 3 and app data survives reopening", () => {
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
+  let opened=openDatabase(folder);
+  assert.equal(opened.schemaVersion,3);
+  opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
+  opened.close();
+  opened=openDatabase(folder);
+  assert.equal(opened.schemaVersion,3);
+  assert.deepEqual(JSON.parse(opened.db.prepare("SELECT value FROM app_kv WHERE key=?").get("shekh-stock-v3").value),{products:[{id:"p1"}]});
+  opened.close();
+  fs.rmSync(folder,{recursive:true,force:true});
+});
+
+test("legacy JSON import preview rejects duplicate IMEIs", () => {
+  const result=validateLegacyBackup({
+    app:"Shekh Stock",
+    version:1,
+    data:{
+      products:[{id:"phone-1"}],
+      devices:[
+        {imei:"123456789012345",productId:"phone-1"},
+        {imei:"123456789012345",productId:"phone-1"}
+      ]
+    }
+  });
+  assert.equal(result.valid,false);
+  assert.ok(result.errors.some(message=>message.includes("duplicate IMEI")));
 });
