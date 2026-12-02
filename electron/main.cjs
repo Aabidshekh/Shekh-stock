@@ -4,6 +4,7 @@ const { pathToFileURL } = require("node:url");
 const { openDatabase } = require("./database/database.cjs");
 const { createAuthService } = require("./security/auth.cjs");
 const { createInventoryService } = require("./inventory/service.cjs");
+const { createCommerceService } = require("./commerce/service.cjs");
 const { validateLegacyBackup } = require("./import/validate-backup.cjs");
 const fs = require("node:fs/promises");
 
@@ -13,6 +14,7 @@ app.setAppUserModelId("com.shekhstock.desktop");
 let database;
 let auth;
 let inventory;
+let commerce;
 let pendingImport = null;
 
 function registerHandlers() {
@@ -58,6 +60,11 @@ function registerHandlers() {
   ipcMain.handle("transfer:create", (_event, input) => inventory.createTransfer(input.token,input.transfer));
   ipcMain.handle("transfer:dispatch", (_event, input) => inventory.dispatchTransfer(input.token,input.transferId));
   ipcMain.handle("transfer:receive", (_event, input) => inventory.receiveTransfer(input.token,input.transferId,input.items));
+
+  ipcMain.handle("purchase:create", (_event, input) => commerce.createPurchase(input.token,input.purchase));
+  ipcMain.handle("sale:create", (_event, input) => commerce.createSale(input.token,input.sale));
+  ipcMain.handle("sales:history", (_event, input) => commerce.getSalesHistory(input.token,input.filters));
+  ipcMain.handle("inventory:overview", (_event, input) => commerce.getInventoryOverview(input.token));
 
   ipcMain.handle("import:validate-json", async () => {
     const result = await dialog.showOpenDialog({
@@ -141,6 +148,7 @@ app.whenReady().then(() => {
     database = openDatabase(app.getPath("userData"));
     auth = createAuthService(database.db);
     inventory = createInventoryService(database.db, auth);
+    commerce = createCommerceService(database.db, auth);
     registerHandlers();
     createWindow();
   } catch (error) {
