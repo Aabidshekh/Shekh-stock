@@ -8,6 +8,7 @@ const { validateLegacyBackup } = require("../electron/import/validate-backup.cjs
 const Database = require("better-sqlite3");
 const { createAuthService } = require("../electron/security/auth.cjs");
 const { createInventoryService } = require("../electron/inventory/service.cjs");
+const { createCommerceService } = require("../electron/commerce/service.cjs");
 
 function fixture() {
   const db = new Database(":memory:");
@@ -72,6 +73,43 @@ test("staff cannot perform owner-only stock adjustments", async () => {
   assert.throws(()=>inventory.adjustStock(staff,{productId:"p1",toLocationId:"shop-a",quantity:2,movementType:"opening"}),/owner/);
   inventory.adjustStock(owner,{productId:"p1",toLocationId:"shop-a",quantity:5,movementType:"opening"});
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,5);
+  db.close();
+});
+
+test("purchase receipt creates a batch and sale consumes FIFO cost with immutable invoice", async () => {
+  const {db,auth}=fixture();
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('p1','Charger','accessory',18)").run();
+  const commerce=createCommerceService(db,auth);
+  const purchase=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"p1",quantity:5,unitCostMinor:1000}]});
+  assert.equal(purchase.totalMinor,5900);
+  const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"p1",quantity:2,unitPriceMinor:1500}]});
+  assert.equal(sale.totalMinor,3540);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,3);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE product_id='p1'").get().quantity_remaining,3);
+  assert.equal(db.prepare("SELECT unit_cost_minor FROM sale_items WHERE sale_id=?").get(sale.saleId).unit_cost_minor,1000);
+  assert.throws(()=>db.prepare("UPDATE sales SET total_minor=1 WHERE id=?").run(sale.saleId),/read-only/);
+  db.close();
+});
+
+test("mobile purchase requires unique IMEIs and sale consumes the matching device", async () => {
+  const {db,auth}=fixture();
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Phone','mobile')").run();
+  const commerce=createCommerceService(db,auth);
+  assert.throws(()=>commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:1,unitCostMinor:100000}]}),/IMEI/);
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:1,unitCostMinor:100000,imeis:["123456789012345"]}]});
+  const device=db.prepare("SELECT id FROM devices WHERE imei='123456789012345'").get();
+  const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"phone",deviceId:device.id,quantity:1,unitPriceMinor:120000}]});
+  assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(device.id).status,"sold");
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
+  assert.equal(db.prepare("SELECT unit_cost_minor FROM sale_items WHERE sale_id=?").get(sale.saleId).unit_cost_minor,100000);
   db.close();
 });
 
