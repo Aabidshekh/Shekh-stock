@@ -249,3 +249,19 @@ test("legacy JSON import preview rejects duplicate IMEIs", () => {
   assert.equal(result.valid,false);
   assert.ok(result.errors.some(message=>message.includes("duplicate IMEI")));
 });
+
+test("commerce rejects fractional quantities for unit-count inventory", async () => {
+  const {db,auth}=fixture();
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/004_returns_and_damage.sql"),"utf8"));
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case','Phone Case','accessory')").run();
+  const commerce=createCommerceService(db,auth);
+  assert.throws(()=>commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"case",quantity:1.5,unitCostMinor:250}]}),/invalid product, quantity or purchase price/);
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"case",quantity:2,unitCostMinor:250}]});
+  assert.throws(()=>commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"case",quantity:0.5,unitPriceMinor:500}]}),/invalid product, quantity or price/);
+  assert.throws(()=>commerce.createDamage(owner,{locationId:"shop-a",productId:"case",quantity:0.5,reason:"Invalid fractional damage"}),/Invalid damaged product or quantity/);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,2);
+  db.close();
+});
