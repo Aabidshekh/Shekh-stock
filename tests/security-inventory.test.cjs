@@ -41,6 +41,17 @@ test("staff cannot perform owner-only stock adjustments", async () => {
   db.close();
 });
 
+test("migration 002 protects completed sales and append-only audit history", () => {
+  const {db}=fixture();
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO sales(id,invoice_number,location_id,status) VALUES ('s1','INV-1','shop-a','completed')").run();
+  assert.throws(()=>db.prepare("UPDATE sales SET total_minor=100 WHERE id='s1'").run(),/read-only/);
+  db.prepare("INSERT INTO audit_logs(id,action,entity_type) VALUES ('a1','test','sale')").run();
+  assert.throws(()=>db.prepare("DELETE FROM audit_logs WHERE id='a1'").run(),/immutable/);
+  db.close();
+});
+
 test("duplicate IMEI values are rejected by the database", () => {
   const {db}=fixture();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Phone','mobile')").run();
