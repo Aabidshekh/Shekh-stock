@@ -1192,7 +1192,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
         logout.addEventListener("click",()=>{window.shekhDesktop.logout(token);location.reload();});
         tools.append(who,backup,importButton,logout);sidebar.appendChild(tools);
       }
-      window.shekhDesktopSession=Object.freeze({role:"owner",displayName:owner.displayName});
+      window.shekhDesktopSession=Object.freeze({role:"owner",displayName:owner.displayName,token});
     }
     $("ss-auth-form").addEventListener("submit",async event=>{
       event.preventDefault();setError("");$("ss-submit").disabled=true;
@@ -1632,6 +1632,36 @@ if(!Array.isArray(db.accessories))db.accessories=[];
 let saleCart=[];
 const $=id=>document.getElementById(id);
 const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
+// Normalized SQLite catalog bridge. Legacy UI state remains a compatibility cache;
+// every newly created location/product/opening-stock entry is also committed to SQLite.
+async function ensureSqliteLocation(name,type){
+ const token=window.shekhDesktopSession?.token;
+ if(!token)throw new Error("Please sign in again.");
+ let rows=await window.shekhDesktop.getLocations({token});
+ let found=rows.find(x=>x.name.toLowerCase()===String(name).toLowerCase());
+ if(found){if(found.type!==type)throw new Error("This location already exists in SQLite with a different type.");return found.id;}
+ const created=await window.shekhDesktop.createLocation({token,location:{name,type}});
+ return created.id;
+}
+async function createSqliteProductRecord(p,locationName,opening){
+ const token=window.shekhDesktopSession?.token;
+ const locationId=await ensureSqliteLocation(locationName,db.locationTypes[locationName]||"shop");
+ const created=await window.shekhDesktop.createProduct({token,product:{
+  name:p.name,brand:p.brand,model:p.model,category:p.category,productType:p.type,
+  barcode:p.barcode,sellingPriceMinor:Math.round(Number(p.salePrice||0)*100),
+  purchasePriceMinor:Math.round(Number(p.purchasePrice||0)*100),gstPercent:Number(p.gstRate??0),
+  lowStockLimit:Number(p.minStock||0)
+ }});
+ p.sqliteId=created.id;p.sqliteLocationId=locationId;
+ if(opening.quantity>0){
+  const items=[{productId:created.id,quantity:opening.quantity,unitCostMinor:Math.round(Number(p.purchasePrice||0)*100),gstPercent:Number(p.gstRate??0),imeis:opening.imeis||[]}];
+  await window.shekhDesktop.createPurchase({token,purchase:{
+   locationId,supplierName:"Opening Stock",purchaseNumber:"OPEN-"+created.id.slice(0,8).toUpperCase(),
+   idempotencyKey:"opening-stock-"+created.id,items
+  }});
+ }
+ return created;
+}
 let barcodeSeed=Date.now();
 db.products.forEach(p=>{if(p.type==="accessory"&&!p.category&&p.model){p.category=p.model;p.model="";}if(p.type==="mobile"&&!p.category)p.category="Mobile";if(p.type==="accessory"&&!p.barcode){let candidate;do{candidate="SHK"+String(barcodeSeed++).slice(-10);}while(db.products.some(x=>x!==p&&x.barcode===candidate));p.barcode=candidate;}});
 const defaultCategories=["Mobile","Charger","Earphone","Cable","Cover","Tempered Glass","Battery","Power Bank","Speaker","Watch","Other Accessories"];
@@ -2483,11 +2513,11 @@ $("outScanCode").dataset.kind=(p&&p.type==="accessory")||batch?"accessory":"";
 $("outScanCode").dataset.batchId=batch?.id||"";
 $("outScanAccessoryQty").style.display=((p&&p.type==="accessory")||batch)?"block":"none";
 });
-$("locationForm").onsubmit=e=>{
+$("locationForm").onsubmit=async e=>{
 e.preventDefault();let name=$("newLocationName").value.trim(),type=$("newLocationType").value;
 if(!name)return appNotify("Enter a location name.");
 if(locations.some(x=>x.toLowerCase()===name.toLowerCase()))return appNotify("This location already exists.");
-let gstin=$("newLocationGstin").value.trim().toUpperCase();if(type==="shop"&&gstin&&!/^[0-9A-Z]{15}$/.test(gstin))return appNotify("GSTIN must contain exactly 15 letters/numbers");locations.push(name);db.locations=locations;db.locationTypes[name]=type;db.locationGstins=db.locationGstins||{};if(type==="shop"&&gstin)db.locationGstins[name]=gstin;save();e.target.reset();render();appNotify(name+" has been added successfully.");
+let gstin=$("newLocationGstin").value.trim().toUpperCase();if(type==="shop"&&gstin&&!/^[0-9A-Z]{15}$/.test(gstin))return appNotify("GSTIN must contain exactly 15 letters/numbers");try{await ensureSqliteLocation(name,type);}catch(error){return appNotify("SQLite location save failed: "+error.message);}locations.push(name);db.locations=locations;db.locationTypes[name]=type;db.locationGstins=db.locationGstins||{};if(type==="shop"&&gstin)db.locationGstins[name]=gstin;save();e.target.reset();render();appNotify(name+" has been added successfully.");
 };
 $("adjustProduct").innerHTML=catalogProducts().map(p=>'<option value="'+p.id+'">'+esc(pname(p))+'</option>').join("");
 $("adjustProduct").onchange=syncAdjustment;$("adjustLocation").onchange=syncAdjustmentBatches;$("adjustAccessoryAction").onchange=syncAdjustmentBatches;$("adjustBatchMethod").onchange=syncAdjustmentBatches;$("adjustBatchScan").onchange=()=>{const code=$("adjustBatchScan").value.trim(),b=db.batches.find(x=>x.productId===$("adjustProduct").value&&x.location===$("adjustLocation").value&&x.barcode===code&&Number(x.qty)>0);if(!b){appNotify("Batch barcode not found at this location");return;} $("adjustBatchSelect").value=b.id;$("adjustBatchMethod").value="manual";syncAdjustmentBatches();$("adjustBatchSelect").value=b.id;};
@@ -2528,7 +2558,7 @@ record.batchId=batchId;record.barcode=batchBarcode;record.qty=qty;
 }
 p.purchasePrice=unitPrice;db.purchases.push(record);save();e.target.reset();render();appNotify("Purchase recorded. New stock has been added as a separate cost batch.");
 };
-$("productForm").onsubmit=e=>{
+$("productForm").onsubmit=async e=>{
 e.preventDefault();
 let type=$("pType").value,name=$("pName").value.trim(),category=$("pCategory").value.trim(),barcode=$("pBarcode").value.trim(),createdAtLocation=$("pLocation").value||activeLocation;if(!category)return appNotify("Select or enter a category.");if(!barcode)barcode="SHK"+Date.now().toString().slice(-10);
 if(db.products.some(p=>barcode&&String(p.barcode||"").toLowerCase()===barcode.toLowerCase()))return appNotify("Barcode already exists");
@@ -2544,7 +2574,7 @@ if(type==="mobile"){
 if(imeis.some(x=>!/^\d{15}$/.test(x)))return appNotify("Every IMEI must be 15 digits");
 if(new Set(imeis).size!==imeis.length||imeis.some(x=>db.devices.some(d=>d.imei===x)))return appNotify("Duplicate IMEI found");
 }else{let qty=Number($("pQty").value);if(!Number.isInteger(qty)||qty<0)return appNotify("Enter valid quantity")}
-db.products.push(p);if(!db.categories.includes(category))db.categories.push(category);db.categoryLocations[category]=db.categoryLocations[category]||[];if(!db.categoryLocations[category].includes(createdAtLocation))db.categoryLocations[category].push(createdAtLocation);
+try{const opening=type==="mobile"?{quantity:imeis.length,imeis}:{quantity:Number($("pQty").value)||0,imeis:[]};await createSqliteProductRecord(p,createdAtLocation,opening);}catch(error){return appNotify("SQLite product save failed: "+error.message);}db.products.push(p);if(!db.categories.includes(category))db.categories.push(category);db.categoryLocations[category]=db.categoryLocations[category]||[];if(!db.categoryLocations[category].includes(createdAtLocation))db.categoryLocations[category].push(createdAtLocation);
 if(type==="mobile")imeis.forEach(imei=>{const batchId=crypto.randomUUID(),unitCost=purchasePrice!==null&&purchasePrice>0?purchasePrice:null,costVerified=unitCost!==null;db.batches.push({id:batchId,productId:p.id,location:createdAtLocation,qty:1,unitCost,source:"opening-stock",costVerified,barcode:imei,createdAt:now()});db.devices.push({id:crypto.randomUUID(),productId:p.id,imei,location:createdAtLocation,batchId,unitCost,costVerified});});
 else{let qty=Number($("pQty").value);if(qty){db.accessories.push({productId:p.id,location:createdAtLocation,qty});addAccessoryBatch(p.id,createdAtLocation,qty,purchasePrice,"opening-stock");}}
 save();e.target.reset();toggleType();toggleCustomIcon();render();appNotify("Product saved");
