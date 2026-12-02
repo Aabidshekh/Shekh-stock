@@ -7,7 +7,7 @@
   "scripts": {
     "start": "npm run rebuild:electron && electron .",
     "rebuild:electron": "electron-builder install-app-deps",
-    "dist:win": "npm run rebuild:electron && electron-builder --win nsis",
+    "dist:win": "npm run rebuild:electron && electron-builder --win nsis --publish never",
     "test": "node --test"
   },
   "devDependencies": {
