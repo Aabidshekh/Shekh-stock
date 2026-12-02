@@ -20,7 +20,7 @@ function createCommerceService(db, auth) {
     const purchaseNumber = String(input.purchaseNumber || "").trim() || "PO-" + Date.now().toString(36).toUpperCase();
     const prepared = input.items.map(item => {
       const p = product.get(item.productId);
-      if (!p || !Number.isFinite(item.quantity) || item.quantity <= 0 ||
+      if (!p || !Number.isInteger(item.quantity) || item.quantity <= 0 ||
           !Number.isSafeInteger(item.unitCostMinor) || item.unitCostMinor < 0) {
         throw new Error("Purchase contains an invalid product, quantity or purchase price.");
       }
@@ -67,7 +67,7 @@ function createCommerceService(db, auth) {
     const invoiceNumber = String(input.invoiceNumber||"").trim() || "INV-" + Date.now().toString(36).toUpperCase();
     const prepared = input.items.map(item => {
       const p=product.get(item.productId);
-      if (!p || !Number.isFinite(item.quantity) || item.quantity<=0 ||
+      if (!p || !Number.isInteger(item.quantity) || item.quantity<=0 ||
           !Number.isSafeInteger(item.unitPriceMinor) || item.unitPriceMinor<0) throw new Error("Sale contains an invalid product, quantity or price.");
       if (p.product_type==="mobile" && (!item.deviceId || item.quantity!==1)) throw new Error("Each mobile phone sale must include its unique IMEI and quantity must be 1.");
       if (p.product_type!=="mobile" && item.deviceId) throw new Error("IMEI/device selection is only valid for mobile phones.");
@@ -149,7 +149,7 @@ function createCommerceService(db, auth) {
       .run(returnId,returnNumber,sale.id,sale.location_id,String(input.reason||""),user.id);
     for(const entry of input.items){
       const sold=db.prepare("SELECT si.*,p.product_type FROM sale_items si JOIN products p ON p.id=si.product_id WHERE si.id=? AND si.sale_id=?").get(entry.saleItemId,sale.id);
-      if(!sold||!Number.isFinite(entry.quantity)||entry.quantity<=0) throw new Error("Invalid return item or quantity.");
+      if(!sold||!Number.isInteger(entry.quantity)||entry.quantity<=0) throw new Error("Invalid return item or quantity.");
       const already=db.prepare("SELECT COALESCE(SUM(quantity),0) AS q FROM sale_return_items WHERE sale_item_id=?").get(sold.id).q;
       if(already+entry.quantity>sold.quantity) throw new Error("Return quantity cannot exceed the quantity sold.");
       if(sold.product_type==="mobile"){
@@ -178,7 +178,7 @@ function createCommerceService(db, auth) {
     if(!locationId||!location.get(locationId)) throw new Error("Select a valid assigned shop or godown.");
     if(user.role!=="owner"&&input.locationId&&input.locationId!==user.locationId) throw new Error("Staff can record damage only at their assigned shop.");
     const p=product.get(input.productId);
-    if(!p||!Number.isFinite(input.quantity)||input.quantity<=0) throw new Error("Invalid damaged product or quantity.");
+    if(!p||!Number.isInteger(input.quantity)||input.quantity<=0) throw new Error("Invalid damaged product or quantity.");
     const current=balance.get(p.id,locationId)?.quantity||0;
     if(current<input.quantity) throw new Error("Insufficient stock to record this damage.");
     let unitCost=0;
