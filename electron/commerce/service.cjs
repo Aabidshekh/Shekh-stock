@@ -81,9 +81,26 @@ function createCommerceService(db, auth) {
     const taxable=subtotal-discount;
     const tax=prepared.reduce((sum,item)=>sum+Math.round((item.line-(subtotal?discount*item.line/subtotal:0))*item.gst/100),0);
     const total=taxable+tax;
+    const idempotencyKey=input.idempotencyKey===undefined||input.idempotencyKey===null?"":String(input.idempotencyKey).trim();
+    if(idempotencyKey.length>160) throw new Error("Sale request key is too long.");
+    if(idempotencyKey){
+      const existing=db.prepare("SELECT * FROM sales WHERE idempotency_key=?").get(idempotencyKey);
+      if(existing){
+        const sameHeader=existing.location_id===locationId && existing.created_by===user.id &&
+          existing.customer_name===String(input.customerName||"") && existing.customer_phone===String(input.customerPhone||"") &&
+          existing.subtotal_minor===subtotal && existing.discount_minor===discount && existing.tax_minor===tax && existing.total_minor===total &&
+          existing.status==="completed";
+        const priorItems=db.prepare("SELECT product_id,device_id,quantity,unit_price_minor,gst_percent FROM sale_items WHERE sale_id=? ORDER BY product_id,COALESCE(device_id,''),unit_price_minor,quantity").all(existing.id);
+        const requestedItems=prepared.map(item=>({product_id:item.productId,device_id:item.deviceId||null,quantity:item.quantity,unit_price_minor:item.unitPriceMinor,gst_percent:item.gst})).sort((a,b)=>a.product_id.localeCompare(b.product_id)||(a.device_id||"").localeCompare(b.device_id||"")||a.unit_price_minor-b.unit_price_minor||a.quantity-b.quantity);
+        if(!sameHeader||priorItems.length!==requestedItems.length||priorItems.some((item,index)=>item.product_id!==requestedItems[index].product_id||item.device_id!==requestedItems[index].device_id||item.quantity!==requestedItems[index].quantity||item.unit_price_minor!==requestedItems[index].unit_price_minor||item.gst_percent!==requestedItems[index].gst_percent)){
+          throw new Error("This sale request key was already used for a different sale.");
+        }
+        return {saleId:existing.id,invoiceNumber:existing.invoice_number,subtotalMinor:existing.subtotal_minor,discountMinor:existing.discount_minor,taxMinor:existing.tax_minor,totalMinor:existing.total_minor,replayed:true};
+      }
+    }
     db.prepare(`INSERT INTO sales(id,invoice_number,location_id,customer_name,customer_phone,subtotal_minor,discount_minor,tax_minor,total_minor,status,created_by,idempotency_key,completed_at)
       VALUES (?,?,?,?,?,?,?,?,?,'draft',?,?,CURRENT_TIMESTAMP)`)
-      .run(saleId,invoiceNumber,locationId,String(input.customerName||""),String(input.customerPhone||""),subtotal,discount,tax,total,user.id,input.idempotencyKey||null);
+      .run(saleId,invoiceNumber,locationId,String(input.customerName||""),String(input.customerPhone||""),subtotal,discount,tax,total,user.id,idempotencyKey||null);
     for (const item of prepared) {
       const current=balance.get(item.productId,locationId)?.quantity||0;
       if (current<item.quantity) throw new Error("Insufficient stock for product: "+product.get(item.productId).name);
