@@ -1174,9 +1174,23 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
         who.textContent="Signed in: "+owner.displayName+" (Owner)";
         const backup=document.createElement("button");backup.textContent="Backup Database";
         backup.addEventListener("click",async()=>{try{const r=await window.shekhDesktop.createDatabaseBackup();if(!r.canceled)alert("Database backup saved.");}catch(e){alert(e.message);}});
+        const importButton=document.createElement("button");importButton.textContent="Import JSON Backup";
+        importButton.addEventListener("click",async()=>{
+          try{
+            const chosen=await window.shekhDesktop.validateJsonBackup();
+            if(chosen.canceled)return;
+            const v=chosen.validation;
+            if(!v.valid){alert("Backup validation failed:\\n"+v.errors.join("\\n"));return;}
+            const counts=Object.entries(v.counts).map(([k,n])=>k+": "+n).join("\\n");
+            if(!confirm("Backup preview\\n\\n"+counts+"\\n\\nThe current database will be backed up automatically before import. Continue?"))return;
+            const result=await window.shekhDesktop.commitJsonImport(token);
+            alert("Backup imported. The app will reload now.\\nSafety backup: "+result.backupPath);
+            location.reload();
+          }catch(e){alert("Import failed: "+e.message);}
+        });
         const logout=document.createElement("button");logout.textContent="Sign Out";
         logout.addEventListener("click",()=>{window.shekhDesktop.logout(token);location.reload();});
-        tools.append(who,backup,logout);sidebar.appendChild(tools);
+        tools.append(who,backup,importButton,logout);sidebar.appendChild(tools);
       }
       window.shekhDesktopSession=Object.freeze({role:"owner",displayName:owner.displayName});
     }
