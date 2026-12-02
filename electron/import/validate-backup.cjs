@@ -7,7 +7,7 @@ function validateLegacyBackup(payload) {
     return { valid:false, errors:["This is not a Shekh Stock JSON backup."], warnings:[], counts:{} };
   }
   const data = payload.data;
-  const arrays = ["products","devices","accessories","transfers","stockOuts","sales","suppliers","purchases"];
+  const arrays = ["products","devices","accessories","batches","transfers","stockOuts","sales","returns","suppliers","purchases"];
   for (const key of arrays) {
     if (data[key] !== undefined && !Array.isArray(data[key])) errors.push(`${key} must be an array.`);
   }
