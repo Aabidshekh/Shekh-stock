@@ -92,7 +92,8 @@ function registerHandlers() {
     return { success:true, backupPath, counts:validation.counts };
   });
 
-  ipcMain.handle("database:backup", async () => {
+  ipcMain.handle("database:backup", async (_event, token) => {
+    auth.requireOwner(token);
     if (!database) throw new Error("Database is not ready.");
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     const result = await dialog.showSaveDialog({
