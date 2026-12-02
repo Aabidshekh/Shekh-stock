@@ -11,7 +11,7 @@
 - [x] Electron desktop shell.
 - [x] Windows NSIS installer configuration and GitHub Actions build workflow.
 - [x] Per-user app data directory and initial SQLite database bootstrap.
-- [x] Versioned schema migrations (currently schema version 4).
+- [x] Versioned schema migrations (currently schema version 5).
 - [x] SQLite-backed persistence for the existing app's LocalStorage-compatible state.
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [ ] Run a real Windows build and smoke test; not yet verified.
@@ -26,7 +26,8 @@
 - [ ] Keep purchase cost and profit information owner-only in all staff-facing views.
 
 ## Phase 3 — Inventory correctness
-- [x] Transactional stock movement and transfer services, with strict receipt-item validation.
+- [x] Transactional stock movement and transfer services, with strict receipt-item validation and FIFO batch-cost preservation for accessory transfers.
+- [x] Manual opening/adjustment quantities for accessories create or consume matching cost batches; mobile stock requires IMEI-based purchase intake.
 - [x] Owner-only purchase receipt with batches and per-batch purchase cost.
 - [x] Transactional sale service with FIFO costing, GST calculations, and completed-invoice immutability.
 - [x] Mandatory unique IMEI capture for mobile purchases and IMEI-matched mobile sales.
