@@ -1,5 +1,6 @@
 const { app, BrowserWindow, dialog, ipcMain } = require("electron");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 const { openDatabase } = require("./database/database.cjs");
 const { createAuthService } = require("./security/auth.cjs");
 const { createInventoryService } = require("./inventory/service.cjs");
@@ -76,13 +77,15 @@ function createWindow() {
       sandbox: true
     }
   });
-  mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  const appUrl = pathToFileURL(path.join(__dirname, "..", "index.html")).href;
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => url === "about:blank"
+    ? { action: "allow", overrideBrowserWindowOptions: { width: 900, height: 700, autoHideMenuBar: true, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true } } }
+    : { action: "deny" });
   mainWindow.webContents.on("will-navigate", (event, targetUrl) => {
-    if (targetUrl !== mainWindow.webContents.getURL()) event.preventDefault();
+    if (targetUrl !== appUrl) event.preventDefault();
   });
   mainWindow.webContents.on("will-attach-webview", event => event.preventDefault());
   mainWindow.webContents.on("devtools-opened", () => mainWindow.webContents.closeDevTools());
-  mainWindow.webContents.on("will-prevent-unload", event => event.preventDefault());
   mainWindow.loadFile(path.join(__dirname, "..", "index.html"));
 }
 
