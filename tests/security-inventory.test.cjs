@@ -31,6 +31,19 @@ test("owner setup is one-time and password is not stored as plaintext", async ()
   db.close();
 });
 
+test("changing owner password invalidates all existing sessions", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const first=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const second=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  await auth.changePassword(first,"Correct-Horse-42!","New-Correct-Horse-43!");
+  assert.throws(()=>auth.requireOwner(first),/Session expired/);
+  assert.throws(()=>auth.requireOwner(second),/Session expired/);
+  const fresh=await auth.login({username:"owner",password:"New-Correct-Horse-43!"});
+  assert.equal(auth.requireOwner(fresh.token).role,"owner");
+  db.close();
+});
+
 test("repeated failed sign-ins temporarily lock the username", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
