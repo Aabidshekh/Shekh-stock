@@ -5,6 +5,9 @@ const { randomUUID } = crypto;
 
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const sessions = new Map();
+const loginFailures = new Map();
+const MAX_FAILED_LOGINS = 5;
+const LOGIN_LOCK_MS = 60 * 1000;
 
 async function hashPassword(password) {
   if (typeof password !== "string" || password.length < 12 || password.length > 256) {
@@ -53,10 +56,24 @@ function createAuthService(db) {
   }
 
   async function login({ username, password }) {
-    const user = findUser.get(String(username || "").trim());
-    if (!user || !user.is_active || !(await verifyPassword(password, user.password_hash))) {
+    const normalizedUsername = String(username || "").trim().toLowerCase();
+    const now = Date.now();
+    const failure = loginFailures.get(normalizedUsername);
+    if (failure?.lockedUntil && failure.lockedUntil > now) {
+      const seconds = Math.ceil((failure.lockedUntil - now) / 1000);
+      throw new Error(`Too many failed sign-in attempts. Try again in ${seconds} seconds.`);
+    }
+    const user = findUser.get(normalizedUsername);
+    const valid = Boolean(user && user.is_active && await verifyPassword(password, user.password_hash));
+    if (!valid) {
+      const attempts = (failure?.attempts || 0) + 1;
+      loginFailures.set(normalizedUsername, {
+        attempts,
+        lockedUntil: attempts >= MAX_FAILED_LOGINS ? now + LOGIN_LOCK_MS : 0
+      });
       throw new Error("Username or password is incorrect.");
     }
+    loginFailures.delete(normalizedUsername);
     const token = crypto.randomBytes(32).toString("hex");
     sessions.set(token, { userId: user.id, expiresAt: Date.now() + SESSION_TTL_MS });
     return {
