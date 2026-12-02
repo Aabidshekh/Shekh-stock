@@ -57,7 +57,7 @@ test("shop staff can request, dispatch and partially receive only their transfer
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
   const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
-  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Test Phone','mobile')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Test Accessory','accessory')").run();
   await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
   const staffB=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
   inventory.adjustStock(owner,{productId:"p1",toLocationId:"shop-a",quantity:5,movementType:"opening"});
