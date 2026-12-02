@@ -113,6 +113,45 @@ test("mobile purchase requires unique IMEIs and sale consumes the matching devic
   db.close();
 });
 
+test("customer return must match original sold IMEI and does not edit the sale", async () => {
+  const {db,auth}=fixture();
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/004_returns_and_damage.sql"),"utf8"));
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Phone','mobile')").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:1,unitCostMinor:100000,imeis:["123456789012345"]}]});
+  const device=db.prepare("SELECT id FROM devices WHERE imei='123456789012345'").get();
+  const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"phone",deviceId:device.id,quantity:1,unitPriceMinor:120000}]});
+  const saleItem=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(sale.saleId);
+  assert.throws(()=>commerce.createReturn(owner,{saleId:sale.saleId,items:[{saleItemId:saleItem.id,deviceId:"wrong",quantity:1}]}),/original sold IMEI/);
+  commerce.createReturn(owner,{saleId:sale.saleId,items:[{saleItemId:saleItem.id,deviceId:device.id,quantity:1}]});
+  assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(device.id).status,"returned");
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,1);
+  assert.equal(db.prepare("SELECT status FROM sales WHERE id=?").get(sale.saleId).status,"completed");
+  db.close();
+});
+
+test("damage write-off is separately recorded and reduces FIFO stock", async () => {
+  const {db,auth}=fixture();
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/004_returns_and_damage.sql"),"utf8"));
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case','Phone Case','accessory')").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"case",quantity:4,unitCostMinor:250}]});
+  const damage=commerce.createDamage(owner,{locationId:"shop-a",productId:"case",quantity:1,reason:"Broken"});
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,3);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE product_id='case'").get().quantity_remaining,3);
+  assert.equal(db.prepare("SELECT unit_cost_minor FROM damage_records WHERE id=?").get(damage.damageId).unit_cost_minor,250);
+  assert.equal(db.prepare("SELECT movement_type FROM stock_movements WHERE reference_id=?").get(damage.damageId).movement_type,"damage");
+  db.close();
+});
+
 test("migration 002 protects completed sales and append-only audit history", () => {
   const {db}=fixture();
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
@@ -135,7 +174,7 @@ test("duplicate IMEI values are rejected by the database", () => {
 test("database migrations reach version 3 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion,3);
+  assert.equal(opened.schemaVersion,4);
   opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
   opened.close();
   opened=openDatabase(folder);
