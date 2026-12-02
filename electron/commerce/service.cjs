@@ -70,6 +70,7 @@ function createCommerceService(db, auth) {
       if (!p || !Number.isFinite(item.quantity) || item.quantity<=0 ||
           !Number.isSafeInteger(item.unitPriceMinor) || item.unitPriceMinor<0) throw new Error("Sale contains an invalid product, quantity or price.");
       if (p.product_type==="mobile" && (!item.deviceId || item.quantity!==1)) throw new Error("Each mobile phone sale must include its unique IMEI and quantity must be 1.");
+      if (p.product_type!=="mobile" && item.deviceId) throw new Error("IMEI/device selection is only valid for mobile phones.");
       const gst=item.gstPercent===undefined?p.gst_percent:item.gstPercent;
       if (!Number.isFinite(gst)||gst<0||gst>100) throw new Error("GST rate must be between 0 and 100.");
       return {...item,gst,line:Math.round(item.quantity*item.unitPriceMinor)};
