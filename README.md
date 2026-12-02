@@ -2,15 +2,24 @@
 
 Shekh Stock is being prepared as an offline-first Windows desktop inventory app, with a later central-server and Android phase.
 
-## Current status
+## Current desktop foundation
 
-- Existing inventory interface is retained in `index.html`.
-- Electron desktop shell is in `electron/main.cjs`.
-- Windows NSIS installer configuration is in `package.json`.
-- GitHub Actions workflow builds a Windows installer from `desktop-foundation`.
-- SQLite database bootstrap, schema version 1, and database backup dialog/API are scaffolded.
-- The existing inventory UI's LocalStorage-compatible API is redirected to SQLite in the Electron desktop build, so its current app-state key is persisted in the local database. This does not yet convert every record into normalized product/sale tables.
-- The first-run owner setup and owner-only sign-in gate are connected. Staff sign-in is intentionally blocked until shop-wise permissions are connected to every screen and operation.\n- Authentication and inventory service modules exist, but sale/purchase workflows are not yet fully migrated to normalized tables.\n- Multi-shop synchronization and Android interface are not implemented yet.
+- Existing inventory interface and approved dashboard theme are retained.
+- Electron desktop shell with context isolation, sandboxing, navigation restrictions, and a restrictive content security policy.
+- SQLite database stored in the current Windows user's application-data directory.
+- Existing app-state key is persisted through a SQLite-backed LocalStorage-compatible bridge.
+- First-run owner account setup and owner-only sign-in gate. Passwords are hashed with scrypt; sessions are held in memory and expire.
+- Manual SQLite backup and legacy JSON backup import preview, validation, duplicate-IMEI checks, and automatic database backup before import.
+- Initial normalized inventory schema, stock movement/transfer service modules, and database constraints for unique IMEIs and immutable audit/completed-sale history.
+- Automated Node tests and a Windows installer workflow are configured.
+
+## Important limitations — not production-ready yet
+
+- Existing business screens still operate through one app-state JSON record; all sales, purchases, returns, damages, batches, and stock transfer screens have not yet been migrated to normalized transactional tables.
+- Staff sign-in is intentionally blocked until shop-specific permissions are enforced in every screen and operation.
+- The normalized stock and transfer service modules are foundations and are not yet the active data path for every existing screen.
+- Central server, remote shop connectivity, and Android interface are not implemented.
+- No successful Windows build or runtime smoke-test result has yet been confirmed. Do not use this unfinished build for live business records.
 
 ## Build on Windows
 
@@ -32,10 +41,12 @@ npm run dist:win
 
 The installer is written to the `release` folder.
 
-## Build using GitHub Actions
+On first launch, create the owner account. Use a strong password of at least 12 characters.
 
-Open the repository's Actions tab, select **Build Shekh Stock for Windows**, and run the workflow on `desktop-foundation`. Download the generated **Shekh-Stock-Windows-Installer** artifact when the workflow succeeds.
+## Automated build
+
+The GitHub Actions workflow runs automated tests and then builds the Windows x64 NSIS installer when relevant files change on `desktop-foundation`. The installer is uploaded as the **Shekh-Stock-Windows-Installer** workflow artifact when the build succeeds.
 
 ## Data safety
 
-The desktop shell creates its SQLite database in Electron's per-user application data directory. However, the existing screens still read and write LocalStorage, so the SQLite database currently holds only the new schema foundation. Do not use this unfinished build for live business records. Download a Shekh Stock JSON backup before clearing app data or uninstalling.
+The desktop app stores its SQLite database in Electron's per-user application-data directory, separate from the installation folder. Importing a legacy JSON backup creates an automatic database backup first. Keep additional backups outside the PC as protection against hardware loss.
