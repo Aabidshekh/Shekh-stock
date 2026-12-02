@@ -11,7 +11,7 @@
 - [x] Electron desktop shell.
 - [x] Windows NSIS installer configuration and GitHub Actions build workflow.
 - [x] Per-user app data directory and initial SQLite database bootstrap.
-- [x] Versioned schema migrations (currently schema version 3).
+- [x] Versioned schema migrations (currently schema version 4).
 - [x] SQLite-backed persistence for the existing app's LocalStorage-compatible state.
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [ ] Run a real Windows build and smoke test; not yet verified.
@@ -26,7 +26,13 @@
 - [ ] Keep purchase cost and profit information owner-only in all staff-facing views.
 
 ## Phase 3 — Inventory correctness
-- [x] Initial transactional stock movement and transfer service modules, with strict receipt-item validation.
+- [x] Transactional stock movement and transfer services, with strict receipt-item validation.
+- [x] Owner-only purchase receipt with batches and per-batch purchase cost.
+- [x] Transactional sale service with FIFO costing, GST calculations, and completed-invoice immutability.
+- [x] Mandatory unique IMEI capture for mobile purchases and IMEI-matched mobile sales.
+- [x] IMEI-verified customer return records without editing the original completed sale.
+- [x] Separate damage write-offs and cost records, not mixed into sale profit.
+- [x] Expose inventory overview and read-only sales-history query APIs.
 - [x] Unique IMEI database constraint, duplicate-sale idempotency field, and append-only stock/audit history rules.
 - [x] Database-level read-only protection for completed normalized sales.
 - [ ] Connect existing sale, purchase, return, damage, replacement, batch/FIFO, and manual adjustment screens to these services.
@@ -49,4 +55,4 @@
 - [ ] Release only after all tests pass.
 
 ## Current implementation status
-The `desktop-foundation` branch now contains a Windows Electron shell, SQLite persistence for the existing app-state key, first-owner sign-in, backup/import helpers, initial normalized inventory schema and service modules, and automated tests. The existing business screens still use the compatibility app-state record; the normalized stock/sales services are not yet wired into every screen. Staff sign-in is intentionally disabled. A Windows installer build and runtime smoke test have not yet been confirmed.
+The `desktop-foundation` branch now contains a Windows Electron shell, SQLite persistence for the existing app-state key, first-owner sign-in, backup/import helpers, normalized inventory/commerce service APIs (purchase, sale, FIFO costing, IMEI returns, damage), and automated tests. The existing business screens still use the compatibility app-state record; the normalized service APIs are not yet wired into the screens. Staff sign-in is intentionally disabled. A Windows installer build and runtime smoke test have not yet been confirmed.
