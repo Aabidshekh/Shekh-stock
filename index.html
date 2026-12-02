@@ -1646,21 +1646,14 @@ async function ensureSqliteLocation(name,type){
 async function createSqliteProductRecord(p,locationName,opening){
  const token=window.shekhDesktopSession?.token;
  const locationId=await ensureSqliteLocation(locationName,db.locationTypes[locationName]||"shop");
- const created=await window.shekhDesktop.createProduct({token,product:{
+ const result=await window.shekhDesktop.createProductWithOpeningStock({token,locationId,product:{
   name:p.name,brand:p.brand,model:p.model,category:p.category,productType:p.type,
   barcode:p.barcode,sellingPriceMinor:Math.round(Number(p.salePrice||0)*100),
   purchasePriceMinor:Math.round(Number(p.purchasePrice||0)*100),gstPercent:Number(p.gstRate??0),
   lowStockLimit:Number(p.minStock||0)
- }});
- p.sqliteId=created.id;p.sqliteLocationId=locationId;
- if(opening.quantity>0){
-  const items=[{productId:created.id,quantity:opening.quantity,unitCostMinor:Math.round(Number(p.purchasePrice||0)*100),gstPercent:Number(p.gstRate??0),imeis:opening.imeis||[]}];
-  await window.shekhDesktop.createPurchase({token,purchase:{
-   locationId,supplierName:"Opening Stock",purchaseNumber:"OPEN-"+created.id.slice(0,8).toUpperCase(),
-   idempotencyKey:"opening-stock-"+created.id,items
-  }});
- }
- return created;
+ },openingStock:opening});
+ p.sqliteId=result.product.id;p.sqliteLocationId=locationId;
+ return result.product;
 }
 let barcodeSeed=Date.now();
 db.products.forEach(p=>{if(p.type==="accessory"&&!p.category&&p.model){p.category=p.model;p.model="";}if(p.type==="mobile"&&!p.category)p.category="Mobile";if(p.type==="accessory"&&!p.barcode){let candidate;do{candidate="SHK"+String(barcodeSeed++).slice(-10);}while(db.products.some(x=>x!==p&&x.barcode===candidate));p.barcode=candidate;}});
