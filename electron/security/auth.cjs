@@ -117,7 +117,9 @@ function createAuthService(db) {
     if (!(await verifyPassword(currentPassword, user.password_hash))) throw new Error("Current password is incorrect.");
     const passwordHash = await hashPassword(newPassword);
     db.prepare("UPDATE users SET password_hash = ?, must_change_password = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(passwordHash, sessionUser.id);
-    logout(token);
+    for (const [activeToken, session] of sessions) {
+      if (session.userId === sessionUser.id) sessions.delete(activeToken);
+    }
     return { success: true, signInAgain: true };
   }
 
