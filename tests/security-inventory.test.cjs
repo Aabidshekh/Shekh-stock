@@ -14,6 +14,7 @@ function fixture() {
   const db = new Database(":memory:");
   db.pragma("foreign_keys = ON");
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/schema.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
   const auth = createAuthService(db);
   const inventory = createInventoryService(db,auth);
   return {db,auth,inventory};
