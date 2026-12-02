@@ -1100,6 +1100,26 @@ main>section#productList .product-category-browser .product-category-grid button
 .dashboard-date-lookup input{width:150px!important;min-width:150px!important;height:38px!important;min-height:38px!important;padding:6px 9px!important;margin:0!important;font-size:12px!important;border:1px solid #e6e1ef!important;border-radius:10px!important;background:#fff!important;color:#30234b!important;cursor:pointer}
 .dashboard-date-lookup button{height:38px!important;min-height:38px!important;padding:7px 11px!important;border:1px solid #e6e1ef!important;border-radius:10px!important;background:#f8f4ff!important;color:#7022c9!important;font-size:11px!important;font-weight:750!important;cursor:pointer}
 </style>
+<script>
+(function () {
+  try {
+    if (!window.shekhDesktop || !window.shekhDesktop.storage) return;
+    const nativeStorage = window.localStorage;
+    const bridge = window.shekhDesktop.storage;
+    const storage = {
+      getItem: key => bridge.getItem(String(key)),
+      setItem: (key, value) => bridge.setItem(String(key), String(value)),
+      removeItem: key => bridge.removeItem(String(key)),
+      clear: () => bridge.clear(),
+      key: index => bridge.key(index)
+    };
+    Object.defineProperty(storage, "length", { enumerable: true, get: () => bridge.length });
+    Object.defineProperty(window, "localStorage", { configurable: true, enumerable: true, value: storage });
+  } catch (error) {
+    console.error("Shekh Stock persistent storage bridge could not initialize.", error);
+  }
+})();
+</script>
 </head>
 <body>
 <header class="topbar"><div class="topbar-left"><button class="menu-toggle" type="button" onclick="toggleSidebar()" aria-label="Toggle menu">☰</button><select id="locationFilter" onchange="setActiveLocation(this.value)" aria-label="Select shop"></select></div><div class="topbar-search"><span>⌕</span><input id="globalSearch" placeholder="Search Product / IMEI / Invoice..." onkeydown="if(event.key==='Enter')globalSearchGo()"></div><div class="topbar-right"><button class="notification-button" type="button" title="Barcode tools" aria-label="Barcode tools" onclick="show('barcodes')">▦</button><button class="notification-button" type="button" title="Print page" aria-label="Print page" onclick="window.print()">▤</button><button class="notification-button has-notice" type="button" title="Notifications" aria-label="Notifications">♧</button><div class="admin-chip"><span class="admin-avatar">♙</span><strong>Admin</strong><span>⌄</span></div></div></header>
