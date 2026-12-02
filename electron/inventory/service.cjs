@@ -36,8 +36,7 @@ function createInventoryService(db, auth) {
 
   function adjustStock(token, input) {
     const user = auth.requireSession(token);
-    if (user.role !== "owner" && user.locationId !== input.locationId) throw new Error("You cannot change stock at another shop.");
-    if (input.movementType === "adjustment" && user.role !== "owner") throw new Error("Only the owner can make manual stock adjustments.");
+    if (user.role !== "owner") throw new Error("Manual stock movements are restricted to the owner. Use the sale, purchase, return, or transfer workflow.");
     return moveStock({ ...input, userId: user.id });
   }
 
