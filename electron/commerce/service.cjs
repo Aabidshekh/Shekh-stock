@@ -188,6 +188,40 @@ function createCommerceService(db, auth) {
     return {damageId,damageNumber,quantity:input.quantity};
   });
 
+  function createLocation(token,input){
+    const user=auth.requireOwner(token);
+    const name=String(input.name||"").trim();
+    const type=input.type;
+    if(name.length<2||name.length>80||!["shop","godown"].includes(type)) throw new Error("Enter a valid location name and type.");
+    const id=randomUUID();
+    db.prepare("INSERT INTO locations(id,name,type) VALUES (?,?,?)").run(id,name,type);
+    audit.run(randomUUID(),user.id,"location_created","location",id,JSON.stringify({name,type}));
+    return {id,name,type};
+  }
+  function createProduct(token,input){
+    const user=auth.requireOwner(token);
+    const name=String(input.name||"").trim();
+    const type=input.productType||"accessory";
+    const purchase=input.purchasePriceMinor??0,selling=input.sellingPriceMinor??0,gst=input.gstPercent??0,low=input.lowStockLimit??0;
+    if(name.length<2||name.length>160||!["mobile","accessory","service","other"].includes(type)) throw new Error("Enter a valid product name and type.");
+    if(!Number.isSafeInteger(purchase)||purchase<0||!Number.isSafeInteger(selling)||selling<0||!Number.isFinite(gst)||gst<0||gst>100||!Number.isFinite(low)||low<0) throw new Error("Product price, GST or low-stock limit is invalid.");
+    const id=randomUUID();
+    db.prepare(`INSERT INTO products(id,sku,barcode,name,brand,model,category,product_type,purchase_price_minor,selling_price_minor,gst_percent,low_stock_limit)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(id,input.sku||null,input.barcode||null,name,String(input.brand||""),String(input.model||""),String(input.category||""),type,purchase,selling,gst,low);
+    audit.run(randomUUID(),user.id,"product_created","product",id,JSON.stringify({name,type,barcode:input.barcode||null}));
+    return {id,name,productType:type};
+  }
+  function getLocations(token){
+    const user=auth.requireSession(token);
+    if(user.role==="owner") return db.prepare("SELECT id,name,type,is_active FROM locations ORDER BY type,name").all();
+    return db.prepare("SELECT id,name,type,is_active FROM locations WHERE id=? AND is_active=1").all(user.locationId);
+  }
+  function getProducts(token){
+    const user=auth.requireSession(token);
+    if(user.role==="owner") return db.prepare("SELECT * FROM products WHERE is_active=1 ORDER BY category,name").all();
+    return db.prepare("SELECT id,sku,barcode,name,brand,model,category,product_type,selling_price_minor,gst_percent,low_stock_limit,is_active FROM products WHERE is_active=1 ORDER BY category,name").all();
+  }
+
   function createPurchase(token,input){const user=auth.requireSession(token);return createPurchaseTx(user,input);}
   function createReturn(token,input){const user=auth.requireSession(token);return createReturnTx(user,input);}
   function createDamage(token,input){const user=auth.requireSession(token);return createDamageTx(user,input);}
@@ -212,6 +246,6 @@ function createCommerceService(db, auth) {
       WHERE (? IS NULL OR b.location_id=?) AND p.is_active=1 ORDER BY l.name,p.category,p.name`).all(locationId,locationId);
     return rows;
   }
-  return {createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview};
+  return {createLocation,createProduct,getLocations,getProducts,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview};
 }
 module.exports={createCommerceService};
