@@ -65,8 +65,8 @@ test("shop staff can request, dispatch and partially receive only their transfer
   inventory.adjustStock(owner,{productId:"p1",toLocationId:"shop-a",quantity:5,movementType:"opening"});
   const transfer=inventory.createTransfer(staffB,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:4}]});
   const item=db.prepare("SELECT id FROM transfer_items WHERE transfer_id=?").get(transfer.transferId);
-  assert.throws(()=>inventory.receiveTransfer(staffB,transfer.transferId,[{itemId:"not-an-item",quantity:1}]),/does not belong/);
   inventory.dispatchTransfer(owner,transfer.transferId);
+  assert.throws(()=>inventory.receiveTransfer(staffB,transfer.transferId,[{itemId:"not-an-item",quantity:1}]),/does not belong/);
   inventory.receiveTransfer(staffB,transfer.transferId,[{itemId:item.id,quantity:2}]);
   assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(transfer.transferId).status,"partially_received");
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-b'").get().quantity,2);
