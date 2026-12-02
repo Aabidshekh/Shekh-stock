@@ -61,6 +61,10 @@ function registerHandlers() {
   ipcMain.handle("transfer:dispatch", (_event, input) => inventory.dispatchTransfer(input.token,input.transferId));
   ipcMain.handle("transfer:receive", (_event, input) => inventory.receiveTransfer(input.token,input.transferId,input.items));
 
+  ipcMain.handle("location:create", (_event, input) => commerce.createLocation(input.token,input.location));
+  ipcMain.handle("locations:list", (_event, input) => commerce.getLocations(input.token));
+  ipcMain.handle("product:create", (_event, input) => commerce.createProduct(input.token,input.product));
+  ipcMain.handle("products:list", (_event, input) => commerce.getProducts(input.token));
   ipcMain.handle("purchase:create", (_event, input) => commerce.createPurchase(input.token,input.purchase));
   ipcMain.handle("sale:create", (_event, input) => commerce.createSale(input.token,input.sale));
   ipcMain.handle("return:create", (_event, input) => commerce.createReturn(input.token,input.return));
