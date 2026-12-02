@@ -63,6 +63,8 @@ function registerHandlers() {
 
   ipcMain.handle("purchase:create", (_event, input) => commerce.createPurchase(input.token,input.purchase));
   ipcMain.handle("sale:create", (_event, input) => commerce.createSale(input.token,input.sale));
+  ipcMain.handle("return:create", (_event, input) => commerce.createReturn(input.token,input.return));
+  ipcMain.handle("damage:create", (_event, input) => commerce.createDamage(input.token,input.damage));
   ipcMain.handle("sales:history", (_event, input) => commerce.getSalesHistory(input.token,input.filters));
   ipcMain.handle("inventory:overview", (_event, input) => commerce.getInventoryOverview(input.token));
 
