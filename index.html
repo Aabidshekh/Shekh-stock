@@ -1173,7 +1173,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
         const who=document.createElement("small");
         who.textContent="Signed in: "+owner.displayName+" (Owner)";
         const backup=document.createElement("button");backup.textContent="Backup Database";
-        backup.addEventListener("click",async()=>{try{const r=await window.shekhDesktop.createDatabaseBackup();if(!r.canceled)alert("Database backup saved.");}catch(e){alert(e.message);}});
+        backup.addEventListener("click",async()=>{try{const r=await window.shekhDesktop.createDatabaseBackup(token);if(!r.canceled)alert("Database backup saved.");}catch(e){alert(e.message);}});
         const importButton=document.createElement("button");importButton.textContent="Import JSON Backup";
         importButton.addEventListener("click",async()=>{
           try{
