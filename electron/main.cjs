@@ -18,14 +18,39 @@ let commerce;
 let pendingImport = null;
 
 function registerHandlers() {
+  // The legacy renderer only needs these three browser-storage keys. Never let
+  // renderer code enumerate or erase unrelated application/database records.
+  const legacyStorageKeys = new Set([
+    "shekh-stock-v3",
+    "shekh-stock-active-location",
+    "shekh-stock-auto-title-case"
+  ]);
+  const isTrustedAppFrame = event => {
+    const senderUrl = event.senderFrame?.url || "";
+    return senderUrl.startsWith("file://") && senderUrl.endsWith("/index.html");
+  };
+  const readStorageKey = key => {
+    const safeKey = String(key);
+    if (!legacyStorageKeys.has(safeKey)) throw new Error("Storage key is not permitted.");
+    return safeKey;
+  };
+
   ipcMain.on("storage:get", (event, key) => {
-    event.returnValue = database.db.prepare("SELECT value FROM app_kv WHERE key = ?").get(String(key))?.value ?? null;
+    if (!isTrustedAppFrame(event)) { event.returnValue = null; return; }
+    try {
+      event.returnValue = database.db.prepare("SELECT value FROM app_kv WHERE key = ?").get(readStorageKey(key))?.value ?? null;
+    } catch { event.returnValue = null; }
   });
   ipcMain.on("storage:set", (event, key, value) => {
-    const safeKey = String(key);
+    if (!isTrustedAppFrame(event)) { event.returnValue = { ok: false, error: "Untrusted application frame." }; return; }
+    let safeKey;
+    try { safeKey = readStorageKey(key); } catch (error) {
+      event.returnValue = { ok: false, error: error.message };
+      return;
+    }
     const safeValue = String(value);
-    if (safeKey.length > 512 || safeValue.length > 50 * 1024 * 1024) {
-      event.returnValue = { ok: false, error: "Storage key or value exceeds the allowed size." };
+    if (safeValue.length > 25 * 1024 * 1024) {
+      event.returnValue = { ok: false, error: "Application data exceeds the 25 MB safety limit." };
       return;
     }
     database.db.prepare(`INSERT INTO app_kv(key,value,updated_at) VALUES (?,?,CURRENT_TIMESTAMP)
@@ -33,15 +58,21 @@ function registerHandlers() {
     event.returnValue = { ok: true };
   });
   ipcMain.on("storage:remove", (event, key) => {
-    database.db.prepare("DELETE FROM app_kv WHERE key = ?").run(String(key));
-    event.returnValue = { ok: true };
+    if (!isTrustedAppFrame(event)) { event.returnValue = { ok: false }; return; }
+    try { database.db.prepare("DELETE FROM app_kv WHERE key = ?").run(readStorageKey(key)); event.returnValue = { ok: true }; }
+    catch { event.returnValue = { ok: false }; }
   });
   ipcMain.on("storage:clear", event => {
-    database.db.prepare("DELETE FROM app_kv").run();
+    if (!isTrustedAppFrame(event)) { event.returnValue = { ok: false }; return; }
+    const placeholders = [...legacyStorageKeys].map(() => "?").join(",");
+    database.db.prepare(`DELETE FROM app_kv WHERE key IN (${placeholders})`).run(...legacyStorageKeys);
     event.returnValue = { ok: true };
   });
   ipcMain.on("storage:keys", event => {
-    event.returnValue = database.db.prepare("SELECT key FROM app_kv ORDER BY key").all().map(row => row.key);
+    if (!isTrustedAppFrame(event)) { event.returnValue = []; return; }
+    event.returnValue = database.db.prepare(
+      `SELECT key FROM app_kv WHERE key IN (${[...legacyStorageKeys].map(() => "?").join(",")}) ORDER BY key`
+    ).all(...legacyStorageKeys).map(row => row.key);
   });
 
   ipcMain.handle("app:status", () => ({
