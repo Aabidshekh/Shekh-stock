@@ -12,7 +12,7 @@ const storage = Object.freeze({
     const keys = ipcRenderer.sendSync("storage:keys");
     return Number.isInteger(index) && index >= 0 ? (keys[index] ?? null) : null;
   },
-  get length() { return ipcRenderer.sendSync("storage:keys").length; }
+  getLength: () => ipcRenderer.sendSync("storage:keys").length
 });
 
 contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
@@ -28,5 +28,6 @@ contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
   dispatchTransfer: input => ipcRenderer.invoke("transfer:dispatch", input),
   receiveTransfer: input => ipcRenderer.invoke("transfer:receive", input),
   validateJsonBackup: () => ipcRenderer.invoke("import:validate-json"),
+  commitJsonImport: token => ipcRenderer.invoke("import:commit-json", token),
   createDatabaseBackup: () => ipcRenderer.invoke("database:backup")
 }));
