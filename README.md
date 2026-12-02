@@ -10,7 +10,7 @@ Shekh Stock is being prepared as an offline-first Windows desktop inventory app,
 - Existing app-state key is persisted through a SQLite-backed LocalStorage-compatible bridge.
 - First-run owner account setup and owner-only sign-in gate. Passwords are hashed with scrypt; sessions are held in memory and expire.
 - Manual SQLite backup and legacy JSON backup import preview, validation, duplicate-IMEI checks, and automatic database backup before import.
-- Transactional purchase and sale services, FIFO batch costing, mandatory IMEI capture for mobile purchases/sales, IMEI-verified customer returns, separately tracked damage write-offs, inventory overview and read-only sales-history APIs.
+- Owner-controlled shop/godown and product master-data APIs; transactional purchase and sale services; FIFO batch costing; mandatory IMEI capture for mobile purchases/sales; IMEI-verified customer returns; separately tracked damage write-offs; inventory overview and read-only sales-history APIs.
 - Database schema version 4 with return/damage audit tables, unique IMEIs, and immutable audit/completed-sale history.
 - Automated Node tests and a Windows installer workflow are configured.
 
