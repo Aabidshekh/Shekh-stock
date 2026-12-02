@@ -10,7 +10,7 @@ Shekh Stock is being prepared as an offline-first Windows desktop inventory app,
 - GitHub Actions workflow builds a Windows installer from `desktop-foundation`.
 - SQLite database bootstrap, schema version 1, and database backup dialog/API are scaffolded.
 - The existing inventory UI's LocalStorage-compatible API is redirected to SQLite in the Electron desktop build, so its current app-state key is persisted in the local database. This does not yet convert every record into normalized product/sale tables.
-- Authentication, staff permissions, multi-shop synchronization, and Android interface are not implemented yet.
+- The first-run owner setup and owner-only sign-in gate are connected. Staff sign-in is intentionally blocked until shop-wise permissions are connected to every screen and operation.\n- Authentication and inventory service modules exist, but sale/purchase workflows are not yet fully migrated to normalized tables.\n- Multi-shop synchronization and Android interface are not implemented yet.
 
 ## Build on Windows
 
