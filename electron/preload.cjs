@@ -1,16 +1,32 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
+const storage = Object.freeze({
+  getItem: key => ipcRenderer.sendSync("storage:get", String(key)),
+  setItem: (key, value) => {
+    const result = ipcRenderer.sendSync("storage:set", String(key), String(value));
+    if (!result?.ok) throw new Error(result?.error || "Could not save application data.");
+  },
+  removeItem: key => ipcRenderer.sendSync("storage:remove", String(key)),
+  clear: () => ipcRenderer.sendSync("storage:clear"),
+  key: index => {
+    const keys = ipcRenderer.sendSync("storage:keys");
+    return Number.isInteger(index) && index >= 0 ? (keys[index] ?? null) : null;
+  },
+  get length() { return ipcRenderer.sendSync("storage:keys").length; }
+});
+
 contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
+  storage,
   getStatus: () => ipcRenderer.invoke("app:status"),
-  setupOwner: (input) => ipcRenderer.invoke("auth:setup-owner", input),
-  login: (input) => ipcRenderer.invoke("auth:login", input),
-  logout: (token) => ipcRenderer.invoke("auth:logout", token),
-  changePassword: (input) => ipcRenderer.invoke("auth:change-password", input),
-  createStaff: (input) => ipcRenderer.invoke("auth:create-staff", input),
-  adjustStock: (input) => ipcRenderer.invoke("inventory:adjust", input),
-  createTransfer: (input) => ipcRenderer.invoke("transfer:create", input),
-  dispatchTransfer: (input) => ipcRenderer.invoke("transfer:dispatch", input),
-  receiveTransfer: (input) => ipcRenderer.invoke("transfer:receive", input),
+  setupOwner: input => ipcRenderer.invoke("auth:setup-owner", input),
+  login: input => ipcRenderer.invoke("auth:login", input),
+  logout: token => ipcRenderer.invoke("auth:logout", token),
+  changePassword: input => ipcRenderer.invoke("auth:change-password", input),
+  createStaff: input => ipcRenderer.invoke("auth:create-staff", input),
+  adjustStock: input => ipcRenderer.invoke("inventory:adjust", input),
+  createTransfer: input => ipcRenderer.invoke("transfer:create", input),
+  dispatchTransfer: input => ipcRenderer.invoke("transfer:dispatch", input),
+  receiveTransfer: input => ipcRenderer.invoke("transfer:receive", input),
   validateJsonBackup: () => ipcRenderer.invoke("import:validate-json"),
   createDatabaseBackup: () => ipcRenderer.invoke("database:backup")
 }));
