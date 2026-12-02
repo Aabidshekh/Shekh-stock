@@ -84,7 +84,7 @@ test("staff cannot perform owner-only stock adjustments", async () => {
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
   const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
-  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Test Phone','mobile')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Test Accessory','accessory')").run();
   await auth.createStaff(owner,{username:"staff",displayName:"Shop Staff",password:"Staff-Password-42!",locationId:"shop-a"});
   const staff=(await auth.login({username:"staff",password:"Staff-Password-42!"})).token;
   assert.throws(()=>inventory.adjustStock(staff,{productId:"p1",toLocationId:"shop-a",quantity:2,movementType:"opening"}),/owner/);
