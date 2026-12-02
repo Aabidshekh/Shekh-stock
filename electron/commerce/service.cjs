@@ -27,7 +27,7 @@ function createCommerceService(db, auth) {
       const gst = item.gstPercent === undefined ? p.gst_percent : item.gstPercent;
       if (!Number.isFinite(gst) || gst < 0 || gst > 100) throw new Error("GST rate must be between 0 and 100.");
       if (p.product_type === "mobile" && (!Array.isArray(item.imeis) || item.imeis.length !== item.quantity ||
-          !Number.isInteger(item.quantity) || item.imeis.some(imei => typeof imei !== "string" || !/^\\d{15}$/.test(imei)) ||
+          !Number.isInteger(item.quantity) || item.imeis.some(imei => typeof imei !== "string" || !/^\d{15}$/.test(imei)) ||
           new Set(item.imeis).size !== item.imeis.length)) {
         throw new Error("Every purchased mobile phone must have one unique 15-digit IMEI.");
       }
