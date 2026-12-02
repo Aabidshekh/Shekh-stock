@@ -1113,7 +1113,7 @@ main>section#productList .product-category-browser .product-category-grid button
       clear: () => bridge.clear(),
       key: index => bridge.key(index)
     };
-    Object.defineProperty(storage, "length", { enumerable: true, get: () => bridge.length });
+    Object.defineProperty(storage, "length", { enumerable: true, get: () => bridge.getLength() });
     Object.defineProperty(window, "localStorage", { configurable: true, enumerable: true, value: storage });
   } catch (error) {
     console.error("Shekh Stock persistent storage bridge could not initialize.", error);
