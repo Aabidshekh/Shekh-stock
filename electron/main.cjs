@@ -1,26 +1,56 @@
 const { app, BrowserWindow, dialog, ipcMain } = require("electron");
 const path = require("node:path");
-const fs = require("node:fs");
 const { openDatabase } = require("./database/database.cjs");
+const { createAuthService } = require("./security/auth.cjs");
+const { createInventoryService } = require("./inventory/service.cjs");
+const { validateLegacyBackup } = require("./import/validate-backup.cjs");
+const fs = require("node:fs/promises");
 
 app.setName("Shekh Stock");
 app.setAppUserModelId("com.shekhstock.desktop");
 
 let database;
+let auth;
+let inventory;
 
-function registerDatabaseHandlers() {
-  ipcMain.handle("database:status", () => ({
-    ready: Boolean(database),
-    schemaVersion: database?.schemaVersion ?? null
+function registerHandlers() {
+  ipcMain.handle("app:status", () => ({
+    databaseReady: Boolean(database),
+    schemaVersion: database?.schemaVersion ?? null,
+    ownerSetupRequired: database.db.prepare("SELECT COUNT(*) AS n FROM users").get().n === 0
   }));
+
+  ipcMain.handle("auth:setup-owner", async (_event, input) => auth.setupFirstOwner(input));
+  ipcMain.handle("auth:login", async (_event, input) => auth.login(input));
+  ipcMain.handle("auth:logout", (_event, token) => { auth.logout(token); return { success: true }; });
+  ipcMain.handle("auth:change-password", async (_event, input) => auth.changePassword(input.token,input.currentPassword,input.newPassword));
+  ipcMain.handle("auth:create-staff", async (_event, input) => auth.createStaff(input.token,input.staff));
+
+  ipcMain.handle("inventory:adjust", (_event, input) => inventory.adjustStock(input.token,input.movement));
+  ipcMain.handle("transfer:create", (_event, input) => inventory.createTransfer(input.token,input.transfer));
+  ipcMain.handle("transfer:dispatch", (_event, input) => inventory.dispatchTransfer(input.token,input.transferId));
+  ipcMain.handle("transfer:receive", (_event, input) => inventory.receiveTransfer(input.token,input.transferId,input.items));
+
+  ipcMain.handle("import:validate-json", async () => {
+    const result = await dialog.showOpenDialog({
+      title: "Choose Shekh Stock JSON backup",
+      properties: ["openFile"],
+      filters: [{ name: "Shekh Stock JSON backup", extensions: ["json"] }]
+    });
+    if (result.canceled || !result.filePaths[0]) return { canceled: true };
+    const raw = await fs.readFile(result.filePaths[0], "utf8");
+    if (raw.length > 100 * 1024 * 1024) throw new Error("Backup is larger than the 100 MB safety limit.");
+    let payload;
+    try { payload = JSON.parse(raw); } catch { throw new Error("Backup file is not valid JSON."); }
+    return { canceled: false, filePath: result.filePaths[0], validation: validateLegacyBackup(payload) };
+  });
 
   ipcMain.handle("database:backup", async () => {
     if (!database) throw new Error("Database is not ready.");
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    const suggestedName = `Shekh-Stock-Backup-${stamp}.sqlite`;
     const result = await dialog.showSaveDialog({
       title: "Back up Shekh Stock database",
-      defaultPath: path.join(app.getPath("documents"), suggestedName),
+      defaultPath: path.join(app.getPath("documents"), `Shekh-Stock-Backup-${stamp}.sqlite`),
       buttonLabel: "Save Backup",
       filters: [{ name: "SQLite database", extensions: ["sqlite"] }]
     });
@@ -46,24 +76,22 @@ function createWindow() {
       sandbox: true
     }
   });
-
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   mainWindow.loadFile(path.join(__dirname, "..", "index.html"));
 }
 
 app.whenReady().then(() => {
   try {
     database = openDatabase(app.getPath("userData"));
-    registerDatabaseHandlers();
+    auth = createAuthService(database.db);
+    inventory = createInventoryService(database.db, auth);
+    registerHandlers();
     createWindow();
   } catch (error) {
-    dialog.showErrorBox(
-      "Shekh Stock could not start",
-      "The local database could not be opened. Your existing app data has not been intentionally deleted.\n\n" + error.message
-    );
+    dialog.showErrorBox("Shekh Stock could not start", "The local database could not be opened.\n\n" + error.message);
     app.quit();
     return;
   }
-
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
@@ -75,7 +103,4 @@ app.on("before-quit", () => {
     database = null;
   }
 });
-
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
-});
+app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
