@@ -33,6 +33,7 @@
 - [x] IMEI-verified customer return records without editing the original completed sale.
 - [x] Separate damage write-offs and cost records, not mixed into sale profit.
 - [x] Expose inventory overview and read-only sales-history query APIs.
+- [x] Add owner-only shop/godown and product master-data APIs; staff product views omit purchase cost.
 - [x] Unique IMEI database constraint, duplicate-sale idempotency field, and append-only stock/audit history rules.
 - [x] Database-level read-only protection for completed normalized sales.
 - [ ] Connect existing sale, purchase, return, damage, replacement, batch/FIFO, and manual adjustment screens to these services.
@@ -49,7 +50,7 @@
 - [ ] Connect it to the same central API and permissions model.
 
 ## Phase 6 — Testing and release
-- [x] Add automated unit tests for owner authentication, sign-in lockout, owner-only stock adjustments, transfer lifecycle/partial receipt, IMEI uniqueness, immutable audit/sale records, database migrations/persistence, and legacy backup validation.
+- [x] Add automated unit tests for owner authentication, sign-in lockout, owner-only stock adjustments and master-data controls, shop-scoped staff visibility, transfer lifecycle/partial receipt, purchase/FIFO sale costing, IMEI purchase/sale/return, separate damage accounting, IMEI uniqueness, immutable audit/sale records, database migrations/persistence, and legacy backup validation.
 - [ ] Confirm the GitHub Actions test and Windows installer build results.
 - [ ] Test install, first-owner setup, offline launch, backup/restore, and Windows printing on a real Windows machine.
 - [ ] Release only after all tests pass.
