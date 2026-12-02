@@ -16,6 +16,7 @@ function fixture() {
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/schema.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/005_transfer_batch_cost.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/006_purchase_idempotency.sql"),"utf8"));
   const auth = createAuthService(db);
   const inventory = createInventoryService(db,auth);
   return {db,auth,inventory};
@@ -129,8 +130,14 @@ test("purchase receipt creates a batch and sale consumes FIFO cost with immutabl
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('p1','Charger','accessory',18)").run();
   const commerce=createCommerceService(db,auth);
-  const purchase=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"p1",quantity:5,unitCostMinor:1000}]});
+  const purchaseInput={locationId:"shop-a",supplierName:"Supplier",idempotencyKey:"purchase-request-001",items:[{productId:"p1",quantity:5,unitCostMinor:1000}]};
+  const purchase=commerce.createPurchase(owner,purchaseInput);
   assert.equal(purchase.totalMinor,5900);
+  const purchaseReplay=commerce.createPurchase(owner,purchaseInput);
+  assert.equal(purchaseReplay.purchaseId,purchase.purchaseId);
+  assert.equal(purchaseReplay.replayed,true);
+  assert.throws(()=>commerce.createPurchase(owner,{...purchaseInput,items:[{productId:"p1",quantity:4,unitCostMinor:1000}]}),/different purchase/);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,5);
   const saleInput={locationId:"shop-a",idempotencyKey:"sale-request-001",items:[{productId:"p1",quantity:2,unitPriceMinor:1500}]};
   const sale=commerce.createSale(owner,saleInput);
   assert.equal(sale.totalMinor,3540);
@@ -224,11 +231,11 @@ test("duplicate IMEI values are rejected by the database", () => {
 test("database migrations reach version 5 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion,5);
+  assert.equal(opened.schemaVersion,6);
   opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
   opened.close();
   opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion,5);
+  assert.equal(opened.schemaVersion,6);
   assert.deepEqual(JSON.parse(opened.db.prepare("SELECT value FROM app_kv WHERE key=?").get("shekh-stock-v3").value),{products:[{id:"p1"}]});
   opened.close();
   fs.rmSync(folder,{recursive:true,force:true});
