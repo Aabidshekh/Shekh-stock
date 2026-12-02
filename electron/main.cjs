@@ -77,6 +77,12 @@ function createWindow() {
     }
   });
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  mainWindow.webContents.on("will-navigate", (event, targetUrl) => {
+    if (targetUrl !== mainWindow.webContents.getURL()) event.preventDefault();
+  });
+  mainWindow.webContents.on("will-attach-webview", event => event.preventDefault());
+  mainWindow.webContents.on("devtools-opened", () => mainWindow.webContents.closeDevTools());
+  mainWindow.webContents.on("will-prevent-unload", event => event.preventDefault());
   mainWindow.loadFile(path.join(__dirname, "..", "index.html"));
 }
 
