@@ -11,21 +11,26 @@
 - [x] Electron desktop shell.
 - [x] Windows NSIS installer configuration and GitHub Actions build workflow.
 - [x] Per-user app data directory and initial SQLite database bootstrap.
-- [x] Versioned schema migration table and initial inventory schema.
-- [x] Safe database backup dialog/API.
-- [ ] Run a real Windows build and smoke test (not yet verified).
+- [x] Versioned schema migrations (currently schema version 3).
+- [x] SQLite-backed persistence for the existing app's LocalStorage-compatible state.
+- [x] Manual database backup and automatic pre-import safety backup.
+- [ ] Run a real Windows build and smoke test; not yet verified.
 
 ## Phase 2 — Data and security foundation
-- [x] Route the existing LocalStorage-compatible app state API to SQLite for desktop persistence.\n- [ ] Migrate legacy app state into normalized product/sale/stock tables and connect all business workflows to transactional inventory services.
-- [ ] Build validated LocalStorage JSON import with preview and backup-before-import.
-- [x] Add secure password hashing, first-owner setup, owner sign-in, session expiry, and owner-only access gate.\n- [x] Add service-level staff/shop checks for stock transfer requests and dispatch; staff sign-in remains disabled until the UI is permission-aware.\n- [ ] Complete shop staff administration and enforce permissions in every existing screen and operation.
-- [ ] Keep purchase cost and profit information owner-only.
+- [x] First-owner setup, owner sign-in, scrypt password hashing, and expiring in-memory sessions.
+- [x] Owner-only sign-in gate in the desktop interface. Staff sign-in is deliberately blocked until every screen and operation is permission-aware.
+- [x] Legacy JSON backup selection, validation preview, duplicate-IMEI check, and import into the existing app-state key after a database safety backup.
+- [x] Initial normalized SQLite schema for locations, users, products, stock balances/movements, IMEI devices, sales, transfers, batches, purchases, and audit logs.
+- [ ] Convert every existing business workflow from the single JSON app-state record to normalized transactional tables.
+- [ ] Finish staff administration and enforce shop-specific permissions across all existing screens and operations.
+- [ ] Keep purchase cost and profit information owner-only in all staff-facing views.
 
 ## Phase 3 — Inventory correctness
-- [ ] Centralize stock movements for purchases, sales, returns, damages, adjustments, and transfers.
-- [ ] Use atomic stock updates, unique IMEI checks, and duplicate-sale protection.
-- [ ] Keep completed sales read-only; corrections require an authorized owner workflow.
-- [ ] Preserve batch/FIFO behavior and allow authorized manual batch selection.
+- [x] Initial transactional stock movement and transfer service modules.
+- [x] Unique IMEI database constraint, duplicate-sale idempotency field, and append-only stock/audit history rules.
+- [x] Database-level read-only protection for completed normalized sales.
+- [ ] Connect existing sale, purchase, return, damage, replacement, batch/FIFO, and manual adjustment screens to these services.
+- [ ] Add end-to-end tests for complete transfer lifecycle, concurrent sales, returns, damage, and profit calculations.
 
 ## Phase 4 — Multi-shop server
 - [ ] Add a central API and database for all shops and the godown.
@@ -38,9 +43,10 @@
 - [ ] Connect it to the same central API and permissions model.
 
 ## Phase 6 — Testing and release
-- [ ] Test concurrent sales, IMEI uniqueness, transfer lifecycle, backups, restore, offline behavior, and access control.
-- [ ] Verify Windows installation and update behavior.
-- [ ] Release only after the tests pass.
+- [x] Add automated unit tests for owner authentication, owner-only stock adjustments, IMEI uniqueness, immutable audit/sale records, database migrations/persistence, and legacy backup validation.
+- [ ] Confirm the GitHub Actions test and Windows installer build results.
+- [ ] Test install, first-owner setup, offline launch, backup/restore, and Windows printing on a real Windows machine.
+- [ ] Release only after all tests pass.
 
 ## Current implementation status
-The desktop shell and initial SQLite foundation are present on `desktop-foundation`. The SQLite schema is not yet connected to the existing inventory screens; the UI continues to use LocalStorage. The installer workflow has been added but no successful Windows build or runtime test has yet been confirmed.
+The `desktop-foundation` branch now contains a Windows Electron shell, SQLite persistence for the existing app-state key, first-owner sign-in, backup/import helpers, initial normalized inventory schema and service modules, and automated tests. The existing business screens still use the compatibility app-state record; the normalized stock/sales services are not yet wired into every screen. Staff sign-in is intentionally disabled. A Windows installer build and runtime smoke test have not yet been confirmed.
