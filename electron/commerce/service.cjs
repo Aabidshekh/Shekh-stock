@@ -239,11 +239,15 @@ function createCommerceService(db, auth) {
   function getInventoryOverview(token) {
     const user=auth.requireSession(token);
     const locationId=user.role==="owner"?null:user.locationId;
+    // Start from active products and active locations so zero-stock products remain visible.
     const rows=db.prepare(`SELECT p.id,p.name,p.brand,p.model,p.category,p.product_type,p.barcode,
-      b.location_id,l.name AS location_name,b.quantity,p.low_stock_limit,
-      CASE WHEN b.quantity<=p.low_stock_limit THEN 1 ELSE 0 END AS is_low_stock
-      FROM inventory_balances b JOIN products p ON p.id=b.product_id JOIN locations l ON l.id=b.location_id
-      WHERE (? IS NULL OR b.location_id=?) AND p.is_active=1 ORDER BY l.name,p.category,p.name`).all(locationId,locationId);
+      l.id AS location_id,l.name AS location_name,COALESCE(b.quantity,0) AS quantity,p.low_stock_limit,
+      CASE WHEN COALESCE(b.quantity,0)<=p.low_stock_limit THEN 1 ELSE 0 END AS is_low_stock
+      FROM products p
+      JOIN locations l ON l.is_active=1 AND (? IS NULL OR l.id=?)
+      LEFT JOIN inventory_balances b ON b.product_id=p.id AND b.location_id=l.id
+      WHERE p.is_active=1
+      ORDER BY l.name,p.category,p.name`).all(locationId,locationId);
     return rows;
   }
   return {createLocation,createProduct,getLocations,getProducts,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview};
