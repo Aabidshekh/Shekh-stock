@@ -6,16 +6,21 @@
   "main": "electron/main.cjs",
   "scripts": {
     "start": "electron .",
+    "postinstall": "electron-builder install-app-deps",
     "dist:win": "electron-builder --win nsis"
   },
   "devDependencies": {
     "electron": "^39.2.7",
     "electron-builder": "^26.3.0"
   },
+  "dependencies": {
+    "better-sqlite3": "^12.4.1"
+  },
   "build": {
     "appId": "com.shekhstock.desktop",
     "productName": "Shekh Stock",
     "asar": true,
+    "npmRebuild": true,
     "files": [
       "index.html",
       "manifest.webmanifest",
