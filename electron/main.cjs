@@ -15,6 +15,32 @@ let auth;
 let inventory;
 
 function registerHandlers() {
+  ipcMain.on("storage:get", (event, key) => {
+    event.returnValue = database.db.prepare("SELECT value FROM app_kv WHERE key = ?").get(String(key))?.value ?? null;
+  });
+  ipcMain.on("storage:set", (event, key, value) => {
+    const safeKey = String(key);
+    const safeValue = String(value);
+    if (safeKey.length > 512 || safeValue.length > 50 * 1024 * 1024) {
+      event.returnValue = { ok: false, error: "Storage key or value exceeds the allowed size." };
+      return;
+    }
+    database.db.prepare(`INSERT INTO app_kv(key,value,updated_at) VALUES (?,?,CURRENT_TIMESTAMP)
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP`).run(safeKey,safeValue);
+    event.returnValue = { ok: true };
+  });
+  ipcMain.on("storage:remove", (event, key) => {
+    database.db.prepare("DELETE FROM app_kv WHERE key = ?").run(String(key));
+    event.returnValue = { ok: true };
+  });
+  ipcMain.on("storage:clear", event => {
+    database.db.prepare("DELETE FROM app_kv").run();
+    event.returnValue = { ok: true };
+  });
+  ipcMain.on("storage:keys", event => {
+    event.returnValue = database.db.prepare("SELECT key FROM app_kv ORDER BY key").all().map(row => row.key);
+  });
+
   ipcMain.handle("app:status", () => ({
     databaseReady: Boolean(database),
     schemaVersion: database?.schemaVersion ?? null,
