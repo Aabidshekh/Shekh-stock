@@ -13,6 +13,7 @@ app.setAppUserModelId("com.shekhstock.desktop");
 let database;
 let auth;
 let inventory;
+let pendingImport = null;
 
 function registerHandlers() {
   ipcMain.on("storage:get", (event, key) => {
@@ -69,7 +70,26 @@ function registerHandlers() {
     if (raw.length > 100 * 1024 * 1024) throw new Error("Backup is larger than the 100 MB safety limit.");
     let payload;
     try { payload = JSON.parse(raw); } catch { throw new Error("Backup file is not valid JSON."); }
-    return { canceled: false, filePath: result.filePaths[0], validation: validateLegacyBackup(payload) };
+    const validation = validateLegacyBackup(payload);
+    pendingImport = validation.valid ? { payload, sourcePath: result.filePaths[0], validation } : null;
+    return { canceled: false, filePath: result.filePaths[0], validation };
+  });
+
+  ipcMain.handle("import:commit-json", async (_event, token) => {
+    const owner = auth.requireOwner(token);
+    if (!pendingImport) throw new Error("Choose and validate a backup file first.");
+    const { payload, validation } = pendingImport;
+    if (!validation.valid) throw new Error("Backup validation failed.");
+    const backupDir = path.join(app.getPath("userData"), "backups");
+    await fs.mkdir(backupDir, { recursive: true });
+    const backupPath = path.join(backupDir, "before-import-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
+    await database.backup(backupPath);
+    const serialized = JSON.stringify(payload.data);
+    database.db.prepare("INSERT INTO app_kv(key,value,updated_at) VALUES ('shekh-stock-v3',?,CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP").run(serialized);
+    database.db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,details_json) VALUES (?,?,?,?,?)")
+      .run(require("node:crypto").randomUUID(),owner.id,"legacy_json_import","app_data",JSON.stringify({counts:validation.counts,backupPath}));
+    pendingImport = null;
+    return { success:true, backupPath, counts:validation.counts };
   });
 
   ipcMain.handle("database:backup", async () => {
