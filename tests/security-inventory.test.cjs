@@ -15,6 +15,7 @@ function fixture() {
   db.pragma("foreign_keys = ON");
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/schema.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/005_transfer_batch_cost.sql"),"utf8"));
   const auth = createAuthService(db);
   const inventory = createInventoryService(db,auth);
   return {db,auth,inventory};
@@ -208,7 +209,7 @@ test("duplicate IMEI values are rejected by the database", () => {
 test("database migrations reach version 3 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion,4);
+  assert.equal(opened.schemaVersion,5);
   opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
   opened.close();
   opened=openDatabase(folder);
