@@ -90,8 +90,8 @@ function createCommerceService(db, auth) {
           existing.customer_name===String(input.customerName||"") && existing.customer_phone===String(input.customerPhone||"") &&
           existing.subtotal_minor===subtotal && existing.discount_minor===discount && existing.tax_minor===tax && existing.total_minor===total &&
           existing.status==="completed";
-        const priorItems=db.prepare("SELECT product_id,device_id,quantity,unit_price_minor,gst_percent FROM sale_items WHERE sale_id=? ORDER BY product_id,COALESCE(device_id,''),unit_price_minor,quantity").all(existing.id);
-        const requestedItems=prepared.map(item=>({product_id:item.productId,device_id:item.deviceId||null,quantity:item.quantity,unit_price_minor:item.unitPriceMinor,gst_percent:item.gst})).sort((a,b)=>a.product_id.localeCompare(b.product_id)||(a.device_id||"").localeCompare(b.device_id||"")||a.unit_price_minor-b.unit_price_minor||a.quantity-b.quantity);
+        const priorItems=db.prepare("SELECT product_id,device_id,quantity,unit_price_minor,gst_percent FROM sale_items WHERE sale_id=? ORDER BY product_id,COALESCE(device_id,''),unit_price_minor,quantity,gst_percent").all(existing.id);
+        const requestedItems=prepared.map(item=>({product_id:item.productId,device_id:item.deviceId||null,quantity:item.quantity,unit_price_minor:item.unitPriceMinor,gst_percent:item.gst})).sort((a,b)=>a.product_id.localeCompare(b.product_id)||(a.device_id||"").localeCompare(b.device_id||"")||a.unit_price_minor-b.unit_price_minor||a.quantity-b.quantity||a.gst_percent-b.gst_percent);
         if(!sameHeader||priorItems.length!==requestedItems.length||priorItems.some((item,index)=>item.product_id!==requestedItems[index].product_id||item.device_id!==requestedItems[index].device_id||item.quantity!==requestedItems[index].quantity||item.unit_price_minor!==requestedItems[index].unit_price_minor||item.gst_percent!==requestedItems[index].gst_percent)){
           throw new Error("This sale request key was already used for a different sale.");
         }
