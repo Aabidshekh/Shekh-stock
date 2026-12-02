@@ -1,8 +1,12 @@
 const { app, BrowserWindow } = require("electron");
 const path = require("node:path");
 
+app.setName("Shekh Stock");
+app.setAppUserModelId("com.shekhstock.desktop");
+
 function createWindow() {
   const mainWindow = new BrowserWindow({
+    title: "Shekh Stock",
     width: 1440,
     height: 900,
     minWidth: 1024,
