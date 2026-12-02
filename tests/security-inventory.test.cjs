@@ -108,6 +108,14 @@ test("owner controls product and location setup while staff cannot see purchase 
   assert.equal(commerce.getLocations(staff)[0].id,shopA.id);
   assert.equal(commerce.getProducts(staff)[0].id,product.id);
   assert.equal("purchase_price_minor" in commerce.getProducts(staff)[0],false);
+  const ownerOverview=commerce.getInventoryOverview(owner);
+  assert.equal(ownerOverview.length,2);
+  assert.ok(ownerOverview.every(row=>row.quantity===0));
+  const staffOverview=commerce.getInventoryOverview(staff);
+  assert.equal(staffOverview.length,1);
+  assert.equal(staffOverview[0].location_id,shopA.id);
+  assert.equal(staffOverview[0].quantity,0);
+  assert.equal("purchase_price_minor" in staffOverview[0],false);
   assert.throws(()=>commerce.createLocation(staff,{name:"Shop C",type:"shop"}),/Owner permission/);
   assert.throws(()=>commerce.createProduct(staff,{name:"Secret",productType:"other"}),/Owner permission/);
   db.close();
