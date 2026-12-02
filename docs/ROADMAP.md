@@ -16,7 +16,7 @@
 - [ ] Run a real Windows build and smoke test (not yet verified).
 
 ## Phase 2 — Data and security foundation
-- [ ] Connect every existing inventory workflow to SQLite; LocalStorage is still used by the current UI.
+- [x] Route the existing LocalStorage-compatible app state API to SQLite for desktop persistence.\n- [ ] Migrate legacy app state into normalized product/sale/stock tables and connect all business workflows to transactional inventory services.
 - [ ] Build validated LocalStorage JSON import with preview and backup-before-import.
 - [ ] Add owner/staff authentication, shop assignment, backend permission checks, and audit history.
 - [ ] Keep purchase cost and profit information owner-only.
