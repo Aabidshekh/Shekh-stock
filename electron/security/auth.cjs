@@ -38,13 +38,17 @@ function createAuthService(db) {
     INSERT INTO users(id, username, display_name, password_hash, role, assigned_location_id)
     VALUES (?, ?, ?, ?, 'owner', NULL)
   `);
+  const insertFirstOwner = db.transaction((id, username, displayName, passwordHash) => {
+    if (countUsers.get().count !== 0) throw new Error("Initial owner setup has already been completed.");
+    insertUser.run(id, username, displayName, passwordHash);
+  });
 
   async function setupFirstOwner({ username, displayName, password }) {
     if (countUsers.get().count !== 0) throw new Error("Initial owner setup has already been completed.");
     if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username || "")) throw new Error("Username must be 3–40 letters, numbers, dots, underscores or hyphens.");
     if (typeof displayName !== "string" || !displayName.trim()) throw new Error("Owner name is required.");
     const passwordHash = await hashPassword(password);
-    insertUser.run(randomUUID(), username.trim(), displayName.trim(), passwordHash);
+    insertFirstOwner(randomUUID(), username.trim(), displayName.trim(), passwordHash);
     return { success: true };
   }
 
