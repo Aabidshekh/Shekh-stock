@@ -76,6 +76,26 @@ test("staff cannot perform owner-only stock adjustments", async () => {
   db.close();
 });
 
+test("owner controls product and location setup while staff cannot see purchase costs or other shops", async () => {
+  const {db,auth}=fixture();
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const commerce=createCommerceService(db,auth);
+  const shopA=commerce.createLocation(owner,{name:"Shop A",type:"shop"});
+  commerce.createLocation(owner,{name:"Main Godown",type:"godown"});
+  const product=commerce.createProduct(owner,{name:"USB Cable",productType:"accessory",purchasePriceMinor:100,sellingPriceMinor:200,gstPercent:18,lowStockLimit:5});
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:shopA.id});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.equal(commerce.getLocations(staff).length,1);
+  assert.equal(commerce.getLocations(staff)[0].id,shopA.id);
+  assert.equal(commerce.getProducts(staff)[0].id,product.id);
+  assert.equal("purchase_price_minor" in commerce.getProducts(staff)[0],false);
+  assert.throws(()=>commerce.createLocation(staff,{name:"Shop C",type:"shop"}),/Owner permission/);
+  assert.throws(()=>commerce.createProduct(staff,{name:"Secret",productType:"other"}),/Owner permission/);
+  db.close();
+});
+
 test("purchase receipt creates a batch and sale consumes FIFO cost with immutable invoice", async () => {
   const {db,auth}=fixture();
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
