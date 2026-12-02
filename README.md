@@ -10,15 +10,15 @@ Shekh Stock is being prepared as an offline-first Windows desktop inventory app,
 - Existing app-state key is persisted through a SQLite-backed LocalStorage-compatible bridge.
 - First-run owner account setup and owner-only sign-in gate. Passwords are hashed with scrypt; sessions are held in memory and expire.
 - Manual SQLite backup and legacy JSON backup import preview, validation, duplicate-IMEI checks, and automatic database backup before import.
-- Owner-controlled shop/godown and product master-data APIs; transactional purchase and sale services; FIFO batch costing; mandatory IMEI capture for mobile purchases/sales; IMEI-verified customer returns; separately tracked damage write-offs; inventory overview and read-only sales-history APIs.
-- Database schema version 4 with return/damage audit tables, unique IMEIs, and immutable audit/completed-sale history.
+- Owner-controlled shop/godown and product master-data APIs; transactional purchase and sale services; FIFO batch costing preserved through accessory transfers; mandatory IMEI capture for mobile purchases/sales; IMEI-verified customer returns; separately tracked damage write-offs; inventory overview and read-only sales-history APIs.
+- Database schema version 5 with return/damage audit tables, unique IMEIs, and immutable audit/completed-sale history.
 - Automated Node tests and a Windows installer workflow are configured.
 
 ## Important limitations — not production-ready yet
 
 - Existing business screens still operate through one app-state JSON record. The new normalized purchase, sale, return, damage, stock overview and sales-history APIs are exposed to the desktop renderer, but the current screens are not yet migrated to use them.
 - Staff sign-in is intentionally blocked until shop-specific permissions are enforced in every screen and operation.
-- The normalized transactional services are not yet the active data path for the existing screens; do not treat the current UI as using these new workflows until that integration is completed.
+- The normalized transactional services are not yet the active data path for the existing screens; Mobile-phone transfers are intentionally blocked until an IMEI-level transfer workflow is implemented. do not treat the current UI as using these new workflows until that integration is completed.
 - Central server, remote shop connectivity, and Android interface are not implemented.
 - No successful Windows build or runtime smoke-test result has yet been confirmed. Do not use this unfinished build for live business records.
 
