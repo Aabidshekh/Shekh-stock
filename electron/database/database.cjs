@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const Database = require("better-sqlite3");
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 function openDatabase(userDataPath) {
   fs.mkdirSync(userDataPath, { recursive: true });
@@ -38,6 +38,16 @@ function openDatabase(userDataPath) {
     });
     applySecondMigration();
     current = 2;
+  }
+
+  if (current < 3) {
+    const migration = fs.readFileSync(path.join(__dirname, "migrations", "003_persistent_app_storage.sql"), "utf8");
+    const applyThirdMigration = db.transaction(() => {
+      db.exec(migration);
+      db.prepare("INSERT INTO schema_migrations(version) VALUES (3)").run();
+    });
+    applyThirdMigration();
+    current = 3;
   }
 
   if (current > SCHEMA_VERSION) {
