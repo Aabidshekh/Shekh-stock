@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const Database = require("better-sqlite3");
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 function openDatabase(userDataPath) {
   fs.mkdirSync(userDataPath, { recursive: true });
@@ -19,21 +19,36 @@ function openDatabase(userDataPath) {
     );
   `);
 
-  const current = db.prepare("SELECT COALESCE(MAX(version), 0) AS version FROM schema_migrations").get().version;
+  let current = db.prepare("SELECT COALESCE(MAX(version), 0) AS version FROM schema_migrations").get().version;
   if (current < 1) {
-    const schemaPath = path.join(__dirname, "schema.sql");
-    const schema = fs.readFileSync(schemaPath, "utf8");
+    const schema = fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8");
     const applyInitialSchema = db.transaction(() => {
       db.exec(schema);
-      db.prepare("INSERT INTO schema_migrations(version) VALUES (?)").run(1);
+      db.prepare("INSERT INTO schema_migrations(version) VALUES (1)").run();
     });
     applyInitialSchema();
+    current = 1;
+  }
+
+  if (current < 2) {
+    const migration = fs.readFileSync(path.join(__dirname, "migrations", "002_batches_and_immutability.sql"), "utf8");
+    const applySecondMigration = db.transaction(() => {
+      db.exec(migration);
+      db.prepare("INSERT INTO schema_migrations(version) VALUES (2)").run();
+    });
+    applySecondMigration();
+    current = 2;
+  }
+
+  if (current > SCHEMA_VERSION) {
+    db.close();
+    throw new Error("This database was created by a newer Shekh Stock version. Update the application before opening it.");
   }
 
   return {
     db,
     databasePath,
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: current,
     close: () => db.close(),
     backup: async (destinationPath) => db.backup(destinationPath)
   };
