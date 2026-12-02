@@ -10,14 +10,15 @@ Shekh Stock is being prepared as an offline-first Windows desktop inventory app,
 - Existing app-state key is persisted through a SQLite-backed LocalStorage-compatible bridge.
 - First-run owner account setup and owner-only sign-in gate. Passwords are hashed with scrypt; sessions are held in memory and expire.
 - Manual SQLite backup and legacy JSON backup import preview, validation, duplicate-IMEI checks, and automatic database backup before import.
-- Initial normalized inventory schema, stock movement/transfer service modules, and database constraints for unique IMEIs and immutable audit/completed-sale history.
+- Transactional purchase and sale services, FIFO batch costing, mandatory IMEI capture for mobile purchases/sales, IMEI-verified customer returns, separately tracked damage write-offs, inventory overview and read-only sales-history APIs.
+- Database schema version 4 with return/damage audit tables, unique IMEIs, and immutable audit/completed-sale history.
 - Automated Node tests and a Windows installer workflow are configured.
 
 ## Important limitations — not production-ready yet
 
-- Existing business screens still operate through one app-state JSON record; all sales, purchases, returns, damages, batches, and stock transfer screens have not yet been migrated to normalized transactional tables.
+- Existing business screens still operate through one app-state JSON record. The new normalized purchase, sale, return, damage, stock overview and sales-history APIs are exposed to the desktop renderer, but the current screens are not yet migrated to use them.
 - Staff sign-in is intentionally blocked until shop-specific permissions are enforced in every screen and operation.
-- The normalized stock and transfer service modules are foundations and are not yet the active data path for every existing screen.
+- The normalized transactional services are not yet the active data path for the existing screens; do not treat the current UI as using these new workflows until that integration is completed.
 - Central server, remote shop connectivity, and Android interface are not implemented.
 - No successful Windows build or runtime smoke-test result has yet been confirmed. Do not use this unfinished build for live business records.
 
