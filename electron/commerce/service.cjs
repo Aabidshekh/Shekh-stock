@@ -253,6 +253,28 @@ function createCommerceService(db, auth) {
     audit.run(randomUUID(),user.id,"product_created","product",id,JSON.stringify({name,type,barcode:input.barcode||null}));
     return {id,name,productType:type};
   }
+  function createProductWithOpeningStock(token,input){
+    const user=auth.requireOwner(token);
+    return db.transaction(()=>{
+      const created=createProduct(token,input.product||{});
+      const opening=input.openingStock||{};
+      let purchase=null;
+      if(Number(opening.quantity||0)>0){
+        purchase=createPurchaseTx(user,{
+          locationId:input.locationId,
+          supplierName:"Opening Stock",
+          purchaseNumber:"OPEN-"+created.id.slice(0,8).toUpperCase(),
+          idempotencyKey:"opening-stock-"+created.id,
+          items:[{productId:created.id,quantity:opening.quantity,
+            unitCostMinor:Math.round(Number(input.product?.purchasePriceMinor||0)),
+            gstPercent:Number(input.product?.gstPercent??0),
+            imeis:Array.isArray(opening.imeis)?opening.imeis:[]}]
+        });
+      }
+      return {product:created,purchase};
+    })();
+  }
+
   function getLocations(token){
     const user=auth.requireSession(token);
     if(user.role==="owner") return db.prepare("SELECT id,name,type,is_active FROM locations ORDER BY type,name").all();
@@ -292,6 +314,6 @@ function createCommerceService(db, auth) {
       ORDER BY l.name,p.category,p.name`).all(locationId,locationId);
     return rows;
   }
-  return {createLocation,createProduct,getLocations,getProducts,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview};
+  return {createLocation,createProduct,createProductWithOpeningStock,getLocations,getProducts,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview};
 }
 module.exports={createCommerceService};
