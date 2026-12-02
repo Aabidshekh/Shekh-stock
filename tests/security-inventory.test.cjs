@@ -131,8 +131,13 @@ test("purchase receipt creates a batch and sale consumes FIFO cost with immutabl
   const commerce=createCommerceService(db,auth);
   const purchase=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"p1",quantity:5,unitCostMinor:1000}]});
   assert.equal(purchase.totalMinor,5900);
-  const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"p1",quantity:2,unitPriceMinor:1500}]});
+  const saleInput={locationId:"shop-a",idempotencyKey:"sale-request-001",items:[{productId:"p1",quantity:2,unitPriceMinor:1500}]};
+  const sale=commerce.createSale(owner,saleInput);
   assert.equal(sale.totalMinor,3540);
+  const replay=commerce.createSale(owner,saleInput);
+  assert.equal(replay.saleId,sale.saleId);
+  assert.equal(replay.replayed,true);
+  assert.throws(()=>commerce.createSale(owner,{...saleInput,items:[{productId:"p1",quantity:1,unitPriceMinor:1500}]}),/different sale/);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,3);
   assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE product_id='p1'").get().quantity_remaining,3);
   assert.equal(db.prepare("SELECT unit_cost_minor FROM sale_items WHERE sale_id=?").get(sale.saleId).unit_cost_minor,1000);
