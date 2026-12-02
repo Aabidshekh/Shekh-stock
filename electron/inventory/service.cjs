@@ -11,7 +11,7 @@ function createInventoryService(db, auth) {
     VALUES (?,?,?,?,?,?,?,?,?,?)`);
 
   const moveStock = db.transaction(({ productId, fromLocationId = null, toLocationId = null, quantity, movementType, userId, note = null, referenceType = null, referenceId = null }) => {
-    if (!Number.isFinite(quantity) || quantity <= 0) throw new Error("Quantity must be greater than zero.");
+    if (!Number.isInteger(quantity) || quantity <= 0) throw new Error("Quantity must be greater than zero.");
     const product = getProduct.get(productId);
     if (!product) throw new Error("Product not found or inactive.");
     if (!fromLocationId && !toLocationId) throw new Error("A source or destination is required.");
@@ -72,7 +72,7 @@ function createInventoryService(db, auth) {
       .run(transferId, transferNumber, fromLocationId, toLocationId, "requested", user.id);
     const insertItem = db.prepare("INSERT INTO transfer_items(id,transfer_id,product_id,requested_quantity) VALUES (?,?,?,?)");
     for (const item of items) {
-      if (!getProduct.get(item.productId) || !Number.isFinite(item.quantity) || item.quantity <= 0) throw new Error("Invalid transfer item.");
+      if (!getProduct.get(item.productId) || !Number.isInteger(item.quantity) || item.quantity <= 0) throw new Error("Invalid transfer item.");
       insertItem.run(randomUUID(), transferId, item.productId, item.quantity);
     }
     db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
@@ -130,7 +130,7 @@ function createInventoryService(db, auth) {
     for (const item of rows) {
       const qty = requestedMap.get(item.id) ?? 0;
       const remaining = item.dispatched_quantity - item.received_quantity;
-      if (!Number.isFinite(qty) || qty < 0 || qty > remaining) throw new Error("Received quantity is invalid.");
+      if (!Number.isInteger(qty) || qty < 0 || qty > remaining) throw new Error("Received quantity is invalid.");
     }
     for (const item of rows) {
       const qty = requestedMap.get(item.id) ?? 0;
