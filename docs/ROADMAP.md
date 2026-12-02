@@ -13,11 +13,11 @@
 - [x] Per-user app data directory and initial SQLite database bootstrap.
 - [x] Versioned schema migrations (currently schema version 3).
 - [x] SQLite-backed persistence for the existing app's LocalStorage-compatible state.
-- [x] Manual database backup and automatic pre-import safety backup.
+- [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [ ] Run a real Windows build and smoke test; not yet verified.
 
 ## Phase 2 — Data and security foundation
-- [x] First-owner setup, owner sign-in, scrypt password hashing, and expiring in-memory sessions.
+- [x] First-owner setup, owner sign-in, scrypt password hashing, expiring in-memory sessions, and temporary lockout after repeated failed sign-ins.
 - [x] Owner-only sign-in gate in the desktop interface. Staff sign-in is deliberately blocked until every screen and operation is permission-aware.
 - [x] Legacy JSON backup selection, validation preview, duplicate-IMEI check, and import into the existing app-state key after a database safety backup.
 - [x] Initial normalized SQLite schema for locations, users, products, stock balances/movements, IMEI devices, sales, transfers, batches, purchases, and audit logs.
@@ -26,7 +26,7 @@
 - [ ] Keep purchase cost and profit information owner-only in all staff-facing views.
 
 ## Phase 3 — Inventory correctness
-- [x] Initial transactional stock movement and transfer service modules.
+- [x] Initial transactional stock movement and transfer service modules, with strict receipt-item validation.
 - [x] Unique IMEI database constraint, duplicate-sale idempotency field, and append-only stock/audit history rules.
 - [x] Database-level read-only protection for completed normalized sales.
 - [ ] Connect existing sale, purchase, return, damage, replacement, batch/FIFO, and manual adjustment screens to these services.
@@ -43,7 +43,7 @@
 - [ ] Connect it to the same central API and permissions model.
 
 ## Phase 6 — Testing and release
-- [x] Add automated unit tests for owner authentication, owner-only stock adjustments, IMEI uniqueness, immutable audit/sale records, database migrations/persistence, and legacy backup validation.
+- [x] Add automated unit tests for owner authentication, sign-in lockout, owner-only stock adjustments, transfer lifecycle/partial receipt, IMEI uniqueness, immutable audit/sale records, database migrations/persistence, and legacy backup validation.
 - [ ] Confirm the GitHub Actions test and Windows installer build results.
 - [ ] Test install, first-owner setup, offline launch, backup/restore, and Windows printing on a real Windows machine.
 - [ ] Release only after all tests pass.
