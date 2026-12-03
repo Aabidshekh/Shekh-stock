@@ -26,14 +26,13 @@ Mobile transfers remain disabled in the normalized transfer service until an IME
 
 ## Verified build baseline
 
-The latest checked commit on `desktop-foundation` is `53df1079f0bbea79b5b3ac7591e250b4945d4362` (2 December 2026).
+The latest verified Windows build at commit `1d985dd03b59caa8e0f2bac40185c466e7b43eb3` completed successfully:
+- Automated tests: **19 passed, 0 failed**.
+- npm audit: **0 vulnerabilities**; CI blocks builds if any vulnerability is reported.
+- Windows x64 NSIS installer: built successfully and uploaded as a workflow artifact.
+- Browser regression checks cover accessory stock, mobile IMEI intake, barcode generation/scanning, and both label sizes.
 
-Its GitHub Actions Windows workflow completed successfully:
-- Automated tests: **15 passed, 0 failed**.
-- Windows x64 NSIS installer: built successfully and uploaded as the `Shekh-Stock-Windows-Installer` artifact.
-- The successful CI build confirms compilation/packaging, not a real user-machine installation or runtime smoke test. Test installation and first-launch verification are still required before live business use.
-
-The same CI dependency installation reported 9 npm audit vulnerabilities (6 moderate, 3 high). Review and resolve these without blindly applying breaking dependency upgrades before a production release.
+This confirms CI compilation and packaging, not a real user-machine installation or runtime smoke test. Installing on the owner's Windows PC, first-run setup, offline operation, and restore testing are still required before live business use. A newer CI run is validating the expanded legacy-backup checks and dashboard date-range fixes.
 
 ## Work remaining before release
 
