@@ -2080,14 +2080,32 @@ $("saleUnitPrice").value=p?Number(p.salePrice||0):0;
 $("saleProductIcon").innerHTML=p?iconMarkup(p.icon)+" <span class=muted>"+esc(pname(p))+"</span>":"";
 $("saleImei").innerHTML=db.devices.filter(d=>d.productId===p?.id&&d.location===loc).map(d=>`<option value="${d.id}">${d.imei}</option>`).join("");
 renderSaleBatchOptions();
+applySaleBatchPrice();
 updateSalePreview();
 }
 function renderSaleBatchOptions(){
  const select=$("saleBatchSelect");if(!select)return;
  const p=product($("saleProduct").value),loc=activeLocation,previous=select.value;
  const batches=p&&p.type==="accessory"?db.batches.filter(b=>b.productId===p.id&&b.location===loc&&Number(b.qty)>0).sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||""))):[];
- select.innerHTML='<option value="">Automatic FIFO (oldest batch first)</option>'+batches.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.barcode||"Batch")+' · '+Number(b.qty)+' units · '+(b.unitCost!=null?'Cost ₹'+Number(b.unitCost).toFixed(2):'Cost unverified')+'</option>').join("");
- if(batches.some(b=>b.id===previous))select.value=previous;
+ select.innerHTML='<option value="">Automatic FIFO (batch price)</option><option value="__current__">Current Product Price</option>'+batches.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.barcode||"Batch")+' · '+Number(b.qty)+' units · Price ₹'+(Number(b.sellingPrice)>0?Number(b.sellingPrice).toFixed(2):"—")+' · '+(b.unitCost!=null?'Cost ₹'+Number(b.unitCost).toFixed(2):'Cost unverified')+'</option>').join("");
+ if(previous==="__current__")select.value=previous;else if(batches.some(b=>b.id===previous))select.value=previous;
+}
+function setSalePriceFromBatch(batchId,fallback){
+ const batch=db.batches.find(b=>b.id===batchId),price=Number(batch?.sellingPrice),fallbackPrice=Number(fallback||0);
+ $("saleUnitPrice").value=Number.isFinite(price)&&price>0?price:(Number.isFinite(fallbackPrice)&&fallbackPrice>0?fallbackPrice:0);
+ updateSalePreview();
+}
+function applySaleBatchPrice(){
+ const p=product($("saleProduct").value);if(!p)return;
+ if(p.type==="mobile"){
+  const device=db.devices.find(d=>d.id===$("saleImei").value);
+  setSalePriceFromBatch(device?.batchId,device?.sellingPrice??p.salePrice);return;
+ }
+ const selected=$("saleBatchSelect")?.value||"";
+ if(selected==="__current__"){$("saleUnitPrice").value=Number(p.salePrice||0);updateSalePreview();return;}
+ if(selected){setSalePriceFromBatch(selected,p.salePrice);return;}
+ const first=db.batches.filter(b=>b.productId===p.id&&b.location===activeLocation&&Number(b.qty)>0).sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||"")))[0];
+ setSalePriceFromBatch(first?.id,p.salePrice);
 }
 function updateSalePreview(){
 $("saleLocation").value=activeLocation;
@@ -2479,19 +2497,20 @@ $("outHistoryRows").innerHTML=db.stockOuts.slice().reverse().filter(t=>locationV
 }
 $("barcodeProduct").onchange=renderBarcodeOptions;$("barcodeLocation").onchange=renderBarcodeOptions;$("barcodeGenerateMissing").onclick=generateMissingBarcode;$("barcodeUseBatchQty").onclick=setBarcodeCopiesToBatchQty;$("barcodeForm").onsubmit=e=>{e.preventDefault();printBarcodeLabel();};
 $("stockProduct").onchange=syncStock;$("transferProduct").onchange=syncTransfer;$("fromLocation").onchange=syncTransfer;
-$("saleProduct").onchange=syncSale;
+$("saleProduct").onchange=syncSale;$("saleBatchSelect").onchange=applySaleBatchPrice;$("saleImei").onchange=applySaleBatchPrice;
 function processSaleBarcodeScan(){
  const field=$("saleScanCode"),code=field.value.trim();if(!code)return false;
  const normalized=code.toLowerCase();
  const device=db.devices.find(d=>d.imei===code&&d.location===activeLocation);
  if(device){
-  $("saleProduct").value=device.productId;syncSale();$("saleImei").value=device.id;
+  $("saleProduct").value=device.productId;syncSale();$("saleImei").value=device.id;setSalePriceFromBatch(device.batchId,device.sellingPrice??product(device.productId)?.salePrice);
  }else{
   const batch=db.batches.find(b=>b.barcode&&b.barcode.toLowerCase()===normalized&&b.location===activeLocation&&Number(b.qty)>0);
   if(batch){
    $("saleProduct").value=batch.productId;syncSale();
    if($("saleBatchSelect"))$("saleBatchSelect").value=batch.id;
    if($("saleQty"))$("saleQty").value=1;
+   setSalePriceFromBatch(batch.id,product(batch.productId)?.salePrice);
   }else{
    const p=db.products.find(x=>x.type==="accessory"&&x.barcode&&x.barcode.toLowerCase()===normalized);
    if(!p){appNotify("Barcode or IMEI not found, or no stock is available at this location.");field.select();return false;}
@@ -2509,10 +2528,10 @@ $("saleScanCode").addEventListener("input",()=>{
  const field=$("saleScanCode"),code=field.value.trim();if(!code)return;
  const normalized=code.toLowerCase();
  const device=db.devices.find(d=>d.imei===code&&d.location===activeLocation);
- if(device){$("saleProduct").value=device.productId;syncSale();$("saleImei").value=device.id;}
+ if(device){$("saleProduct").value=device.productId;syncSale();$("saleImei").value=device.id;setSalePriceFromBatch(device.batchId,device.sellingPrice??product(device.productId)?.salePrice);}
  else{
   const batch=db.batches.find(b=>b.barcode&&b.barcode.toLowerCase()===normalized&&b.location===activeLocation&&Number(b.qty)>0);
-  if(batch){$("saleProduct").value=batch.productId;syncSale();if($("saleBatchSelect"))$("saleBatchSelect").value=batch.id;if($("saleQty"))$("saleQty").value=1;}
+  if(batch){$("saleProduct").value=batch.productId;syncSale();if($("saleBatchSelect"))$("saleBatchSelect").value=batch.id;if($("saleQty"))$("saleQty").value=1;setSalePriceFromBatch(batch.id,product(batch.productId)?.salePrice);}
   else{const p=db.products.find(x=>x.type==="accessory"&&x.barcode&&x.barcode.toLowerCase()===normalized);if(p){$("saleProduct").value=p.id;syncSale();$("saleQty").value=1;}}
  }
  // Most USB/Bluetooth scanners type the whole code rapidly. Auto-add after input settles,
