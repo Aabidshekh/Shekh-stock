@@ -107,7 +107,7 @@ function createCommerceService(db, auth) {
         }else{
           const batch=item.batchId
             ? db.prepare("SELECT unit_selling_price_minor FROM batches WHERE id=? AND product_id=? AND location_id=? AND quantity_remaining>0").get(item.batchId,item.productId,locationId)
-            : db.prepare("SELECT unit_selling_price_minor FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,id LIMIT 1").get(item.productId,locationId);
+            : db.prepare("SELECT unit_selling_price_minor FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid LIMIT 1").get(item.productId,locationId);
           unitPriceMinor=batch?.unit_selling_price_minor??p.selling_price_minor;
         }
       }
@@ -154,7 +154,7 @@ function createCommerceService(db, auth) {
         if (device.batch_id) db.prepare("UPDATE batches SET quantity_remaining=MAX(0,quantity_remaining-1) WHERE id=?").run(device.batch_id);
       } else {
         let remaining=item.quantity;
-        const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,id").all(item.productId,locationId);
+        const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(item.productId,locationId);
         for (const batch of batches) {
           if (remaining<=0) break;
           const take=Math.min(remaining,batch.quantity_remaining);
@@ -232,7 +232,7 @@ function createCommerceService(db, auth) {
       if(device.batch_id) db.prepare("UPDATE batches SET quantity_remaining=MAX(0,quantity_remaining-1) WHERE id=?").run(device.batch_id);
     } else {
       let remaining=input.quantity,cost=0;
-      const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,id").all(p.id,locationId);
+      const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(p.id,locationId);
       for(const batch of batches){if(remaining<=0)break;const take=Math.min(remaining,batch.quantity_remaining);db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(take,batch.id);cost+=take*batch.unit_cost_minor;remaining-=take;}
       if(remaining>0) throw new Error("Stock batches are missing. Reconcile opening stock before recording damage.");
       unitCost=Math.round(cost/input.quantity);
