@@ -1202,6 +1202,9 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
               ...Object.entries(report.stockSources).map(([name,value])=>name+": "+value.records+" records / "+value.stockCandidateUnits+" candidate units"),
               "Other records: "+Object.entries(report.otherRecords).map(([name,count])=>name+" "+count).join(", "),
               "Blockers: "+(report.blockers.length?report.blockers.join("; "):"No basic blockers detected; full reconciliation is still required."),
+              "Catalog staging: "+(report.catalogMigration.ready?"ready":"blocked")+" ("+report.catalogMigration.counts.products+" products, "+report.catalogMigration.counts.locations+" locations, "+report.catalogMigration.counts.suppliers+" suppliers)",
+              "Catalog blockers: "+(report.catalogMigration.blockers.length?report.catalogMigration.blockers.join("; "):"None"),
+              report.catalogMigration.note,
               report.note
             ];
             alert(lines.join("\n\n"));
