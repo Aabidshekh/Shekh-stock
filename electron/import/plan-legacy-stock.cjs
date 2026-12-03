@@ -92,6 +92,27 @@ function planLegacyStock(data) {
     }
   }
 
+  const batchById = new Map(list(data.batches).map(batch => [String(batch?.id || ""),batch]));
+  for(const device of deviceRows){
+    const batchId=String(device?.batchId||"").trim();
+    if(!batchId) continue;
+    const batch=batchById.get(batchId);
+    if(!batch){blockers.push("Device "+String(device?.imei||device?.IMEI||"")+" references missing batch "+batchId+".");continue;}
+    if(String(batch.productId||"")!==String(device.productId||"")||String(batch.location||"").toLowerCase()!==String(device.location||"").toLowerCase()){
+      blockers.push("Device "+String(device?.imei||device?.IMEI||"")+" has a batch product/location mismatch.");
+    }
+  }
+  for(const stock of list(data.accessories)){
+    const productId=String(stock?.productId||""),location=String(stock?.location||"").toLowerCase();
+    for(const batchId of Array.isArray(stock?.batchIds)?stock.batchIds:[]){
+      const batch=batchById.get(String(batchId));
+      if(!batch){blockers.push("Accessory stock "+productId+" references missing batch "+batchId+".");continue;}
+      if(String(batch.productId||"")!==productId||String(batch.location||"").toLowerCase()!==location){
+        blockers.push("Accessory stock "+productId+" has a batch product/location mismatch.");
+      }
+    }
+  }
+
   const reconciliation=[];
   for(const item of totals.values()){
     const difference=item.batchUnits-item.onHand;
