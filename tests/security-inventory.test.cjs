@@ -311,3 +311,47 @@ test("all privileged IPC handlers reject frames outside the trusted local applic
   const privilegedCalls=mainSource.match(/^\s*handleTrusted\(/gm)||[];
   assert.ok(privilegedCalls.length>=15,"Expected all privileged IPC endpoints to use the trusted wrapper");
 });
+
+
+test("schema version 5 upgrades to version 6 without losing existing locations", () => {
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-v5-upgrade-"));
+  const file=path.join(folder,"shekh-stock.sqlite");
+  const legacy=new Database(file);
+  legacy.pragma("foreign_keys = ON");
+  legacy.exec("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  legacy.exec(fs.readFileSync(path.join(__dirname,"../electron/database/schema.sql"),"utf8"));
+  legacy.prepare("INSERT INTO schema_migrations(version) VALUES (1)").run();
+  const migrationNames={2:"batches_and_immutability",3:"persistent_app_storage",4:"returns_and_damage",5:"transfer_batch_cost"};
+  for (const version of [2,3,4,5]) {
+    const migration=fs.readFileSync(path.join(__dirname,"../electron/database/migrations/00"+version+"_"+migrationNames[version]+".sql"),"utf8");
+    legacy.exec(migration);
+    legacy.prepare("INSERT INTO schema_migrations(version) VALUES (?)").run(version);
+  }
+  legacy.prepare("INSERT INTO locations(id,name,type) VALUES ('legacy-shop','Legacy Shop','shop')").run();
+  legacy.close();
+
+  const upgraded=openDatabase(folder);
+  assert.equal(upgraded.schemaVersion,6);
+  assert.equal(upgraded.db.prepare("SELECT name FROM locations WHERE id='legacy-shop'").get().name,"Legacy Shop");
+  const purchaseColumns=upgraded.db.pragma("table_info(purchases)").map(column=>column.name);
+  assert.ok(purchaseColumns.includes("idempotency_key"));
+  assert.ok(purchaseColumns.includes("request_fingerprint"));
+  upgraded.close();
+  fs.rmSync(folder,{recursive:true,force:true});
+});
+
+test("SQLite backup restores application data and passes integrity check", async () => {
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-backup-"));
+  const backupPath=path.join(folder,"restored.sqlite");
+  const opened=openDatabase(folder);
+  opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"backup-product"}]}));
+  await opened.backup(backupPath);
+  opened.close();
+
+  const restored=new Database(backupPath);
+  const stored=restored.prepare("SELECT value FROM app_kv WHERE key=?").get("shekh-stock-v3");
+  assert.deepEqual(JSON.parse(stored.value),{products:[{id:"backup-product"}]});
+  assert.equal(restored.pragma("quick_check")[0].quick_check,"ok");
+  restored.close();
+  fs.rmSync(folder,{recursive:true,force:true});
+});
