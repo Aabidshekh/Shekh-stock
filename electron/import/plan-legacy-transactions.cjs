@@ -19,6 +19,7 @@ function positiveQuantity(value, label, blockers, allowZero = false) {
   }
   return qty;
 }
+function checkDate(value,label,blockers){ if(value===undefined||value===null||value==="")return; if(Number.isNaN(new Date(value).getTime()))blockers.push(label+" has an invalid date."); }
 function uniqueIds(collection, label, blockers) {
   const ids = new Set();
   for (const [index, item] of rows(collection).entries()) {
@@ -70,7 +71,7 @@ function planLegacyTransactions(data) {
   let purchaseValueMinor = 0;
   for (const [index, item] of purchases.entries()) {
     const label = "Purchase row " + (index + 1);
-    checkProduct(item, label); checkLocation(item, label);
+    checkProduct(item, label); checkLocation(item, label); checkDate(item?.at??item?.createdAt,label,blockers);
     positiveQuantity(item?.qty ?? item?.quantity, label, blockers);
     const price = amount(item?.unitPrice ?? item?.unitCost, label + " unit cost", blockers, true);
     if (price !== null) purchaseValueMinor += price * Number(item?.qty ?? item?.quantity);
@@ -83,7 +84,7 @@ function planLegacyTransactions(data) {
   let salesInvoiceTotalMinor = 0;
   for (const [index, sale] of sales.entries()) {
     const label = "Sale " + (text(sale?.invoiceNo) || text(sale?.id) || (index + 1));
-    checkLocation(sale, label);
+    checkLocation(sale, label); checkDate(sale?.at??sale?.createdAt,label,blockers);
     const storedTotal=amount(sale?.total,label+" total",blockers);
     if(storedTotal!==null)salesInvoiceTotalMinor+=storedTotal;
     const items = rows(sale?.items);
@@ -132,7 +133,7 @@ function planLegacyTransactions(data) {
   }
   for (const [index, payment] of rows(data.supplierPayments).entries()) {
     const label = "Supplier payment row " + (index + 1);
-    amount(payment?.amount, label + " amount", blockers, true);
+    amount(payment?.amount, label + " amount", blockers, true); checkDate(payment?.at??payment?.createdAt,label,blockers);
     if (payment?.supplierId && suppliers.size && !suppliers.has(text(payment.supplierId))) blockers.push(label + " references unknown supplier " + payment.supplierId + ".");
   }
   for (const [index, record] of rows(data.purchaseReturns).entries()) {

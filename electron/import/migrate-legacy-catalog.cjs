@@ -16,6 +16,9 @@ function productType(value) {
 function planLegacyCatalog(db, data) {
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Legacy catalog must be an object.");
   const blockers = [];
+  const importId = createHash("sha256").update(JSON.stringify(data)).digest("hex");
+  const completed = db.prepare("SELECT details_json FROM legacy_normalization_phases WHERE import_id=? AND phase='catalog'").get(importId);
+  if (completed) return { ready:true, replayed:true, blockers:[], counts:JSON.parse(completed.details_json || "{}"), locations:[], products:[], suppliers:[] };
   const locationRows = rows(data.locations);
   const names = locationRows.map(value => typeof value === "string" ? value.trim() : String(value?.name || "").trim());
   if (!names.length) blockers.push("No legacy locations are available.");

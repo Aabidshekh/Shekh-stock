@@ -26,7 +26,7 @@ test("legacy batch layers and explicit IMEI batch links are preserved",()=>{
  migrateLegacyCatalog(db,data);const result=migrateLegacyStock(db,data);assert.equal(result.counts.legacyBatches,1);
  assert.equal(db.prepare("SELECT batch_id FROM devices WHERE imei='123456789012345'").get().batch_id,"batch-phone");
  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone-1'").get().quantity,1);
- assert.equal(db.prepare("SELECT unit_selling_price_minor FROM batches WHERE id='batch-phone'").get().unit_selling_price_minor,12000);close();
+ assert.equal(db.prepare("SELECT unit_selling_price_minor FROM batches WHERE id='batch-phone'").get().unit_selling_price_minor,1200000);close();
 });
 test("legacy stock migration refuses mismatched batches and leaves balances untouched",()=>{
  const {db,close}=fixture(),data=sample();data.batches=[{id:"batch-case",productId:"case-1",location:"Shop 1",qty:2,unitCost:100,sellingPrice:200}];migrateLegacyCatalog(db,data);

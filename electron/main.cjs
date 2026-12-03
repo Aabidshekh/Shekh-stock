@@ -164,15 +164,22 @@ function registerHandlers() {
     try { data = JSON.parse(raw); } catch { throw new Error("Stored legacy shop data is not valid JSON."); }
     const stockPlan = planLegacyStockImport(database.db, data);
     if (!stockPlan.ready) throw new Error("Stock migration is blocked: " + stockPlan.blockers.join(" "));
+    if (stockPlan.replayed) {
+      const reconciliation = reconcileLegacyStock(database.db, data);
+      if (!reconciliation.ready) throw new Error("Previously staged stock no longer reconciles: " + reconciliation.blockers.join(" "));
+      return { success:true, replayed:true, importId:stockPlan.importId, counts:stockPlan.summary, reconciliation, activeDataSourceChanged:false };
+    }
     const backupDir = path.join(app.getPath("userData"), "backups");
     await fs.mkdir(backupDir, { recursive: true });
     const backupPath = path.join(backupDir, "before-stock-migration-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
     await database.backup(backupPath);
     if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-migration SQLite safety backup failed integrity verification. No stock records were staged.");
     const result = migrateLegacyStock(database.db, data);
+    const reconciliation = reconcileLegacyStock(database.db, data);
+    if (!reconciliation.ready) throw new Error("Stock staging did not reconcile: " + reconciliation.blockers.join(" "));
     database.db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,details_json) VALUES (?,?,?,?,?)")
       .run(require("node:crypto").randomUUID(),owner.id,"legacy_stock_staged","legacy_stock",JSON.stringify({importId:result.importId,replayed:result.replayed,counts:result.counts,backupPath}));
-    return { ...result, backupPath, activeDataSourceChanged:false, note:"Stock is staged in SQLite; the active screens have not been switched." };
+    return { ...result, reconciliation, backupPath, activeDataSourceChanged:false, note:"Stock is staged and reconciled in SQLite; the active screens have not been switched." };
   });
 
   handleTrusted("migration:commit-transactions", async (_event, token) => {

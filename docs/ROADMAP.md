@@ -37,6 +37,7 @@
 - [x] Add post-stage count and purchase/sales line-value reconciliation for the imported transaction phase; stock balance/batch/IMEI reconciliation remains a separate gate.
 - [ ] Validate migrated record counts, IMEI uniqueness, per-location quantities, batch totals, purchase totals, sales totals, and stock valuation before activation.
 - [ ] Keep the legacy snapshot read-only and available for rollback until the normalized data passes reconciliation.
+- [x] Add source-hash replay protection to catalog, stock and transaction migration phases; stock retries now require a fresh balance/batch/IMEI reconciliation before reporting success.
 - [ ] Make migration idempotent so restarting or retrying cannot duplicate records or stock.
 
 ## Phase 3 — Connect every business screen to SQLite
