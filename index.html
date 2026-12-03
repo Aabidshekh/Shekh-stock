@@ -1188,9 +1188,29 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
             location.reload();
           }catch(e){alert("Import failed: "+e.message);}
         });
+        const migrationPreview=document.createElement("button");migrationPreview.textContent="Preview SQLite Migration";
+        migrationPreview.addEventListener("click",async()=>{
+          migrationPreview.disabled=true;
+          try{
+            const report=await window.shekhDesktop.previewLegacyMigration(token);
+            const lines=[
+              "READ-ONLY MIGRATION PREVIEW — NO DATA CHANGED",
+              "Products: "+report.products.total+" (mobile "+report.products.byType.mobile+", accessories "+report.products.byType.accessory+", other "+report.products.byType.other+")",
+              "Locations: "+report.locations.total+" (existing name conflicts "+report.locations.existingNameConflicts+")",
+              "IMEIs: "+report.imeis.valid+" valid, "+report.imeis.invalid+" invalid, "+report.imeis.duplicateValid+" duplicates",
+              "Stock source counts (kept separate to avoid double counting):",
+              ...Object.entries(report.stockSources).map(([name,value])=>name+": "+value.records+" records / "+value.stockCandidateUnits+" candidate units"),
+              "Other records: "+Object.entries(report.otherRecords).map(([name,count])=>name+" "+count).join(", "),
+              "Blockers: "+(report.blockers.length?report.blockers.join("; "):"No basic blockers detected; full reconciliation is still required."),
+              report.note
+            ];
+            alert(lines.join("\\n\\n"));
+          }catch(error){alert("Migration preview failed: "+error.message);}
+          finally{migrationPreview.disabled=false;}
+        });
         const logout=document.createElement("button");logout.textContent="Sign Out";
         logout.addEventListener("click",()=>{window.shekhDesktop.logout(token);location.reload();});
-        tools.append(who,backup,importButton,logout);sidebar.appendChild(tools);
+        tools.append(who,backup,importButton,migrationPreview,logout);sidebar.appendChild(tools);
       }
       window.shekhDesktopSession=Object.freeze({role:"owner",displayName:owner.displayName,token});
       setupStaffManager();
