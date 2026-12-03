@@ -20,7 +20,7 @@
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
 - [x] Windows x64 installer built successfully in GitHub Actions on 2 December 2026.
-- [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, backup, and restore.
+- [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
 
 ## Phase 2 — Data migration and source-of-truth transition
 - [ ] Design and implement a safe, repeatable migration from the legacy `shekh-stock-v3` JSON state into normalized SQLite tables.
@@ -46,7 +46,8 @@
 ## Phase 4 — Owner/staff permissions and location isolation
 - [x] Backend foundation restricts owner-only product/location setup and manual adjustments.
 - [x] Backend foundation scopes staff product/location/stock views to the assigned shop and omits purchase cost.
-- [x] Backend owner-only staff account listing and deactivation APIs; deactivated accounts are rejected on the next protected request.
+- [x] Backend owner-only staff account listing, shop-only assignment, password reset (forces change at next sign-in), and deactivation APIs; assignment/deactivation revoke active sessions and disabled accounts are rejected.
+- [x] Owner staff-management UI in Settings for account creation, shop assignment, password reset, and deactivation. Staff sign-in remains disabled until all business screens are permission-checked.
 - [ ] Build owner staff-management UI: create, deactivate, reset credentials, and assign one shop per staff account.
 - [ ] Enable staff sign-in only after every visible screen and every backend action is permission-checked.
 - [ ] Hide godown and other shops' stock from staff; prevent staff from changing the active shop or writing stock to another location.
@@ -98,6 +99,6 @@
 - [ ] iPhone support after the Windows and Android workflows are stable.
 
 ## Verified current status
-The latest previously verified Windows build (2 December 2026) passed 22/22 automated tests, passed the zero-vulnerability npm audit gate, and built the Windows x64 NSIS installer. Owner-only staff listing/deactivation backend endpoints, focused regression tests, and automatic daily backup service/tests have since been committed on `desktop-foundation`; these additions still require a fresh CI run before they are considered verified. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
+The latest previously verified Windows build (2 December 2026) passed 22/22 automated tests, passed the zero-vulnerability npm audit gate, and built the Windows x64 NSIS installer. Owner-only staff management (create/list/shop assignment/password reset/deactivation), focused regression tests, owner settings UI, and automatic daily backup service/tests have since been committed on `desktop-foundation`. The automatic backup unit tests passed in an isolated local Node test harness (3/3); the complete repository CI run is still required to verify all new code together. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
 
 The desktop app has an owner sign-in gate and SQLite persistence bridge. Location and product/opening-stock creation are wired to normalized SQLite. The remaining commerce screens still primarily read/write the legacy JSON compatibility state; the normalized purchase, sale, return, damage, transfer, inventory, and sales-history APIs are not yet the active screen data path. Staff sign-in remains disabled intentionally. Do not use the unfinished migration as the only record system for live business transactions.
