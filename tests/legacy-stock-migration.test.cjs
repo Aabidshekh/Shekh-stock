@@ -5,18 +5,21 @@ const os=require("node:os");
 const path=require("node:path");
 const {openDatabase}=require("../electron/database/database.cjs");
 const {migrateLegacyCatalog}=require("../electron/import/migrate-legacy-catalog.cjs");
-const {planLegacyStockImport,migrateLegacyStock}=require("../electron/import/migrate-legacy-stock.cjs");
+const {planLegacyStockImport,migrateLegacyStock,reconcileLegacyStock}=require("../electron/import/migrate-legacy-stock.cjs");
 function fixture(){const dir=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-stock-stage-"));const opened=openDatabase(dir);return {db:opened.db,close:()=>{opened.close();fs.rmSync(dir,{recursive:true,force:true})}}}
 function sample(){return {locations:["Shop 1","Main Godown"],locationTypes:{"Shop 1":"shop","Main Godown":"godown"},products:[{id:"phone-1",type:"mobile",name:"Phone",purchasePrice:10000,salePrice:12000,createdLocation:"Shop 1",catalogLocations:["Shop 1"]},{id:"case-1",type:"accessory",name:"Case",purchasePrice:100,salePrice:200,createdLocation:"Shop 1",catalogLocations:["Shop 1","Main Godown"]}],devices:[{id:"device-1",imei:"123456789012345",productId:"phone-1",location:"Shop 1"}],accessories:[{productId:"case-1",location:"Shop 1",qty:3}],batches:[],sales:[],purchases:[],returns:[],damages:[],transfers:[],stockOuts:[],adjustments:[],suppliers:[],supplierPayments:[],purchaseReturns:[]}}
 test("legacy stock staging creates balances, IMEIs, opening layers and is idempotent",()=>{
  const {db,close}=fixture(),data=sample();migrateLegacyCatalog(db,data);
  assert.equal(planLegacyStockImport(db,data).ready,true);
  const result=migrateLegacyStock(db,data);assert.equal(result.success,true);assert.equal(result.counts.onHandUnits,4);assert.equal(result.counts.generatedOpeningBatches,2);
+ assert.equal(reconcileLegacyStock(db,data).ready,true);
  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone-1'").get().quantity,1);
  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case-1'").get().quantity,3);
  assert.equal(db.prepare("SELECT status FROM devices WHERE imei='123456789012345'").get().status,"in_stock");
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE movement_type='opening' AND reference_type='legacy_import'").get().n,2);
- assert.equal(migrateLegacyStock(db,data).replayed,true);assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices").get().n,1);close();
+ assert.equal(migrateLegacyStock(db,data).replayed,true);assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices").get().n,1);
+ db.prepare("UPDATE inventory_balances SET quantity=2 WHERE product_id='phone-1'").run();
+ assert.equal(reconcileLegacyStock(db,data).ready,false);close();
 });
 test("legacy batch layers and explicit IMEI batch links are preserved",()=>{
  const {db,close}=fixture(),data=sample();data.batches=[{id:"batch-phone",productId:"phone-1",location:"Shop 1",qty:1,unitCost:9000,costVerified:true}];data.devices[0].batchId="batch-phone";

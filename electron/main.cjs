@@ -11,7 +11,7 @@ const { archiveLegacyData } = require("./import/archive-legacy.cjs");
 const { previewLegacyMigration } = require("./import/preview-legacy-migration.cjs");
 const { planLegacyCatalog, migrateLegacyCatalog } = require("./import/migrate-legacy-catalog.cjs");
 const { planLegacyStock } = require("./import/plan-legacy-stock.cjs");
-const { planLegacyStockImport, migrateLegacyStock } = require("./import/migrate-legacy-stock.cjs");
+const { planLegacyStockImport, migrateLegacyStock, reconcileLegacyStock } = require("./import/migrate-legacy-stock.cjs");
 const { planLegacyTransactions } = require("./import/plan-legacy-transactions.cjs");
 const fs = require("node:fs/promises");
 
@@ -198,7 +198,8 @@ function registerHandlers() {
       warnings: stock.warnings,
       note: stock.note,
       importReady: planLegacyStockImport(database.db, data).ready,
-      importBlockers: planLegacyStockImport(database.db, data).blockers
+      importBlockers: planLegacyStockImport(database.db, data).blockers,
+      reconciliation: reconcileLegacyStock(database.db, data)
     }, catalogMigration: {
       ready: catalog.ready,
       counts: catalog.counts,

@@ -104,4 +104,26 @@ function migrateLegacyStock(db,data){
  const counts=run();
  return {success:true,replayed:false,importId,counts};
 }
-module.exports={planLegacyStockImport,migrateLegacyStock};
+
+function reconcileLegacyStock(db,data){
+ const importId=createLegacyImportId(data);
+ const phase=db.prepare("SELECT details_json FROM legacy_normalization_phases WHERE import_id=? AND phase='stock'").get(importId);
+ if(!phase)return {ready:false,imported:false,blockers:["Legacy stock has not been staged in SQLite."],rows:[]};
+ const source=planLegacyStock(data),locations=new Map(db.prepare("SELECT id,name FROM locations").all().map(x=>[norm(x.name),x.id]));
+ const rowsOut=[],blockers=[];
+ for(const item of source.totals){
+  const locationId=locations.get(norm(item.location));
+  const balance=db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id=?").get(item.productId,locationId)?.quantity||0;
+  const batches=db.prepare("SELECT COALESCE(SUM(quantity_remaining),0) AS quantity FROM batches WHERE product_id=? AND location_id=?").get(item.productId,locationId).quantity;
+  const devices=db.prepare("SELECT COUNT(*) AS n FROM devices WHERE product_id=? AND location_id=? AND status IN ('in_stock','returned')").get(item.productId,locationId).n;
+  const row={productId:item.productId,location:item.location,expectedOnHand:item.onHand,actualBalance:balance,remainingBatchUnits:batches,activeImeis:devices};
+  if(balance!==item.onHand)blockers.push("SQLite balance mismatch for "+item.productId+" at "+item.location+": expected "+item.onHand+", found "+balance+".");
+  if(batches!==item.onHand)blockers.push("SQLite batch mismatch for "+item.productId+" at "+item.location+": expected "+item.onHand+", found "+batches+".");
+  if(item.productType==="mobile"&&devices!==item.onHand)blockers.push("IMEI count mismatch for "+item.productId+" at "+item.location+": expected "+item.onHand+", found "+devices+".");
+  rowsOut.push(row);
+ }
+ const counts=JSON.parse(phase.details_json||"{}");
+ return {ready:blockers.length===0,imported:true,importId,blockers,rows:rowsOut,counts};
+}
+
+module.exports={planLegacyStockImport,migrateLegacyStock,reconcileLegacyStock};
