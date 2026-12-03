@@ -29,6 +29,7 @@
 - [x] Expose the read-only migration preview in the owner toolbar; show counts and blockers without changing records.
 - [x] Add an immutable, idempotent JSON-row archive for every legacy top-level field during validated import; take a pre-import SQLite backup and audit the archive ID/count before any normalized conversion. This is a preservation/staging layer, not completion of normalized migration.
 - [ ] Preserve product/category catalog, shops/godowns, per-location stock, mobile IMEIs, accessory batches and cost layers, purchases, sales, returns, damage, transfers, suppliers, supplier payments, purchase returns, and audit/history records.
+- [x] Add read-only transaction preflight for purchase/sale rows, item quantities and prices, customer-return invoice links, batch allocations, supplier payments, purchase returns, damage, transfers, stock-outs, and adjustments; expose blockers and source line totals in the owner preview. This is validation only, not a normalized import.
 - [x] Add normalized supplier, supplier-payment, purchase-return, stock-adjustment, and stock-out ledger tables with legacy-source idempotency keys and immutable historical rows (schema v11); importer and reconciliation remain pending.
 - [ ] Validate migrated record counts, IMEI uniqueness, per-location quantities, batch totals, purchase totals, sales totals, and stock valuation before activation.
 - [ ] Keep the legacy snapshot read-only and available for rollback until the normalized data passes reconciliation.
