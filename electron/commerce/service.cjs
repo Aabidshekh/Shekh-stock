@@ -62,7 +62,7 @@ function createCommerceService(db, auth) {
       }
     }
     const purchaseId = randomUUID();
-    const purchaseNumber = String(input.purchaseNumber || "").trim() || "PO-" + Date.now().toString(36).toUpperCase();
+    const purchaseNumber = String(input.purchaseNumber || "").trim() || "PO-" + Date.now().toString(36).toUpperCase() + "-" + randomUUID().slice(0,6).toUpperCase();
     db.prepare(`INSERT INTO purchases(id,purchase_number,location_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by)
       VALUES (?,?,?,?,?,?,?,'received',?)`).run(purchaseId,purchaseNumber,input.locationId,String(input.supplierName||""),subtotal,tax,subtotal+tax,user.id);
     if (idempotencyKey) db.prepare("UPDATE purchases SET idempotency_key=?,request_fingerprint=? WHERE id=?").run(idempotencyKey,fingerprint,purchaseId);
@@ -93,7 +93,7 @@ function createCommerceService(db, auth) {
     if (user.role !== "owner" && input.locationId && input.locationId !== user.locationId) throw new Error("Staff can sell only from their assigned shop.");
     if (!Array.isArray(input.items) || input.items.length === 0) throw new Error("Sale must contain at least one item.");
     const saleId = randomUUID();
-    const invoiceNumber = String(input.invoiceNumber||"").trim() || "INV-" + Date.now().toString(36).toUpperCase();
+    const invoiceNumber = String(input.invoiceNumber||"").trim() || "INV-" + Date.now().toString(36).toUpperCase() + "-" + randomUUID().slice(0,6).toUpperCase();
     const prepared = input.items.map(item => {
       const p=product.get(item.productId);
       if (!p || !Number.isInteger(item.quantity) || item.quantity<=0) throw new Error("Sale contains an invalid product, quantity or price.");
@@ -185,7 +185,7 @@ function createCommerceService(db, auth) {
     if(!sale) throw new Error("Completed sale not found.");
     if(user.role!=="owner" && user.locationId!==sale.location_id) throw new Error("Staff can return items only for their assigned shop.");
     if(!Array.isArray(input.items)||input.items.length===0) throw new Error("Select at least one item to return.");
-    const returnId=randomUUID(), returnNumber=String(input.returnNumber||"").trim()||"RET-"+Date.now().toString(36).toUpperCase();
+    const returnId=randomUUID(), returnNumber=String(input.returnNumber||"").trim()||"RET-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
     db.prepare("INSERT INTO sale_returns(id,return_number,sale_id,location_id,reason,created_by) VALUES (?,?,?,?,?,?)")
       .run(returnId,returnNumber,sale.id,sale.location_id,String(input.reason||""),user.id);
     for(const entry of input.items){
@@ -238,7 +238,7 @@ function createCommerceService(db, auth) {
       unitCost=Math.round(cost/input.quantity);
     }
     setBalance.run(p.id,locationId,current-input.quantity);
-    const damageId=randomUUID(),damageNumber="DMG-"+Date.now().toString(36).toUpperCase();
+    const damageId=randomUUID(),damageNumber="DMG-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
     db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,reason,created_by) VALUES (?,?,?,?,?,?,?,?,?)")
       .run(damageId,damageNumber,locationId,p.id,input.deviceId||null,input.quantity,unitCost,String(input.reason||""),user.id);
     movement.run(randomUUID(),p.id,locationId,null,input.quantity,"damage","damage",damageId,user.id,String(input.reason||"Damaged stock"));
