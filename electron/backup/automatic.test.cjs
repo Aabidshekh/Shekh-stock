@@ -26,6 +26,16 @@ test("automatic backup creates one daily snapshot and prunes old snapshots", asy
     assert.equal(concurrent.skipped, false);
     assert.equal(calls.length, 1);
     assert.equal((await service.runIfDue()).skipped, true);
+    const afterRestart = createAutomaticBackupService({
+      database,
+      backupDirectory: directory,
+      retentionDays: 3,
+      clock: () => new Date(day + "T18:00:00.000Z")
+    });
+    const restartResult = await afterRestart.runIfDue();
+    assert.equal(restartResult.skipped, true);
+    assert.equal(restartResult.reason, "today-backup-already-exists");
+    assert.equal(calls.length, 1);
     day = "2026-12-02";
     await service.runIfDue();
     const names = (await fs.readdir(directory)).sort();
