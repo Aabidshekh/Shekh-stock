@@ -145,7 +145,30 @@ function createAuthService(db) {
     });
   }
 
-  return { setupFirstOwner, login, requireSession, requireOwner, logout, changePassword, createStaff };
+  function listUsers(token) {
+    requireOwner(token);
+    return db.prepare(`
+      SELECT id, username, display_name AS displayName, role,
+             assigned_location_id AS locationId, is_active AS isActive,
+             created_at AS createdAt
+      FROM users
+      ORDER BY CASE role WHEN 'owner' THEN 0 ELSE 1 END, display_name COLLATE NOCASE
+    `).all().map(user => ({ ...user, isActive: Boolean(user.isActive) }));
+  }
+
+  function deactivateStaff(token, staffId) {
+    const owner = requireOwner(token);
+    if (typeof staffId !== "string" || !staffId.trim()) throw new Error("Select a valid staff account.");
+    const staff = db.prepare("SELECT id, role, is_active FROM users WHERE id = ?").get(staffId);
+    if (!staff || staff.role !== "staff") throw new Error("Only an existing staff account can be deactivated.");
+    if (!staff.is_active) return { success: true, alreadyInactive: true };
+    db.prepare("UPDATE users SET is_active = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(staffId);
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+      .run(randomUUID(), owner.id, "staff_deactivated", "user", staffId, JSON.stringify({ staffId }));
+    return { success: true };
+  }
+
+  return { setupFirstOwner, login, requireSession, requireOwner, logout, changePassword, createStaff, listUsers, deactivateStaff };
 }
 
 module.exports = { createAuthService, hashPassword, verifyPassword };
