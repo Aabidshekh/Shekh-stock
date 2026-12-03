@@ -26,8 +26,8 @@ Mobile transfers remain disabled in the normalized transfer service until an IME
 
 ## Verified build baseline
 
-The latest verified Windows build at commit `1d985dd03b59caa8e0f2bac40185c466e7b43eb3` completed successfully:
-- Automated tests: **19 passed, 0 failed**.
+The latest verified Windows build at commit `1e23a2e4a4faabfde4b88c2e3dec0d4073ee046d` completed successfully:
+- Automated tests: **20 passed, 0 failed**.
 - npm audit: **0 vulnerabilities**; CI blocks builds if any vulnerability is reported.
 - Windows x64 NSIS installer: built successfully and uploaded as a workflow artifact.
 - Browser regression checks cover accessory stock, mobile IMEI intake, barcode generation/scanning, and both label sizes.
