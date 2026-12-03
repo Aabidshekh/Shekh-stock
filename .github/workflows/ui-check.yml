@@ -93,7 +93,7 @@ jobs:
           // End-to-end regression: create an accessory with opening stock, find it in Product List, then add more stock.
           await page.evaluate(() => { const shop = [...document.querySelectorAll('#locationFilter option')].find(option => /shop/i.test(option.textContent)); if (shop) setActiveLocation(shop.value); });
           await page.evaluate(() => {
-            const button = document.querySelector('#sidebar button[onclick="show(\\'addProduct\\')"]');
+            const button = [...document.querySelectorAll('#sidebar button')].find(node => node.getAttribute('onclick') === "show('addProduct')");
             if (button) button.click();
             else { document.querySelectorAll('main section').forEach(section => section.classList.remove('active')); document.getElementById('addProduct')?.classList.add('active'); }
           });
