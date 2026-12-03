@@ -10,6 +10,7 @@ on:
       - "electron/**"
       - "tests/**"
       - "package.json"
+      - "scripts/**"
       - ".github/workflows/windows-build.yml"
 
 permissions:
