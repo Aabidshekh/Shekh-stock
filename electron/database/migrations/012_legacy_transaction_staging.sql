@@ -27,3 +27,19 @@ CREATE TRIGGER IF NOT EXISTS immutable_legacy_transaction_records_update
 BEFORE UPDATE ON legacy_transaction_records BEGIN SELECT RAISE(ABORT,'Legacy transaction archive is immutable'); END;
 CREATE TRIGGER IF NOT EXISTS immutable_legacy_transaction_records_delete
 BEFORE DELETE ON legacy_transaction_records BEGIN SELECT RAISE(ABORT,'Legacy transaction archive is immutable'); END;
+
+CREATE TRIGGER IF NOT EXISTS immutable_legacy_purchases_update
+BEFORE UPDATE ON purchases WHEN OLD.legacy_source_id IS NOT NULL
+BEGIN SELECT RAISE(ABORT,'Imported legacy purchase history is immutable'); END;
+CREATE TRIGGER IF NOT EXISTS immutable_legacy_purchases_delete
+BEFORE DELETE ON purchases WHEN OLD.legacy_source_id IS NOT NULL
+BEGIN SELECT RAISE(ABORT,'Imported legacy purchase history is immutable'); END;
+CREATE TRIGGER IF NOT EXISTS immutable_legacy_purchase_items_update
+BEFORE UPDATE ON purchase_items WHEN OLD.legacy_source_id IS NOT NULL
+BEGIN SELECT RAISE(ABORT,'Imported legacy purchase items are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS immutable_legacy_purchase_items_delete
+BEFORE DELETE ON purchase_items WHEN OLD.legacy_source_id IS NOT NULL
+BEGIN SELECT RAISE(ABORT,'Imported legacy purchase items are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS immutable_legacy_sale_items_insert_guard
+BEFORE INSERT ON sale_items WHEN EXISTS(SELECT 1 FROM sales WHERE id=NEW.sale_id AND status='completed')
+BEGIN SELECT RAISE(ABORT,'Completed sale items cannot be inserted'); END;

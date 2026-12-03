@@ -79,9 +79,9 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
   }
   const insertArchive=db.prepare("INSERT INTO legacy_transaction_records(import_id,record_type,source_id,source_index,payload_json) VALUES (?,?,?,?,?)");
   let archivedRecords=0;
-  const normalized=new Set(["purchases","sales","supplierPayments"]);
+  const archiveTypes=new Set(["returns","damages","transfers","stockOuts","adjustments","purchaseReturns"]);
   for(const [type,value] of Object.entries(data)){
-   if(normalized.has(type)||!Array.isArray(value))continue;
+   if(!archiveTypes.has(type)||!Array.isArray(value))continue;
    value.forEach((record,index)=>{
     const id=record&&typeof record==="object"?String(record.id||record.imei||record.IMEI||""):String(index);
     archivedRecords+=insertArchive.run(importId,type,id,index,JSON.stringify(record)).changes;
