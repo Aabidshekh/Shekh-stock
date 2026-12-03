@@ -91,7 +91,13 @@ jobs:
             if (!transferVisible) throw new Error('Godown transfer page did not become visible');
           }
           // End-to-end regression: create an accessory with opening stock, find it in Product List, then add more stock.
-          await page.evaluate(() => { const shop = [...document.querySelectorAll('#locationFilter option')].find(option => /shop/i.test(option.textContent)); if (shop) setActiveLocation(shop.value); show('addProduct'); });
+          await page.evaluate(() => { const shop = [...document.querySelectorAll('#locationFilter option')].find(option => /shop/i.test(option.textContent)); if (shop) setActiveLocation(shop.value); });
+          const addProductNav = page.locator(`#sidebar button[onclick="show('addProduct')"]`).first();
+          if (await addProductNav.count()) await addProductNav.click();
+          else await page.locator('#addProduct').evaluate(node => { document.querySelectorAll('main section').forEach(section => section.classList.remove('active')); node.classList.add('active'); });
+          const addProductDiagnostic = await page.evaluate(() => { const section = document.getElementById('addProduct'), field = document.getElementById('pName'); return { sectionClass: section?.className, sectionDisplay: section ? getComputedStyle(section).display : null, sectionHeight: section?.getBoundingClientRect().height, fieldDisplay: field ? getComputedStyle(field).display : null, fieldHeight: field?.getBoundingClientRect().height }; });
+          console.log('ADD PRODUCT VISIBILITY ' + JSON.stringify(addProductDiagnostic));
+          if (addProductDiagnostic.sectionDisplay === 'none' || addProductDiagnostic.sectionHeight === 0 || addProductDiagnostic.fieldDisplay === 'none' || addProductDiagnostic.fieldHeight === 0) throw new Error('Add Product form is not visible after navigation.');
           await setSelect('#pType', 'accessory');
           await page.locator('#pName').fill('CI Test Charger');
           await page.locator('#pBrand').fill('CI Test');
