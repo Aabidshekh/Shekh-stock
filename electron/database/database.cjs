@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const Database = require("better-sqlite3");
 
-const SCHEMA_VERSION = 10;
+const SCHEMA_VERSION = 11;
 
 function openDatabase(userDataPath) {
   fs.mkdirSync(userDataPath, { recursive: true });
@@ -118,6 +118,16 @@ function openDatabase(userDataPath) {
     });
     applyTenthMigration();
     current = 10;
+  }
+
+  if (current < 11) {
+    const migration = fs.readFileSync(path.join(__dirname, "migrations", "011_legacy_catalog_mapping.sql"), "utf8");
+    const applyEleventhMigration = db.transaction(() => {
+      db.exec(migration);
+      db.prepare("INSERT INTO schema_migrations(version) VALUES (11)").run();
+    });
+    applyEleventhMigration();
+    current = 11;
   }
 
   if (current > SCHEMA_VERSION) {
