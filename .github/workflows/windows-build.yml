@@ -30,6 +30,10 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Apply non-breaking dependency security fixes
+        shell: bash
+        run: npm audit fix --no-fund || true
+
       - name: Review dependency security advisories
         shell: bash
         run: |
@@ -41,6 +45,14 @@ jobs:
 
       - name: Build Windows installer
         run: npm run dist:win
+
+      - name: Upload resolved dependency lockfile for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: shekh-stock-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload installer
         uses: actions/upload-artifact@v4
