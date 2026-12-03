@@ -184,9 +184,11 @@ jobs:
           if (!barcodeSvg.includes("viewBox='0 0 ") || !barcodeSvg.includes(" 120'") || !barcodeSvg.includes("height='120'")) throw new Error('Barcode bar height / SVG dimensions are not suitable for label printing.');
           await page.evaluate(() => show('sales'));
           await page.waitForTimeout(150);
+          const cartBeforeBarcodeScan = await page.evaluate(() => saleCart.length);
           await page.locator('#saleScanCode').fill(generatedBatch.barcode);
-          const saleScanState = await page.evaluate(() => ({ product: document.querySelector('#saleProduct').value, batch: document.querySelector('#saleBatchSelect').value }));
-          if (saleScanState.product !== accessory.id || saleScanState.batch !== barcodeBatch) throw new Error('Sales barcode scan did not select the correct accessory batch.');
+          await page.waitForTimeout(600);
+          const saleScanState = await page.evaluate(() => ({ product: document.querySelector('#saleProduct').value, batch: document.querySelector('#saleBatchSelect').value, cartCount: saleCart.length, lastCartProduct: saleCart[saleCart.length - 1]?.productId }));
+          if (saleScanState.product !== accessory.id || saleScanState.batch !== barcodeBatch || saleScanState.cartCount !== cartBeforeBarcodeScan + 1 || saleScanState.lastCartProduct !== accessory.id) throw new Error('Sales barcode scan did not automatically add the correct accessory to the invoice cart: ' + JSON.stringify(saleScanState));
           await page.evaluate(() => show('stockout'));
           await page.locator('#outScanCode').fill(generatedBatch.barcode);
           const stockOutScanState = await page.locator('#outScanCode').evaluate(input => ({ kind: input.dataset.kind, batchId: input.dataset.batchId }));
