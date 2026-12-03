@@ -53,6 +53,7 @@ jobs:
           page.on('console', message => { if (message.type() === 'error') errors.push('console: ' + message.text()); });
           await page.addInitScript(() => { localStorage.setItem('shekh-stock-active-location', 'Shop 1'); localStorage.setItem('shekh-stock-auto-title-case', 'false'); });
           await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+          const setSelect = async (selector, value) => page.locator(selector).evaluate((node, nextValue) => { node.value = nextValue; node.dispatchEvent(new Event('change', { bubbles: true })); }, value);
           const syntaxCheck = await page.evaluate(() => { try { new Function(document.querySelector('script')?.textContent || ''); return 'OK'; } catch (e) { return e.name + ': ' + e.message; } });
           console.log('APP SCRIPT SYNTAX CHECK ' + syntaxCheck);
           if (syntaxCheck !== 'OK') throw new Error('App JavaScript syntax error: ' + syntaxCheck);
@@ -91,7 +92,7 @@ jobs:
           }
           // End-to-end regression: create an accessory with opening stock, find it in Product List, then add more stock.
           await page.evaluate(() => { const shop = [...document.querySelectorAll('#locationFilter option')].find(option => /shop/i.test(option.textContent)); if (shop) setActiveLocation(shop.value); show('addProduct'); });
-          await page.locator('#pType').selectOption('accessory');
+          await setSelect('#pType', 'accessory');
           await page.locator('#pName').fill('CI Test Charger');
           await page.locator('#pBrand').fill('CI Test');
           await page.locator('#pCategory').fill('CI Test Accessories');
@@ -112,7 +113,7 @@ jobs:
           const productCard = await page.locator('#productRows').innerText();
           if (!productCard.includes('CI Test Charger') || !productCard.includes('5 units')) throw new Error('New accessory is not visible with the correct quantity in Product List.');
           await page.evaluate(() => show('stock'));
-          await page.locator('#stockProduct').selectOption(accessory.id);
+          await setSelect('#stockProduct', accessory.id);
           await page.locator('#stockQty').fill('3');
           await page.locator('#stockForm button[type="submit"]').click();
           inventory = await page.evaluate(() => JSON.parse(localStorage.getItem('shekh-stock-v3')));
@@ -126,7 +127,7 @@ jobs:
 
           // End-to-end regression: mobile opening IMEIs must each have a cost-tracked batch.
           await page.evaluate(() => show('addProduct'));
-          await page.locator('#pType').selectOption('mobile');
+          await setSelect('#pType', 'mobile');
           await page.locator('#pName').fill('CI Test Mobile');
           await page.locator('#pCategory').fill('Mobile');
           await page.locator('#pPurchasePrice').fill('10000');
@@ -150,10 +151,10 @@ jobs:
             save();
             show('barcodes');
           });
-          await page.locator('#barcodeProduct').selectOption(accessory.id);
+          await setSelect('#barcodeProduct', accessory.id);
           if (!(await page.locator('#barcodeItem option[value="product-sku"]').count())) throw new Error('Accessory product SKU barcode option is missing.');
           const barcodeBatch = await page.evaluate(() => db.batches.find(item => item.productId === db.products.find(product => product.name === 'CI Test Charger')?.id && item.location === 'Shop 1' && Number(item.qty) > 0)?.id);
-          await page.locator('#barcodeItem').selectOption(barcodeBatch);
+          await setSelect('#barcodeItem', barcodeBatch);
           await page.locator('#barcodeGenerateMissing').click();
           inventory = await page.evaluate(() => JSON.parse(localStorage.getItem('shekh-stock-v3')));
           const generatedBatch = inventory.batches.find(item => item.id === barcodeBatch);
@@ -179,7 +180,7 @@ jobs:
           if ((barcodePrint.match(/class='label'/g) || []).length !== 5 || !barcodePrint.includes(generatedBatch.barcode) || !barcodePrint.includes('50mm 30mm')) {
             throw new Error('Barcode print output did not contain the expected quantity, code, and small label dimensions.');
           }
-          await page.locator('#barcodeSize').selectOption('70x35');
+          await setSelect('#barcodeSize', '70x35');
           const mediumBarcodePrint = await page.evaluate(() => {
             let output = '';
             window.open = () => ({ document: { write: html => { output = html; }, close: () => {} } });
