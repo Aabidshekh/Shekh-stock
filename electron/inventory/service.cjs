@@ -2,7 +2,7 @@ const { randomUUID } = require("node:crypto");
 
 function createInventoryService(db, auth) {
   const getLocation = db.prepare("SELECT id, type FROM locations WHERE id = ? AND is_active = 1");
-  const getProduct = db.prepare("SELECT id, product_type FROM products WHERE id = ? AND is_active = 1");
+  const getProduct = db.prepare("SELECT id, product_type, purchase_price_minor, selling_price_minor FROM products WHERE id = ? AND is_active = 1");
   const getBalance = db.prepare("SELECT quantity FROM inventory_balances WHERE product_id = ? AND location_id = ?");
   const setBalance = db.prepare(`INSERT INTO inventory_balances(product_id,location_id,quantity,updated_at)
     VALUES (?,?,?,CURRENT_TIMESTAMP)
