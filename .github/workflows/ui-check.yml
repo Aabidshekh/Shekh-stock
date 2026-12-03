@@ -212,6 +212,53 @@ jobs:
           });
           if (!mediumBarcodePrint.includes('70mm 35mm')) throw new Error('Medium barcode label dimensions were not applied.');
           console.log('END-TO-END BARCODE TEST PASSED: missing batch code generation → quantity copies → small/medium print layout → Sales and Stock Out scanning.');
+          // Dashboard regression: Monday-to-today week, calendar month, year-to-date, and manual DD-MM-YY lookup.
+          const dashboardRangeCheck = await page.evaluate(() => {
+            const todayKey = localDateKey(new Date());
+            const [year, month, day] = todayKey.split('-').map(Number);
+            const todayUtc = new Date(Date.UTC(year, month - 1, day));
+            const weekOffset = (todayUtc.getUTCDay() + 6) % 7;
+            const keyAt = (offset) => new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
+            const weekStart = keyAt(-weekOffset);
+            const previousSunday = keyAt(-weekOffset - 1);
+            const monthStart = new Date(Date.UTC(year, month - 1, 1)).toISOString().slice(0, 10);
+            const previousMonthDay = new Date(Date.UTC(year, month - 1, 0)).toISOString().slice(0, 10);
+            const yearStart = year + '-01-01';
+            const previousYearDay = (year - 1) + '-12-31';
+            const at = date => date + 'T12:00:00+05:30';
+            const rows = [
+              { id: 'range-week-start', at: at(weekStart), location: 'Shop 1', total: 100, items: [] },
+              { id: 'range-week-before', at: at(previousSunday), location: 'Shop 1', total: 50, items: [] },
+              { id: 'range-month-start', at: at(monthStart), location: 'Shop 1', total: 200, items: [] },
+              { id: 'range-month-before', at: at(previousMonthDay), location: 'Shop 1', total: 20, items: [] },
+              { id: 'range-year-start', at: at(yearStart), location: 'Shop 1', total: 300, items: [] },
+              { id: 'range-year-before', at: at(previousYearDay), location: 'Shop 1', total: 30, items: [] }
+            ];
+            db.sales = rows;
+            save();
+            const expected = start => rows.filter(sale => localDateKey(sale.at) >= start && localDateKey(sale.at) <= todayKey).reduce((sum, sale) => sum + Number(sale.total || 0), 0);
+            const displayed = () => Number(document.getElementById('dashTodaySales').textContent.replace(/[^0-9.-]/g, ''));
+            dashboardRange = 'week'; renderDashboardSummary(); const week = displayed();
+            dashboardRange = 'month'; renderDashboardSummary(); const monthTotal = displayed();
+            dashboardRange = 'year'; renderDashboardSummary(); const yearTotal = displayed();
+            const parts = todayKey.split('-');
+            const manualDate = parts[2] + '-' + parts[1] + '-' + parts[0].slice(-2);
+            document.getElementById('dashboardDateLookup').value = manualDate;
+            applyDashboardDate();
+            return {
+              week, expectedWeek: expected(weekStart),
+              month: monthTotal, expectedMonth: expected(monthStart),
+              year: yearTotal, expectedYear: expected(yearStart),
+              manualDate, selectedDate: salesHistoryDateFilter
+            };
+          });
+          if (dashboardRangeCheck.week !== dashboardRangeCheck.expectedWeek ||
+              dashboardRangeCheck.month !== dashboardRangeCheck.expectedMonth ||
+              dashboardRangeCheck.year !== dashboardRangeCheck.expectedYear ||
+              dashboardRangeCheck.selectedDate !== await page.evaluate(() => localDateKey(new Date()))) {
+            throw new Error('Dashboard date-range regression: ' + JSON.stringify(dashboardRangeCheck));
+          }
+          console.log('DASHBOARD DATE TEST PASSED: calendar week, month, year-to-date, and DD-MM-YY lookup.');
 
           await page.screenshot({ path: 'shekh-stock-pages-smoke.png', fullPage: true });
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
