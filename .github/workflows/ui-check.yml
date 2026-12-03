@@ -28,7 +28,7 @@ jobs:
       - name: Install Playwright
         run: |
           npm init -y
-          npm install --no-save playwright
+          npm install --no-save --ignore-scripts playwright
           npx playwright install --with-deps chromium
       - name: Start local app
         run: |
