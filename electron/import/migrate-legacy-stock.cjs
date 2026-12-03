@@ -22,6 +22,16 @@ function planLegacyStockImport(db,data){
   if(id&&db.prepare("SELECT id FROM devices WHERE id=?").get(id))blockers.push("Device ID already exists in SQLite: "+id);
   if(/^\d{15}$/.test(imei)&&db.prepare("SELECT id FROM devices WHERE imei=?").get(imei))blockers.push("IMEI already exists in SQLite: "+imei);
  }
+ const explicitBatchUse=new Map();
+ for(const d of rows(data.devices)){
+  const loc=String(d?.location||d?.shop||d?.godown||"").trim(),status=statusOf(d,loc),batchId=String(d?.batchId||"").trim();
+  if(!batchId||!loc||["sold","damaged","transferred"].includes(status))continue;
+  explicitBatchUse.set(batchId,(explicitBatchUse.get(batchId)||0)+1);
+ }
+ for(const b of rows(data.batches)){
+  const batchId=String(b?.id||"").trim(),qty=Number(b?.qty??b?.quantity);
+  if(batchId&&(explicitBatchUse.get(batchId)||0)>qty)blockers.push("More IMEI devices are linked to batch "+batchId+" than its remaining quantity.");
+ }
  for(const item of stock.totals){
   const loc=db.prepare("SELECT id FROM locations WHERE lower(name)=lower(?)").get(item.location);
   const prod=db.prepare("SELECT id FROM products WHERE id=?").get(item.productId);
@@ -39,7 +49,7 @@ function migrateLegacyStock(db,data){
  const locations=new Map(db.prepare("SELECT id,name FROM locations").all().map(x=>[norm(x.name),x.id]));
  const products=new Map(db.prepare("SELECT id,purchase_price_minor,selling_price_minor FROM products").all().map(x=>[x.id,x]));
  const batchesByPair=new Map();
- const legacyBatches=rows(data.batches).map(b=>{
+ const legacyBatches=rows(data.batches).filter(b=>Number(b?.qty??b?.quantity)>0).map(b=>{
   const key=String(b.productId)+"\u0000"+norm(b.location),cost=moneyToMinor(b.unitCost),selling=moneyToMinor(b.sellingPrice);
   const row={id:String(b.id).trim(),productId:String(b.productId),locationId:locations.get(norm(b.location)),batchNumber:String(b.batchNumber||b.number||b.id||""),qty:Number(b.qty??b.quantity),cost:cost??0,selling,receivedAt:b.receivedAt||b.createdAt||null,supplier:String(b.supplierName||""),reference:String(b.purchaseId||b.referenceId||b.id||"")};
   if(!batchesByPair.has(key))batchesByPair.set(key,[]);
@@ -74,7 +84,7 @@ function migrateLegacyStock(db,data){
   const insertDevice=db.prepare("INSERT INTO devices(id,imei,product_id,location_id,batch_id,status,purchase_price_minor,selling_price_minor,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP),CURRENT_TIMESTAMP)");
   for(const d of rows(data.devices)){
    const imei=String(d?.imei??d?.IMEI??"").replace(/\s+/g,""),id=String(d?.id||imei),loc=String(d?.location||d?.shop||d?.godown||"").trim(),p=products.get(String(d.productId));
-   const cost=moneyToMinor(d.purchasePrice),selling=moneyToMinor(d.sellingPrice);
+   const cost=d.purchasePrice===undefined||d.purchasePrice===null||d.purchasePrice===""?null:moneyToMinor(d.purchasePrice),selling=d.sellingPrice===undefined||d.sellingPrice===null||d.sellingPrice===""?null:moneyToMinor(d.sellingPrice);
    insertDevice.run(id,imei,String(d.productId),loc?(locations.get(norm(loc))||null):null,deviceBatch.get(d)||String(d.batchId||"")||null,statusOf(d,loc),cost??p?.purchase_price_minor??0,selling??p?.selling_price_minor??0,d.createdAt||null);
   }
   const insertBalance=db.prepare("INSERT INTO inventory_balances(product_id,location_id,quantity,updated_at) VALUES (?,?,?,CURRENT_TIMESTAMP)");
