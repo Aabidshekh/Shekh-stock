@@ -33,9 +33,9 @@ function createInventoryService(db, auth) {
     }
     if (["opening","adjustment"].includes(movementType)) {
       if (toLocationId) {
-        db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,reference_id)
-          VALUES (?,?,?, ?,?,?,?,?)`).run(randomUUID(),productId,toLocationId,movementType.toUpperCase(),quantity,quantity,
-            db.prepare("SELECT purchase_price_minor FROM products WHERE id=?").get(productId).purchase_price_minor,referenceId);
+        db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id)
+          VALUES (?,?,?, ?,?,?,?,?,?)`).run(randomUUID(),productId,toLocationId,movementType.toUpperCase(),quantity,quantity,
+            product.purchase_price_minor,product.selling_price_minor,referenceId);
       } else if (fromLocationId) {
         let remaining=quantity;
         const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,id").all(productId,fromLocationId);
@@ -93,15 +93,17 @@ function createInventoryService(db, auth) {
       if (p.product_type==="mobile") throw new Error("Mobile transfers require an IMEI-level transfer workflow and are not enabled in this build.");
       const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,id").all(item.product_id,transfer.from_location_id);
       let remaining=item.requested_quantity,costTotal=0;
+      const layers=[];
       for(const batch of batches){
         if(remaining<=0)break;
         const take=Math.min(remaining,batch.quantity_remaining);
         db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(take,batch.id);
-        costTotal+=take*batch.unit_cost_minor;
+        costTotal+=take*(batch.unit_cost_minor||0);
+        layers.push({quantity:take,unitCostMinor:batch.unit_cost_minor,unitSellingPriceMinor:batch.unit_selling_price_minor});
         remaining-=take;
       }
       if(remaining>0) throw new Error("Stock batches are missing at the sending location. Reconcile stock before transfer.");
-      db.prepare("UPDATE transfer_items SET unit_cost_minor=? WHERE id=?").run(Math.round(costTotal/item.requested_quantity),item.id);
+      db.prepare("UPDATE transfer_items SET unit_cost_minor=?,batch_layers_json=? WHERE id=?").run(Math.round(costTotal/item.requested_quantity),JSON.stringify(layers),item.id);
     }
     for (const item of items) {
       moveStock({ productId:item.product_id,fromLocationId:transfer.from_location_id,quantity:item.requested_quantity,movementType:"transfer_dispatch",userId:user.id,referenceType:"transfer",referenceId:transferId });
@@ -136,8 +138,27 @@ function createInventoryService(db, auth) {
       const qty = requestedMap.get(item.id) ?? 0;
       if (qty > 0) {
         moveStock({ productId:item.product_id,toLocationId:transfer.to_location_id,quantity:qty,movementType:"transfer_receive",userId:user.id,referenceType:"transfer",referenceId:transferId });
-        db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,reference_id)
-          VALUES (?,?,?,'TRANSFER',?,?,?,?)`).run(randomUUID(),item.product_id,transfer.to_location_id,qty,qty,item.unit_cost_minor,transferId);
+        let remainingToReceive=qty,skipReceived=item.received_quantity,layers=[];
+        try { layers=JSON.parse(item.batch_layers_json||"[]"); } catch { layers=[]; }
+        if(Array.isArray(layers)&&layers.length){
+          for(const layer of layers){
+            const layerQuantity=Number(layer.quantity||0);
+            if(skipReceived>=layerQuantity){skipReceived-=layerQuantity;continue;}
+            const available=layerQuantity-skipReceived,take=Math.min(remainingToReceive,available);
+            if(take>0){
+              db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id)
+                VALUES (?,?,?,'TRANSFER',?,?,?,?,?)`).run(randomUUID(),item.product_id,transfer.to_location_id,take,take,layer.unitCostMinor,layer.unitSellingPriceMinor,transferId);
+              remainingToReceive-=take;
+            }
+            skipReceived=0;
+            if(remainingToReceive<=0)break;
+          }
+          if(remainingToReceive>0)throw new Error("Transfer batch layers do not cover the received quantity.");
+        }else{
+          const product=getProduct.get(item.product_id);
+          db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id)
+            VALUES (?,?,?,'TRANSFER',?,?,?,?,?)`).run(randomUUID(),item.product_id,transfer.to_location_id,qty,qty,item.unit_cost_minor,product.selling_price_minor,transferId);
+        }
         db.prepare("UPDATE transfer_items SET received_quantity=received_quantity+? WHERE id=?").run(qty,item.id);
       }
     }
