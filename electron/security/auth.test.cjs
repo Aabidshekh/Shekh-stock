@@ -45,6 +45,7 @@ test("owner can list and deactivate staff without exposing password hashes", asy
     assert.equal(Object.hasOwn(staff, "password_hash"), false);
     assert.equal(Object.hasOwn(staff, "passwordHash"), false);
 
+    assert.throws(() => auth.assignStaffToShop(owner.token, staff.id, "godown-1"), /active shop/i);
     auth.assignStaffToShop(owner.token, staff.id, "shop-1");
     await auth.resetStaffPassword(owner.token, staff.id, "NewStaffPassword123!");
     const resetUser = database.db.prepare("SELECT must_change_password FROM users WHERE id=?").get(staff.id);
