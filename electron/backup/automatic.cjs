@@ -54,7 +54,9 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
     finally { running = null; }
   }
 
-  return { runIfDue };
+  function waitForIdle() { return running || Promise.resolve(null); }
+
+  return { runIfDue, waitForIdle };
 }
 
 module.exports = { createAutomaticBackupService };
