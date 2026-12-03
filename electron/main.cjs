@@ -8,6 +8,7 @@ const { createCommerceService } = require("./commerce/service.cjs");
 const { createAutomaticBackupService } = require("./backup/automatic.cjs");
 const { validateLegacyBackup } = require("./import/validate-backup.cjs");
 const { archiveLegacyData } = require("./import/archive-legacy.cjs");
+const { previewLegacyMigration } = require("./import/preview-legacy-migration.cjs");
 const fs = require("node:fs/promises");
 
 app.setName("Shekh Stock");
@@ -120,6 +121,15 @@ function registerHandlers() {
   handleTrusted("damage:create", (_event, input) => commerce.createDamage(input.token,input.damage));
   handleTrusted("sales:history", (_event, input) => commerce.getSalesHistory(input.token,input.filters));
   handleTrusted("inventory:overview", (_event, input) => commerce.getInventoryOverview(input.token));
+
+  handleTrusted("migration:preview-legacy", (_event, token) => {
+    auth.requireOwner(token);
+    const raw = database.db.prepare("SELECT value FROM app_kv WHERE key='shekh-stock-v3'").get()?.value;
+    if (!raw) throw new Error("No legacy shop data is available in this database. Import a validated JSON backup first.");
+    let data;
+    try { data = JSON.parse(raw); } catch { throw new Error("Stored legacy shop data is not valid JSON."); }
+    return previewLegacyMigration(database.db, data);
+  });
 
   handleTrusted("import:validate-json", async () => {
     const result = await dialog.showOpenDialog({
