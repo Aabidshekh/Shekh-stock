@@ -3,7 +3,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
-const { createAutomaticBackupService } = require("./automatic.cjs");
+const Database = require("better-sqlite3");
+const { createAutomaticBackupService, verifySQLiteBackup } = require("./automatic.cjs");
 
 test("automatic backup creates one daily snapshot and prunes old snapshots", async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-"));
@@ -150,6 +151,23 @@ test("corrupt same-day snapshot is quarantined and replaced only after a verifie
     const names = await fs.readdir(directory);
     assert.equal(names.filter(name => name.includes(".corrupt-")).length, 1);
     assert.equal(await fs.readFile(path.join(directory, names.find(name => name.includes(".corrupt-"))), "utf8"), "corrupt-old-copy");
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test("SQLite backup verifier accepts healthy databases and rejects corrupt files", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-verify-"));
+  const healthy = path.join(directory, "healthy.sqlite");
+  const corrupt = path.join(directory, "corrupt.sqlite");
+  try {
+    const db = new Database(healthy);
+    db.exec("CREATE TABLE check_data(value TEXT); INSERT INTO check_data VALUES ('safe');");
+    db.close();
+    await fs.writeFile(corrupt, "not a sqlite database");
+    assert.equal(verifySQLiteBackup(healthy), true);
+    assert.equal(verifySQLiteBackup(corrupt), false);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
