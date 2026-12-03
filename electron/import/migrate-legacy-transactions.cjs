@@ -1,0 +1,110 @@
+const { createHash } = require("node:crypto");
+const { createLegacyImportId } = require("./archive-legacy.cjs");
+const { moneyToMinor } = require("./preview-legacy-migration.cjs");
+const { planLegacyTransactions } = require("./plan-legacy-transactions.cjs");
+function rows(v){return Array.isArray(v)?v:[]}
+function stable(prefix,value){return prefix+"-"+createHash("sha256").update(String(value)).digest("hex").slice(0,24)}
+function minor(value,fallback=0){if(value===undefined||value===null||value==="")return fallback;const n=moneyToMinor(value);if(n===null)throw new Error("Legacy transaction contains an invalid money value.");return n}
+function timestamp(value){if(!value)return null;const d=new Date(value);if(Number.isNaN(d.getTime()))throw new Error("Legacy transaction contains an invalid date.");return d.toISOString()}
+function planLegacyTransactionImport(db,data){
+ const plan=planLegacyTransactions(data),blockers=[...plan.blockers],importId=createLegacyImportId(data);
+ const existing=db.prepare("SELECT source_hash,details_json FROM legacy_normalization_phases WHERE import_id=? AND phase='transactions'").get(importId);
+ if(existing)return {...plan,ready:true,blockers:[],importId,replayed:true,counts:JSON.parse(existing.details_json||"{}")};
+ const catalog=db.prepare("SELECT 1 FROM legacy_normalization_phases WHERE import_id=? AND phase='catalog'").get(importId);
+ const stock=db.prepare("SELECT 1 FROM legacy_normalization_phases WHERE import_id=? AND phase='stock'").get(importId);
+ if(!catalog)blockers.push("Stage the matching catalog before importing transaction history.");
+ if(!stock)blockers.push("Stage and reconcile the matching stock before importing transaction history.");
+ const invoiceNos=new Set();
+ for(const s of rows(data.sales)){
+  const n=String(s.invoiceNo||s.invoiceNumber||"").trim();
+  if(n&&invoiceNos.has(n))blockers.push("Duplicate legacy invoice number: "+n);
+  if(n)invoiceNos.add(n);
+  if(n&&db.prepare("SELECT id FROM sales WHERE invoice_number=?").get(n))blockers.push("Invoice number already exists in SQLite: "+n);
+ }
+ for(const p of rows(data.purchases)){
+  const id=String(p?.id||"").trim();
+  if(id&&db.prepare("SELECT id FROM purchases WHERE legacy_source_id=?").get(id))blockers.push("Purchase source ID already exists in SQLite: "+id);
+ }
+ for(const s of rows(data.sales)){
+  const id=String(s?.id||"").trim();
+  if(id&&db.prepare("SELECT id FROM sales WHERE legacy_source_id=?").get(id))blockers.push("Sale source ID already exists in SQLite: "+id);
+ }
+ return {...plan,ready:blockers.length===0,blockers,importId};
+}
+function migrateLegacyTransactions(db,data,actorUserId=null){
+ const plan=planLegacyTransactionImport(db,data);
+ if(plan.replayed)return {success:true,replayed:true,importId:plan.importId,counts:plan.counts};
+ if(!plan.ready)throw new Error("Legacy transaction migration is blocked: "+plan.blockers.join(" "));
+ const importId=plan.importId,sourceHash=importId;
+ const run=db.transaction(()=>{
+  const insertPurchase=db.prepare("INSERT INTO purchases(id,purchase_number,location_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by,created_at,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,'received',?,COALESCE(?,CURRENT_TIMESTAMP),?,?)");
+  const insertPurchaseItem=db.prepare("INSERT INTO purchase_items(id,purchase_id,product_id,batch_id,quantity,unit_cost_minor,gst_percent,line_total_minor,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?)");
+  const locationId=name=>db.prepare("SELECT id FROM locations WHERE lower(name)=lower(?)").get(String(name||""))?.id;
+  let purchaseLineValueMinor=0,purchaseTotalMinor=0;
+  for(const [i,p] of rows(data.purchases).entries()){
+   const productId=String(p.productId),loc=locationId(p.location||p.shop||p.godown),qty=Number(p.qty??p.quantity),cost=minor(p.unitPrice??p.unitCost),gst=Number(p.gstPercent??p.gstRate??0);
+   const line=qty*cost,tax=Math.round(line*gst/100),sourceId=String(p.id),purchaseId=stable("legacy-purchase",sourceId),purchaseNumber="LEGACY-PO-"+createHash("sha256").update(sourceId).digest("hex").slice(0,12).toUpperCase();
+   const batchId=p.batchId&&db.prepare("SELECT id FROM batches WHERE id=?").get(String(p.batchId))?String(p.batchId):null;
+   insertPurchase.run(purchaseId,purchaseNumber,loc,String(p.supplier||p.supplierName||""),line,tax,line+tax,null,timestamp(p.at||p.createdAt),sourceId,JSON.stringify({reference:p.reference||"",supplierId:p.supplierId||null,staff:p.staff||"",source:p}));
+   insertPurchaseItem.run(stable("legacy-purchase-item",sourceId),purchaseId,productId,batchId,qty,cost,gst,line,sourceId,JSON.stringify({source:p,batchId}));
+   purchaseLineValueMinor+=line;purchaseTotalMinor+=line+tax;
+  }
+  const insertSale=db.prepare("INSERT INTO sales(id,invoice_number,location_id,customer_name,customer_phone,subtotal_minor,discount_minor,tax_minor,total_minor,status,created_by,created_at,completed_at,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,'completed',?,COALESCE(?,CURRENT_TIMESTAMP),COALESCE(?,CURRENT_TIMESTAMP),?,?)");
+  const insertSaleItem=db.prepare("INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)");
+  let saleLineValueMinor=0,salesTotalMinor=0;
+  for(const [i,s] of rows(data.sales).entries()){
+   const sourceId=String(s.id),saleId=stable("legacy-sale",sourceId),invoice=String(s.invoiceNo||s.invoiceNumber||("LEGACY-"+sourceId));
+   const loc=locationId(s.location||s.shop||s.godown),items=rows(s.items);
+   const lines=items.map(item=>{
+    const qty=Number(item.qty??item.quantity),price=minor(item.unitPrice),line=minor(item.amount,qty*price),gst=Number(item.gstRate??item.gstPercent??0);
+    const costLayers=rows(item.costLayers||item.batchAllocations),known=costLayers.length&&costLayers.every(x=>x.costVerified&&x.unitCost!==null&&x.unitCost!==undefined);
+    const cost=known?Math.round(costLayers.reduce((sum,x)=>sum+Number(x.qty)*minor(x.unitCost),0)/qty):item.costOfGoodsSold!==undefined&&item.costOfGoodsSold!==null?Math.round(minor(item.costOfGoodsSold)/qty):0;
+    return {item,qty,price,line,gst,cost};
+   });
+   const computedSubtotal=lines.reduce((n,x)=>n+x.line,0),subtotal=minor(s.subtotal,computedSubtotal),discount=minor(s.discount,0),tax=minor(s.gstAmount,lines.reduce((n,x)=>n+Math.round(x.line*x.gst/100),0)),total=minor(s.total,subtotal-discount+tax),at=timestamp(s.at||s.createdAt);
+   insertSale.run(saleId,invoice,loc,String(s.customer||""),String(s.phone||""),subtotal,discount,tax,total,null,at,at,sourceId,JSON.stringify({staff:s.staff||"",payment:s.payment||"",invoiceType:s.invoiceType||"non-gst",gstin:s.gstin||"",customerState:s.customerState||"",sellerState:s.sellerState||"",source:s}));
+   for(const [j,x] of lines.entries()){
+    const item=x.item,imei=String(item.imei||item.IMEI||"").replace(/\s/g,""),deviceId=item.deviceId&&db.prepare("SELECT id FROM devices WHERE id=?").get(String(item.deviceId))?String(item.deviceId):null;
+    const lineTax=Math.round((x.line-(subtotal?discount*x.line/subtotal:0))*x.gst/100),lineTotal=x.line-Math.round(subtotal?discount*x.line/subtotal:0)+lineTax;
+    const layers=rows(item.costLayers||item.batchAllocations);
+    insertSaleItem.run(stable("legacy-sale-item",sourceId+":"+j),saleId,String(item.productId),deviceId,x.qty,x.price,x.cost,x.gst,lineTotal,sourceId+":"+j,JSON.stringify({imei:imei||null,costVerified:!!item.costVerified,costLayers:layers,source:item}));
+    saleLineValueMinor+=x.line;
+   }
+   salesTotalMinor+=total;
+  }
+  const insertPayment=db.prepare("INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor,payment_mode,reference,note,created_by,legacy_source_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP))");
+  for(const p of rows(data.supplierPayments)){
+   const sourceId=String(p.id),supplierId=p.supplierId&&db.prepare("SELECT id FROM suppliers WHERE id=?").get(String(p.supplierId))?String(p.supplierId):null;
+   insertPayment.run(stable("legacy-supplier-payment",sourceId),supplierId,String(p.supplier||p.supplierName||""),minor(p.amount),String(p.mode||""),String(p.reference||""),String(p.note||""),null,sourceId,timestamp(p.at||p.createdAt));
+  }
+  const insertArchive=db.prepare("INSERT INTO legacy_transaction_records(import_id,record_type,source_id,source_index,payload_json) VALUES (?,?,?,?,?)");
+  let archivedRecords=0;
+  const normalized=new Set(["purchases","sales","supplierPayments"]);
+  for(const [type,value] of Object.entries(data)){
+   if(normalized.has(type)||!Array.isArray(value))continue;
+   value.forEach((record,index)=>{
+    const id=record&&typeof record==="object"?String(record.id||record.imei||record.IMEI||""):String(index);
+    archivedRecords+=insertArchive.run(importId,type,id,index,JSON.stringify(record)).changes;
+   });
+  }
+  const counts={purchases:rows(data.purchases).length,purchaseItems:rows(data.purchases).length,sales:rows(data.sales).length,saleItems:rows(data.sales).reduce((n,s)=>n+rows(s.items).length,0),supplierPayments:rows(data.supplierPayments).length,archivedRecords,purchaseLineValueMinor,purchaseTotalMinor,saleLineValueMinor,salesTotalMinor};
+  db.prepare("INSERT INTO legacy_normalization_phases(import_id,phase,source_hash,record_count,details_json) VALUES (?,'transactions',?,?,?)").run(importId,sourceHash,counts.purchases+counts.sales+counts.supplierPayments+archivedRecords,JSON.stringify(counts));
+  db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,details_json) VALUES (?,?,?,?,?)").run(stable("legacy-transaction-audit",importId),actorUserId,"legacy_transactions_staged","legacy_transactions",JSON.stringify({importId,counts,stockUnchanged:true}));
+  return counts;
+ });
+ const counts=run();
+ return {success:true,replayed:false,importId,counts,stockChanged:false};
+}
+function reconcileLegacyTransactions(db,data){
+ const importId=createLegacyImportId(data),phase=db.prepare("SELECT details_json FROM legacy_normalization_phases WHERE import_id=? AND phase='transactions'").get(importId);
+ if(!phase)return {ready:false,imported:false,blockers:["Legacy transactions have not been staged."],counts:null};
+ const counts=JSON.parse(phase.details_json||"{}"),blockers=[];
+ const actual={purchases:db.prepare("SELECT COUNT(*) AS n FROM purchases WHERE legacy_source_id IS NOT NULL").get().n,sales:db.prepare("SELECT COUNT(*) AS n FROM sales WHERE legacy_source_id IS NOT NULL").get().n,supplierPayments:db.prepare("SELECT COUNT(*) AS n FROM supplier_payments WHERE legacy_source_id IS NOT NULL").get().n,archivedRecords:db.prepare("SELECT COUNT(*) AS n FROM legacy_transaction_records WHERE import_id=?").get(importId).n};
+ for(const key of Object.keys(actual))if(actual[key]!==counts[key==="archivedRecords"?"archivedRecords":key])blockers.push("Imported "+key+" count mismatch: expected "+counts[key]+", found "+actual[key]+".");
+ const saleLineValueMinor=db.prepare("SELECT COALESCE(SUM(quantity*unit_price_minor),0) AS n FROM sale_items WHERE legacy_source_id IS NOT NULL").get().n;
+ const purchaseLineValueMinor=db.prepare("SELECT COALESCE(SUM(line_total_minor),0) AS n FROM purchase_items WHERE legacy_source_id IS NOT NULL").get().n;
+ if(saleLineValueMinor!==counts.saleLineValueMinor)blockers.push("Imported sale line-value total does not match the legacy source.");
+ if(purchaseLineValueMinor!==counts.purchaseLineValueMinor)blockers.push("Imported purchase line-value total does not match the legacy source.");
+ return {ready:blockers.length===0,imported:true,importId,blockers,counts,actual,saleLineValueMinor,purchaseLineValueMinor,stockChanged:false};
+}
+module.exports={planLegacyTransactionImport,migrateLegacyTransactions,reconcileLegacyTransactions};

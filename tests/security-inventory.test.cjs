@@ -242,10 +242,10 @@ test("duplicate IMEI values are rejected by the database", () => {
   db.close();
 });
 
-test("database migrations reach version 11 and app data survives reopening", () => {
+test("database migrations reach version 12 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion,11);
+  assert.equal(opened.schemaVersion,12);
   opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
   opened.close();
   opened=openDatabase(folder);
@@ -327,7 +327,7 @@ test("all privileged IPC handlers reject frames outside the trusted local applic
 });
 
 
-test("schema version 5 upgrades to version 11 without losing existing locations", () => {
+test("schema version 5 upgrades to version 12 without losing existing locations", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-v5-upgrade-"));
   const file=path.join(folder,"shekh-stock.sqlite");
   const legacy=new Database(file);
@@ -463,7 +463,7 @@ test("SQLite sales use stored batch selling prices unless the caller explicitly 
 });
 
 
-test("schema version 11 creates idempotent legacy commerce ledgers and immutable history", () => {
+test("schema version 12 creates idempotent legacy commerce ledgers and immutable history", () => {
   const {db}=fixture();
   const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>row.name);
   for(const name of ["suppliers","supplier_payments","purchase_returns","purchase_return_items","stock_adjustments","stock_adjustment_items","stock_outs","stock_out_items","product_location_catalog","legacy_normalization_phases"]) {

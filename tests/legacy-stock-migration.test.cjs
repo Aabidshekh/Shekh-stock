@@ -33,3 +33,24 @@ test("legacy stock migration refuses mismatched batches and leaves balances unto
  assert.equal(planLegacyStockImport(db,data).ready,false);assert.throws(()=>migrateLegacyStock(db,data),/blocked/);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM inventory_balances").get().n,0);close();
 });
+
+test("legacy transaction staging imports immutable sale and purchase history without changing stock",()=>{
+ const {db,close}=fixture(),data=sample();
+ data.purchases=[{id:"purchase-old-1",productId:"case-1",location:"Shop 1",supplier:"Supplier A",qty:2,unitPrice:100,reference:"BILL-1",at:"2026-01-02T10:00:00.000Z"}];
+ data.sales=[{id:"sale-old-1",invoiceNo:"INV-OLD-1",location:"Shop 1",customer:"Customer A",phone:"9999999999",subtotal:200,discount:0,gstAmount:0,total:200,at:"2026-01-03T10:00:00.000Z",items:[{productId:"case-1",qty:1,unitPrice:200,amount:200,gstRate:0}]}];
+ data.returns=[{id:"return-old-1",type:"shop",productId:"case-1",location:"Shop 1",qty:1}];
+ migrateLegacyCatalog(db,data);migrateLegacyStock(db,data);
+ const {planLegacyTransactionImport,migrateLegacyTransactions,reconcileLegacyTransactions}=require("../electron/import/migrate-legacy-transactions.cjs");
+ assert.equal(planLegacyTransactionImport(db,data).ready,true);
+ const before=db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case-1'").get().quantity;
+ const result=migrateLegacyTransactions(db,data);assert.equal(result.success,true);assert.equal(result.stockChanged,false);
+ assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case-1'").get().quantity,before);
+ assert.equal(db.prepare("SELECT status FROM sales WHERE invoice_number='INV-OLD-1'").get().status,"completed");
+ assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_items WHERE legacy_source_id IS NOT NULL").get().n,1);
+ assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchase_items WHERE legacy_source_id IS NOT NULL").get().n,1);
+ assert.equal(reconcileLegacyTransactions(db,data).ready,true);
+ assert.equal(migrateLegacyTransactions(db,data).replayed,true);
+ assert.throws(()=>db.prepare("UPDATE sales SET total_minor=0 WHERE invoice_number='INV-OLD-1'").run(),/read-only/);
+ assert.throws(()=>db.prepare("UPDATE legacy_transaction_records SET payload_json='{}'").run(),/immutable/);
+ close();
+});
