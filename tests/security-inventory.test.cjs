@@ -228,7 +228,7 @@ test("duplicate IMEI values are rejected by the database", () => {
   db.close();
 });
 
-test("database migrations reach version 5 and app data survives reopening", () => {
+test("database migrations reach version 6 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
   assert.equal(opened.schemaVersion,6);
@@ -270,5 +270,33 @@ test("commerce rejects fractional quantities for unit-count inventory", async ()
   assert.throws(()=>commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"case",quantity:0.5,unitPriceMinor:500}]}),/invalid product, quantity or price/);
   assert.throws(()=>commerce.createDamage(owner,{locationId:"shop-a",productId:"case",quantity:0.5,reason:"Invalid fractional damage"}),/Invalid damaged product or quantity/);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,2);
+  db.close();
+});
+
+
+test("product creation and opening stock are atomic, with IMEIs validated before commit", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  const commerce=createCommerceService(db,auth);
+
+  assert.throws(()=>commerce.createProductWithOpeningStock(owner,{
+    locationId:"shop-a",
+    product:{name:"Invalid Phone",productType:"mobile",purchasePriceMinor:100000,sellingPriceMinor:120000},
+    openingStock:{quantity:1,imeis:[]}
+  }),/unique 15-digit IMEI/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM products").get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchases").get().n,0);
+
+  const result=commerce.createProductWithOpeningStock(owner,{
+    locationId:"shop-a",
+    product:{name:"Verified Phone",productType:"mobile",purchasePriceMinor:100000,sellingPriceMinor:120000,gstPercent:18},
+    openingStock:{quantity:2,imeis:["356789012345671","356789012345672"]}
+  });
+  assert.equal(result.purchase.itemCount,1);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id='shop-a'").get(result.product.id).quantity,2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices WHERE product_id=? AND status='in_stock'").get(result.product.id).n,2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM batches WHERE product_id=? AND quantity_remaining=2 AND unit_cost_minor=100000").get(result.product.id).n,1);
   db.close();
 });
