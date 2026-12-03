@@ -241,14 +241,14 @@ test("duplicate IMEI values are rejected by the database", () => {
   db.close();
 });
 
-test("database migrations reach version 10 and app data survives reopening", () => {
+test("database migrations reach version 11 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion,10);
+  assert.equal(opened.schemaVersion,11);
   opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
   opened.close();
   opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion,10);
+  assert.equal(opened.schemaVersion,11);
   assert.deepEqual(JSON.parse(opened.db.prepare("SELECT value FROM app_kv WHERE key=?").get("shekh-stock-v3").value),{products:[{id:"p1"}]});
   opened.close();
   fs.rmSync(folder,{recursive:true,force:true});
@@ -344,7 +344,7 @@ test("schema version 5 upgrades to version 10 without losing existing locations"
   legacy.close();
 
   const upgraded=openDatabase(folder);
-  assert.equal(upgraded.schemaVersion,10);
+  assert.equal(upgraded.schemaVersion,11);
   assert.equal(upgraded.db.prepare("SELECT name FROM locations WHERE id='legacy-shop'").get().name,"Legacy Shop");
   const purchaseColumns=upgraded.db.pragma("table_info(purchases)").map(column=>column.name);
   assert.ok(purchaseColumns.includes("idempotency_key"));
@@ -462,12 +462,12 @@ test("SQLite sales use stored batch selling prices unless the caller explicitly 
 });
 
 
-test("schema version 10 creates idempotent legacy commerce ledgers and immutable history", () => {
+test("schema version 11 creates idempotent legacy commerce ledgers and immutable history", () => {
   const {db}=fixture();
   const version=db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version;
   assert.equal(version,10);
   const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>row.name);
-  for(const name of ["suppliers","supplier_payments","purchase_returns","purchase_return_items","stock_adjustments","stock_adjustment_items","stock_outs","stock_out_items"]) {
+  for(const name of ["suppliers","supplier_payments","purchase_returns","purchase_return_items","stock_adjustments","stock_adjustment_items","stock_outs","stock_out_items","product_location_catalog","legacy_normalization_phases"]) {
     assert.ok(tables.includes(name), "missing "+name);
   }
   db.prepare("INSERT INTO suppliers(id,name,legacy_source_id) VALUES ('s1','Supplier A','legacy-supplier-1')").run();
