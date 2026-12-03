@@ -1,0 +1,38 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs/promises");
+const path=require("node:path");
+const os=require("node:os");
+const {openDatabase}=require("../electron/database/database.cjs");
+const {restoreDatabaseFromBackup,inspectBackup}=require("../electron/backup/restore.cjs");
+const {verifySQLiteBackup}=require("../electron/backup/automatic.cjs");
+async function temp(){return fs.mkdtemp(path.join(os.tmpdir(),"shekh-stock-restore-"))}
+test("restore verifies, backs up and atomically replaces the active database",async()=>{
+ const root=await temp(),activeDir=path.join(root,"active"),backupDir=path.join(root,"backups"),sourceDir=path.join(root,"source");
+ const active=openDatabase(activeDir),source=openDatabase(sourceDir);
+ active.db.prepare("INSERT INTO app_kv(key,value) VALUES ('restore-check','old')").run();
+ source.db.prepare("INSERT INTO app_kv(key,value) VALUES ('restore-check','new')").run();
+ const sourcePath=path.join(root,"selected.sqlite");await source.backup(sourcePath);source.close();
+ assert.equal(inspectBackup(sourcePath),13);
+ const result=await restoreDatabaseFromBackup({sourcePath,database:active,backupDirectory:backupDir});
+ assert.equal(result.success,true);assert.equal(result.restartRequired,true);assert.equal(verifySQLiteBackup(result.preRestoreBackup),true);
+ const restored=openDatabase(activeDir);
+ assert.equal(restored.db.prepare("SELECT value FROM app_kv WHERE key='restore-check'").get().value,"new");
+ restored.close();await fs.rm(root,{recursive:true,force:true});
+});
+test("invalid restore source leaves active database open and unchanged",async()=>{
+ const root=await temp(),activeDir=path.join(root,"active"),backupDir=path.join(root,"backups"),active=openDatabase(activeDir);
+ active.db.prepare("INSERT INTO app_kv(key,value) VALUES ('restore-check','keep')").run();
+ const bad=path.join(root,"bad.sqlite");await fs.writeFile(bad,"not sqlite");
+ await assert.rejects(restoreDatabaseFromBackup({sourcePath:bad,database:active,backupDirectory:backupDir}),/integrity verification/);
+ assert.equal(active.db.open,true);assert.equal(active.db.prepare("SELECT value FROM app_kv WHERE key='restore-check'").get().value,"keep");
+ active.close();await fs.rm(root,{recursive:true,force:true});
+});
+test("newer backup schema is rejected before closing active database",async()=>{
+ const root=await temp(),activeDir=path.join(root,"active"),sourceDir=path.join(root,"source"),backupDir=path.join(root,"backups");
+ const active=openDatabase(activeDir),source=openDatabase(sourceDir);
+ source.db.prepare("INSERT INTO schema_migrations(version) VALUES (99)").run();
+ const newer=path.join(root,"newer.sqlite");await source.backup(newer);source.close();
+ await assert.rejects(restoreDatabaseFromBackup({sourcePath:newer,database:active,backupDirectory:backupDir}),/newer Shekh Stock version/);
+ assert.equal(active.db.open,true);active.close();await fs.rm(root,{recursive:true,force:true});
+});
