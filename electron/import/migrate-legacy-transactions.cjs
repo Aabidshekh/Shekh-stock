@@ -49,7 +49,7 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
    insertPurchaseItem.run(stable("legacy-purchase-item",sourceId),purchaseId,productId,batchId,qty,cost,gst,line,sourceId,JSON.stringify({source:p,batchId}));
    purchaseLineValueMinor+=line;purchaseTotalMinor+=line+tax;
   }
-  const insertSale=db.prepare("INSERT INTO sales(id,invoice_number,location_id,customer_name,customer_phone,subtotal_minor,discount_minor,tax_minor,total_minor,status,created_by,created_at,completed_at,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,'completed',?,COALESCE(?,CURRENT_TIMESTAMP),COALESCE(?,CURRENT_TIMESTAMP),?,?)");
+  const insertSale=db.prepare("INSERT INTO sales(id,invoice_number,location_id,customer_name,customer_phone,subtotal_minor,discount_minor,tax_minor,total_minor,status,created_by,created_at,completed_at,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,'draft',?,COALESCE(?,CURRENT_TIMESTAMP),COALESCE(?,CURRENT_TIMESTAMP),?,?)");
   const insertSaleItem=db.prepare("INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)");
   let saleLineValueMinor=0,salesTotalMinor=0;
   for(const [i,s] of rows(data.sales).entries()){
@@ -70,6 +70,7 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
     insertSaleItem.run(stable("legacy-sale-item",sourceId+":"+j),saleId,String(item.productId),deviceId,x.qty,x.price,x.cost,x.gst,lineTotal,sourceId+":"+j,JSON.stringify({imei:imei||null,costVerified:!!item.costVerified,costLayers:layers,source:item}));
     saleLineValueMinor+=x.line;
    }
+   db.prepare("UPDATE sales SET status='completed' WHERE id=?").run(saleId);
    salesTotalMinor+=total;
   }
   const insertPayment=db.prepare("INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor,payment_mode,reference,note,created_by,legacy_source_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP))");
