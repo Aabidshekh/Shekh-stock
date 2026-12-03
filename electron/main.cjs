@@ -35,6 +35,14 @@ function registerHandlers() {
     return safeKey;
   };
 
+  // Every privileged IPC endpoint is restricted to the trusted local app frame.
+  // This remains enforced in the main process even if renderer navigation or
+  // an unexpected child frame is introduced in a future UI change.
+  const handleTrusted = (channel, handler) => ipcMain.handle(channel, (event, ...args) => {
+    if (!isTrustedAppFrame(event)) throw new Error("Untrusted application frame.");
+    return handler(event, ...args);
+  });
+
   ipcMain.on("storage:get", (event, key) => {
     if (!isTrustedAppFrame(event)) { event.returnValue = null; return; }
     try {
@@ -75,36 +83,36 @@ function registerHandlers() {
     ).all(...legacyStorageKeys).map(row => row.key);
   });
 
-  ipcMain.handle("app:status", () => ({
+  handleTrusted("app:status", () => ({
     databaseReady: Boolean(database),
     schemaVersion: database?.schemaVersion ?? null,
     ownerSetupRequired: database.db.prepare("SELECT COUNT(*) AS n FROM users").get().n === 0
   }));
 
-  ipcMain.handle("auth:setup-owner", async (_event, input) => auth.setupFirstOwner(input));
-  ipcMain.handle("auth:login", async (_event, input) => auth.login(input));
-  ipcMain.handle("auth:logout", (_event, token) => { auth.logout(token); return { success: true }; });
-  ipcMain.handle("auth:change-password", async (_event, input) => auth.changePassword(input.token,input.currentPassword,input.newPassword));
-  ipcMain.handle("auth:create-staff", async (_event, input) => auth.createStaff(input.token,input.staff));
+  handleTrusted("auth:setup-owner", async (_event, input) => auth.setupFirstOwner(input));
+  handleTrusted("auth:login", async (_event, input) => auth.login(input));
+  handleTrusted("auth:logout", (_event, token) => { auth.logout(token); return { success: true }; });
+  handleTrusted("auth:change-password", async (_event, input) => auth.changePassword(input.token,input.currentPassword,input.newPassword));
+  handleTrusted("auth:create-staff", async (_event, input) => auth.createStaff(input.token,input.staff));
 
-  ipcMain.handle("inventory:adjust", (_event, input) => inventory.adjustStock(input.token,input.movement));
-  ipcMain.handle("transfer:create", (_event, input) => inventory.createTransfer(input.token,input.transfer));
-  ipcMain.handle("transfer:dispatch", (_event, input) => inventory.dispatchTransfer(input.token,input.transferId));
-  ipcMain.handle("transfer:receive", (_event, input) => inventory.receiveTransfer(input.token,input.transferId,input.items));
+  handleTrusted("inventory:adjust", (_event, input) => inventory.adjustStock(input.token,input.movement));
+  handleTrusted("transfer:create", (_event, input) => inventory.createTransfer(input.token,input.transfer));
+  handleTrusted("transfer:dispatch", (_event, input) => inventory.dispatchTransfer(input.token,input.transferId));
+  handleTrusted("transfer:receive", (_event, input) => inventory.receiveTransfer(input.token,input.transferId,input.items));
 
-  ipcMain.handle("location:create", (_event, input) => commerce.createLocation(input.token,input.location));
-  ipcMain.handle("locations:list", (_event, input) => commerce.getLocations(input.token));
-  ipcMain.handle("product:create", (_event, input) => commerce.createProduct(input.token,input.product));
-  ipcMain.handle("product:create-with-opening-stock", (_event, input) => commerce.createProductWithOpeningStock(input.token,input));
-  ipcMain.handle("products:list", (_event, input) => commerce.getProducts(input.token));
-  ipcMain.handle("purchase:create", (_event, input) => commerce.createPurchase(input.token,input.purchase));
-  ipcMain.handle("sale:create", (_event, input) => commerce.createSale(input.token,input.sale));
-  ipcMain.handle("return:create", (_event, input) => commerce.createReturn(input.token,input.return));
-  ipcMain.handle("damage:create", (_event, input) => commerce.createDamage(input.token,input.damage));
-  ipcMain.handle("sales:history", (_event, input) => commerce.getSalesHistory(input.token,input.filters));
-  ipcMain.handle("inventory:overview", (_event, input) => commerce.getInventoryOverview(input.token));
+  handleTrusted("location:create", (_event, input) => commerce.createLocation(input.token,input.location));
+  handleTrusted("locations:list", (_event, input) => commerce.getLocations(input.token));
+  handleTrusted("product:create", (_event, input) => commerce.createProduct(input.token,input.product));
+  handleTrusted("product:create-with-opening-stock", (_event, input) => commerce.createProductWithOpeningStock(input.token,input));
+  handleTrusted("products:list", (_event, input) => commerce.getProducts(input.token));
+  handleTrusted("purchase:create", (_event, input) => commerce.createPurchase(input.token,input.purchase));
+  handleTrusted("sale:create", (_event, input) => commerce.createSale(input.token,input.sale));
+  handleTrusted("return:create", (_event, input) => commerce.createReturn(input.token,input.return));
+  handleTrusted("damage:create", (_event, input) => commerce.createDamage(input.token,input.damage));
+  handleTrusted("sales:history", (_event, input) => commerce.getSalesHistory(input.token,input.filters));
+  handleTrusted("inventory:overview", (_event, input) => commerce.getInventoryOverview(input.token));
 
-  ipcMain.handle("import:validate-json", async () => {
+  handleTrusted("import:validate-json", async () => {
     const result = await dialog.showOpenDialog({
       title: "Choose Shekh Stock JSON backup",
       properties: ["openFile"],
@@ -120,7 +128,7 @@ function registerHandlers() {
     return { canceled: false, filePath: result.filePaths[0], validation };
   });
 
-  ipcMain.handle("import:commit-json", async (_event, token) => {
+  handleTrusted("import:commit-json", async (_event, token) => {
     const owner = auth.requireOwner(token);
     if (!pendingImport) throw new Error("Choose and validate a backup file first.");
     const { payload, validation } = pendingImport;
@@ -137,7 +145,7 @@ function registerHandlers() {
     return { success:true, backupPath, counts:validation.counts };
   });
 
-  ipcMain.handle("database:backup", async (_event, token) => {
+  handleTrusted("database:backup", async (_event, token) => {
     auth.requireOwner(token);
     if (!database) throw new Error("Database is not ready.");
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
