@@ -80,9 +80,12 @@ function planLegacyTransactions(data) {
   }
 
   let salesValueMinor = 0;
+  let salesInvoiceTotalMinor = 0;
   for (const [index, sale] of sales.entries()) {
     const label = "Sale " + (text(sale?.invoiceNo) || text(sale?.id) || (index + 1));
     checkLocation(sale, label);
+    const storedTotal=amount(sale?.total,label+" total",blockers);
+    if(storedTotal!==null)salesInvoiceTotalMinor+=storedTotal;
     const items = rows(sale?.items);
     if (!items.length) blockers.push(label + " has no sale items.");
     for (const [itemIndex, item] of items.entries()) {
@@ -153,7 +156,7 @@ function planLegacyTransactions(data) {
       adjustments: rows(data.adjustments).length, supplierPayments: rows(data.supplierPayments).length,
       purchaseReturns: rows(data.purchaseReturns).length
     },
-    sourceTotals: { purchaseLineValueMinor: purchaseValueMinor, saleLineValueMinor: salesValueMinor },
+    sourceTotals: { purchaseLineValueMinor: purchaseValueMinor, saleLineValueMinor: salesValueMinor, salesInvoiceTotalMinor },
     note: "Read-only transaction preflight only. Source transaction rows are not imported or changed; sales and purchase totals must be reconciled against original invoices before activation."
   };
 }

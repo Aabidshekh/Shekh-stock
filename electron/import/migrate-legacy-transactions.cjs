@@ -56,7 +56,7 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
    const sourceId=String(s.id),saleId=stable("legacy-sale",sourceId),invoice=String(s.invoiceNo||s.invoiceNumber||("LEGACY-"+sourceId));
    const loc=locationId(s.location||s.shop||s.godown),items=rows(s.items);
    const lines=items.map(item=>{
-    const qty=Number(item.qty??item.quantity),price=minor(item.unitPrice),line=minor(item.amount,qty*price),gst=Number(item.gstRate??item.gstPercent??0);
+    const qty=Number(item.qty??item.quantity),price=minor(item.unitPrice),line=qty*price,gst=Number(item.gstRate??item.gstPercent??0);
     const costLayers=rows(item.costLayers||item.batchAllocations),known=costLayers.length&&costLayers.every(x=>x.costVerified&&x.unitCost!==null&&x.unitCost!==undefined);
     const cost=known?Math.round(costLayers.reduce((sum,x)=>sum+Number(x.qty)*minor(x.unitCost),0)/qty):item.costOfGoodsSold!==undefined&&item.costOfGoodsSold!==null?Math.round(minor(item.costOfGoodsSold)/qty):0;
     return {item,qty,price,line,gst,cost};
@@ -103,9 +103,13 @@ function reconcileLegacyTransactions(db,data){
  const actual={purchases:db.prepare("SELECT COUNT(*) AS n FROM purchases WHERE legacy_source_id IS NOT NULL").get().n,sales:db.prepare("SELECT COUNT(*) AS n FROM sales WHERE legacy_source_id IS NOT NULL").get().n,supplierPayments:db.prepare("SELECT COUNT(*) AS n FROM supplier_payments WHERE legacy_source_id IS NOT NULL").get().n,archivedRecords:db.prepare("SELECT COUNT(*) AS n FROM legacy_transaction_records WHERE import_id=?").get(importId).n};
  for(const key of Object.keys(actual))if(actual[key]!==counts[key==="archivedRecords"?"archivedRecords":key])blockers.push("Imported "+key+" count mismatch: expected "+counts[key]+", found "+actual[key]+".");
  const saleLineValueMinor=db.prepare("SELECT COALESCE(SUM(quantity*unit_price_minor),0) AS n FROM sale_items WHERE legacy_source_id IS NOT NULL").get().n;
+ const salesTotalMinor=db.prepare("SELECT COALESCE(SUM(total_minor),0) AS n FROM sales WHERE legacy_source_id IS NOT NULL").get().n;
+ const purchaseTotalMinor=db.prepare("SELECT COALESCE(SUM(total_minor),0) AS n FROM purchases WHERE legacy_source_id IS NOT NULL").get().n;
  const purchaseLineValueMinor=db.prepare("SELECT COALESCE(SUM(line_total_minor),0) AS n FROM purchase_items WHERE legacy_source_id IS NOT NULL").get().n;
  if(saleLineValueMinor!==counts.saleLineValueMinor)blockers.push("Imported sale line-value total does not match the legacy source.");
+ if(salesTotalMinor!==counts.salesTotalMinor)blockers.push("Imported sales invoice total does not match the staged source total.");
+ if(purchaseTotalMinor!==counts.purchaseTotalMinor)blockers.push("Imported purchase invoice total does not match the staged source total.");
  if(purchaseLineValueMinor!==counts.purchaseLineValueMinor)blockers.push("Imported purchase line-value total does not match the legacy source.");
- return {ready:blockers.length===0,imported:true,importId,blockers,counts,actual,saleLineValueMinor,purchaseLineValueMinor,stockChanged:false};
+ return {ready:blockers.length===0,imported:true,importId,blockers,counts,actual,saleLineValueMinor,salesTotalMinor,purchaseLineValueMinor,purchaseTotalMinor,stockChanged:false};
 }
 module.exports={planLegacyTransactionImport,migrateLegacyTransactions,reconcileLegacyTransactions};
