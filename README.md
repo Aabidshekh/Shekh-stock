@@ -30,7 +30,7 @@ The latest verified Windows build at commit `1e23a2e4a4faabfde4b88c2e3dec0d4073e
 - Automated tests: **20 passed, 0 failed**.
 - npm audit: **0 vulnerabilities**; CI blocks builds if any vulnerability is reported.
 - Windows x64 NSIS installer: built successfully and uploaded as a workflow artifact.
-- Browser regression checks cover accessory stock, mobile IMEI intake, barcode generation and sales barcode auto-add to the invoice cart, both label sizes, dashboard calendar-week/month/year totals, and manual DD-MM-YY date lookup.
+- Browser regression checks cover accessory stock, mobile IMEI intake, barcode generation and sales barcode auto-add to the invoice cart, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
 
 This confirms CI compilation and packaging, not a real user-machine installation or runtime smoke test. Installing on the owner's Windows PC, first-run setup, offline operation, and restore testing are still required before live business use. A newer CI run is validating the expanded legacy-backup checks and dashboard date-range fixes.
 
