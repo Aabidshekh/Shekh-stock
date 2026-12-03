@@ -64,10 +64,11 @@
 - [ ] Test barcode scanner and printer hardware on Windows.
 
 ## Phase 6 — Backup, resilience, testing and release
-- [x] Automated Node tests cover authentication, lockout, staff transfer lifecycle/partial receipt, owner-only adjustments, staff scoping, purchase/FIFO sale, IMEI purchase/sale/return, damage accounting, immutable history, migration/persistence, duplicate IMEI, legacy import validation, and whole-unit quantity validation.
-- [x] Latest checked Windows CI run: 15 tests passed, 0 failed; Windows x64 NSIS installer built and uploaded successfully.
-- [ ] Extend automated tests for legacy migration, repeat migration, concurrent/double-submit sales, returns, damage, profit, location isolation, backup/restore, and UI-to-SQLite workflows.
-- [ ] Review the CI npm audit report (9 vulnerabilities were reported: 6 moderate and 3 high); upgrade safely without blind breaking changes.
+- [x] Automated Node tests cover authentication, lockout, staff transfer lifecycle/partial receipt, owner-only adjustments, staff scoping, purchase/FIFO sale, IMEI purchase/sale/return, damage accounting, immutable history, trusted-frame IPC enforcement, schema-v5-to-v6 upgrade, SQLite backup/restore integrity, full legacy backup preview validation, duplicate IMEI, and whole-unit quantity validation.
+- [x] Latest verified Windows CI run: 19 tests passed, 0 failed; Windows x64 NSIS installer built and uploaded successfully.
+- [x] Dependency audit now reports 0 vulnerabilities; CI blocks builds if any npm vulnerability is reported.
+- [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales/Stock Out barcode scanning, and both label sizes.
+- [ ] Extend automated integration tests for repeat legacy migration, concurrent/double-submit sales, returns, damage, profit, location isolation, and normalized SQLite screen workflows.
 - [ ] Add automatic scheduled local backup with configurable retention and visible last-backup status.
 - [ ] Verify restore from a second HDD / external backup and recovery after primary disk failure.
 - [ ] Verify offline operation with no public server or cloud hosting.
@@ -80,6 +81,6 @@
 - [ ] iPhone support after the Windows and Android workflows are stable.
 
 ## Verified current status
-The latest checked `desktop-foundation` commit before this roadmap update was `53df1079f0bbea79b5b3ac7591e250b4945d4362`. Its Windows workflow completed successfully with 15/15 automated tests and a Windows x64 installer artifact. This verifies CI packaging, not installation/runtime behavior on the owner's actual PC.
+The latest verified Windows build at commit `1d985dd03b59caa8e0f2bac40185c466e7b43eb3` passed 19/19 automated tests, passed the zero-vulnerability npm audit gate, and built the Windows x64 NSIS installer. A newer validation run adds expanded legacy-backup checks and dashboard date-range regressions. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
 
 The desktop app has an owner sign-in gate and SQLite persistence bridge. Location and product/opening-stock creation are wired to normalized SQLite. The remaining commerce screens still primarily read/write the legacy JSON compatibility state; the normalized purchase, sale, return, damage, transfer, inventory, and sales-history APIs are not yet the active screen data path. Staff sign-in remains disabled intentionally. Do not use the unfinished migration as the only record system for live business transactions.
