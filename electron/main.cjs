@@ -7,6 +7,7 @@ const { createInventoryService } = require("./inventory/service.cjs");
 const { createCommerceService } = require("./commerce/service.cjs");
 const { createAutomaticBackupService } = require("./backup/automatic.cjs");
 const { validateLegacyBackup } = require("./import/validate-backup.cjs");
+const { archiveLegacyData } = require("./import/archive-legacy.cjs");
 const fs = require("node:fs/promises");
 
 app.setName("Shekh Stock");
@@ -144,9 +145,15 @@ function registerHandlers() {
     const backupPath = path.join(backupDir, "before-import-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
     await database.backup(backupPath);
     const serialized = JSON.stringify(payload.data);
-    database.db.prepare("INSERT INTO app_kv(key,value,updated_at) VALUES ('shekh-stock-v3',?,CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP").run(serialized);
-    database.db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,details_json) VALUES (?,?,?,?,?)")
-      .run(require("node:crypto").randomUUID(),owner.id,"legacy_json_import","app_data",JSON.stringify({counts:validation.counts,backupPath}));
+    const archive = database.db.transaction(() => {
+      const archived = archiveLegacyData(database.db, payload.data);
+      database.db.prepare("INSERT INTO app_kv(key,value,updated_at) VALUES ('shekh-stock-v3',?,CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP").run(serialized);
+      database.db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,details_json) VALUES (?,?,?,?,?)")
+        .run(require("node:crypto").randomUUID(),owner.id,"legacy_json_import","app_data",JSON.stringify({counts:validation.counts,backupPath,archiveImportId:archived.importId,archivedRecords:archived.totalRecords}));
+      return archived;
+    });
+    const archived = archive();
+
     pendingImport = null;
     return { success:true, backupPath, counts:validation.counts };
   });
