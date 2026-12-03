@@ -67,7 +67,7 @@
 - [x] Automated Node tests cover authentication, lockout, staff transfer lifecycle/partial receipt, owner-only adjustments, staff scoping, purchase/FIFO sale, IMEI purchase/sale/return, damage accounting, immutable history, trusted-frame IPC enforcement, schema-v5-to-v6 upgrade, SQLite backup/restore integrity, full legacy backup preview validation, duplicate IMEI, and whole-unit quantity validation.
 - [x] Latest verified Windows CI run: 20 tests passed, 0 failed; Windows x64 NSIS installer built and uploaded successfully.
 - [x] Dependency audit now reports 0 vulnerabilities; CI blocks builds if any npm vulnerability is reported.
-- [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales/Stock Out barcode scanning, and both label sizes.
+- [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales/Stock Out barcode scanning, both label sizes, dashboard calendar-week/month/year totals, and manual DD-MM-YY date lookup.
 - [ ] Extend automated integration tests for repeat legacy migration, concurrent/double-submit sales, returns, damage, profit, location isolation, and normalized SQLite screen workflows.
 - [ ] Add automatic scheduled local backup with configurable retention and visible last-backup status.
 - [ ] Verify restore from a second HDD / external backup and recovery after primary disk failure.
