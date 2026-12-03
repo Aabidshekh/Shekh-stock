@@ -7,10 +7,10 @@ const target = path.join(__dirname, "..", "node_modules", "node-gyp", "lib", "in
 if (!fs.existsSync(target)) process.exit(0);
 
 let source = fs.readFileSync(target, "utf8");
-if (source.includes("const [checksumBody, extractBody] = res.body.tee()")) process.exit(0);
+if (source.includes("const checksumStream = new PassThrough()")) process.exit(0);
 
 const oldImport = "const { Transform, promises: { pipeline } } = require('stream')";
-const newImport = "const { Transform, Readable, Writable, promises: { pipeline } } = require('stream')";
+const newImport = "const { Transform, PassThrough, Writable, promises: { pipeline } } = require('stream')";
 if (!source.includes(oldImport)) throw new Error("Unsupported node-gyp stream imports; refusing to patch.");
 
 const oldBlock = [
@@ -32,10 +32,14 @@ const oldBlock = [
 ].join("\n");
 
 const newBlock = [
-  "const [checksumBody, extractBody] = res.body.tee()",
+  "const checksumStream = new PassThrough()",
+  "            const extractStream = new PassThrough()",
+  "            res.body.on('error', error => { checksumStream.destroy(error); extractStream.destroy(error) })",
+  "            res.body.pipe(checksumStream)",
+  "            res.body.pipe(extractStream)",
   "            await Promise.all([",
   "              pipeline(",
-  "                Readable.fromWeb(checksumBody),",
+  "                checksumStream,",
   "                // content checksum",
   "                new ShaSum((_, checksum) => {",
   "                  const filename = path.basename(release.tarballUrl).trim()",
@@ -45,7 +49,7 @@ const newBlock = [
   "                new Writable({ write (_chunk, _encoding, callback) { callback() } })",
   "              ),",
   "              tar.extract({",
-  "                input: extractBody,",
+  "                input: extractStream,",
   "                strip: 1,",
   "                cwd: tarExtractDir,",
   "                filter: isValid,",
