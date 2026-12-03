@@ -1204,6 +1204,10 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
               "Blockers: "+(report.blockers.length?report.blockers.join("; "):"No basic blockers detected; full reconciliation is still required."),
               "Catalog staging: "+(report.catalogMigration.ready?"ready":"blocked")+" ("+report.catalogMigration.counts.products+" products, "+report.catalogMigration.counts.locations+" locations, "+report.catalogMigration.counts.suppliers+" suppliers)",
               "Catalog blockers: "+(report.catalogMigration.blockers.length?report.catalogMigration.blockers.join("; "):"None"),
+              "Stock reconciliation: "+(report.stockMigration.ready?"matched":"blocked")+" ("+report.stockMigration.summary.onHandUnits+" on-hand units / "+report.stockMigration.summary.batchUnits+" batch units; "+report.stockMigration.summary.unverifiedCostUnits+" units with unverified cost)",
+              "Stock blockers: "+(report.stockMigration.blockers.length?report.stockMigration.blockers.join("; "):"None"),
+              "Stock warnings: "+(report.stockMigration.warnings.length?report.stockMigration.warnings.join("; "):"None"),
+              report.stockMigration.note,
               report.catalogMigration.note,
               report.note
             ];
