@@ -1823,7 +1823,19 @@ function productLocationBreakdown(p){return scopedLocations().map(loc=>({loc,qty
 function formatMoney(value){return "₹"+Number(value||0).toLocaleString("en-IN",{maximumFractionDigits:2});}
 function getLocationValuation(loc){
 let purchase=0,selling=0,missing=new Set();
-db.products.forEach(p=>{const qty=productLocationQty(p,loc);if(qty<=0)return;const cost=Number(p.purchasePrice),price=Number(p.salePrice);selling+=qty*(Number.isFinite(price)&&price>0?price:0);if(p.purchasePrice==null||p.purchasePrice===""||!Number.isFinite(cost)||cost<=0)missing.add(p.id);else purchase+=qty*cost;});
+db.products.forEach(p=>{
+ const qty=productLocationQty(p,loc);if(qty<=0)return;
+ const price=Number(p.salePrice);selling+=qty*(Number.isFinite(price)&&price>0?price:0);
+ const layers=db.batches.filter(b=>b.productId===p.id&&b.location===loc&&Number(b.qty||0)>0);
+ let batchQty=0;
+ layers.forEach(batch=>{
+  const layerQty=Number(batch.qty||0),unitCost=Number(batch.unitCost);
+  batchQty+=layerQty;
+  if(batch.costVerified===true&&Number.isFinite(unitCost)&&unitCost>0)purchase+=layerQty*unitCost;
+  else missing.add(p.id);
+ });
+ if(batchQty!==qty)missing.add(p.id);
+});
 return {loc,purchase,selling,missing:missing.size};
 }
 function renderInventoryValuation(){
