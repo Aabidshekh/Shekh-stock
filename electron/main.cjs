@@ -11,6 +11,7 @@ const { archiveLegacyData } = require("./import/archive-legacy.cjs");
 const { previewLegacyMigration } = require("./import/preview-legacy-migration.cjs");
 const { planLegacyCatalog } = require("./import/migrate-legacy-catalog.cjs");
 const { planLegacyStock } = require("./import/plan-legacy-stock.cjs");
+const { planLegacyTransactions } = require("./import/plan-legacy-transactions.cjs");
 const fs = require("node:fs/promises");
 
 app.setName("Shekh Stock");
@@ -133,7 +134,15 @@ function registerHandlers() {
     const report = previewLegacyMigration(database.db, data);
     const catalog = planLegacyCatalog(database.db, data);
     const stock = planLegacyStock(data);
-    return { ...report, stockMigration: {
+    const transactions = planLegacyTransactions(data);
+    return { ...report, transactionMigration: {
+      ready: transactions.ready,
+      counts: transactions.counts,
+      sourceTotals: transactions.sourceTotals,
+      blockers: transactions.blockers,
+      warnings: transactions.warnings,
+      note: transactions.note
+    }, stockMigration: {
       ready: stock.ready,
       summary: stock.summary,
       blockers: stock.blockers,
