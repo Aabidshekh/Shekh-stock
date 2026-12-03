@@ -133,6 +133,7 @@ jobs:
           await page.locator('#productSearch').fill('CI Test Charger');
           const productCard = await page.locator('#productRows').innerText();
           if (!productCard.includes('CI Test Charger') || !productCard.includes('5 units')) throw new Error('New accessory is not visible with the correct quantity in Product List.');
+          await page.evaluate(productId => { const product = db.products.find(item => item.id === productId); product.salePrice = 250; save(); }, accessory.id);
           await page.evaluate(() => show('stock'));
           await setSelect('#stockProduct', accessory.id);
           await page.locator('#stockQty').fill('3');
@@ -148,9 +149,9 @@ jobs:
             stockIn.costVerified = true;
             save();
             const value = getLocationValuation('Shop 1');
-            return { purchase: value.purchase, selling: value.selling, missing: value.missing, openingCost: opening?.unitCost, stockInCost: stockIn?.unitCost };
+            return { purchase: value.purchase, selling: value.selling, missing: value.missing, openingCost: opening?.unitCost, stockInCost: stockIn?.unitCost, openingSellingPrice: opening?.sellingPrice, stockInSellingPrice: stockIn?.sellingPrice };
           }, accessory.id);
-          if (batchValuation.purchase !== 1075 || batchValuation.selling !== 1592 || batchValuation.missing !== 0) throw new Error('Inventory valuation did not use the actual remaining batch costs: ' + JSON.stringify(batchValuation));
+          if (batchValuation.purchase !== 1075 || batchValuation.selling !== 2000 || batchValuation.missing !== 0 || batchValuation.openingSellingPrice !== 199 || batchValuation.stockInSellingPrice !== 250) throw new Error('Inventory valuation did not use the actual remaining batch costs: ' + JSON.stringify(batchValuation));
           await page.evaluate(() => show('productList'));
           await page.locator('#productSearch').fill('CI Test Charger');
           if (!(await page.locator('#productRows').innerText()).includes('8 units')) throw new Error('Product List did not refresh to show the new Stock In quantity.');
@@ -197,8 +198,12 @@ jobs:
           const cartBeforeBarcodeScan = await page.evaluate(() => saleCart.length);
           await page.locator('#saleScanCode').fill(generatedBatch.barcode);
           await page.waitForTimeout(600);
-          const saleScanState = await page.evaluate(() => ({ product: document.querySelector('#saleProduct').value, batch: document.querySelector('#saleBatchSelect').value, cartCount: saleCart.length, lastCartProduct: saleCart[saleCart.length - 1]?.productId }));
-          if (saleScanState.product !== accessory.id || saleScanState.batch !== barcodeBatch || saleScanState.cartCount !== cartBeforeBarcodeScan + 1 || saleScanState.lastCartProduct !== accessory.id) throw new Error('Sales barcode scan did not automatically add the correct accessory to the invoice cart: ' + JSON.stringify(saleScanState));
+          const saleScanState = await page.evaluate(() => ({ product: document.querySelector('#saleProduct').value, batch: document.querySelector('#saleBatchSelect').value, cartCount: saleCart.length, lastCartProduct: saleCart[saleCart.length - 1]?.productId, unitPrice: saleCart[saleCart.length - 1]?.unitPrice }));
+          if (saleScanState.product !== accessory.id || saleScanState.batch !== barcodeBatch || saleScanState.cartCount !== cartBeforeBarcodeScan + 1 || saleScanState.lastCartProduct !== accessory.id || saleScanState.unitPrice !== 199) throw new Error('Sales barcode scan did not add the item at its stored batch price: ' + JSON.stringify(saleScanState));
+          await setSelect('#saleBatchSelect', '__current__');
+          if (Number(await page.locator('#saleUnitPrice').inputValue()) !== 250) throw new Error('Current Product Price mode did not use the updated product price.');
+          await setSelect('#saleBatchSelect', barcodeBatch);
+          if (Number(await page.locator('#saleUnitPrice').inputValue()) !== 199) throw new Error('Selecting the older batch did not restore its original selling price.');
           await page.evaluate(() => show('stockout'));
           await page.locator('#outScanCode').fill(generatedBatch.barcode);
           const stockOutScanState = await page.locator('#outScanCode').evaluate(input => ({ kind: input.dataset.kind, batchId: input.dataset.batchId }));
