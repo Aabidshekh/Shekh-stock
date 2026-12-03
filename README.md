@@ -56,7 +56,7 @@ The same CI dependency installation reported 9 npm audit vulnerabilities (6 mode
 4. Run:
 
 ```powershell
-npm install
+npm install --ignore-scripts
 npm start
 ```
 
@@ -65,6 +65,10 @@ To create the installer:
 ```powershell
 npm run dist:win
 ```
+
+Dependency installation intentionally skips lifecycle scripts first. The project applies a compatibility patch to node-gyp's streaming extraction before rebuilding native SQLite dependencies against the installed Electron ABI. Use the commands above rather than running an unqualified `npm install`.
+
+The committed `package-lock.json` pins the tested dependency tree. Windows CI uses `npm ci`, reports npm advisories, and blocks installer builds while any high or critical dependency vulnerability remains.
 
 The installer is written to the `release` folder. On first launch, create the owner account and use a strong password of at least 12 characters.
 
