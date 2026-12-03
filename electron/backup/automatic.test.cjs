@@ -126,3 +126,31 @@ test("failed integrity verification never promotes a backup or prunes existing s
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test("corrupt same-day snapshot is quarantined and replaced only after a verified backup", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-quarantine-"));
+  const original = path.join(directory, "automatic-2026-12-06.sqlite");
+  await fs.writeFile(original, "corrupt-old-copy");
+  let verificationCount = 0;
+  const service = createAutomaticBackupService({
+    database: { backup: async target => fs.writeFile(target, "fresh-snapshot") },
+    backupDirectory: directory,
+    verifyBackup: async target => {
+      verificationCount++;
+      return (await fs.readFile(target, "utf8")) === "fresh-snapshot";
+    },
+    clock: () => new Date("2026-12-06T10:00:00.000Z")
+  });
+  try {
+    const result = await service.runIfDue();
+    assert.equal(result.skipped, false);
+    assert.equal(verificationCount, 2);
+    assert.equal(await fs.readFile(original, "utf8"), "fresh-snapshot");
+    const names = await fs.readdir(directory);
+    assert.equal(names.filter(name => name.includes(".corrupt-")).length, 1);
+    assert.equal(await fs.readFile(path.join(directory, names.find(name => name.includes(".corrupt-"))), "utf8"), "corrupt-old-copy");
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
