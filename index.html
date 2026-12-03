@@ -1204,7 +1204,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
               "Blockers: "+(report.blockers.length?report.blockers.join("; "):"No basic blockers detected; full reconciliation is still required."),
               report.note
             ];
-            alert(lines.join("\\n\\n"));
+            alert(lines.join("\n\n"));
           }catch(error){alert("Migration preview failed: "+error.message);}
           finally{migrationPreview.disabled=false;}
         });
