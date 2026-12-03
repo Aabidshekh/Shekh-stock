@@ -239,7 +239,7 @@ test("duplicate IMEI values are rejected by the database", () => {
   db.close();
 });
 
-test("database migrations reach version 9 and app data survives reopening", () => {
+test("database migrations reach version 10 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
   assert.equal(opened.schemaVersion,10);
