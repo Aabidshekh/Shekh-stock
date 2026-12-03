@@ -155,7 +155,7 @@ function registerHandlers() {
     const archived = archive();
 
     pendingImport = null;
-    return { success:true, backupPath, counts:validation.counts };
+    return { success:true, backupPath, counts:validation.counts, archive:{ importId:archived.importId, archivedRecords:archived.totalRecords } };
   });
 
   handleTrusted("database:backup", async (_event, token) => {
