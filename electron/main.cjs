@@ -19,6 +19,8 @@ let inventory;
 let commerce;
 let pendingImport = null;
 let automaticBackupTimer = null;
+let automaticBackups = null;
+let isFinalQuit = false;
 
 function registerHandlers() {
   // The legacy renderer only needs these three browser-storage keys. Never let
@@ -209,7 +211,7 @@ app.whenReady().then(() => {
     inventory = createInventoryService(database.db, auth);
     commerce = createCommerceService(database.db, auth);
     registerHandlers();
-    const automaticBackups = createAutomaticBackupService({
+    automaticBackups = createAutomaticBackupService({
       database,
       backupDirectory: path.join(app.getPath("userData"), "backups", "automatic"),
       retentionDays: 30
@@ -232,11 +234,21 @@ app.whenReady().then(() => {
   });
 });
 
-app.on("before-quit", () => {
+app.on("before-quit", event => {
   if (automaticBackupTimer) { clearInterval(automaticBackupTimer); automaticBackupTimer = null; }
-  if (database) {
-    try { database.close(); } catch {}
-    database = null;
+  if (database && !isFinalQuit) {
+    event.preventDefault();
+    isFinalQuit = true;
+    // Do not close SQLite while an automatic snapshot is still reading it.
+    Promise.resolve(automaticBackups?.waitForIdle())
+      .catch(error => console.error("Automatic backup did not finish cleanly:", error))
+      .finally(() => {
+        if (database) {
+          try { database.close(); } catch (error) { console.error("Database close failed:", error); }
+          database = null;
+        }
+        app.quit();
+      });
   }
 });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
