@@ -25,6 +25,8 @@ contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
   createStaff: input => ipcRenderer.invoke("auth:create-staff", input),
   listUsers: token => ipcRenderer.invoke("auth:list-users", token),
   deactivateStaff: input => ipcRenderer.invoke("auth:deactivate-staff", input),
+  resetStaffPassword: input => ipcRenderer.invoke("auth:reset-staff-password", input),
+  assignStaffToShop: input => ipcRenderer.invoke("auth:assign-staff-shop", input),
   adjustStock: input => ipcRenderer.invoke("inventory:adjust", input),
   createTransfer: input => ipcRenderer.invoke("transfer:create", input),
   dispatchTransfer: input => ipcRenderer.invoke("transfer:dispatch", input),
