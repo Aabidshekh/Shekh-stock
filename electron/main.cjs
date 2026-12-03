@@ -5,7 +5,7 @@ const { openDatabase } = require("./database/database.cjs");
 const { createAuthService } = require("./security/auth.cjs");
 const { createInventoryService } = require("./inventory/service.cjs");
 const { createCommerceService } = require("./commerce/service.cjs");
-const { createAutomaticBackupService } = require("./backup/automatic.cjs");
+const { createAutomaticBackupService, verifySQLiteBackup } = require("./backup/automatic.cjs");
 const { validateLegacyBackup } = require("./import/validate-backup.cjs");
 const { archiveLegacyData } = require("./import/archive-legacy.cjs");
 const { previewLegacyMigration } = require("./import/preview-legacy-migration.cjs");
@@ -156,6 +156,7 @@ function registerHandlers() {
     await fs.mkdir(backupDir, { recursive: true });
     const backupPath = path.join(backupDir, "before-import-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
     await database.backup(backupPath);
+    if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-import SQLite safety backup failed integrity verification. Import was stopped and no legacy data was changed.");
     const serialized = JSON.stringify(payload.data);
     const archive = database.db.transaction(() => {
       const archived = archiveLegacyData(database.db, payload.data);
@@ -182,6 +183,7 @@ function registerHandlers() {
     });
     if (result.canceled || !result.filePath) return { canceled: true };
     await database.backup(result.filePath);
+    if (!verifySQLiteBackup(result.filePath)) throw new Error("The database backup failed integrity verification. Do not rely on this backup file.");
     return { canceled: false, filePath: result.filePath };
   });
 }
