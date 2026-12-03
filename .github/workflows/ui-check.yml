@@ -55,7 +55,10 @@ jobs:
           await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
           // This browser-only smoke harness has no Electron main process or owner session.
           // Mark the renderer authenticated so it can exercise protected screens after login.
-          await page.evaluate(() => document.body.classList.add('ss-authenticated'));
+          await page.evaluate(() => {
+            document.body.classList.add('ss-authenticated');
+            document.querySelectorAll('.ss-auth-overlay').forEach(node => node.remove());
+          });
           const setSelect = async (selector, value) => page.locator(selector).evaluate((node, nextValue) => { node.value = nextValue; node.dispatchEvent(new Event('change', { bubbles: true })); }, value);
           const syntaxCheck = await page.evaluate(() => { try { new Function(document.querySelector('script')?.textContent || ''); return 'OK'; } catch (e) { return e.name + ': ' + e.message; } });
           console.log('APP SCRIPT SYNTAX CHECK ' + syntaxCheck);
