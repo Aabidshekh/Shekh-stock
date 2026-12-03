@@ -351,6 +351,39 @@ function createCommerceService(db, auth) {
       });
     return {sale,items};
   }
-  return {createLocation,createProduct,createProductWithOpeningStock,getLocations,getProducts,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview,getSaleDetails};
+  function getPurchaseHistory(token,filters={}) {
+    const user=auth.requireSession(token);
+    if(user.role!=="owner") throw new Error("Purchase history is available to the owner only.");
+    const locationId=filters.locationId||null,from=filters.from||null,to=filters.to||null;
+    return db.prepare(`SELECT p.id,p.purchase_number,p.supplier_name,p.location_id,l.name AS location_name,
+      p.subtotal_minor,p.tax_minor,p.total_minor,p.status,p.created_at,
+      COUNT(pi.id) AS item_count,COALESCE(SUM(pi.quantity),0) AS total_units
+      FROM purchases p JOIN locations l ON l.id=p.location_id
+      LEFT JOIN purchase_items pi ON pi.purchase_id=p.id
+      WHERE p.status='received' AND (? IS NULL OR p.location_id=?)
+        AND (? IS NULL OR date(p.created_at)>=date(?))
+        AND (? IS NULL OR date(p.created_at)<=date(?))
+      GROUP BY p.id ORDER BY p.created_at DESC LIMIT 500`)
+      .all(locationId,locationId,from,from,to,to);
+  }
+  function getPurchaseDetails(token,purchaseId) {
+    const user=auth.requireSession(token);
+    if(user.role!=="owner") throw new Error("Purchase details are available to the owner only.");
+    if(typeof purchaseId!=="string"||!purchaseId.trim()) throw new Error("Select a valid purchase.");
+    const purchase=db.prepare(`SELECT p.id,p.purchase_number,p.supplier_name,p.location_id,l.name AS location_name,
+      p.subtotal_minor,p.tax_minor,p.total_minor,p.status,p.created_at
+      FROM purchases p JOIN locations l ON l.id=p.location_id
+      WHERE p.id=? AND p.status='received'`).get(purchaseId);
+    if(!purchase) throw new Error("Received purchase was not found.");
+    const items=db.prepare(`SELECT pi.id,pi.product_id,pr.name AS product_name,pr.product_type,
+      pi.batch_id,pi.quantity,pi.unit_cost_minor,pi.gst_percent,pi.line_total_minor,
+      b.batch_number,b.unit_selling_price_minor,
+      (SELECT GROUP_CONCAT(d.imei, ', ') FROM devices d WHERE d.batch_id=pi.batch_id) AS imeis
+      FROM purchase_items pi JOIN products pr ON pr.id=pi.product_id
+      LEFT JOIN batches b ON b.id=pi.batch_id
+      WHERE pi.purchase_id=? ORDER BY pi.rowid`).all(purchaseId);
+    return {purchase,items};
+  }
+  return {createLocation,createProduct,createProductWithOpeningStock,getLocations,getProducts,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview,getSaleDetails,getPurchaseHistory,getPurchaseDetails};
 }
 module.exports={createCommerceService};

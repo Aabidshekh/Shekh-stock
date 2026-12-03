@@ -546,6 +546,32 @@ test("legacy stock planner reconciles IMEI and accessory on-hand against cost ba
 });
 
 
+test("normalized SQLite purchase history and details are owner-only and read-only", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',18,500)").run();
+  const commerce=createCommerceService(db,auth);
+  const purchase=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"p1",quantity:3,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  const history=commerce.getPurchaseHistory(owner);
+  assert.equal(history.length,1);
+  assert.equal(history[0].id,purchase.purchaseId);
+  assert.equal(history[0].total_units,3);
+  const details=commerce.getPurchaseDetails(owner,purchase.purchaseId);
+  assert.equal(details.purchase.purchase_number,purchase.purchaseNumber);
+  assert.equal(details.items.length,1);
+  assert.equal(details.items[0].product_name,"USB Cable");
+  assert.equal(details.items[0].unit_cost_minor,200);
+  assert.equal(details.items[0].imeis,null);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>commerce.getPurchaseHistory(staff),/owner only/);
+  assert.throws(()=>commerce.getPurchaseDetails(staff,purchase.purchaseId),/owner only/);
+  assert.throws(()=>db.prepare("UPDATE purchases SET total_minor=1 WHERE id=?").run(purchase.purchaseId),/read-only/);
+  db.close();
+});
+
 test("normalized SQLite sales history and invoice details are read-only and shop-scoped", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
