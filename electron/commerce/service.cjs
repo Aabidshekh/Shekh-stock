@@ -202,7 +202,7 @@ function createCommerceService(db, auth) {
       } else {
         const batchId=randomUUID();
         db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id)
-          VALUES (?,?,?,'RETURN',?,?,?,?,?)`).run(batchId,sold.product_id,sale.location_id,entry.quantity,entry.quantity,sold.unit_cost_minor,sold.unit_price_minor,returnId);
+          VALUES (?,?,?,'RETURN',?,?,?,?,?)`).run(batchId,sold.product_id,sale.location_id,entry.quantity,entry.quantity,sold.unit_cost_minor ?? 0,sold.unit_price_minor,returnId);
       }
       const current=balance.get(sold.product_id,sale.location_id)?.quantity||0;
       setBalance.run(sold.product_id,sale.location_id,current+entry.quantity);
