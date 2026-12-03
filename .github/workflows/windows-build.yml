@@ -31,7 +31,7 @@ jobs:
       - name: Install dependencies
         shell: pwsh
         run: |
-          if (Test-Path package-lock.json) { npm ci } else { npm install }
+          if (Test-Path package-lock.json) { npm ci --ignore-scripts } else { npm install --ignore-scripts }
 
       - name: Apply non-breaking dependency security fixes
         shell: bash
