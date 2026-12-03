@@ -141,6 +141,16 @@ jobs:
           const updatedStock = inventory.accessories.find(item => item.productId === accessory.id && item.location === 'Shop 1');
           const stockInBatch = inventory.batches.find(batch => batch.productId === accessory.id && batch.location === 'Shop 1' && batch.source === 'stock-in');
           if (Number(updatedStock?.qty) !== 8 || Number(stockInBatch?.qty) !== 3) throw new Error('Stock In did not increase the accessory quantity and create its batch.');
+          const batchValuation = await page.evaluate(productId => {
+            const opening = db.batches.find(batch => batch.productId === productId && batch.location === 'Shop 1' && batch.source === 'opening-stock');
+            const stockIn = db.batches.find(batch => batch.productId === productId && batch.location === 'Shop 1' && batch.source === 'stock-in');
+            stockIn.unitCost = 150;
+            stockIn.costVerified = true;
+            save();
+            const value = getLocationValuation('Shop 1');
+            return { purchase: value.purchase, selling: value.selling, missing: value.missing, openingCost: opening?.unitCost, stockInCost: stockIn?.unitCost };
+          }, accessory.id);
+          if (batchValuation.purchase !== 1075 || batchValuation.selling !== 1592 || batchValuation.missing !== 0) throw new Error('Inventory valuation did not use the actual remaining batch costs: ' + JSON.stringify(batchValuation));
           await page.evaluate(() => show('productList'));
           await page.locator('#productSearch').fill('CI Test Charger');
           if (!(await page.locator('#productRows').innerText()).includes('8 units')) throw new Error('Product List did not refresh to show the new Stock In quantity.');
