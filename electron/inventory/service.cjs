@@ -67,7 +67,7 @@ function createInventoryService(db, auth) {
     if (!Array.isArray(items) || !items.length) throw new Error("Transfer must contain at least one item.");
     if (fromLocationId === toLocationId || !getLocation.get(fromLocationId) || !getLocation.get(toLocationId)) throw new Error("Invalid transfer locations.");
     const transferId = randomUUID();
-    const transferNumber = "TR-" + Date.now().toString(36).toUpperCase();
+    const transferNumber = "TR-" + Date.now().toString(36).toUpperCase() + "-" + randomUUID().slice(0,6).toUpperCase();
     db.prepare("INSERT INTO transfers(id,transfer_number,from_location_id,to_location_id,status,requested_by) VALUES (?,?,?,?,?,?)")
       .run(transferId, transferNumber, fromLocationId, toLocationId, "requested", user.id);
     const insertItem = db.prepare("INSERT INTO transfer_items(id,transfer_id,product_id,requested_quantity) VALUES (?,?,?,?)");
