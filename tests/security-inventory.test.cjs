@@ -425,3 +425,27 @@ test("sales consume FIFO batches by default and honor an explicit batch choice",
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,3);
   db.close();
 });
+
+
+test("SQLite sales use stored batch selling prices unless the caller explicitly overrides", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','Charger','accessory',0,30000)").run();
+  const commerce=createCommerceService(db,auth);
+  const first=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",idempotencyKey:"price-purchase-1",items:[{productId:"p1",quantity:2,unitCostMinor:10000,unitSellingPriceMinor:20000}]});
+  const second=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier B",idempotencyKey:"price-purchase-2",items:[{productId:"p1",quantity:2,unitCostMinor:15000,unitSellingPriceMinor:25000}]});
+  const firstBatch=db.prepare("SELECT batch_id FROM purchase_items WHERE purchase_id=?").get(first.purchaseId).batch_id;
+  const secondBatch=db.prepare("SELECT batch_id FROM purchase_items WHERE purchase_id=?").get(second.purchaseId).batch_id;
+  assert.equal(db.prepare("SELECT unit_selling_price_minor FROM batches WHERE id=?").get(firstBatch).unit_selling_price_minor,20000);
+  assert.equal(db.prepare("SELECT unit_selling_price_minor FROM batches WHERE id=?").get(secondBatch).unit_selling_price_minor,25000);
+
+  const oldPriceSale=commerce.createSale(owner,{locationId:"shop-a",idempotencyKey:"price-sale-old",items:[{productId:"p1",quantity:1,batchId:firstBatch}]});
+  const newPriceSale=commerce.createSale(owner,{locationId:"shop-a",idempotencyKey:"price-sale-new",items:[{productId:"p1",quantity:1,batchId:secondBatch}]});
+  const overrideSale=commerce.createSale(owner,{locationId:"shop-a",idempotencyKey:"price-sale-override",items:[{productId:"p1",quantity:1,batchId:firstBatch,unitPriceMinor:30000}]});
+  assert.equal(db.prepare("SELECT unit_price_minor FROM sale_items WHERE sale_id=?").get(oldPriceSale.saleId).unit_price_minor,20000);
+  assert.equal(db.prepare("SELECT unit_price_minor FROM sale_items WHERE sale_id=?").get(newPriceSale.saleId).unit_price_minor,25000);
+  assert.equal(db.prepare("SELECT unit_price_minor FROM sale_items WHERE sale_id=?").get(overrideSale.saleId).unit_price_minor,30000);
+  db.close();
+});
