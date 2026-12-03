@@ -78,3 +78,28 @@ test("automatic backup rejects unsafe retention settings", () => {
     retentionDays: 0
   }), /retention/i);
 });
+
+
+test("waitForIdle resolves only after an in-progress backup finishes", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-wait-"));
+  let releaseBackup;
+  const gate = new Promise(resolve => { releaseBackup = resolve; });
+  const service = createAutomaticBackupService({
+    database: { backup: async target => { await gate; await fs.writeFile(target, "sqlite"); } },
+    backupDirectory: directory,
+    clock: () => new Date("2026-12-04T10:00:00.000Z")
+  });
+  try {
+    const running = service.runIfDue();
+    let idleResolved = false;
+    const idle = service.waitForIdle().then(() => { idleResolved = true; });
+    await Promise.resolve();
+    assert.equal(idleResolved, false);
+    releaseBackup();
+    await Promise.all([running, idle]);
+    assert.equal(idleResolved, true);
+  } finally {
+    releaseBackup();
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
