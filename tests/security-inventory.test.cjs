@@ -300,3 +300,14 @@ test("product creation and opening stock are atomic, with IMEIs validated before
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM batches WHERE product_id=? AND quantity_remaining=2 AND unit_cost_minor=100000").get(result.product.id).n,1);
   db.close();
 });
+
+
+test("all privileged IPC handlers reject frames outside the trusted local application", () => {
+  const mainSource=fs.readFileSync(path.join(__dirname,"../electron/main.cjs"),"utf8");
+  assert.match(mainSource,/const isTrustedAppFrame\s*=\s*event\s*=>/);
+  assert.match(mainSource,/const handleTrusted\s*=\s*\(channel, handler\)\s*=>\s*ipcMain\.handle\(channel,\s*\(event,\s*\.\.\.args\)\s*=>\s*\{\s*if\s*\(!isTrustedAppFrame\(event\)\)/);
+  const rawHandlers=mainSource.match(/ipcMain\.handle\(/g)||[];
+  assert.equal(rawHandlers.length,1,"Only the trusted IPC wrapper may call ipcMain.handle directly");
+  const privilegedCalls=mainSource.match(/^\s*handleTrusted\(/gm)||[];
+  assert.ok(privilegedCalls.length>=15,"Expected all privileged IPC endpoints to use the trusted wrapper");
+});
