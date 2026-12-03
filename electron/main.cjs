@@ -10,6 +10,7 @@ const { validateLegacyBackup } = require("./import/validate-backup.cjs");
 const { archiveLegacyData } = require("./import/archive-legacy.cjs");
 const { previewLegacyMigration } = require("./import/preview-legacy-migration.cjs");
 const { planLegacyCatalog } = require("./import/migrate-legacy-catalog.cjs");
+const { planLegacyStock } = require("./import/plan-legacy-stock.cjs");
 const fs = require("node:fs/promises");
 
 app.setName("Shekh Stock");
@@ -131,7 +132,14 @@ function registerHandlers() {
     try { data = JSON.parse(raw); } catch { throw new Error("Stored legacy shop data is not valid JSON."); }
     const report = previewLegacyMigration(database.db, data);
     const catalog = planLegacyCatalog(database.db, data);
-    return { ...report, catalogMigration: {
+    const stock = planLegacyStock(data);
+    return { ...report, stockMigration: {
+      ready: stock.ready,
+      summary: stock.summary,
+      blockers: stock.blockers,
+      warnings: stock.warnings,
+      note: stock.note
+    }, catalogMigration: {
       ready: catalog.ready,
       counts: catalog.counts,
       blockers: catalog.blockers,
