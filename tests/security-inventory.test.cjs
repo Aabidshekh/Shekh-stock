@@ -395,3 +395,27 @@ test("legacy backup preview counts all business ledgers and rejects orphan stock
   assert.equal(fractional.valid,false);
   assert.ok(fractional.errors.some(message=>message.includes("fractional unit quantity")));
 });
+
+
+test("sales consume FIFO batches by default and honor an explicit batch choice", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('p1','Charger','accessory',0)").run();
+  const commerce=createCommerceService(db,auth);
+  const first=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",idempotencyKey:"fifo-purchase-1",items:[{productId:"p1",quantity:2,unitCostMinor:1000}]});
+  const second=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier B",idempotencyKey:"fifo-purchase-2",items:[{productId:"p1",quantity:3,unitCostMinor:2000}]});
+  const firstBatch=db.prepare("SELECT batch_id FROM purchase_items WHERE purchase_id=?").get(first.purchaseId).batch_id;
+  const secondBatch=db.prepare("SELECT batch_id FROM purchase_items WHERE purchase_id=?").get(second.purchaseId).batch_id;
+
+  const fifoSale=commerce.createSale(owner,{locationId:"shop-a",idempotencyKey:"fifo-sale-1",items:[{productId:"p1",quantity:1,unitPriceMinor:3000}]});
+  assert.equal(db.prepare("SELECT unit_cost_minor FROM sale_items WHERE sale_id=?").get(fifoSale.saleId).unit_cost_minor,1000);
+
+  const manualSale=commerce.createSale(owner,{locationId:"shop-a",idempotencyKey:"manual-batch-sale-1",items:[{productId:"p1",quantity:1,unitPriceMinor:3000,batchId:secondBatch}]});
+  assert.equal(db.prepare("SELECT unit_cost_minor FROM sale_items WHERE sale_id=?").get(manualSale.saleId).unit_cost_minor,2000);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(firstBatch).quantity_remaining,1);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(secondBatch).quantity_remaining,2);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,3);
+  db.close();
+});
