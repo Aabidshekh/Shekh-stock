@@ -12,6 +12,7 @@ const { previewLegacyMigration } = require("./import/preview-legacy-migration.cj
 const { planLegacyCatalog, migrateLegacyCatalog } = require("./import/migrate-legacy-catalog.cjs");
 const { planLegacyStock } = require("./import/plan-legacy-stock.cjs");
 const { planLegacyStockImport, migrateLegacyStock, reconcileLegacyStock } = require("./import/migrate-legacy-stock.cjs");
+const { planLegacyTransactionImport, migrateLegacyTransactions, reconcileLegacyTransactions } = require("./import/migrate-legacy-transactions.cjs");
 const { planLegacyTransactions } = require("./import/plan-legacy-transactions.cjs");
 const fs = require("node:fs/promises");
 
@@ -174,6 +175,27 @@ function registerHandlers() {
     return { ...result, backupPath, activeDataSourceChanged:false, note:"Stock is staged in SQLite; the active screens have not been switched." };
   });
 
+  handleTrusted("migration:commit-transactions", async (_event, token) => {
+    const owner = auth.requireOwner(token);
+    const raw = database.db.prepare("SELECT value FROM app_kv WHERE key='shekh-stock-v3'").get()?.value;
+    if (!raw) throw new Error("No legacy shop data is available in this database.");
+    let data;
+    try { data = JSON.parse(raw); } catch { throw new Error("Stored legacy shop data is not valid JSON."); }
+    const transactionPlan = planLegacyTransactionImport(database.db, data);
+    if (!transactionPlan.ready) throw new Error("Transaction migration is blocked: " + transactionPlan.blockers.join(" "));
+    const stockCheck = reconcileLegacyStock(database.db, data);
+    if (!stockCheck.ready) throw new Error("Stock must be staged and reconciled before transaction history is imported.");
+    const backupDir = path.join(app.getPath("userData"), "backups");
+    await fs.mkdir(backupDir, { recursive: true });
+    const backupPath = path.join(backupDir, "before-transaction-migration-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
+    await database.backup(backupPath);
+    if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-migration SQLite safety backup failed integrity verification. No transactions were staged.");
+    const result = migrateLegacyTransactions(database.db, data, owner.id);
+    const reconciliation = reconcileLegacyTransactions(database.db, data);
+    if (!reconciliation.ready) throw new Error("Transaction staging completed but reconciliation failed: " + reconciliation.blockers.join(" "));
+    return { ...result, reconciliation, backupPath, activeDataSourceChanged:false, note:"Historical purchases, sales and supplier payments are staged. Other legacy event types remain in an immutable source archive. No current stock quantity was changed." };
+  });
+
   handleTrusted("migration:preview-legacy", (_event, token) => {
     auth.requireOwner(token);
     const raw = database.db.prepare("SELECT value FROM app_kv WHERE key='shekh-stock-v3'").get()?.value;
@@ -184,13 +206,17 @@ function registerHandlers() {
     const catalog = planLegacyCatalog(database.db, data);
     const stock = planLegacyStock(data);
     const transactions = planLegacyTransactions(data);
+    const transactionImport = planLegacyTransactionImport(database.db, data);
     return { ...report, transactionMigration: {
       ready: transactions.ready,
       counts: transactions.counts,
       sourceTotals: transactions.sourceTotals,
       blockers: transactions.blockers,
       warnings: transactions.warnings,
-      note: transactions.note
+      note: transactions.note,
+      importReady: transactionImport.ready,
+      importBlockers: transactionImport.blockers,
+      reconciliation: reconcileLegacyTransactions(database.db, data)
     }, stockMigration: {
       ready: stock.ready,
       summary: stock.summary,

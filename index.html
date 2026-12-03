@@ -1212,6 +1212,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
               "Transaction source values: purchases ₹"+(report.transactionMigration.sourceTotals.purchaseLineValueMinor/100).toFixed(2)+" / sales ₹"+(report.transactionMigration.sourceTotals.saleLineValueMinor/100).toFixed(2),
               "Transaction blockers: "+(report.transactionMigration.blockers.length?report.transactionMigration.blockers.join("; "):"None"),
               "Transaction warnings: "+(report.transactionMigration.warnings.length?report.transactionMigration.warnings.join("; "):"None"),
+              "SQLite transaction reconciliation: "+(report.transactionMigration.reconciliation.ready?"PASS":report.transactionMigration.reconciliation.imported?"BLOCKED":"Not staged")+(report.transactionMigration.reconciliation.blockers.length?(" — "+report.transactionMigration.reconciliation.blockers.join("; ")):""),
               report.transactionMigration.note,
               report.stockMigration.note,
               report.catalogMigration.note,
@@ -1248,9 +1249,23 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
           }catch(error){alert("Stock migration not performed: "+error.message);}
           finally{stageStock.disabled=false;}
         });
+        const stageTransactions=document.createElement("button");stageTransactions.textContent="Stage Transactions in SQLite";
+        stageTransactions.addEventListener("click",async()=>{
+          stageTransactions.disabled=true;
+          try{
+            const report=await window.shekhDesktop.previewLegacyMigration(token);
+            if(!report.transactionMigration.ready||!report.transactionMigration.importReady)throw new Error("Transaction migration is blocked. Resolve the preview blockers first: "+(report.transactionMigration.importBlockers||report.transactionMigration.blockers).join("; "));
+            if(!report.stockMigration.reconciliation.ready)throw new Error("Stage and reconcile stock first.");
+            const counts=report.transactionMigration.counts;
+            if(!confirm("Stage historical transaction records in SQLite?\\n\\nPurchases: "+counts.purchases+"\\nSales: "+counts.sales+"\\nSupplier payments: "+counts.supplierPayments+"\\nReturns/damage/transfers/adjustments: archived immutably\\n\\nThis does not change current stock balances. A verified backup is created first."))return;
+            const result=await window.shekhDesktop.commitLegacyTransactions(token);
+            alert("Historical transactions staged.\\nPurchases: "+result.counts.purchases+"\\nSales: "+result.counts.sales+"\\nSupplier payments: "+result.counts.supplierPayments+"\\nOther archived records: "+result.counts.archivedRecords+"\\nReconciliation: "+(result.reconciliation.ready?"PASS":"BLOCKED")+"\\nBackup: "+result.backupPath+"\\n\\nActive business screens are not switched yet.");
+          }catch(error){alert("Transaction migration not performed: "+error.message);}
+          finally{stageTransactions.disabled=false;}
+        });
         const logout=document.createElement("button");logout.textContent="Sign Out";
         logout.addEventListener("click",()=>{window.shekhDesktop.logout(token);location.reload();});
-        tools.append(who,backup,importButton,migrationPreview,stageCatalog,stageStock,logout);sidebar.appendChild(tools);
+        tools.append(who,backup,importButton,migrationPreview,stageCatalog,stageStock,stageTransactions,logout);sidebar.appendChild(tools);
       }
       window.shekhDesktopSession=Object.freeze({role:"owner",displayName:owner.displayName,token});
       setupStaffManager();
