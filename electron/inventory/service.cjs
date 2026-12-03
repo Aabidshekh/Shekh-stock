@@ -38,7 +38,7 @@ function createInventoryService(db, auth) {
             product.purchase_price_minor,product.selling_price_minor,referenceId);
       } else if (fromLocationId) {
         let remaining=quantity;
-        const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,id").all(productId,fromLocationId);
+        const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(productId,fromLocationId);
         for (const batch of batches) {
           if (remaining<=0) break;
           const take=Math.min(remaining,batch.quantity_remaining);
@@ -91,7 +91,7 @@ function createInventoryService(db, auth) {
       if (current < item.requested_quantity) throw new Error("Insufficient stock to dispatch all transfer items.");
       const p=getProduct.get(item.product_id);
       if (p.product_type==="mobile") throw new Error("Mobile transfers require an IMEI-level transfer workflow and are not enabled in this build.");
-      const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,id").all(item.product_id,transfer.from_location_id);
+      const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(item.product_id,transfer.from_location_id);
       let remaining=item.requested_quantity,costTotal=0;
       const layers=[];
       for(const batch of batches){
