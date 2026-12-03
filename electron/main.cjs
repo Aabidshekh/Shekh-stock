@@ -9,6 +9,7 @@ const { createAutomaticBackupService, verifySQLiteBackup } = require("./backup/a
 const { validateLegacyBackup } = require("./import/validate-backup.cjs");
 const { archiveLegacyData } = require("./import/archive-legacy.cjs");
 const { previewLegacyMigration } = require("./import/preview-legacy-migration.cjs");
+const { planLegacyCatalog } = require("./import/migrate-legacy-catalog.cjs");
 const fs = require("node:fs/promises");
 
 app.setName("Shekh Stock");
@@ -128,7 +129,14 @@ function registerHandlers() {
     if (!raw) throw new Error("No legacy shop data is available in this database. Import a validated JSON backup first.");
     let data;
     try { data = JSON.parse(raw); } catch { throw new Error("Stored legacy shop data is not valid JSON."); }
-    return previewLegacyMigration(database.db, data);
+    const report = previewLegacyMigration(database.db, data);
+    const catalog = planLegacyCatalog(database.db, data);
+    return { ...report, catalogMigration: {
+      ready: catalog.ready,
+      counts: catalog.counts,
+      blockers: catalog.blockers,
+      note: "Catalog staging only; stock quantities, IMEIs and transaction history are not migrated in this phase."
+    }};
   });
 
   handleTrusted("import:validate-json", async () => {
