@@ -1,7 +1,7 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
-const BACKUP_NAME = /^automatic-\\d{4}-\\d{2}-\\d{2}\\.sqlite$/;
+const BACKUP_NAME = /^automatic-\d{4}-\d{2}-\d{2}\.sqlite$/;
 
 function createAutomaticBackupService({ database, backupDirectory, retentionDays = 30, clock = () => new Date(), fileSystem = fs }) {
   if (!database || typeof database.backup !== "function") throw new Error("A SQLite backup provider is required.");
