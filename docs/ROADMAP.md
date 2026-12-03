@@ -46,6 +46,7 @@
 ## Phase 4 — Owner/staff permissions and location isolation
 - [x] Backend foundation restricts owner-only product/location setup and manual adjustments.
 - [x] Backend foundation scopes staff product/location/stock views to the assigned shop and omits purchase cost.
+- [x] Backend owner-only staff account listing and deactivation APIs; deactivated accounts are rejected on the next protected request.
 - [ ] Build owner staff-management UI: create, deactivate, reset credentials, and assign one shop per staff account.
 - [ ] Enable staff sign-in only after every visible screen and every backend action is permission-checked.
 - [ ] Hide godown and other shops' stock from staff; prevent staff from changing the active shop or writing stock to another location.
@@ -81,12 +82,19 @@
 - [ ] Real Windows smoke tests: install, update, first-run owner setup, restart persistence, backup/restore, barcode scanner, printer, and multi-location data isolation.
 - [ ] Release only after all business screens use the normalized SQLite source of truth and reconciliation/tests pass.
 
+## Commercial product architecture rules
+- Keep the normalized inventory and transaction engine business-type neutral: product types, units, categories, locations, batches, prices, taxes, suppliers, customers, and stock movements must not assume mobile-phone-only workflows.
+- Keep mobile-only features such as IMEI/device identity as optional product capabilities, not requirements for every product.
+- Keep business vertical presets (mobile shop, wholesale, general retail, medical/general store) and their screen/design changes out of this desktop completion phase; do not redesign the approved UI until the owner requests it.
+- Plan licensing as a separate entitlement layer: licensed user seats, concurrent sessions, devices, shops/locations, and optional modules must be independently enforceable. Installer scope (current Windows account vs all Windows accounts) is not a license entitlement.
+- Commercial release security requires tested authorization at every backend entry point, durable audit history, safe backup/restore, data migration reconciliation, and license tamper resistance. Do not market the current testing build as production-ready.
+
 ## Later phases — deliberately out of current scope
 - [ ] Central server and secure private connectivity for remote shops.
 - [ ] Android interface using the same permissions and central API.
 - [ ] iPhone support after the Windows and Android workflows are stable.
 
 ## Verified current status
-The latest verified Windows build at commit `b4ddd5f1407e3b5bafe77fb195377f6c2daec5d1` passed 19/19 automated tests, passed the zero-vulnerability npm audit gate, and built the Windows x64 NSIS installer. A newer validation run adds expanded legacy-backup checks and dashboard date-range regressions. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
+The latest previously verified Windows build (2 December 2026) passed 22/22 automated tests, passed the zero-vulnerability npm audit gate, and built the Windows x64 NSIS installer. Subsequent staff-management API changes have been committed on `desktop-foundation` and still require a fresh CI run before they are considered verified. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
 
 The desktop app has an owner sign-in gate and SQLite persistence bridge. Location and product/opening-stock creation are wired to normalized SQLite. The remaining commerce screens still primarily read/write the legacy JSON compatibility state; the normalized purchase, sale, return, damage, transfer, inventory, and sales-history APIs are not yet the active screen data path. Staff sign-in remains disabled intentionally. Do not use the unfinished migration as the only record system for live business transactions.
