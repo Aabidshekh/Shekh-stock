@@ -11,8 +11,8 @@
     "test": "node --test"
   },
   "devDependencies": {
-    "electron": "^39.2.7",
-    "electron-builder": "^26.3.0"
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.1"
   },
   "dependencies": {
     "better-sqlite3": "^12.4.1"
