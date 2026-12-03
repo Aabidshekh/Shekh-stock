@@ -19,6 +19,7 @@ test("automatic backup creates one daily snapshot and prunes old snapshots", asy
       database,
       backupDirectory: directory,
       retentionDays: 3,
+      verifyBackup: async () => true,
       clock: () => new Date(day + "T12:00:00.000Z")
     });
     const [first, concurrent] = await Promise.all([service.runIfDue(), service.runIfDue()]);
@@ -30,6 +31,7 @@ test("automatic backup creates one daily snapshot and prunes old snapshots", asy
       database,
       backupDirectory: directory,
       retentionDays: 3,
+      verifyBackup: async () => true,
       clock: () => new Date(day + "T18:00:00.000Z")
     });
     const restartResult = await afterRestart.runIfDue();
@@ -59,6 +61,7 @@ test("failed automatic backup leaves no partial snapshot and can retry", async (
       await fs.writeFile(target, "ok");
     } },
     backupDirectory: directory,
+    verifyBackup: async () => true,
     clock: () => new Date("2026-12-03T12:00:00.000Z")
   });
   try {
@@ -87,6 +90,7 @@ test("waitForIdle resolves only after an in-progress backup finishes", async () 
   const service = createAutomaticBackupService({
     database: { backup: async target => { await gate; await fs.writeFile(target, "sqlite"); } },
     backupDirectory: directory,
+    verifyBackup: async () => true,
     clock: () => new Date("2026-12-04T10:00:00.000Z")
   });
   try {
@@ -100,6 +104,25 @@ test("waitForIdle resolves only after an in-progress backup finishes", async () 
     assert.equal(idleResolved, true);
   } finally {
     releaseBackup();
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test("failed integrity verification never promotes a backup or prunes existing snapshots", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-integrity-"));
+  await fs.writeFile(path.join(directory, "automatic-2026-12-04.sqlite"), "known-good");
+  const service = createAutomaticBackupService({
+    database: { backup: async target => fs.writeFile(target, "corrupt") },
+    backupDirectory: directory,
+    verifyBackup: async () => false,
+    clock: () => new Date("2026-12-05T10:00:00.000Z")
+  });
+  try {
+    await assert.rejects(service.runIfDue(), /integrity verification/);
+    assert.deepEqual((await fs.readdir(directory)).sort(), ["automatic-2026-12-04.sqlite"]);
+    assert.equal(await fs.readFile(path.join(directory, "automatic-2026-12-04.sqlite"), "utf8"), "known-good");
+  } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
