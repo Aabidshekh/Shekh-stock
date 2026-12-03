@@ -72,6 +72,7 @@
 
 ## Phase 6 — Backup, resilience, testing and release
 - [x] Automated Node tests cover authentication, lockout, staff transfer lifecycle/partial receipt, owner-only adjustments, staff scoping, purchase/FIFO sale, IMEI purchase/sale/return, damage accounting, immutable history, trusted-frame IPC enforcement, schema-v5-to-v8 upgrade, SQLite backup/restore integrity, full legacy backup preview validation, duplicate IMEI, and whole-unit quantity validation.
+- [ ] New owner-only staff listing/deactivation test is added; verify it in the next CI run before treating it as passed.
 - [x] Latest verified Windows CI run: 22 tests passed, 0 failed; Windows x64 NSIS installer built and uploaded successfully.
 - [x] Dependency audit now reports 0 vulnerabilities; CI blocks builds if any npm vulnerability is reported.
 - [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales barcode auto-add to invoice cart, Stock Out barcode scanning, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
@@ -95,6 +96,6 @@
 - [ ] iPhone support after the Windows and Android workflows are stable.
 
 ## Verified current status
-The latest previously verified Windows build (2 December 2026) passed 22/22 automated tests, passed the zero-vulnerability npm audit gate, and built the Windows x64 NSIS installer. Subsequent staff-management API changes have been committed on `desktop-foundation` and still require a fresh CI run before they are considered verified. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
+The latest previously verified Windows build (2 December 2026) passed 22/22 automated tests, passed the zero-vulnerability npm audit gate, and built the Windows x64 NSIS installer. Owner-only staff listing/deactivation backend endpoints and a focused regression test have since been committed on `desktop-foundation`; the new test and installer still require a fresh CI run before they are considered verified. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
 
 The desktop app has an owner sign-in gate and SQLite persistence bridge. Location and product/opening-stock creation are wired to normalized SQLite. The remaining commerce screens still primarily read/write the legacy JSON compatibility state; the normalized purchase, sale, return, damage, transfer, inventory, and sales-history APIs are not yet the active screen data path. Staff sign-in remains disabled intentionally. Do not use the unfinished migration as the only record system for live business transactions.
