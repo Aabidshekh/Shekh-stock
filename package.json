@@ -8,7 +8,8 @@
     "start": "npm run rebuild:electron && electron .",
     "rebuild:electron": "electron-builder install-app-deps",
     "dist:win": "npm run rebuild:electron && electron-builder --win nsis --publish never",
-    "test": "node --test"
+    "test": "node --test",
+    "postinstall": "node scripts/patch-node-gyp-tar8.cjs"
   },
   "devDependencies": {
     "electron": "^45.6.0",
