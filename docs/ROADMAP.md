@@ -76,8 +76,10 @@
 - [x] Latest verified Windows CI run: 22 tests passed, 0 failed; Windows x64 NSIS installer built and uploaded successfully.
 - [x] Dependency audit now reports 0 vulnerabilities; CI blocks builds if any npm vulnerability is reported.
 - [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales barcode auto-add to invoice cart, Stock Out barcode scanning, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
+- [x] Add focused tests for automatic backup concurrency, daily cadence, retention pruning, same-day restart behavior, and retry after backup failure (awaiting CI verification).
 - [ ] Extend automated integration tests for repeat legacy migration, concurrent/double-submit sales, returns, damage, profit, location isolation, and normalized SQLite screen workflows.
-- [ ] Add automatic scheduled local backup with configurable retention and visible last-backup status.
+- [x] Add automatic daily local SQLite backup on app startup and while running (six-hour checks), atomic temporary-file promotion, same-day restart protection, and 30-day retention.
+- [ ] Add configurable backup destination/retention and visible last-backup status; verify automatic backup/restore on Windows and second HDD / external drive.
 - [ ] Verify restore from a second HDD / external backup and recovery after primary disk failure.
 - [ ] Verify offline operation with no public server or cloud hosting.
 - [ ] Real Windows smoke tests: install, update, first-run owner setup, restart persistence, backup/restore, barcode scanner, printer, and multi-location data isolation.
@@ -96,6 +98,6 @@
 - [ ] iPhone support after the Windows and Android workflows are stable.
 
 ## Verified current status
-The latest previously verified Windows build (2 December 2026) passed 22/22 automated tests, passed the zero-vulnerability npm audit gate, and built the Windows x64 NSIS installer. Owner-only staff listing/deactivation backend endpoints and a focused regression test have since been committed on `desktop-foundation`; the new test and installer still require a fresh CI run before they are considered verified. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
+The latest previously verified Windows build (2 December 2026) passed 22/22 automated tests, passed the zero-vulnerability npm audit gate, and built the Windows x64 NSIS installer. Owner-only staff listing/deactivation backend endpoints, focused regression tests, and automatic daily backup service/tests have since been committed on `desktop-foundation`; these additions still require a fresh CI run before they are considered verified. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
 
 The desktop app has an owner sign-in gate and SQLite persistence bridge. Location and product/opening-stock creation are wired to normalized SQLite. The remaining commerce screens still primarily read/write the legacy JSON compatibility state; the normalized purchase, sale, return, damage, transfer, inventory, and sales-history APIs are not yet the active screen data path. Staff sign-in remains disabled intentionally. Do not use the unfinished migration as the only record system for live business transactions.
