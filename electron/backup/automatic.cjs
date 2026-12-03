@@ -1,0 +1,50 @@
+const fs = require("node:fs/promises");
+const path = require("node:path");
+
+const BACKUP_NAME = /^automatic-\\d{4}-\\d{2}-\\d{2}\\.sqlite$/;
+
+function createAutomaticBackupService({ database, backupDirectory, retentionDays = 30, clock = () => new Date(), fileSystem = fs }) {
+  if (!database || typeof database.backup !== "function") throw new Error("A SQLite backup provider is required.");
+  if (!backupDirectory || typeof backupDirectory !== "string") throw new Error("A backup directory is required.");
+  if (!Number.isInteger(retentionDays) || retentionDays < 1 || retentionDays > 365) throw new Error("Backup retention must be between 1 and 365 days.");
+
+  let running = null;
+  let lastBackupDate = null;
+
+  async function runIfDue() {
+    if (running) return running;
+    const today = clock().toISOString().slice(0, 10);
+    if (lastBackupDate === today) return { skipped: true, reason: "already-backed-up-today" };
+
+    running = (async () => {
+      await fileSystem.mkdir(backupDirectory, { recursive: true });
+      const finalPath = path.join(backupDirectory, `automatic-${today}.sqlite`);
+      const temporaryPath = finalPath + ".partial";
+      try {
+        await database.backup(temporaryPath);
+        await fileSystem.rename(temporaryPath, finalPath);
+        lastBackupDate = today;
+      } catch (error) {
+        try { await fileSystem.unlink(temporaryPath); } catch {}
+        throw error;
+      }
+
+      const entries = await fileSystem.readdir(backupDirectory, { withFileTypes: true });
+      const valid = entries
+        .filter(entry => entry.isFile() && BACKUP_NAME.test(entry.name))
+        .map(entry => ({ name: entry.name, date: entry.name.slice("automatic-".length, -".sqlite".length) }))
+        .sort((a, b) => b.date.localeCompare(a.date));
+      for (const old of valid.slice(retentionDays)) {
+        await fileSystem.unlink(path.join(backupDirectory, old.name));
+      }
+      return { skipped: false, filePath: finalPath, retained: Math.min(valid.length, retentionDays) };
+    })();
+
+    try { return await running; }
+    finally { running = null; }
+  }
+
+  return { runIfDue };
+}
+
+module.exports = { createAutomaticBackupService };
