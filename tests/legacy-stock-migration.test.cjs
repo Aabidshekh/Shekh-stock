@@ -17,7 +17,7 @@ test("legacy stock staging creates balances, IMEIs, opening layers and is idempo
  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case-1'").get().quantity,3);
  assert.equal(db.prepare("SELECT status FROM devices WHERE imei='123456789012345'").get().status,"in_stock");
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE movement_type='opening' AND reference_type='legacy_import'").get().n,2);
- assert.equal(migrateLegacyStock(db,data).replayed,true);assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices").get().n,1);
+ assert.equal(migrateLegacyStock(db,data).replayed,true);assert.equal(planLegacyStockImport(db,data).replayed,true);assert.equal(planLegacyStockImport(db,data).ready,true);assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices").get().n,1);
  db.prepare("UPDATE inventory_balances SET quantity=2 WHERE product_id='phone-1'").run();
  assert.equal(reconcileLegacyStock(db,data).ready,false);close();
 });

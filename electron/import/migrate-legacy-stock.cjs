@@ -11,6 +11,8 @@ function statusOf(device,location){
 }
 function planLegacyStockImport(db,data){
  const stock=planLegacyStock(data),blockers=[...stock.blockers],importId=createLegacyImportId(data);
+ const completed=db.prepare("SELECT source_hash,details_json FROM legacy_normalization_phases WHERE import_id=? AND phase='stock'").get(importId);
+ if(completed){if(completed.source_hash!==importId)throw new Error("A different legacy source is already recorded for this stock import.");return {...stock,ready:true,blockers:[],importId,replayed:true,counts:JSON.parse(completed.details_json||"{}")};}
  const phases=db.prepare("SELECT import_id FROM legacy_normalization_phases WHERE phase='catalog'").all();
  if(!phases.some(x=>x.import_id===importId))blockers.push("Stage the matching legacy catalog in SQLite before importing stock.");
  for(const b of rows(data.batches)){
