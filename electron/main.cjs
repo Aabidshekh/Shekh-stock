@@ -94,6 +94,8 @@ function registerHandlers() {
   handleTrusted("auth:logout", (_event, token) => { auth.logout(token); return { success: true }; });
   handleTrusted("auth:change-password", async (_event, input) => auth.changePassword(input.token,input.currentPassword,input.newPassword));
   handleTrusted("auth:create-staff", async (_event, input) => auth.createStaff(input.token,input.staff));
+  handleTrusted("auth:list-users", (_event, token) => auth.listUsers(token));
+  handleTrusted("auth:deactivate-staff", (_event, input) => auth.deactivateStaff(input.token,input.staffId));
 
   handleTrusted("inventory:adjust", (_event, input) => inventory.adjustStock(input.token,input.movement));
   handleTrusted("transfer:create", (_event, input) => inventory.createTransfer(input.token,input.transfer));
