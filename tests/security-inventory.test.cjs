@@ -355,3 +355,43 @@ test("SQLite backup restores application data and passes integrity check", async
   restored.close();
   fs.rmSync(folder,{recursive:true,force:true});
 });
+
+
+test("legacy backup preview counts all business ledgers and rejects orphan stock", () => {
+  const payload={
+    app:"Shekh Stock",
+    version:1,
+    data:{
+      locations:["Shop 1"],
+      products:[{id:"p1"}],
+      devices:[{id:"d1",productId:"p1",imei:"123456789012345",location:"Shop 1"}],
+      accessories:[{productId:"p1",location:"Shop 1",qty:2}],
+      batches:[{id:"b1",productId:"p1",location:"Shop 1",qty:2}],
+      transfers:[{productId:"p1",qty:1}],
+      stockOuts:[{productId:"p1",qty:1}],
+      sales:[{id:"s1",location:"Shop 1"}],
+      returns:[{productId:"p1",qty:1}],
+      damages:[{productId:"p1",qty:1}],
+      adjustments:[{productId:"p1",qty:1}],
+      suppliers:[{id:"sup1"}],
+      supplierPayments:[{supplierId:"sup1",amount:100}],
+      purchases:[{productId:"p1",qty:2}],
+      purchaseReturns:[{productId:"p1",qty:1}],
+      categories:["Mobile"]
+    }
+  };
+  const valid=validateLegacyBackup(payload);
+  assert.equal(valid.valid,true);
+  assert.equal(valid.counts.supplierPayments,1);
+  assert.equal(valid.counts.purchaseReturns,1);
+  assert.equal(valid.counts.damages,1);
+  assert.equal(valid.counts.orphanProductReferences,0);
+
+  const orphan=validateLegacyBackup({...payload,data:{...payload.data,accessories:[{productId:"missing",location:"Shop 1",qty:1}]}});
+  assert.equal(orphan.valid,false);
+  assert.ok(orphan.errors.some(message=>message.includes("accessories record(s) refer to missing products")));
+
+  const fractional=validateLegacyBackup({...payload,data:{...payload.data,accessories:[{productId:"p1",location:"Shop 1",qty:1.5}]}});
+  assert.equal(fractional.valid,false);
+  assert.ok(fractional.errors.some(message=>message.includes("fractional unit quantity")));
+});
