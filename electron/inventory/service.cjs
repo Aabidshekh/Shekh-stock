@@ -35,7 +35,7 @@ function createInventoryService(db, auth) {
       if (toLocationId) {
         db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id)
           VALUES (?,?,?, ?,?,?,?,?,?)`).run(randomUUID(),productId,toLocationId,movementType.toUpperCase(),quantity,quantity,
-            product.purchase_price_minor,product.selling_price_minor,referenceId);
+            product.purchase_price_minor ?? 0,product.selling_price_minor ?? null,referenceId);
       } else if (fromLocationId) {
         let remaining=quantity;
         const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(productId,fromLocationId);
