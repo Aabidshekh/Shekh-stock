@@ -2,7 +2,7 @@ name: Shekh Stock browser smoke test
 
 on:
   push:
-    branches: [main]
+    branches: [main, desktop-foundation]
     paths:
       - 'index.html'
       - 'sw.js'
