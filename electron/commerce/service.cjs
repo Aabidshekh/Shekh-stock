@@ -52,7 +52,7 @@ function createCommerceService(db, auth) {
         gst: item.gst,
         imeis: Array.isArray(item.imeis) ? [...item.imeis].sort() : [],
         batchNumber: String(item.batchNumber || "")
-      })).sort((a,b)=>a.productId.localeCompare(b.productId)||a.unitCostMinor-b.unitCostMinor||a.quantity-b.quantity||a.gst-b.gst||a.batchNumber.localeCompare(b.batchNumber))
+      })).sort((a,b)=>a.productId.localeCompare(b.productId)||a.unitCostMinor-b.unitCostMinor||a.unitSellingPriceMinor-b.unitSellingPriceMinor||a.quantity-b.quantity||a.gst-b.gst||a.batchNumber.localeCompare(b.batchNumber))
     });
     if (idempotencyKey) {
       const existing = db.prepare("SELECT * FROM purchases WHERE idempotency_key=?").get(idempotencyKey);
