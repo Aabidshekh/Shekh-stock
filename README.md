@@ -1,31 +1,57 @@
 # Shekh Stock
 
-Shekh Stock is being prepared as an offline-first Windows desktop inventory app, with a later central-server and Android phase.
+Shekh Stock is being prepared as an offline-first Windows desktop inventory application. The current development branch is `desktop-foundation`; keep `main` untouched until the desktop release is complete and explicitly approved.
 
-## Current desktop foundation
+## Desktop foundation
 
-- Existing inventory interface and approved dashboard theme are retained.
 - Electron desktop shell with context isolation, sandboxing, navigation restrictions, and a restrictive content security policy.
-- SQLite database stored in the current Windows user's application-data directory.
-- Existing app-state key is persisted through a SQLite-backed LocalStorage-compatible bridge.
-- First-run owner account setup and owner-only sign-in gate. Passwords are hashed with scrypt; sessions are held in memory and expire.
-- Manual SQLite backup and legacy JSON backup import preview, validation, duplicate-IMEI checks, and automatic database backup before import.
-- Owner-controlled shop/godown and product master-data APIs; transactional purchase and sale services; FIFO batch costing preserved through accessory transfers; mandatory IMEI capture for mobile purchases/sales; IMEI-verified customer returns; separately tracked damage write-offs; inventory overview and read-only sales-history APIs.
-- Database schema version 5 with return/damage audit tables, unique IMEIs, and immutable audit/completed-sale history.
-- Automated Node tests and a Windows installer workflow are configured.
+- SQLite database stored in the current Windows user's application-data directory, using WAL mode and foreign-key enforcement.
+- Database schema and migrations through version 6.
+- First-run owner account setup and owner-only sign-in. Passwords are hashed with scrypt, repeated failed sign-ins are temporarily locked, and sessions expire.
+- Manual SQLite backup and validated legacy JSON backup import, with an automatic database backup before import.
+- Owner-controlled shop/godown and product master-data APIs; product creation with opening stock is committed atomically.
+- Normalized transactional backend services for purchases, sales, IMEI-tracked mobiles, FIFO accessory costing, customer returns, damage write-offs, stock transfers, inventory overview, and read-only sales history.
+- Audit records and immutable completed-sale / stock-movement history.
+- Existing inventory interface and approved dashboard theme are retained.
 
-## Important limitations — not production-ready yet
+## Current integration status
 
-- Existing business screens still operate through one app-state JSON record. The new normalized purchase, sale, return, damage, stock overview and sales-history APIs are exposed to the desktop renderer, but the current screens are not yet migrated to use them.
-- Staff sign-in is intentionally blocked until shop-specific permissions are enforced in every screen and operation.
-- The normalized transactional services are not yet the active data path for the existing screens; Mobile-phone transfers are intentionally blocked until an IMEI-level transfer workflow is implemented. do not treat the current UI as using these new workflows until that integration is completed.
-- Central server, remote shop connectivity, and Android interface are not implemented.
-- No successful Windows build or runtime smoke-test result has yet been confirmed. Do not use this unfinished build for live business records.
+The desktop shell, owner sign-in, SQLite persistence bridge, location creation, and product/opening-stock creation are connected.
+
+The existing business screens still primarily use the legacy application-state JSON record stored in SQLite's compatibility key. The normalized purchase, sale, return, damage, transfer, inventory, and sales-history services exist, but must not be treated as the live source of truth until the corresponding screens and legacy-data migration are connected and tested.
+
+Staff sign-in remains disabled intentionally. It must stay disabled until shop-specific permissions are enforced in every screen and backend operation. Staff must only see their assigned shop and must never see purchase cost or other shops' stock.
+
+Mobile transfers remain disabled in the normalized transfer service until an IMEI-level dispatch/receive workflow is implemented.
+
+## Verified build baseline
+
+The latest checked commit on `desktop-foundation` is `53df1079f0bbea79b5b3ac7591e250b4945d4362` (2 December 2026).
+
+Its GitHub Actions Windows workflow completed successfully:
+- Automated tests: **15 passed, 0 failed**.
+- Windows x64 NSIS installer: built successfully and uploaded as the `Shekh-Stock-Windows-Installer` artifact.
+- The successful CI build confirms compilation/packaging, not a real user-machine installation or runtime smoke test. Test installation and first-launch verification are still required before live business use.
+
+The same CI dependency installation reported 9 npm audit vulnerabilities (6 moderate, 3 high). Review and resolve these without blindly applying breaking dependency upgrades before a production release.
+
+## Work remaining before release
+
+1. Create a safe, repeatable migration from the legacy JSON app state into normalized SQLite tables. Preserve existing products, categories, locations, stock, IMEIs, batches/cost layers, purchases, sales, returns, damage, transfers, suppliers, and history. Validate counts and totals before switching the active data path.
+2. Connect purchase and stock-in screens to SQLite transactions, including supplier/reference details, per-product GST, IMEI validation, and idempotent submission.
+3. Connect sales and barcode scan/cart flow to SQLite transactions. Preserve invoice immutability, discounts, GST, FIFO costing, manual batch selection, IMEI capture, and duplicate-submit protection.
+4. Connect customer returns, supplier/purchase returns, damage, replacement, stock adjustment, and stock-out workflows. Keep damage loss separately reported and never rewrite completed invoices.
+5. Connect accessory transfers with dispatch/receive status and dated audit history. Implement mobile transfers by IMEI before enabling them.
+6. Complete owner/staff account management and enforce shop-level authorization in both UI and backend. Keep purchase costs owner-only.
+7. Connect location-scoped inventory overview, low-stock alerts, stock valuation, profit, sales reports, and dashboard date filters to normalized SQLite data. Keep the approved dashboard design unchanged.
+8. Complete barcode generation, scan-to-cart behavior, label-size options, and direct printer integration; verify with actual supported printers.
+9. Complete database backup/restore, legacy import recovery, corruption handling, and an owner-visible backup status.
+10. Add/expand automated integration tests, resolve dependency audit findings, install the Windows artifact on a real Windows PC, and run first-launch, backup/restore, offline, and data-persistence smoke tests.
 
 ## Build on Windows
 
 1. Install Node.js 22 LTS.
-2. Download or clone the `desktop-foundation` branch.
+2. Clone or download the `desktop-foundation` branch.
 3. Open a terminal in the project folder.
 4. Run:
 
@@ -40,14 +66,14 @@ To create the installer:
 npm run dist:win
 ```
 
-The installer is written to the `release` folder.
-
-On first launch, create the owner account. Use a strong password of at least 12 characters.
+The installer is written to the `release` folder. On first launch, create the owner account and use a strong password of at least 12 characters.
 
 ## Automated build
 
-The GitHub Actions workflow runs automated tests and then builds the Windows x64 NSIS installer when relevant files change on `desktop-foundation`. The installer is uploaded as the **Shekh-Stock-Windows-Installer** workflow artifact when the build succeeds.
+GitHub Actions runs `npm test` and builds the Windows x64 NSIS installer on relevant pushes to `desktop-foundation`. The installer is uploaded as the `Shekh-Stock-Windows-Installer` workflow artifact.
 
-## Data safety
+## Data safety and rollout
 
-The desktop app stores its SQLite database in Electron's per-user application-data directory, separate from the installation folder. Importing a legacy JSON backup creates an automatic database backup first. Keep additional backups outside the PC as protection against hardware loss.
+The SQLite database is stored separately from the installation folder in Electron's per-user application-data directory. Keep additional backups outside the PC to protect against hardware loss. Do not use this unfinished migration as the only source of live business records until all business screens, legacy-data migration, backup/restore, permissions, and real Windows smoke tests are complete.
+
+Central-server connectivity, remote multi-shop synchronization, and the Android app are later phases; the current priority is a reliable offline Windows desktop application.
