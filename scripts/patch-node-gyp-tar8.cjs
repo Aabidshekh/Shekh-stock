@@ -14,7 +14,7 @@ const newImport = "const { Transform, PassThrough, Writable, promises: { pipelin
 if (!source.includes(oldImport)) throw new Error("Unsupported node-gyp stream imports; refusing to patch.");
 
 const oldBlock = [
-  "await pipeline(",
+  "            await pipeline(",
   "              res.body,",
   "              // content checksum",
   "              new ShaSum((_, checksum) => {",
@@ -32,7 +32,7 @@ const oldBlock = [
 ].join("\n");
 
 const newBlock = [
-  "const checksumStream = new PassThrough()",
+  "            const checksumStream = new PassThrough()",
   "            const extractStream = new PassThrough()",
   "            res.body.on('error', error => { checksumStream.destroy(error); extractStream.destroy(error) })",
   "            res.body.pipe(checksumStream)",
