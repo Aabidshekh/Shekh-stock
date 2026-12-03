@@ -109,8 +109,14 @@ function planLegacyTransactions(data) {
     checkProduct(record, label); checkLocation(record, label);
     positiveQuantity(record?.qty ?? record?.quantity ?? (record?.imei ? 1 : null), label, blockers);
     if (record?.type === "customer") {
-      if (!saleIds.has(text(record.saleId))) blockers.push(label + " references unknown original sale " + text(record.saleId) + ".");
-      if (!Number.isSafeInteger(Number(record.saleItemIndex)) || Number(record.saleItemIndex) < 0) blockers.push(label + " has an invalid original sale item index.");
+      if (record?.imei) {
+        const found=rows(data.sales).some(sale=>rows(sale?.items).some(item=>String(item?.imei||item?.IMEI||"").replace(/\\s/g,"")===text(record.imei).replace(/\\s/g,"")));
+        if(!found)blockers.push(label+" references an IMEI that is not present in sales history.");
+      } else {
+        if (!saleIds.has(text(record.saleId))) blockers.push(label + " references unknown original sale " + text(record.saleId) + ".");
+        const sale=rows(data.sales).find(s=>text(s?.id)===text(record.saleId));
+        if (!Number.isSafeInteger(Number(record.saleItemIndex)) || Number(record.saleItemIndex) < 0 || Number(record.saleItemIndex)>=rows(sale?.items).length) blockers.push(label + " has an invalid original sale item index.");
+      }
     }
     if (record?.purchaseId && !purchaseIds.has(text(record.purchaseId))) blockers.push(label + " references unknown purchase " + record.purchaseId + ".");
     checkBatch(record?.batchId, label);
@@ -122,6 +128,10 @@ function planLegacyTransactions(data) {
       checkProduct(record, label);
       if (field !== "transfers" || record?.location) checkLocation(record, label);
       if (record?.qty !== undefined || record?.quantity !== undefined) positiveQuantity(record.qty ?? record.quantity, label, blockers);
+      if(field==="adjustments"){
+        const before=Number(record?.before),after=Number(record?.after);
+        if(!Number.isSafeInteger(before)||before<0||!Number.isSafeInteger(after)||after<0)blockers.push(label+" has invalid before/after stock quantities.");
+      }
       checkBatch(record?.batchId, label);
       for (const allocation of rows(record?.batchAllocations ?? record?.costLayers)) checkBatch(allocation?.batchId, label);
       if (field === "transfers") {

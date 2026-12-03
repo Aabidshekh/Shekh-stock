@@ -78,6 +78,70 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
    const sourceId=String(p.id),supplierId=p.supplierId&&db.prepare("SELECT id FROM suppliers WHERE id=?").get(String(p.supplierId))?String(p.supplierId):null;
    insertPayment.run(stable("legacy-supplier-payment",sourceId),supplierId,String(p.supplier||p.supplierName||""),minor(p.amount),String(p.mode||""),String(p.reference||""),String(p.note||""),null,sourceId,timestamp(p.at||p.createdAt));
   }
+
+  const insertCustomerReturn=db.prepare("INSERT INTO sale_returns(id,return_number,sale_id,location_id,reason,created_by,created_at,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP),?,?)");
+  const insertCustomerReturnItem=db.prepare("INSERT INTO sale_return_items(id,return_id,sale_item_id,product_id,device_id,quantity,unit_cost_minor,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?)");
+  let customerReturns=0,customerReturnItems=0;
+  for(const r of rows(data.returns).filter(x=>x?.type==="customer")){
+   let saleSourceId=String(r.saleId||""),itemIndex=Number(r.saleItemIndex);
+   if(r.imei){
+    const found=rows(data.sales).map((sale,index)=>({sale,index,itemIndex:rows(sale.items).findIndex(item=>String(item?.imei||item?.IMEI||"").replace(/\s/g,"")===String(r.imei).replace(/\s/g,""))})).find(x=>x.itemIndex>=0);
+    if(!found)throw new Error("Customer return IMEI could not be mapped to its original sale.");
+    saleSourceId=String(found.sale.id);itemIndex=found.itemIndex;
+   }
+   const saleItemId=stable("legacy-sale-item",saleSourceId+":"+itemIndex);
+   const original=db.prepare("SELECT id,product_id,unit_cost_minor FROM sale_items WHERE id=?").get(saleItemId);
+   if(!original)throw new Error("Customer return could not be linked to its original invoice item.");
+   const location=locationId(r.location),returnId=stable("legacy-sale-return",r.id),number="LEGACY-RET-"+createHash("sha256").update(String(r.id)).digest("hex").slice(0,12).toUpperCase();
+   insertCustomerReturn.run(returnId,number,stable("legacy-sale",saleSourceId),location,String(r.note||r.condition||""),null,timestamp(r.at),String(r.id),JSON.stringify(r));
+   insertCustomerReturnItem.run(stable("legacy-sale-return-item",r.id),returnId,original.id,original.product_id,null,Number(r.qty??r.quantity??1),original.unit_cost_minor,String(r.id),JSON.stringify({imei:r.imei||null,condition:r.condition||"",source:r}));
+   customerReturns++;customerReturnItems++;
+  }
+
+  const insertDamage=db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,reason,created_by,created_at,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP),?,?)");
+  for(const d of rows(data.damages)){
+   const qty=Number(d.qty??d.quantity),layers=rows(d.costLayers),verified=layers.length&&layers.every(x=>x.costVerified&&x.unitCost!==null&&x.unitCost!==undefined);
+   const totalCost=d.lossValue!==undefined&&d.lossValue!==null?minor(d.lossValue):verified?layers.reduce((n,x)=>n+Number(x.qty)*minor(x.unitCost),0):0;
+   const unitCost=qty>0?Math.round(totalCost/qty):0,sourceId=String(d.id);
+   insertDamage.run(stable("legacy-damage",sourceId),"LEGACY-DMG-"+createHash("sha256").update(sourceId).digest("hex").slice(0,12).toUpperCase(),locationId(d.location),String(d.productId),null,qty,unitCost,String(d.reason||d.company||""),null,timestamp(d.at),sourceId,JSON.stringify(d));
+  }
+
+  const insertTransfer=db.prepare("INSERT INTO transfers(id,transfer_number,from_location_id,to_location_id,status,requested_by,dispatched_by,received_by,created_at,dispatched_at,received_at,note,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,'received',NULL,NULL,NULL,COALESCE(?,CURRENT_TIMESTAMP),COALESCE(?,CURRENT_TIMESTAMP),COALESCE(?,CURRENT_TIMESTAMP),?,?,?)");
+  const insertTransferItem=db.prepare("INSERT INTO transfer_items(id,transfer_id,product_id,requested_quantity,dispatched_quantity,received_quantity,unit_cost_minor,batch_layers_json,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?)");
+  for(const t of rows(data.transfers)){
+   const sourceId=String(t.id),transferId=stable("legacy-transfer",sourceId),qty=Number(t.qty??t.quantity),layers=rows(t.batchAllocations),cost=layers.length?Math.round(layers.reduce((n,x)=>n+Number(x.qty)*minor(x.unitCost),0)/qty):0,at=timestamp(t.at);
+   insertTransfer.run(transferId,"LEGACY-TR-"+createHash("sha256").update(sourceId).digest("hex").slice(0,12).toUpperCase(),locationId(t.from),locationId(t.to),at,at,at,String(t.note||""),sourceId,JSON.stringify(t));
+   insertTransferItem.run(stable("legacy-transfer-item",sourceId),transferId,String(t.productId),qty,qty,qty,cost,JSON.stringify(layers),sourceId,JSON.stringify({imei:t.imei||null,batchId:t.batchId||null,staff:t.staff||"",source:t}));
+  }
+
+  const insertStockOut=db.prepare("INSERT INTO stock_outs(id,location_id,reason,note,removal_method,created_by,created_at,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,NULL,COALESCE(?,CURRENT_TIMESTAMP),?,?)");
+  const insertStockOutItem=db.prepare("INSERT INTO stock_out_items(id,stock_out_id,product_id,quantity,device_id,cost_layers_json,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?)");
+  for(const o of rows(data.stockOuts)){
+   const sourceId=String(o.id),outId=stable("legacy-stock-out",sourceId),imei=String(o.imei||"").replace(/\s/g,""),deviceId=imei?db.prepare("SELECT id FROM devices WHERE imei=?").get(imei)?.id:null;
+   insertStockOut.run(outId,locationId(o.location),String(o.reason||""),String(o.note||""),String(o.method||""),timestamp(o.at),sourceId,JSON.stringify(o));
+   insertStockOutItem.run(stable("legacy-stock-out-item",sourceId),outId,String(o.productId),Number(o.qty??o.quantity),deviceId,JSON.stringify(rows(o.costLayers)),sourceId,JSON.stringify({imei:imei||null,staff:o.staff||"",source:o}));
+  }
+
+  const insertAdjustment=db.prepare("INSERT INTO stock_adjustments(id,location_id,reason,note,created_by,created_at,legacy_source_id,legacy_metadata_json) VALUES (?,?,?, ?,NULL,COALESCE(?,CURRENT_TIMESTAMP),?,?)");
+  const insertAdjustmentItem=db.prepare("INSERT INTO stock_adjustment_items(id,adjustment_id,product_id,quantity_before,quantity_after,quantity_delta,batch_id,cost_layers_json,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?)");
+  for(const a of rows(data.adjustments)){
+   const sourceId=String(a.id),adjustmentId=stable("legacy-adjustment",sourceId),before=Number(a.before),after=Number(a.after),batchId=a.selectedBatchId||a.addedBatchId||null;
+   insertAdjustment.run(adjustmentId,locationId(a.location),String(a.reason||""),String(a.note||""),timestamp(a.at),sourceId,JSON.stringify(a));
+   insertAdjustmentItem.run(stable("legacy-adjustment-item",sourceId),adjustmentId,String(a.productId),before,after,after-before,batchId&&db.prepare("SELECT id FROM batches WHERE id=?").get(String(batchId))?String(batchId):null,JSON.stringify(rows(a.costLayers)),sourceId,JSON.stringify({items:a.items||[],staff:a.staff||"",source:a}));
+  }
+
+  const insertPurchaseReturn=db.prepare("INSERT INTO purchase_returns(id,return_number,purchase_id,supplier_id,supplier_name_snapshot,location_id,reason,reference,created_by,legacy_source_id,created_at,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP),?)");
+  const insertPurchaseReturnItem=db.prepare("INSERT INTO purchase_return_items(id,purchase_return_id,purchase_item_id,batch_id,product_id,device_id,quantity,unit_cost_minor,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?)");
+  for(const r of rows(data.purchaseReturns)){
+   const sourceId=String(r.id),returnId=stable("legacy-purchase-return",sourceId),purchaseId=r.purchaseId?stable("legacy-purchase",String(r.purchaseId)):null,supplierId=r.supplierId&&db.prepare("SELECT id FROM suppliers WHERE id=?").get(String(r.supplierId))?String(r.supplierId):null;
+   const batchId=r.batchId&&db.prepare("SELECT id FROM batches WHERE id=?").get(String(r.batchId))?String(r.batchId):null;
+   const purchaseItemId=r.purchaseId?stable("legacy-purchase-item",String(r.purchaseId)):null;
+   const cost=r.unitCost===undefined||r.unitCost===null? (batchId?db.prepare("SELECT unit_cost_minor FROM batches WHERE id=?").get(batchId).unit_cost_minor:0):minor(r.unitCost);
+   insertPurchaseReturn.run(returnId,"LEGACY-PR-"+createHash("sha256").update(sourceId).digest("hex").slice(0,12).toUpperCase(),purchaseId,supplierId,String(r.supplier||""),locationId(r.location),String(r.reason||""),String(r.reference||""),null,sourceId,timestamp(r.at),JSON.stringify(r));
+   const imei=String(r.imei||"").replace(/\s/g,""),deviceId=imei?db.prepare("SELECT id FROM devices WHERE imei=?").get(imei)?.id:null;
+   insertPurchaseReturnItem.run(stable("legacy-purchase-return-item",sourceId),returnId,purchaseItemId,batchId,String(r.productId),deviceId,Number(r.qty??r.quantity??1),cost,sourceId,JSON.stringify({imei:imei||null,staff:r.staff||"",source:r}));
+  }
+
   const insertArchive=db.prepare("INSERT INTO legacy_transaction_records(import_id,record_type,source_id,source_index,payload_json) VALUES (?,?,?,?,?)");
   let archivedRecords=0;
   const archiveTypes=new Set(["returns","damages","transfers","stockOuts","adjustments","purchaseReturns"]);
@@ -88,7 +152,7 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
     archivedRecords+=insertArchive.run(importId,type,id,index,JSON.stringify(record)).changes;
    });
   }
-  const counts={purchases:rows(data.purchases).length,purchaseItems:rows(data.purchases).length,sales:rows(data.sales).length,saleItems:rows(data.sales).reduce((n,s)=>n+rows(s.items).length,0),supplierPayments:rows(data.supplierPayments).length,archivedRecords,purchaseLineValueMinor,purchaseTotalMinor,saleLineValueMinor,salesTotalMinor};
+  const counts={purchases:rows(data.purchases).length,purchaseItems:rows(data.purchases).length,sales:rows(data.sales).length,saleItems:rows(data.sales).reduce((n,s)=>n+rows(s.items).length,0),supplierPayments:rows(data.supplierPayments).length,customerReturns,customerReturnItems,damages:rows(data.damages).length,transfers:rows(data.transfers).length,stockOuts:rows(data.stockOuts).length,adjustments:rows(data.adjustments).length,purchaseReturns:rows(data.purchaseReturns).length,archivedRecords,purchaseLineValueMinor,purchaseTotalMinor,saleLineValueMinor,salesTotalMinor};
   db.prepare("INSERT INTO legacy_normalization_phases(import_id,phase,source_hash,record_count,details_json) VALUES (?,'transactions',?,?,?)").run(importId,sourceHash,counts.purchases+counts.sales+counts.supplierPayments+archivedRecords,JSON.stringify(counts));
   db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,details_json) VALUES (?,?,?,?,?)").run(stable("legacy-transaction-audit",importId),actorUserId,"legacy_transactions_staged","legacy_transactions",JSON.stringify({importId,counts,stockUnchanged:true}));
   return counts;
@@ -100,8 +164,8 @@ function reconcileLegacyTransactions(db,data){
  const importId=createLegacyImportId(data),phase=db.prepare("SELECT details_json FROM legacy_normalization_phases WHERE import_id=? AND phase='transactions'").get(importId);
  if(!phase)return {ready:false,imported:false,blockers:["Legacy transactions have not been staged."],counts:null};
  const counts=JSON.parse(phase.details_json||"{}"),blockers=[];
- const actual={purchases:db.prepare("SELECT COUNT(*) AS n FROM purchases WHERE legacy_source_id IS NOT NULL").get().n,sales:db.prepare("SELECT COUNT(*) AS n FROM sales WHERE legacy_source_id IS NOT NULL").get().n,supplierPayments:db.prepare("SELECT COUNT(*) AS n FROM supplier_payments WHERE legacy_source_id IS NOT NULL").get().n,archivedRecords:db.prepare("SELECT COUNT(*) AS n FROM legacy_transaction_records WHERE import_id=?").get(importId).n};
- for(const key of Object.keys(actual))if(actual[key]!==counts[key==="archivedRecords"?"archivedRecords":key])blockers.push("Imported "+key+" count mismatch: expected "+counts[key]+", found "+actual[key]+".");
+ const actual={purchases:db.prepare("SELECT COUNT(*) AS n FROM purchases WHERE legacy_source_id IS NOT NULL").get().n,sales:db.prepare("SELECT COUNT(*) AS n FROM sales WHERE legacy_source_id IS NOT NULL").get().n,supplierPayments:db.prepare("SELECT COUNT(*) AS n FROM supplier_payments WHERE legacy_source_id IS NOT NULL").get().n,customerReturns:db.prepare("SELECT COUNT(*) AS n FROM sale_returns WHERE legacy_source_id IS NOT NULL").get().n,damages:db.prepare("SELECT COUNT(*) AS n FROM damage_records WHERE legacy_source_id IS NOT NULL").get().n,transfers:db.prepare("SELECT COUNT(*) AS n FROM transfers WHERE legacy_source_id IS NOT NULL").get().n,stockOuts:db.prepare("SELECT COUNT(*) AS n FROM stock_outs WHERE legacy_source_id IS NOT NULL").get().n,adjustments:db.prepare("SELECT COUNT(*) AS n FROM stock_adjustments WHERE legacy_source_id IS NOT NULL").get().n,purchaseReturns:db.prepare("SELECT COUNT(*) AS n FROM purchase_returns WHERE legacy_source_id IS NOT NULL").get().n,archivedRecords:db.prepare("SELECT COUNT(*) AS n FROM legacy_transaction_records WHERE import_id=?").get(importId).n};
+ for(const key of Object.keys(actual))if(actual[key]!==counts[key])blockers.push("Imported "+key+" count mismatch: expected "+counts[key]+", found "+actual[key]+".");
  const saleLineValueMinor=db.prepare("SELECT COALESCE(SUM(quantity*unit_price_minor),0) AS n FROM sale_items WHERE legacy_source_id IS NOT NULL").get().n;
  const salesTotalMinor=db.prepare("SELECT COALESCE(SUM(total_minor),0) AS n FROM sales WHERE legacy_source_id IS NOT NULL").get().n;
  const purchaseTotalMinor=db.prepare("SELECT COALESCE(SUM(total_minor),0) AS n FROM purchases WHERE legacy_source_id IS NOT NULL").get().n;

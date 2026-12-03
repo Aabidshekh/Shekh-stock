@@ -28,6 +28,7 @@ function fixture() {
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/010_legacy_commerce_ledgers.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/011_legacy_catalog_mapping.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/012_legacy_transaction_staging.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/013_legacy_operational_history.sql"),"utf8"));
   const auth = createAuthService(db);
   const inventory = createInventoryService(db,auth);
   return {db,auth,inventory};
@@ -243,10 +244,10 @@ test("duplicate IMEI values are rejected by the database", () => {
   db.close();
 });
 
-test("database migrations reach version 12 and app data survives reopening", () => {
+test("database migrations reach version 13 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion,12);
+  assert.equal(opened.schemaVersion,13);
   opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
   opened.close();
   opened=openDatabase(folder);
@@ -328,7 +329,7 @@ test("all privileged IPC handlers reject frames outside the trusted local applic
 });
 
 
-test("schema version 5 upgrades to version 12 without losing existing locations", () => {
+test("schema version 5 upgrades to version 13 without losing existing locations", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-v5-upgrade-"));
   const file=path.join(folder,"shekh-stock.sqlite");
   const legacy=new Database(file);
@@ -346,7 +347,7 @@ test("schema version 5 upgrades to version 12 without losing existing locations"
   legacy.close();
 
   const upgraded=openDatabase(folder);
-  assert.equal(upgraded.schemaVersion,12);
+  assert.equal(upgraded.schemaVersion,13);
   assert.equal(upgraded.db.prepare("SELECT name FROM locations WHERE id='legacy-shop'").get().name,"Legacy Shop");
   const purchaseColumns=upgraded.db.pragma("table_info(purchases)").map(column=>column.name);
   assert.ok(purchaseColumns.includes("idempotency_key"));
@@ -464,7 +465,7 @@ test("SQLite sales use stored batch selling prices unless the caller explicitly 
 });
 
 
-test("schema version 12 creates idempotent legacy commerce ledgers and immutable history", () => {
+test("schema version 13 creates idempotent legacy commerce ledgers and immutable history", () => {
   const {db}=fixture();
   const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>row.name);
   for(const name of ["suppliers","supplier_payments","purchase_returns","purchase_return_items","stock_adjustments","stock_adjustment_items","stock_outs","stock_out_items","product_location_catalog","legacy_normalization_phases"]) {

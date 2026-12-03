@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const Database = require("better-sqlite3");
 
-const SCHEMA_VERSION = 12;
+const SCHEMA_VERSION = 13;
 
 function openDatabase(userDataPath) {
   fs.mkdirSync(userDataPath, { recursive: true });
@@ -139,6 +139,17 @@ function openDatabase(userDataPath) {
     });
     applyTwelfthMigration();
     current = 12;
+  }
+
+
+  if (current < 13) {
+    const migration = fs.readFileSync(path.join(__dirname, "migrations", "013_legacy_operational_history.sql"), "utf8");
+    const applyThirteenthMigration = db.transaction(() => {
+      db.exec(migration);
+      db.prepare("INSERT INTO schema_migrations(version) VALUES (13)").run();
+    });
+    applyThirteenthMigration();
+    current = 13;
   }
 
   if (current > SCHEMA_VERSION) {
