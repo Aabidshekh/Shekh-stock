@@ -9,3 +9,8 @@ CREATE TABLE IF NOT EXISTS legacy_import_records (
   UNIQUE(import_id, record_type, record_key)
 );
 CREATE INDEX IF NOT EXISTS idx_legacy_import_records_type ON legacy_import_records(import_id,record_type);
+
+CREATE TRIGGER IF NOT EXISTS immutable_legacy_import_records_update
+BEFORE UPDATE ON legacy_import_records BEGIN SELECT RAISE(ABORT, 'Legacy import archive is immutable'); END;
+CREATE TRIGGER IF NOT EXISTS immutable_legacy_import_records_delete
+BEFORE DELETE ON legacy_import_records BEGIN SELECT RAISE(ABORT, 'Legacy import archive is immutable'); END;
