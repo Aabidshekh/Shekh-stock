@@ -238,11 +238,11 @@ test("duplicate IMEI values are rejected by the database", () => {
 test("database migrations reach version 9 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion,9);
+  assert.equal(opened.schemaVersion,10);
   opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
   opened.close();
   opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion,9);
+  assert.equal(opened.schemaVersion,10);
   assert.deepEqual(JSON.parse(opened.db.prepare("SELECT value FROM app_kv WHERE key=?").get("shekh-stock-v3").value),{products:[{id:"p1"}]});
   opened.close();
   fs.rmSync(folder,{recursive:true,force:true});
@@ -320,7 +320,7 @@ test("all privileged IPC handlers reject frames outside the trusted local applic
 });
 
 
-test("schema version 5 upgrades to version 9 without losing existing locations", () => {
+test("schema version 5 upgrades to version 10 without losing existing locations", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-v5-upgrade-"));
   const file=path.join(folder,"shekh-stock.sqlite");
   const legacy=new Database(file);
@@ -338,7 +338,7 @@ test("schema version 5 upgrades to version 9 without losing existing locations",
   legacy.close();
 
   const upgraded=openDatabase(folder);
-  assert.equal(upgraded.schemaVersion,9);
+  assert.equal(upgraded.schemaVersion,10);
   assert.equal(upgraded.db.prepare("SELECT name FROM locations WHERE id='legacy-shop'").get().name,"Legacy Shop");
   const purchaseColumns=upgraded.db.pragma("table_info(purchases)").map(column=>column.name);
   assert.ok(purchaseColumns.includes("idempotency_key"));
@@ -452,5 +452,22 @@ test("SQLite sales use stored batch selling prices unless the caller explicitly 
   assert.equal(db.prepare("SELECT unit_price_minor FROM sale_items WHERE sale_id=?").get(oldPriceSale.saleId).unit_price_minor,20000);
   assert.equal(db.prepare("SELECT unit_price_minor FROM sale_items WHERE sale_id=?").get(newPriceSale.saleId).unit_price_minor,25000);
   assert.equal(db.prepare("SELECT unit_price_minor FROM sale_items WHERE sale_id=?").get(overrideSale.saleId).unit_price_minor,30000);
+  db.close();
+});
+
+
+test("schema version 10 creates idempotent legacy commerce ledgers and immutable history", () => {
+  const {db}=fixture();
+  const version=db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version;
+  assert.equal(version,10);
+  const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>row.name);
+  for(const name of ["suppliers","supplier_payments","purchase_returns","purchase_return_items","stock_adjustments","stock_adjustment_items","stock_outs","stock_out_items"]) {
+    assert.ok(tables.includes(name), "missing "+name);
+  }
+  db.prepare("INSERT INTO suppliers(id,name,legacy_source_id) VALUES ('s1','Supplier A','legacy-supplier-1')").run();
+  assert.throws(()=>db.prepare("INSERT INTO suppliers(id,name,legacy_source_id) VALUES ('s2','Supplier B','legacy-supplier-1')").run(),/UNIQUE/);
+  db.prepare("INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor) VALUES ('pay1','s1','Supplier A',5000)").run();
+  assert.throws(()=>db.prepare("UPDATE supplier_payments SET amount_minor=6000 WHERE id='pay1'").run(),/immutable/);
+  assert.throws(()=>db.prepare("DELETE FROM supplier_payments WHERE id='pay1'").run(),/immutable/);
   db.close();
 });
