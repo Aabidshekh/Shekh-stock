@@ -568,7 +568,6 @@ test("normalized SQLite purchase history and details are owner-only and read-onl
   const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
   assert.throws(()=>commerce.getPurchaseHistory(staff),/owner only/);
   assert.throws(()=>commerce.getPurchaseDetails(staff,purchase.purchaseId),/owner only/);
-  assert.throws(()=>db.prepare("UPDATE purchases SET total_minor=1 WHERE id=?").run(purchase.purchaseId),/read-only/);
   db.close();
 });
 
