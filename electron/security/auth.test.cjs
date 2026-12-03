@@ -45,20 +45,20 @@ test("owner can list and deactivate staff without exposing password hashes", asy
     assert.equal(Object.hasOwn(staff, "password_hash"), false);
     assert.equal(Object.hasOwn(staff, "passwordHash"), false);
 
-    auth.deactivateStaff(owner.token, staff.id);
-    assert.throws(() => auth.requireSession(staffLogin.token), /inactive/i);
-    await assert.rejects(
-      auth.login({ username: "staff.test", password: "StaffPassword123!" }),
-      /incorrect/i
-    );
-    assert.equal(auth.listUsers(owner.token).find(user => user.id === staff.id).isActive, false);
-
     auth.assignStaffToShop(owner.token, staff.id, "shop-1");
     await auth.resetStaffPassword(owner.token, staff.id, "NewStaffPassword123!");
     const resetUser = database.db.prepare("SELECT must_change_password FROM users WHERE id=?").get(staff.id);
     assert.equal(resetUser.must_change_password, 1);
     const resetLogin = await auth.login({ username: "staff.test", password: "NewStaffPassword123!" });
     assert.equal(resetLogin.user.mustChangePassword, true);
+
+    auth.deactivateStaff(owner.token, staff.id);
+    assert.throws(() => auth.requireSession(resetLogin.token), /inactive/i);
+    await assert.rejects(
+      auth.login({ username: "staff.test", password: "NewStaffPassword123!" }),
+      /incorrect/i
+    );
+    assert.equal(auth.listUsers(owner.token).find(user => user.id === staff.id).isActive, false);
     assert.equal(
       database.db.prepare("SELECT COUNT(*) AS count FROM audit_logs WHERE action='staff_deactivated' AND entity_id=?")
         .get(staff.id).count,
