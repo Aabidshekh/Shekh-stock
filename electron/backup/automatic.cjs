@@ -1,5 +1,6 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const { randomUUID } = require("node:crypto");
 const Database = require("better-sqlite3");
 
 const BACKUP_NAME = /^automatic-\d{4}-\d{2}-\d{2}\.sqlite$/;
@@ -45,7 +46,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
             }
             // Preserve an invalid same-day snapshot for diagnosis; never silently
             // overwrite the only copy that may contain recoverable SQLite pages.
-            const quarantinePath = finalPath + ".corrupt-" + clock().toISOString().replace(/[:.]/g, "-");
+            const quarantinePath = finalPath + ".corrupt-" + clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID();
             await fileSystem.rename(finalPath, quarantinePath);
           } else {
             await fileSystem.unlink(finalPath);
