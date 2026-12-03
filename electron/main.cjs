@@ -5,6 +5,7 @@ const { openDatabase } = require("./database/database.cjs");
 const { createAuthService } = require("./security/auth.cjs");
 const { createInventoryService } = require("./inventory/service.cjs");
 const { createCommerceService } = require("./commerce/service.cjs");
+const { createAutomaticBackupService } = require("./backup/automatic.cjs");
 const { validateLegacyBackup } = require("./import/validate-backup.cjs");
 const fs = require("node:fs/promises");
 
@@ -16,6 +17,7 @@ let auth;
 let inventory;
 let commerce;
 let pendingImport = null;
+let automaticBackupTimer = null;
 
 function registerHandlers() {
   // The legacy renderer only needs these three browser-storage keys. Never let
@@ -198,6 +200,18 @@ app.whenReady().then(() => {
     inventory = createInventoryService(database.db, auth);
     commerce = createCommerceService(database.db, auth);
     registerHandlers();
+    const automaticBackups = createAutomaticBackupService({
+      database,
+      backupDirectory: path.join(app.getPath("userData"), "backups", "automatic"),
+      retentionDays: 30
+    });
+    // Run once at startup, then check every six hours. The service creates at most one
+    // dated snapshot per calendar day and retains the newest 30 daily snapshots.
+    automaticBackups.runIfDue().catch(error => console.error("Automatic backup failed:", error));
+    automaticBackupTimer = setInterval(() => {
+      automaticBackups.runIfDue().catch(error => console.error("Automatic backup failed:", error));
+    }, 6 * 60 * 60 * 1000);
+    automaticBackupTimer.unref?.();
     createWindow();
   } catch (error) {
     dialog.showErrorBox("Shekh Stock could not start", "The local database could not be opened.\n\n" + error.message);
@@ -210,6 +224,7 @@ app.whenReady().then(() => {
 });
 
 app.on("before-quit", () => {
+  if (automaticBackupTimer) { clearInterval(automaticBackupTimer); automaticBackupTimer = null; }
   if (database) {
     try { database.close(); } catch {}
     database = null;
