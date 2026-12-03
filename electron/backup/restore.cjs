@@ -44,7 +44,7 @@ async function restoreDatabaseFromBackup({sourcePath,database,backupDirectory,fi
   await fileSystem.rename(stagedPath,activePath);restoredInstalled=true;
   if(verifyBackup(activePath)!==true)throw new Error("Restored database failed final integrity verification.");
   await fileSystem.rm(replacedPath,{force:true});originalMoved=false;
-  await fileSystem.rm(stagingDirectory,{recursive:true,force:true});
+  try { await fileSystem.rm(stagingDirectory,{recursive:true,force:true}); } catch {}
   return {success:true,sourceVersion,restoredSchemaVersion:upgradedSchemaVersion,preRestoreBackup,restartRequired:true};
  }catch(error){
   if(restoredInstalled){try{await fileSystem.rm(activePath,{force:true});}catch{}}

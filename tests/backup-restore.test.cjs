@@ -36,3 +36,23 @@ test("newer backup schema is rejected before closing active database",async()=>{
  await assert.rejects(restoreDatabaseFromBackup({sourcePath:newer,database:active,backupDirectory:backupDir}),/newer Shekh Stock version/);
  assert.equal(active.db.open,true);active.close();await fs.rm(root,{recursive:true,force:true});
 });
+test("restore upgrades an older supported backup schema before activation",async()=>{
+ const root=await temp(),activeDir=path.join(root,"active"),sourceDir=path.join(root,"old-source"),backupDir=path.join(root,"backups");
+ const active=openDatabase(activeDir),legacyDir=await fs.mkdir(sourceDir,{recursive:true}).then(()=>sourceDir);
+ const legacyFile=path.join(legacyDir,"shekh-stock.sqlite"),legacy=new (require("better-sqlite3"))(legacyFile);
+ legacy.pragma("foreign_keys = ON");
+ legacy.exec("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+ legacy.exec(fs.readFileSync(path.join(__dirname,"../electron/database/schema.sql"),"utf8"));
+ legacy.prepare("INSERT INTO schema_migrations(version) VALUES (1)").run();
+ const names={2:"batches_and_immutability",3:"persistent_app_storage",4:"returns_and_damage",5:"transfer_batch_cost"};
+ for(const version of [2,3,4,5]){
+  legacy.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/00"+version+"_"+names[version]+".sql"),"utf8"));
+  legacy.prepare("INSERT INTO schema_migrations(version) VALUES (?)").run(version);
+ }
+ legacy.prepare("INSERT INTO app_kv(key,value) VALUES ('old-backup-value','preserved')").run();legacy.close();
+ const result=await restoreDatabaseFromBackup({sourcePath:legacyFile,database:active,backupDirectory:backupDir});
+ assert.equal(result.sourceVersion,5);assert.equal(result.restoredSchemaVersion,13);
+ const restored=openDatabase(activeDir);
+ assert.equal(restored.db.prepare("SELECT value FROM app_kv WHERE key='old-backup-value'").get().value,"preserved");
+ restored.close();await fs.rm(root,{recursive:true,force:true});
+});
