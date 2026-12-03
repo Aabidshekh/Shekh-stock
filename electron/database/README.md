@@ -1,13 +1,33 @@
 # Shekh Stock SQLite foundation
 
-The desktop app keeps its database under Electron's per-user application data directory as `shekh-stock.sqlite`. It is not stored inside the installation folder, so normal app updates do not overwrite it.
+The desktop app keeps its database under Electron's per-user application data directory as `shekh-stock.sqlite`. It is stored separately from the installation folder so normal application updates do not overwrite business data.
 
-## Current schema (version 1)
+## Current schema
 
-The initial schema creates locations, users, products, inventory balances, stock movements, IMEI devices, sales, sale items, transfers, transfer items, audit logs, and app settings. Quantities are numeric; currency values are stored as integer minor units (paise) to avoid floating-point currency errors.
+The current schema is version **6**. The initial schema creates locations, users, products, inventory balances, stock movements, IMEI devices, sales, sale items, transfers, transfer items, audit logs, and app settings.
 
-## Important status
+Numbered migrations add:
+- FIFO cost batches and immutable stock movement, audit, and completed-sale protections.
+- SQLite persistence for the legacy app-state compatibility key.
+- Customer return and damage audit tables.
+- Transfer batch-cost tracking.
+- Purchase idempotency keys and request fingerprints.
 
-This schema is the foundation only. Existing HTML workflows still use LocalStorage and have not yet been migrated to SQLite. Do not enter live business data in this unfinished desktop build. A later migration will add validated preview/import and backup-before-import.
+Quantities are stored as numeric values with application-level whole-unit validation for the current phone/accessory inventory workflows. Currency values are stored as integer minor units (paise) to avoid floating-point currency errors.
 
-The first run creates the schema transactionally. Future schema changes must use a new numbered migration; do not edit an already released migration.
+## Current data-path status
+
+The desktop shell, owner authentication, SQLite persistence bridge, and location/product/opening-stock creation are connected to SQLite.
+
+The existing business screens still primarily use the legacy `shekh-stock-v3` JSON app-state record, persisted in the `app_kv` compatibility table. The normalized purchase, sale, return, damage, transfer, inventory overview, and sales-history services exist, but the current screens must not be treated as using those services until legacy data has been migrated/reconciled and each screen is connected.
+
+Do not use this unfinished migration as the only source of live business records.
+
+## Migration rules
+
+- Never edit an already released migration. Add a new sequentially numbered migration.
+- Apply each migration transactionally and update `schema_migrations` in the same transaction.
+- Test both a clean database and an upgrade from every supported prior schema version.
+- Preserve existing records; do not silently reset or overwrite app state.
+- Make any legacy-data import repeatable and idempotent.
+- Before switching the active data path, create a backup and reconcile counts, IMEIs, per-location quantities, batch costs, purchase totals, sales totals, and returns/damage/transfer history.
