@@ -36,10 +36,17 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
         try {
           const existing = await fileSystem.stat(finalPath);
           if (existing.isFile() && existing.size > 0) {
-            lastBackupDate = today;
-            return { skipped: true, reason: "today-backup-already-exists", filePath: finalPath };
+            if (await verifyBackup(finalPath) === true) {
+              lastBackupDate = today;
+              return { skipped: true, reason: "today-backup-already-exists", filePath: finalPath };
+            }
+            // Preserve an invalid same-day snapshot for diagnosis; never silently
+            // overwrite the only copy that may contain recoverable SQLite pages.
+            const quarantinePath = finalPath + ".corrupt-" + clock().toISOString().replace(/[:.]/g, "-");
+            await fileSystem.rename(finalPath, quarantinePath);
+          } else {
+            await fileSystem.unlink(finalPath);
           }
-          await fileSystem.unlink(finalPath);
         } catch (error) {
           if (error.code !== "ENOENT") throw error;
         }
