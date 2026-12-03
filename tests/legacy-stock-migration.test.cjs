@@ -62,6 +62,11 @@ test("legacy transaction staging imports immutable sale and purchase history wit
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_outs WHERE legacy_source_id='out-old-1'").get().n,1);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustments WHERE legacy_source_id='adjust-old-1'").get().n,1);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchase_returns WHERE legacy_source_id='pr-old-1'").get().n,1);
+ assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_return_items WHERE legacy_source_id='return-old-1'").get().n,1);
+ assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transfer_items WHERE legacy_source_id='transfer-old-1'").get().n,1);
+ assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_out_items WHERE legacy_source_id='out-old-1'").get().n,1);
+ assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustment_items WHERE legacy_source_id='adjust-old-1'").get().n,1);
+ assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchase_return_items WHERE legacy_source_id='pr-old-1'").get().n,1);
  assert.equal(reconcileLegacyTransactions(db,data).ready,true);
  assert.equal(migrateLegacyTransactions(db,data).replayed,true);
  assert.throws(()=>db.prepare("UPDATE sales SET total_minor=0 WHERE invoice_number='INV-OLD-1'").run(),/read-only/);

@@ -200,7 +200,7 @@ function registerHandlers() {
     const result = migrateLegacyTransactions(database.db, data, owner.id);
     const reconciliation = reconcileLegacyTransactions(database.db, data);
     if (!reconciliation.ready) throw new Error("Transaction staging completed but reconciliation failed: " + reconciliation.blockers.join(" "));
-    return { ...result, reconciliation, backupPath, activeDataSourceChanged:false, note:"Historical purchases, sales and supplier payments are staged. Other legacy event types remain in an immutable source archive. No current stock quantity was changed." };
+    return { ...result, reconciliation, backupPath, activeDataSourceChanged:false, note:"Historical purchases, sales, supplier payments, customer returns, damage, transfers, stock-outs, adjustments and purchase returns are staged as normalized history with immutable source snapshots. No current stock quantity was changed." };
   });
 
   handleTrusted("migration:preview-legacy", (_event, token) => {
