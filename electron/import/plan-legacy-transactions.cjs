@@ -106,7 +106,7 @@ function planLegacyTransactions(data) {
 
   for (const [index, record] of rows(data.returns).entries()) {
     const label = "Return row " + (index + 1);
-    checkProduct(record, label); checkLocation(record, label);
+    checkProduct(record, label); checkLocation(record, label); checkDate(record?.at??record?.createdAt,label,blockers);
     positiveQuantity(record?.qty ?? record?.quantity ?? (record?.imei ? 1 : null), label, blockers);
     if (record?.type === "customer") {
       if (record?.imei) {
@@ -125,6 +125,7 @@ function planLegacyTransactions(data) {
   for (const field of ["damages", "transfers", "stockOuts", "adjustments"]) {
     for (const [index, record] of rows(data[field]).entries()) {
       const label = field + " row " + (index + 1);
+      checkDate(record?.at??record?.createdAt,label,blockers);
       checkProduct(record, label);
       if (field !== "transfers" || record?.location) checkLocation(record, label);
       if (record?.qty !== undefined || record?.quantity !== undefined) positiveQuantity(record.qty ?? record.quantity, label, blockers);
@@ -148,7 +149,7 @@ function planLegacyTransactions(data) {
   }
   for (const [index, record] of rows(data.purchaseReturns).entries()) {
     const label = "Purchase return row " + (index + 1);
-    checkProduct(record, label); checkLocation(record, label);
+    checkProduct(record, label); checkLocation(record, label); checkDate(record?.at??record?.createdAt,label,blockers);
     positiveQuantity(record?.qty ?? record?.quantity ?? (record?.imei ? 1 : null), label, blockers);
     if (record?.purchaseId && !purchaseIds.has(text(record.purchaseId))) blockers.push(label + " references unknown purchase " + record.purchaseId + ".");
     if (record?.supplierId && suppliers.size && !suppliers.has(text(record.supplierId))) blockers.push(label + " references unknown supplier " + record.supplierId + ".");
