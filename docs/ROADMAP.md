@@ -23,7 +23,8 @@
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
 
 ## Phase 2 — Data migration and source-of-truth transition
-- [ ] Design and implement a safe, repeatable migration from the legacy `shekh-stock-v3` JSON state into normalized SQLite tables.\n- [x] Add an immutable, idempotent JSON-row archive for every legacy top-level field during validated import; take a pre-import SQLite backup and audit the archive ID/count before any normalized conversion. This is a preservation/staging layer, not completion of normalized migration.
+- [ ] Design and implement a safe, repeatable migration from the legacy `shekh-stock-v3` JSON state into normalized SQLite tables.
+- [x] Add an immutable, idempotent JSON-row archive for every legacy top-level field during validated import; take a pre-import SQLite backup and audit the archive ID/count before any normalized conversion. This is a preservation/staging layer, not completion of normalized migration.
 - [ ] Preserve product/category catalog, shops/godowns, per-location stock, mobile IMEIs, accessory batches and cost layers, purchases, sales, returns, damage, transfers, suppliers, supplier payments, purchase returns, and audit/history records.
 - [ ] Validate migrated record counts, IMEI uniqueness, per-location quantities, batch totals, purchase totals, sales totals, and stock valuation before activation.
 - [ ] Keep the legacy snapshot read-only and available for rollback until the normalized data passes reconciliation.
