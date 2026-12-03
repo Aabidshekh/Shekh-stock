@@ -11,6 +11,7 @@ const { archiveLegacyData } = require("./import/archive-legacy.cjs");
 const { previewLegacyMigration } = require("./import/preview-legacy-migration.cjs");
 const { planLegacyCatalog, migrateLegacyCatalog } = require("./import/migrate-legacy-catalog.cjs");
 const { planLegacyStock } = require("./import/plan-legacy-stock.cjs");
+const { planLegacyStockImport, migrateLegacyStock } = require("./import/migrate-legacy-stock.cjs");
 const { planLegacyTransactions } = require("./import/plan-legacy-transactions.cjs");
 const fs = require("node:fs/promises");
 
@@ -154,6 +155,25 @@ function registerHandlers() {
     return { ...result, backupPath, activeDataSourceChanged:false, note:"Catalog records are staged in SQLite. Existing business screens remain on the legacy compatibility data until stock and transaction migration is completed and reconciled." };
   });
 
+  handleTrusted("migration:commit-stock", async (_event, token) => {
+    const owner = auth.requireOwner(token);
+    const raw = database.db.prepare("SELECT value FROM app_kv WHERE key='shekh-stock-v3'").get()?.value;
+    if (!raw) throw new Error("No legacy shop data is available in this database.");
+    let data;
+    try { data = JSON.parse(raw); } catch { throw new Error("Stored legacy shop data is not valid JSON."); }
+    const stockPlan = planLegacyStockImport(database.db, data);
+    if (!stockPlan.ready) throw new Error("Stock migration is blocked: " + stockPlan.blockers.join(" "));
+    const backupDir = path.join(app.getPath("userData"), "backups");
+    await fs.mkdir(backupDir, { recursive: true });
+    const backupPath = path.join(backupDir, "before-stock-migration-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
+    await database.backup(backupPath);
+    if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-migration SQLite safety backup failed integrity verification. No stock records were staged.");
+    const result = migrateLegacyStock(database.db, data);
+    database.db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,details_json) VALUES (?,?,?,?,?)")
+      .run(require("node:crypto").randomUUID(),owner.id,"legacy_stock_staged","legacy_stock",JSON.stringify({importId:result.importId,replayed:result.replayed,counts:result.counts,backupPath}));
+    return { ...result, backupPath, activeDataSourceChanged:false, note:"Stock is staged in SQLite; the active screens have not been switched." };
+  });
+
   handleTrusted("migration:preview-legacy", (_event, token) => {
     auth.requireOwner(token);
     const raw = database.db.prepare("SELECT value FROM app_kv WHERE key='shekh-stock-v3'").get()?.value;
@@ -176,7 +196,9 @@ function registerHandlers() {
       summary: stock.summary,
       blockers: stock.blockers,
       warnings: stock.warnings,
-      note: stock.note
+      note: stock.note,
+      importReady: planLegacyStockImport(database.db, data).ready,
+      importBlockers: planLegacyStockImport(database.db, data).blockers
     }, catalogMigration: {
       ready: catalog.ready,
       counts: catalog.counts,

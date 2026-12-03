@@ -1,0 +1,97 @@
+const { createHash } = require("node:crypto");
+const { createLegacyImportId } = require("./archive-legacy.cjs");
+const { moneyToMinor } = require("./preview-legacy-migration.cjs");
+const { planLegacyStock } = require("./plan-legacy-stock.cjs");
+function rows(v){return Array.isArray(v)?v:[]}
+function norm(v){return String(v||"").trim().toLowerCase()}
+function stableId(prefix,value){return prefix+"-"+createHash("sha256").update(String(value)).digest("hex").slice(0,24)}
+function statusOf(device,location){
+ const s=String(device?.status||(location?"in_stock":"unknown")).toLowerCase();
+ return ["in_stock","returned","sold","damaged","transferred"].includes(s)?s:(location?"in_stock":"transferred");
+}
+function planLegacyStockImport(db,data){
+ const stock=planLegacyStock(data),blockers=[...stock.blockers],importId=createLegacyImportId(data);
+ const phases=db.prepare("SELECT import_id FROM legacy_normalization_phases WHERE phase='catalog'").all();
+ if(!phases.some(x=>x.import_id===importId))blockers.push("Stage the matching legacy catalog in SQLite before importing stock.");
+ for(const b of rows(data.batches)){
+  const id=String(b?.id||"").trim();
+  if(id&&db.prepare("SELECT id FROM batches WHERE id=?").get(id))blockers.push("Batch ID already exists in SQLite: "+id);
+ }
+ for(const d of rows(data.devices)){
+  const id=String(d?.id||d?.imei||d?.IMEI||"").trim(),imei=String(d?.imei??d?.IMEI??"").replace(/\s+/g,"");
+  if(id&&db.prepare("SELECT id FROM devices WHERE id=?").get(id))blockers.push("Device ID already exists in SQLite: "+id);
+  if(/^\d{15}$/.test(imei)&&db.prepare("SELECT id FROM devices WHERE imei=?").get(imei))blockers.push("IMEI already exists in SQLite: "+imei);
+ }
+ for(const item of stock.totals){
+  const loc=db.prepare("SELECT id FROM locations WHERE lower(name)=lower(?)").get(item.location);
+  const prod=db.prepare("SELECT id FROM products WHERE id=?").get(item.productId);
+  if(!loc||!prod)blockers.push("Stock references catalog data not staged in SQLite: "+item.productId+" / "+item.location+".");
+  if(loc&&prod&&db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id=?").get(item.productId,loc.id))blockers.push("An inventory balance already exists for "+item.productId+" at "+item.location+".");
+ }
+ return {...stock,ready:blockers.length===0,blockers,importId};
+}
+function migrateLegacyStock(db,data){
+ const importId=createLegacyImportId(data),sourceHash=importId;
+ const existing=db.prepare("SELECT source_hash,details_json FROM legacy_normalization_phases WHERE import_id=? AND phase='stock'").get(importId);
+ if(existing){if(existing.source_hash!==sourceHash)throw new Error("A different legacy source is already recorded for this stock import.");return {success:true,replayed:true,importId,counts:JSON.parse(existing.details_json||"{}")};}
+ const plan=planLegacyStockImport(db,data);
+ if(!plan.ready)throw new Error("Legacy stock migration is blocked: "+plan.blockers.join(" "));
+ const locations=new Map(db.prepare("SELECT id,name FROM locations").all().map(x=>[norm(x.name),x.id]));
+ const products=new Map(db.prepare("SELECT id,purchase_price_minor,selling_price_minor FROM products").all().map(x=>[x.id,x]));
+ const batchesByPair=new Map();
+ const legacyBatches=rows(data.batches).map(b=>{
+  const key=String(b.productId)+"\u0000"+norm(b.location),cost=moneyToMinor(b.unitCost),selling=moneyToMinor(b.sellingPrice);
+  const row={id:String(b.id).trim(),productId:String(b.productId),locationId:locations.get(norm(b.location)),batchNumber:String(b.batchNumber||b.number||b.id||""),qty:Number(b.qty??b.quantity),cost:cost??0,selling,receivedAt:b.receivedAt||b.createdAt||null,supplier:String(b.supplierName||""),reference:String(b.purchaseId||b.referenceId||b.id||"")};
+  if(!batchesByPair.has(key))batchesByPair.set(key,[]);
+  batchesByPair.get(key).push(row);return row;
+ });
+ const synthetic=[];
+ for(const item of plan.totals){
+  if(!item.onHand)continue;
+  const key=String(item.productId)+"\u0000"+norm(item.location);
+  if(batchesByPair.has(key))continue;
+  const p=products.get(item.productId);
+  const row={id:stableId("legacy-opening-batch",importId+":"+key),productId:item.productId,locationId:locations.get(norm(item.location)),batchNumber:"LEGACY-OPENING",qty:item.onHand,cost:p?.purchase_price_minor||0,selling:p?.selling_price_minor??null,receivedAt:null,supplier:"",reference:"legacy-opening"};
+  synthetic.push(row);batchesByPair.set(key,[row]);
+ }
+ const allBatches=[...legacyBatches,...synthetic],capacity=new Map(allBatches.map(b=>[b.id,b.qty])),deviceBatch=new Map();
+ const activeDevices=rows(data.devices).filter(d=>{const loc=String(d?.location||d?.shop||d?.godown||"").trim();return loc&&!["sold","damaged","transferred"].includes(statusOf(d,loc));});
+ for(const d of activeDevices){
+  const id=String(d?.batchId||"").trim();if(!id)continue;
+  const b=legacyBatches.find(x=>x.id===id);if(!b)continue;
+  deviceBatch.set(d,id);capacity.set(id,(capacity.get(id)||0)-1);
+ }
+ for(const d of activeDevices){
+  if(deviceBatch.has(d))continue;
+  const loc=String(d.location||d.shop||d.godown||"").trim(),key=String(d.productId)+"\u0000"+norm(loc);
+  const b=(batchesByPair.get(key)||[]).find(x=>(capacity.get(x.id)||0)>0);
+  if(!b)throw new Error("Could not allocate a legacy IMEI to its reconciled batch layers.");
+  deviceBatch.set(d,b.id);capacity.set(b.id,capacity.get(b.id)-1);
+ }
+ const run=db.transaction(()=>{
+  const insertBatch=db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,received_at,supplier_name,reference_id) VALUES (?,?,?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP),?,?)");
+  for(const b of allBatches)insertBatch.run(b.id,b.productId,b.locationId,b.batchNumber,b.qty,b.qty,b.cost,b.selling,b.receivedAt,b.supplier,b.reference);
+  const insertDevice=db.prepare("INSERT INTO devices(id,imei,product_id,location_id,batch_id,status,purchase_price_minor,selling_price_minor,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP),CURRENT_TIMESTAMP)");
+  for(const d of rows(data.devices)){
+   const imei=String(d?.imei??d?.IMEI??"").replace(/\s+/g,""),id=String(d?.id||imei),loc=String(d?.location||d?.shop||d?.godown||"").trim(),p=products.get(String(d.productId));
+   const cost=moneyToMinor(d.purchasePrice),selling=moneyToMinor(d.sellingPrice);
+   insertDevice.run(id,imei,String(d.productId),loc?(locations.get(norm(loc))||null):null,deviceBatch.get(d)||String(d.batchId||"")||null,statusOf(d,loc),cost??p?.purchase_price_minor??0,selling??p?.selling_price_minor??0,d.createdAt||null);
+  }
+  const insertBalance=db.prepare("INSERT INTO inventory_balances(product_id,location_id,quantity,updated_at) VALUES (?,?,?,CURRENT_TIMESTAMP)");
+  const insertMove=db.prepare("INSERT INTO stock_movements(id,product_id,from_location_id,to_location_id,quantity,movement_type,reference_type,reference_id,note) VALUES (?,?,NULL,?,?,'opening','legacy_import',?,?)");
+  let onHandUnits=0;
+  for(const item of plan.totals){
+   if(!item.onHand)continue;
+   const locationId=locations.get(norm(item.location));
+   insertBalance.run(item.productId,locationId,item.onHand);
+   insertMove.run(stableId("legacy-opening-movement",importId+":"+item.productId+":"+norm(item.location)),item.productId,locationId,item.onHand,importId,"Opening stock imported from validated legacy data");
+   onHandUnits+=item.onHand;
+  }
+  const counts={deviceRecords:rows(data.devices).length,activeImeis:activeDevices.length,accessoryRecords:rows(data.accessories).length,legacyBatches:legacyBatches.length,generatedOpeningBatches:synthetic.length,productLocationBalances:plan.totals.filter(x=>x.onHand>0).length,onHandUnits,unverifiedCostUnits:plan.summary.unverifiedCostUnits+synthetic.reduce((n,b)=>n+b.qty,0)};
+  db.prepare("INSERT INTO legacy_normalization_phases(import_id,phase,source_hash,record_count,details_json) VALUES (?,'stock',?,?,?)").run(importId,sourceHash,counts.deviceRecords+counts.accessoryRecords+counts.legacyBatches,JSON.stringify(counts));
+  return counts;
+ });
+ const counts=run();
+ return {success:true,replayed:false,importId,counts};
+}
+module.exports={planLegacyStockImport,migrateLegacyStock};

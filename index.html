@@ -1235,9 +1235,21 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
           }catch(error){alert("Catalog migration not performed: "+error.message);}
           finally{stageCatalog.disabled=false;}
         });
+        const stageStock=document.createElement("button");stageStock.textContent="Stage Stock in SQLite";
+        stageStock.addEventListener("click",async()=>{
+          stageStock.disabled=true;
+          try{
+            const report=await window.shekhDesktop.previewLegacyMigration(token);
+            if(!report.stockMigration.ready||!report.stockMigration.importReady)throw new Error("Stock migration is blocked. Resolve these blockers first: "+(report.stockMigration.importBlockers||report.stockMigration.blockers).join("; "));
+            if(!confirm("Stage physical stock in SQLite?\\n\\nOn-hand units: "+report.stockMigration.summary.onHandUnits+"\\nBatch-layer units: "+report.stockMigration.summary.batchUnits+"\\n\\nA verified safety backup is created first. The active screens will not be switched."))return;
+            const result=await window.shekhDesktop.commitLegacyStock(token);
+            alert("Stock staged in SQLite.\\nOn-hand units: "+result.counts.onHandUnits+"\\nIMEI records: "+result.counts.deviceRecords+"\\nGenerated opening batches: "+result.counts.generatedOpeningBatches+"\\nSafety backup: "+result.backupPath+"\\n\\nActive data source unchanged.");
+          }catch(error){alert("Stock migration not performed: "+error.message);}
+          finally{stageStock.disabled=false;}
+        });
         const logout=document.createElement("button");logout.textContent="Sign Out";
         logout.addEventListener("click",()=>{window.shekhDesktop.logout(token);location.reload();});
-        tools.append(who,backup,importButton,migrationPreview,stageCatalog,logout);sidebar.appendChild(tools);
+        tools.append(who,backup,importButton,migrationPreview,stageCatalog,stageStock,logout);sidebar.appendChild(tools);
       }
       window.shekhDesktopSession=Object.freeze({role:"owner",displayName:owner.displayName,token});
       setupStaffManager();
