@@ -1,6 +1,7 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs/promises");
+const fsSync=require("node:fs");
 const path=require("node:path");
 const os=require("node:os");
 const {openDatabase}=require("../electron/database/database.cjs");
@@ -42,11 +43,11 @@ test("restore upgrades an older supported backup schema before activation",async
  const legacyFile=path.join(legacyDir,"shekh-stock.sqlite"),legacy=new (require("better-sqlite3"))(legacyFile);
  legacy.pragma("foreign_keys = ON");
  legacy.exec("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
- legacy.exec(fs.readFileSync(path.join(__dirname,"../electron/database/schema.sql"),"utf8"));
+ legacy.exec(fsSync.readFileSync(path.join(__dirname,"../electron/database/schema.sql"),"utf8"));
  legacy.prepare("INSERT INTO schema_migrations(version) VALUES (1)").run();
  const names={2:"batches_and_immutability",3:"persistent_app_storage",4:"returns_and_damage",5:"transfer_batch_cost"};
  for(const version of [2,3,4,5]){
-  legacy.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/00"+version+"_"+names[version]+".sql"),"utf8"));
+  legacy.exec(fsSync.readFileSync(path.join(__dirname,"../electron/database/migrations/00"+version+"_"+names[version]+".sql"),"utf8"));
   legacy.prepare("INSERT INTO schema_migrations(version) VALUES (?)").run(version);
  }
  legacy.prepare("INSERT INTO app_kv(key,value) VALUES ('old-backup-value','preserved')").run();legacy.close();
