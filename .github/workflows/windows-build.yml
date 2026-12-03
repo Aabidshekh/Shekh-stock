@@ -13,7 +13,7 @@ on:
       - ".github/workflows/windows-build.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   windows-installer:
@@ -28,11 +28,24 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: npm install
+        shell: pwsh
+        run: |
+          if (Test-Path package-lock.json) { npm ci } else { npm install }
 
       - name: Apply non-breaking dependency security fixes
         shell: bash
         run: npm audit fix --no-fund || true
+
+      - name: Commit resolved dependency lockfile
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Lock resolved desktop dependencies"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
 
       - name: Review dependency security advisories
         shell: bash
