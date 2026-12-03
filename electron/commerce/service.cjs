@@ -23,13 +23,16 @@ function createCommerceService(db, auth) {
         throw new Error("Purchase contains an invalid product, quantity or purchase price.");
       }
       const gst = item.gstPercent === undefined ? p.gst_percent : item.gstPercent;
+      const unitSellingPriceMinor = item.unitSellingPriceMinor === undefined || item.unitSellingPriceMinor === null
+        ? p.selling_price_minor : item.unitSellingPriceMinor;
+      if (!Number.isSafeInteger(unitSellingPriceMinor) || unitSellingPriceMinor < 0) throw new Error("Batch selling price is invalid.");
       if (!Number.isFinite(gst) || gst < 0 || gst > 100) throw new Error("GST rate must be between 0 and 100.");
       if (p.product_type === "mobile" && (!Array.isArray(item.imeis) || item.imeis.length !== item.quantity ||
           !Number.isInteger(item.quantity) || item.imeis.some(imei => typeof imei !== "string" || !/^\d{15}$/.test(imei)) ||
           new Set(item.imeis).size !== item.imeis.length)) {
         throw new Error("Every purchased mobile phone must have one unique 15-digit IMEI.");
       }
-      return { ...item, gst, line: Math.round(item.quantity * item.unitCostMinor) };
+      return { ...item, unitSellingPriceMinor, gst, line: Math.round(item.quantity * item.unitCostMinor) };
     });
     const subtotal = prepared.reduce((sum,item)=>sum+item.line,0);
     const tax = prepared.reduce((sum,item)=>sum+Math.round(item.line*item.gst/100),0);
@@ -45,6 +48,7 @@ function createCommerceService(db, auth) {
         productId: item.productId,
         quantity: item.quantity,
         unitCostMinor: item.unitCostMinor,
+        unitSellingPriceMinor: item.unitSellingPriceMinor,
         gst: item.gst,
         imeis: Array.isArray(item.imeis) ? [...item.imeis].sort() : [],
         batchNumber: String(item.batchNumber || "")
@@ -64,8 +68,8 @@ function createCommerceService(db, auth) {
     if (idempotencyKey) db.prepare("UPDATE purchases SET idempotency_key=?,request_fingerprint=? WHERE id=?").run(idempotencyKey,fingerprint,purchaseId);
     for (const item of prepared) {
       const batchId = randomUUID(), purchaseItemId = randomUUID();
-      db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,supplier_name,reference_id)
-        VALUES (?,?,?,?,?,?,?,?,?)`).run(batchId,item.productId,input.locationId,String(item.batchNumber||""),item.quantity,item.quantity,item.unitCostMinor,String(input.supplierName||""),purchaseId);
+      db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,supplier_name,reference_id)
+        VALUES (?,?,?,?,?,?,?,?,?,?)`).run(batchId,item.productId,input.locationId,String(item.batchNumber||""),item.quantity,item.quantity,item.unitCostMinor,item.unitSellingPriceMinor,String(input.supplierName||""),purchaseId);
       db.prepare(`INSERT INTO purchase_items(id,purchase_id,product_id,batch_id,quantity,unit_cost_minor,gst_percent,line_total_minor)
         VALUES (?,?,?,?,?,?,?,?)`).run(purchaseItemId,purchaseId,item.productId,batchId,item.quantity,item.unitCostMinor,item.gst,item.line);
       const current=balance.get(item.productId,input.locationId)?.quantity||0;
@@ -74,7 +78,7 @@ function createCommerceService(db, auth) {
       if (product.get(item.productId).product_type === "mobile") {
         for (const imei of item.imeis) {
           db.prepare(`INSERT INTO devices(id,imei,product_id,location_id,batch_id,status,purchase_price_minor,selling_price_minor)
-            VALUES (?,?,?,?,?,'in_stock',?,?)`).run(randomUUID(),imei,item.productId,input.locationId,batchId,item.unitCostMinor,product.get(item.productId).selling_price_minor);
+            VALUES (?,?,?,?,?,'in_stock',?,?)`).run(randomUUID(),imei,item.productId,input.locationId,batchId,item.unitCostMinor,item.unitSellingPriceMinor);
         }
       }
       db.prepare("UPDATE products SET purchase_price_minor=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(item.unitCostMinor,item.productId);
@@ -267,6 +271,7 @@ function createCommerceService(db, auth) {
           idempotencyKey:"opening-stock-"+created.id,
           items:[{productId:created.id,quantity:opening.quantity,
             unitCostMinor:Math.round(Number(input.product?.purchasePriceMinor||0)),
+            unitSellingPriceMinor:Math.round(Number(input.product?.sellingPriceMinor||0)),
             gstPercent:Number(input.product?.gstPercent??0),
             imeis:Array.isArray(opening.imeis)?opening.imeis:[]}]
         });
