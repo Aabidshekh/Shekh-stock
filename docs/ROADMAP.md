@@ -48,7 +48,6 @@
 - [x] Backend foundation scopes staff product/location/stock views to the assigned shop and omits purchase cost.
 - [x] Backend owner-only staff account listing, shop-only assignment, password reset (forces change at next sign-in), and deactivation APIs; assignment/deactivation revoke active sessions and disabled accounts are rejected.
 - [x] Owner staff-management UI in Settings for account creation, shop assignment, password reset, and deactivation. Staff sign-in remains disabled until all business screens are permission-checked.
-- [ ] Build owner staff-management UI: create, deactivate, reset credentials, and assign one shop per staff account.
 - [ ] Enable staff sign-in only after every visible screen and every backend action is permission-checked.
 - [ ] Hide godown and other shops' stock from staff; prevent staff from changing the active shop or writing stock to another location.
 - [ ] Keep purchase cost, inventory purchase valuation, and profit owner-only.
