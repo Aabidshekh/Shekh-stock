@@ -62,10 +62,12 @@ test("shop staff can request, dispatch and partially receive only their transfer
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
   const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
-  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Test Accessory','accessory')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('p1','Test Accessory','accessory',2000)").run();
   await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
   const staffB=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
-  inventory.adjustStock(owner,{productId:"p1",toLocationId:"shop-a",quantity:5,movementType:"opening"});
+  inventory.adjustStock(owner,{productId:"p1",toLocationId:"shop-a",quantity:2,movementType:"opening"});
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",idempotencyKey:"transfer-price-purchase",items:[{productId:"p1",quantity:3,unitCostMinor:1000,unitSellingPriceMinor:3000}]});
   const transfer=inventory.createTransfer(staffB,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:4}]});
   const item=db.prepare("SELECT id FROM transfer_items WHERE transfer_id=?").get(transfer.transferId);
   inventory.dispatchTransfer(owner,transfer.transferId);
@@ -79,6 +81,8 @@ test("shop staff can request, dispatch and partially receive only their transfer
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-b'").get().quantity,4);
   assert.equal(db.prepare("SELECT SUM(quantity_remaining) AS q FROM batches WHERE product_id='p1' AND location_id='shop-a'").get().q,1);
   assert.equal(db.prepare("SELECT SUM(quantity_remaining) AS q FROM batches WHERE product_id='p1' AND location_id='shop-b'").get().q,4);
+  const destinationPriceLayers=db.prepare("SELECT unit_selling_price_minor, SUM(quantity_remaining) AS quantity FROM batches WHERE product_id='p1' AND location_id='shop-b' GROUP BY unit_selling_price_minor ORDER BY unit_selling_price_minor").all();
+  assert.deepEqual(destinationPriceLayers.map(row=>({price:row.unit_selling_price_minor,quantity:row.quantity})),[{price:2000,quantity:2},{price:3000,quantity:2}]);
   db.close();
 });
 
