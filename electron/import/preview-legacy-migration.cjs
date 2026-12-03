@@ -23,7 +23,10 @@ function previewLegacyMigration(db, data) {
   const locations = list(data.locations);
   const locationNames = locations.map(value => typeof value === "string" ? value.trim() : String(value?.name || "").trim()).filter(Boolean);
   const locationNameSet = new Set(locationNames.map(name => name.toLowerCase()));
-  const productIds = new Set(products.map(p => String(p?.id || "").trim()).filter(Boolean));
+  const productIdList = products.map(p => String(p?.id || "").trim());
+  const productIds = new Set(productIdList.filter(Boolean));
+  const duplicateProductIds = productIdList.filter(Boolean).length - productIds.size;
+  const missingProductIds = productIdList.filter(id => !id).length;
   const existingProductIds = db.prepare("SELECT id FROM products").all().map(row => row.id);
   const existingLocationNames = db.prepare("SELECT name FROM locations").all().map(row => row.name.toLowerCase());
   const existingProductSet = new Set(existingProductIds);
@@ -45,19 +48,25 @@ function previewLegacyMigration(db, data) {
   const stockSources = {};
   for (const field of ["devices", "accessories", "batches"]) {
     const rows = list(data[field]);
-    let invalid = 0, unknownLocation = 0, orphanProduct = 0, units = 0;
+    let invalid = 0, unknownLocation = 0, missingLocation = 0, orphanProduct = 0, units = 0, stockCandidateUnits = 0;
+    const byStatus = {};
     for (const row of rows) {
       if (row?.productId && !productIds.has(String(row.productId))) orphanProduct++;
       const location = recordLocation(row);
       if (location && locationNameSet.size && !locationNameSet.has(location.toLowerCase())) unknownLocation++;
-      if (field === "devices") units++;
-      else {
+      if (!location && (field !== "devices" || ["in_stock","returned",""].includes(String(row?.status || "").toLowerCase()))) missingLocation++;
+      if (field === "devices") {
+        units++;
+        const status = String(row?.status || (location ? "in_stock" : "unknown")).toLowerCase();
+        byStatus[status] = (byStatus[status] || 0) + 1;
+        if (location && !["sold","damaged","transferred"].includes(status)) stockCandidateUnits++;
+      } else {
         const quantity = quantityOf(row);
         if (quantity === null) invalid++;
-        else units += quantity;
+        else { units += quantity; stockCandidateUnits += quantity; }
       }
     }
-    stockSources[field] = { records: rows.length, units, invalidQuantities: invalid, unknownLocations: unknownLocation, orphanProducts: orphanProduct };
+    stockSources[field] = { records: rows.length, units, stockCandidateUnits, byStatus, invalidQuantities: invalid, unknownLocations: unknownLocation, missingLocations: missingLocation, orphanProducts: orphanProduct };
   }
 
   const imeis = list(data.devices).map(row => String(row?.imei ?? row?.IMEI ?? "").replace(/\s+/g, "")).filter(Boolean);
@@ -70,6 +79,7 @@ function previewLegacyMigration(db, data) {
 
   const blockers = [];
   if (!products.length) blockers.push("No product catalog was found.");
+  if (!locationNames.length) blockers.push("No locations were found in the legacy backup.");
   if (productTypeCounts.unknown) blockers.push(productTypeCounts.unknown + " products have no recognizable legacy type.");
   if (invalidPrices) blockers.push(invalidPrices + " products have invalid purchase or selling prices.");
   if (productIdConflicts) blockers.push(productIdConflicts + " product IDs already exist in SQLite.");
@@ -79,13 +89,14 @@ function previewLegacyMigration(db, data) {
   for (const [field, summary] of Object.entries(stockSources)) {
     if (summary.invalidQuantities) blockers.push(field + " has " + summary.invalidQuantities + " invalid quantity records.");
     if (summary.unknownLocations) blockers.push(field + " has " + summary.unknownLocations + " unknown location references.");
+    if (summary.missingLocations) blockers.push(field + " has " + summary.missingLocations + " records without a required location.");
     if (summary.orphanProducts) blockers.push(field + " has " + summary.orphanProducts + " product references that do not exist.");
   }
 
   return {
     mode: "read-only-preview",
     readyForActivation: false,
-    products: { total: products.length, byType: productTypeCounts, invalidPrices, existingIdConflicts: productIdConflicts },
+    products: { total: products.length, byType: productTypeCounts, invalidPrices, missingIds: missingProductIds, duplicateIds: duplicateProductIds, existingIdConflicts: productIdConflicts },
     locations: { total: locationNames.length, names: locationNames, existingNameConflicts: locationConflicts, duplicates: duplicateLocationNames },
     stockSources,
     imeis: { total: imeis.length, valid: validImeis.length, invalid: imeis.length - validImeis.length, duplicateValid: duplicateImeis },
