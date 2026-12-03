@@ -39,6 +39,8 @@
 - [ ] Purchase returns, supplier balances/payments, replacement items, and stock adjustments.
 - [ ] Damage: record reason, quantity/IMEI, purchase cost, and location; show damage loss separately rather than mixing it into operating profit.
 - [ ] Transfers: request/approve/dispatch/receive with timestamps, partial receipt, owner notifications, and immutable audit trail. Implement mobile transfers by IMEI before enabling mobile transfer.
+- [x] Normalized SQLite sale/purchase services store per-batch selling prices; selected batch/device price is the default unless the seller explicitly overrides it.
+- [x] Normalized SQLite transfer service preserves individual cost and selling-price layers across partial dispatch/receipt.
 - [ ] Connect all forms using transactional writes and idempotency keys so double-clicks/retries cannot duplicate purchases or sales.
 
 ## Phase 4 — Owner/staff permissions and location isolation
@@ -50,6 +52,10 @@
 - [ ] Keep purchase cost, inventory purchase valuation, and profit owner-only.
 
 ## Phase 5 — Reports, dashboard, inventory and barcode quality
+- [x] Compatibility UI dashboard uses calendar-week, calendar-month, and year-to-date ranges; manual DD-MM-YY date lookup is regression-tested. Normalized SQLite source-of-truth binding remains pending.
+- [x] Compatibility UI inventory purchase valuation uses verified remaining batch costs, with missing cost layers reported separately.
+- [x] Batch price selection supports stored batch price, current product price override, and barcode-to-batch price.
+- [x] Sales barcode scanning automatically adds the scanned product to the invoice cart.
 - [ ] Connect dashboard metrics to normalized SQLite data without changing the approved dashboard design.
 - [ ] Verify Today / Week / Month / Year calculations and date boundaries; default to Today.
 - [ ] Keep a compact manual date selector for any selected day; do not clutter the dashboard.
