@@ -1692,16 +1692,21 @@ if(!db.batchMigrationV1){
   db.devices.forEach(d=>{
     if(d.batchId&&db.batches.some(b=>b.id===d.batchId))return;
     const p=db.products.find(x=>x.id===d.productId),cost=p&&p.purchasePrice!=null&&p.purchasePrice!==""&&Number(p.purchasePrice)>0?Number(p.purchasePrice):null;
-    const batch={id:crypto.randomUUID(),productId:d.productId,location:d.location,qty:1,unitCost:cost,source:"legacy",costVerified:cost!==null,barcode:d.imei,createdAt:new Date().toISOString(),legacy:true};
+    const batch={id:crypto.randomUUID(),productId:d.productId,location:d.location,qty:1,unitCost:cost,sellingPrice:p&&Number(p.salePrice)>0?Number(p.salePrice):null,source:"legacy",costVerified:cost!==null,barcode:d.imei,createdAt:new Date().toISOString(),legacy:true};
     db.batches.push(batch);d.batchId=batch.id;d.unitCost=cost;d.costVerified=cost!==null;
   });
   db.accessories.forEach(a=>{
     const qty=Number(a.qty||0);if(qty<=0)return;
     const p=db.products.find(x=>x.id===a.productId),cost=p&&p.purchasePrice!=null&&p.purchasePrice!==""&&Number(p.purchasePrice)>0?Number(p.purchasePrice):null;
-    const batch={id:crypto.randomUUID(),productId:a.productId,location:a.location,qty,unitCost:cost,source:"legacy",costVerified:cost!==null,barcode:"SHB"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase(),createdAt:new Date().toISOString(),legacy:true};
+    const batch={id:crypto.randomUUID(),productId:a.productId,location:a.location,qty,unitCost:cost,sellingPrice:p&&Number(p.salePrice)>0?Number(p.salePrice):null,source:"legacy",costVerified:cost!==null,barcode:"SHB"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase(),createdAt:new Date().toISOString(),legacy:true};
     db.batches.push(batch);a.batchIds=[...(a.batchIds||[]),batch.id];
   });
   db.batchMigrationV1=true;
+}
+if(!db.batchSellingPriceMigrationV1){
+ db.batches.forEach(batch=>{if(batch.sellingPrice==null){const p=db.products.find(x=>x.id===batch.productId),price=Number(p?.salePrice);batch.sellingPrice=Number.isFinite(price)&&price>0?price:null;}});
+ db.devices.forEach(device=>{if(device.sellingPrice==null){const p=db.products.find(x=>x.id===device.productId),price=Number(p?.salePrice);device.sellingPrice=Number.isFinite(price)&&price>0?price:null;}});
+ db.batchSellingPriceMigrationV1=true;
 }
 save();
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -2024,14 +2029,14 @@ $("damageImei").innerHTML=db.devices.filter(d=>d.productId===p?.id&&d.location==
 function ensureDeviceBatch(device){
  if(device.batchId&&db.batches.some(b=>b.id===device.batchId))return db.batches.find(b=>b.id===device.batchId);
  const id=crypto.randomUUID(),cost=device.unitCost!=null?Number(device.unitCost):null;
- const batch={id,productId:device.productId,location:device.location,qty:1,unitCost:Number.isFinite(cost)&&cost>0?cost:null,source:"legacy-untracked",costVerified:!!device.costVerified&&Number.isFinite(cost)&&cost>0,barcode:device.imei,createdAt:new Date().toISOString(),legacy:true};
+ const p=product(device.productId),fallbackPrice=Number(device.sellingPrice??p?.salePrice);const batch={id,productId:device.productId,location:device.location,qty:1,unitCost:Number.isFinite(cost)&&cost>0?cost:null,sellingPrice:Number.isFinite(fallbackPrice)&&fallbackPrice>0?fallbackPrice:null,source:"legacy-untracked",costVerified:!!device.costVerified&&Number.isFinite(cost)&&cost>0,barcode:device.imei,createdAt:new Date().toISOString(),legacy:true};
  db.batches.push(batch);device.batchId=id;device.unitCost=batch.unitCost;device.costVerified=batch.costVerified;return batch;
 }
 function ensureAccessoryBatchCoverage(productId,location){
  const stock=db.accessories.find(a=>a.productId===productId&&a.location===location),total=Number(stock?.qty||0);
  const covered=db.batches.filter(b=>b.productId===productId&&b.location===location).reduce((n,b)=>n+Math.max(0,Number(b.qty||0)),0);
  const missing=Math.max(0,total-covered);
- if(missing>0){const id=crypto.randomUUID();db.batches.push({id,productId,location,qty:missing,unitCost:null,source:"legacy-untracked",costVerified:false,barcode:"SHB"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase(),createdAt:new Date().toISOString(),legacy:true});if(stock){stock.batchIds=stock.batchIds||[];stock.batchIds.push(id);}}
+ if(missing>0){const id=crypto.randomUUID();const p=product(productId),price=Number(p?.salePrice);db.batches.push({id,productId,location,qty:missing,unitCost:null,sellingPrice:Number.isFinite(price)&&price>0?price:null,source:"legacy-untracked",costVerified:false,barcode:"SHB"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase(),createdAt:new Date().toISOString(),legacy:true});if(stock){stock.batchIds=stock.batchIds||[];stock.batchIds.push(id);}}
 }
 function consumeAccessoryBatches(productId,location,qty,preferredBatchId=null){
  ensureAccessoryBatchCoverage(productId,location);
@@ -2043,7 +2048,7 @@ function consumeAccessoryBatches(productId,location,qty,preferredBatchId=null){
 }
 function addAccessoryBatch(productId,location,qty,unitCost=null,source="stock-in"){
  const id=crypto.randomUUID(),cost=unitCost==null?null:Number(unitCost),verified=Number.isFinite(cost)&&cost>0;
- const batch={id,productId,location,qty,unitCost:verified?cost:null,source,costVerified:verified,barcode:"SHB"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase(),createdAt:new Date().toISOString()};
+ const p=product(productId),price=Number(p?.salePrice);const batch={id,productId,location,qty,unitCost:verified?cost:null,sellingPrice:Number.isFinite(price)&&price>0?price:null,source,costVerified:verified,barcode:"SHB"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase(),createdAt:new Date().toISOString()};
  db.batches.push(batch);const stock=db.accessories.find(a=>a.productId===productId&&a.location===location);if(stock){stock.batchIds=stock.batchIds||[];stock.batchIds.push(id);}return batch;
 }
 function moveAccessoryBatches(productId,from,to,qty){
@@ -2053,7 +2058,7 @@ function moveAccessoryBatches(productId,from,to,qty){
 }
 function restoreReturnedCostLayers(productId,location,qty,costLayers,source="customer-return"){
  let remaining=qty;const created=[];
- for(const layer of (costLayers||[])){if(remaining<=0)break;const take=Math.min(remaining,Number(layer.qty||0));if(!take)continue;const cost=layer.unitCost==null?null:Number(layer.unitCost),verified=!!layer.costVerified&&Number.isFinite(cost)&&cost>0,id=crypto.randomUUID();db.batches.push({id,productId,location,qty:take,unitCost:verified?cost:null,source, costVerified:verified,barcode:"SHB"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase(),createdAt:new Date().toISOString(),returnedFromBatchId:layer.batchId||null});created.push({batchId:id,qty:take,unitCost:verified?cost:null,costVerified:verified});remaining-=take;}
+ for(const layer of (costLayers||[])){if(remaining<=0)break;const take=Math.min(remaining,Number(layer.qty||0));if(!take)continue;const cost=layer.unitCost==null?null:Number(layer.unitCost),verified=!!layer.costVerified&&Number.isFinite(cost)&&cost>0,id=crypto.randomUUID();const p=product(productId),price=Number(p?.salePrice);db.batches.push({id,productId,location,qty:take,unitCost:verified?cost:null,sellingPrice:Number.isFinite(price)&&price>0?price:null,source, costVerified:verified,barcode:"SHB"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase(),createdAt:new Date().toISOString(),returnedFromBatchId:layer.batchId||null});created.push({batchId:id,qty:take,unitCost:verified?cost:null,costVerified:verified});remaining-=take;}
  if(remaining>0){const b=addAccessoryBatch(productId,location,remaining,null,source);created.push({batchId:b.id,qty:remaining,unitCost:null,costVerified:false});}
  const stock=db.accessories.find(a=>a.productId===productId&&a.location===location);if(stock){stock.batchIds=stock.batchIds||[];created.forEach(x=>{if(!stock.batchIds.includes(x.batchId))stock.batchIds.push(x.batchId);});}
  return created;
@@ -2110,7 +2115,7 @@ else{
 let remaining=qty,preferredBatchId=$("saleBatchSelect")?.value||null;
 const layers=db.batches.filter(b=>b.productId===p.id&&b.location===loc&&Number(b.qty)>0).sort((a,b)=>{if(a.id===preferredBatchId)return -1;if(b.id===preferredBatchId)return 1;return String(a.createdAt||"").localeCompare(String(b.createdAt||""));});
 for(const b of layers){if(remaining<=0)break;const take=Math.min(remaining,Number(b.qty));let unitCost=b.unitCost??null,verified=!!b.costVerified;if((!verified||!(Number(unitCost)>0))&&Number(p.purchasePrice)>0){unitCost=Number(p.purchasePrice);verified=true;b.unitCost=unitCost;b.costVerified=true;}batchAllocations.push({batchId:b.id,qty:take,unitCost,costVerified:verified});remaining-=take;}
-if(remaining>0){const legacyId=crypto.randomUUID();db.batches.push({id:legacyId,productId:p.id,location:loc,qty:remaining,unitCost:null,source:"legacy-untracked",costVerified:false,barcode:"",createdAt:new Date().toISOString(),legacy:true});batchAllocations.push({batchId:legacyId,qty:remaining,unitCost:null,costVerified:false});}
+if(remaining>0){const legacyId=crypto.randomUUID();db.batches.push({id:legacyId,productId:p.id,location:loc,qty:remaining,unitCost:null,sellingPrice:Number(p.salePrice)>0?Number(p.salePrice):null,source:"legacy-untracked",costVerified:false,barcode:"",createdAt:new Date().toISOString(),legacy:true});batchAllocations.push({batchId:legacyId,qty:remaining,unitCost:null,costVerified:false});}
 }
 saleCart.push({productId:p.id,qty,imei,unitPrice:price,amount:qty*price,location:loc,gstRate:p.gstRate??null,taxType:p.saleTaxType||"exclusive",hsn:p.hsn||"",batchAllocations});
 renderSaleCart();if(p.type==="mobile")syncSale();else updateSalePreview();
@@ -2561,15 +2566,15 @@ if(!arr.length)return appNotify("Enter received IMEI(s)");
 if(arr.some(x=>!/^[0-9]{15}$/.test(x)))return appNotify("Every IMEI must be 15 digits");
 if(new Set(arr).size!==arr.length||arr.some(x=>db.devices.some(d=>d.imei===x)))return appNotify("Duplicate IMEI found");
 const batchId=crypto.randomUUID();
-arr.forEach(imei=>db.devices.push({id:crypto.randomUUID(),productId:p.id,imei,location:loc,batchId,unitCost:unitPrice,costVerified:true}));
-db.batches.push({id:batchId,productId:p.id,location:loc,qty:arr.length,unitCost:unitPrice,source:"purchase",costVerified:true,barcode:"",createdAt:new Date().toISOString(),purchaseId:record.id});
+arr.forEach(imei=>db.devices.push({id:crypto.randomUUID(),productId:p.id,imei,location:loc,batchId,unitCost:unitPrice,sellingPrice:Number(p.salePrice)>0?Number(p.salePrice):null,costVerified:true}));
+db.batches.push({id:batchId,productId:p.id,location:loc,qty:arr.length,unitCost:unitPrice,sellingPrice:Number(p.salePrice)>0?Number(p.salePrice):null,source:"purchase",costVerified:true,barcode:"",createdAt:new Date().toISOString(),purchaseId:record.id});
 record.batchId=batchId;record.imeis=arr;record.qty=arr.length;
 }else{
 let qty=Number($("purchaseQty").value);if(!Number.isInteger(qty)||qty<1)return appNotify("Enter valid quantity");
 const batchId=crypto.randomUUID(),batchBarcode="SHB"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();
 let stock=db.accessories.find(a=>a.productId===p.id&&a.location===loc);
 if(stock){stock.qty+=qty;stock.batchIds=stock.batchIds||[];stock.batchIds.push(batchId);}else db.accessories.push({productId:p.id,location:loc,qty,batchIds:[batchId]});
-db.batches.push({id:batchId,productId:p.id,location:loc,qty,unitCost:unitPrice,source:"purchase",costVerified:true,barcode:batchBarcode,createdAt:new Date().toISOString(),purchaseId:record.id});
+db.batches.push({id:batchId,productId:p.id,location:loc,qty,unitCost:unitPrice,sellingPrice:Number(p.salePrice)>0?Number(p.salePrice):null,source:"purchase",costVerified:true,barcode:batchBarcode,createdAt:new Date().toISOString(),purchaseId:record.id});
 record.batchId=batchId;record.barcode=batchBarcode;record.qty=qty;
 }
 p.purchasePrice=unitPrice;db.purchases.push(record);save();e.target.reset();render();appNotify("Purchase recorded. New stock has been added as a separate cost batch.");
@@ -2591,7 +2596,7 @@ if(imeis.some(x=>!/^\d{15}$/.test(x)))return appNotify("Every IMEI must be 15 di
 if(new Set(imeis).size!==imeis.length||imeis.some(x=>db.devices.some(d=>d.imei===x)))return appNotify("Duplicate IMEI found");
 }else{let qty=Number($("pQty").value);if(!Number.isInteger(qty)||qty<0)return appNotify("Enter valid quantity")}
 try{const opening=type==="mobile"?{quantity:imeis.length,imeis}:{quantity:Number($("pQty").value)||0,imeis:[]};await createSqliteProductRecord(p,createdAtLocation,opening);}catch(error){return appNotify("SQLite product save failed: "+error.message);}db.products.push(p);if(!db.categories.includes(category))db.categories.push(category);db.categoryLocations[category]=db.categoryLocations[category]||[];if(!db.categoryLocations[category].includes(createdAtLocation))db.categoryLocations[category].push(createdAtLocation);
-if(type==="mobile")imeis.forEach(imei=>{const batchId=crypto.randomUUID(),unitCost=purchasePrice!==null&&purchasePrice>0?purchasePrice:null,costVerified=unitCost!==null;db.batches.push({id:batchId,productId:p.id,location:createdAtLocation,qty:1,unitCost,source:"opening-stock",costVerified,barcode:imei,createdAt:now()});db.devices.push({id:crypto.randomUUID(),productId:p.id,imei,location:createdAtLocation,batchId,unitCost,costVerified});});
+if(type==="mobile")imeis.forEach(imei=>{const batchId=crypto.randomUUID(),unitCost=purchasePrice!==null&&purchasePrice>0?purchasePrice:null,costVerified=unitCost!==null;db.batches.push({id:batchId,productId:p.id,location:createdAtLocation,qty:1,unitCost,sellingPrice:Number(p.salePrice)>0?Number(p.salePrice):null,source:"opening-stock",costVerified,barcode:imei,createdAt:now()});db.devices.push({id:crypto.randomUUID(),productId:p.id,imei,location:createdAtLocation,batchId,unitCost,sellingPrice:Number(p.salePrice)>0?Number(p.salePrice):null,costVerified});});
 else{let qty=Number($("pQty").value);if(qty){db.accessories.push({productId:p.id,location:createdAtLocation,qty});addAccessoryBatch(p.id,createdAtLocation,qty,purchasePrice,"opening-stock");}}
 save();e.target.reset();toggleType();toggleCustomIcon();render();appNotify("Product saved");
 };
