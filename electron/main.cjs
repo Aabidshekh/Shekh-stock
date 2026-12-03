@@ -6,6 +6,7 @@ const { createAuthService } = require("./security/auth.cjs");
 const { createInventoryService } = require("./inventory/service.cjs");
 const { createCommerceService } = require("./commerce/service.cjs");
 const { createAutomaticBackupService, verifySQLiteBackup } = require("./backup/automatic.cjs");
+const { restoreDatabaseFromBackup } = require("./backup/restore.cjs");
 const { validateLegacyBackup } = require("./import/validate-backup.cjs");
 const { archiveLegacyData } = require("./import/archive-legacy.cjs");
 const { previewLegacyMigration } = require("./import/preview-legacy-migration.cjs");
@@ -279,6 +280,33 @@ function registerHandlers() {
 
     pendingImport = null;
     return { success:true, backupPath, counts:validation.counts, archive:{ importId:archived.importId, archivedRecords:archived.totalRecords } };
+  });
+
+  handleTrusted("database:restore", async (_event, token) => {
+    auth.requireOwner(token);
+    if (!database) throw new Error("Database is not ready.");
+    const picked = await dialog.showOpenDialog({
+      title:"Restore Shekh Stock database",
+      buttonLabel:"Verify and Restore",
+      properties:["openFile"],
+      filters:[{name:"SQLite database backup",extensions:["sqlite","db"]}]
+    });
+    if (picked.canceled || !picked.filePaths?.[0]) return { canceled:true };
+    await automaticBackups?.waitForIdle();
+    try {
+      const result = await restoreDatabaseFromBackup({
+        sourcePath:picked.filePaths[0],
+        database,
+        backupDirectory:path.join(app.getPath("userData"),"backups"),
+        verifyBackup:verifySQLiteBackup,
+        open:openDatabase
+      });
+      setTimeout(()=>{app.relaunch();app.exit(0);},500);
+      return { ...result, restartScheduled:true };
+    } catch (error) {
+      if (database && database.db.open === false) setTimeout(()=>{app.relaunch();app.exit(0);},500);
+      throw error;
+    }
   });
 
   handleTrusted("database:backup", async (_event, token) => {

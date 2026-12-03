@@ -1263,9 +1263,19 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
           }catch(error){alert("Transaction migration not performed: "+error.message);}
           finally{stageTransactions.disabled=false;}
         });
+        const restoreBackup=document.createElement("button");restoreBackup.textContent="Restore Database Backup";
+        restoreBackup.addEventListener("click",async()=>{
+          if(!confirm("Restore the database from a backup?\\n\\nThe current database will first be backed up and verified. The app will restart after a successful restore."))return;
+          restoreBackup.disabled=true;
+          try{
+            const result=await window.shekhDesktop.restoreDatabase(token);
+            if(result.canceled){restoreBackup.disabled=false;return;}
+            alert("Database restore verified. The app will now restart.\\nSafety backup: "+result.preRestoreBackup);
+          }catch(error){alert("Database restore failed safely: "+error.message);restoreBackup.disabled=false;}
+        });
         const logout=document.createElement("button");logout.textContent="Sign Out";
         logout.addEventListener("click",()=>{window.shekhDesktop.logout(token);location.reload();});
-        tools.append(who,backup,importButton,migrationPreview,stageCatalog,stageStock,stageTransactions,logout);sidebar.appendChild(tools);
+        tools.append(who,backup,restoreBackup,importButton,migrationPreview,stageCatalog,stageStock,stageTransactions,logout);sidebar.appendChild(tools);
       }
       window.shekhDesktopSession=Object.freeze({role:"owner",displayName:owner.displayName,token});
       setupStaffManager();
