@@ -58,6 +58,13 @@ jobs:
           await page.evaluate(() => {
             document.body.classList.add('ss-authenticated');
             document.querySelectorAll('.ss-auth-overlay').forEach(node => node.remove());
+            // Mock only the Electron bridge for browser UI smoke tests; SQLite service logic
+            // is covered separately by the Node integration tests.
+            window.shekhDesktopSession = { token: 'browser-smoke-test' };
+            window.shekhDesktop = {
+              getLocations: async () => [{ id: 'test-shop-1', name: 'Shop 1', type: 'shop' }],
+              createProductWithOpeningStock: async () => ({ product: { id: 'sqlite-test-' + crypto.randomUUID() } })
+            };
           });
           const setSelect = async (selector, value) => page.locator(selector).evaluate((node, nextValue) => { node.value = nextValue; node.dispatchEvent(new Event('change', { bubbles: true })); }, value);
           const syntaxCheck = await page.evaluate(() => { try { new Function(document.querySelector('script')?.textContent || ''); return 'OK'; } catch (e) { return e.name + ': ' + e.message; } });
