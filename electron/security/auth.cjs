@@ -134,7 +134,7 @@ function createAuthService(db) {
     if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username || "")) throw new Error("Invalid username.");
     if (typeof displayName !== "string" || !displayName.trim()) throw new Error("Staff name is required.");
     if (typeof password !== "string" || password.length < 12) throw new Error("Staff password must contain at least 12 characters.");
-    const location = db.prepare("SELECT id FROM locations WHERE id = ? AND is_active = 1").get(locationId);
+    const location = db.prepare("SELECT id FROM locations WHERE id = ? AND type = 'shop' AND is_active = 1").get(locationId);
     if (!location) throw new Error("Select a valid active shop.");
     return hashPassword(password).then(passwordHash => {
       db.prepare(`INSERT INTO users(id, username, display_name, password_hash, role, assigned_location_id)
@@ -156,6 +156,30 @@ function createAuthService(db) {
     `).all().map(user => ({ ...user, isActive: Boolean(user.isActive) }));
   }
 
+  async function resetStaffPassword(token, staffId, newPassword) {
+    const owner = requireOwner(token);
+    if (typeof staffId !== "string" || !staffId.trim()) throw new Error("Select a valid staff account.");
+    const staff = db.prepare("SELECT id, role FROM users WHERE id = ?").get(staffId);
+    if (!staff || staff.role !== "staff") throw new Error("Only an existing staff account can be reset.");
+    const passwordHash = await hashPassword(newPassword);
+    db.prepare("UPDATE users SET password_hash = ?, must_change_password = 1, is_active = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(passwordHash, staffId);
+    for (const [activeToken, session] of sessions) { if (session.userId === staffId) sessions.delete(activeToken); }
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)").run(randomUUID(), owner.id, "staff_password_reset", "user", staffId, JSON.stringify({ staffId }));
+    return { success: true, mustChangePassword: true };
+  }
+
+  function assignStaffToShop(token, staffId, locationId) {
+    const owner = requireOwner(token);
+    if (typeof staffId !== "string" || !staffId.trim()) throw new Error("Select a valid staff account.");
+    const staff = db.prepare("SELECT id, role FROM users WHERE id = ?").get(staffId);
+    if (!staff || staff.role !== "staff") throw new Error("Only an existing staff account can be reassigned.");
+    const location = db.prepare("SELECT id FROM locations WHERE id = ? AND type = 'shop' AND is_active = 1").get(locationId);
+    if (!location) throw new Error("Staff can be assigned only to an active shop.");
+    db.prepare("UPDATE users SET assigned_location_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(locationId, staffId);
+    for (const [activeToken, session] of sessions) { if (session.userId === staffId) sessions.delete(activeToken); }
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)").run(randomUUID(), owner.id, "staff_shop_reassigned", "user", staffId, JSON.stringify({ staffId, locationId }));
+    return { success: true, locationId };
+  }
   function deactivateStaff(token, staffId) {
     const owner = requireOwner(token);
     if (typeof staffId !== "string" || !staffId.trim()) throw new Error("Select a valid staff account.");
@@ -168,7 +192,7 @@ function createAuthService(db) {
     return { success: true };
   }
 
-  return { setupFirstOwner, login, requireSession, requireOwner, logout, changePassword, createStaff, listUsers, deactivateStaff };
+  return { setupFirstOwner, login, requireSession, requireOwner, logout, changePassword, createStaff, listUsers, deactivateStaff, resetStaffPassword, assignStaffToShop };
 }
 
 module.exports = { createAuthService, hashPassword, verifyPassword };
