@@ -557,6 +557,7 @@ test("normalized SQLite sales history and invoice details are read-only and shop
   commerce.createPurchase(owner,{locationId:"shop-b",supplierName:"Supplier",items:[{productId:"p1",quantity:1,unitCostMinor:200,unitSellingPriceMinor:500}]});
   const saleA=commerce.createSale(owner,{locationId:"shop-a",customerName:"Customer A",customerPhone:"9999999999",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]});
   const saleB=commerce.createSale(owner,{locationId:"shop-b",customerName:"Customer B",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]});
+  db.prepare("INSERT INTO sales(id,invoice_number,location_id,status) VALUES ('draft-sale','DRAFT-1','shop-a','draft')").run();
   const ownerRows=commerce.getSalesHistory(owner);
   assert.equal(ownerRows.length,2);
   const detail=commerce.getSaleDetails(owner,saleA.saleId);

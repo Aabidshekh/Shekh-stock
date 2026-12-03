@@ -313,7 +313,7 @@ function createCommerceService(db, auth) {
     const from=filters.from||null,to=filters.to||null;
     const rows=db.prepare(`SELECT s.id,s.invoice_number,s.location_id,s.customer_name,s.customer_phone,s.subtotal_minor,s.discount_minor,s.tax_minor,s.total_minor,s.status,s.created_at,l.name AS location_name
       FROM sales s JOIN locations l ON l.id=s.location_id
-      WHERE (? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))
+      WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))
       ORDER BY s.created_at DESC LIMIT 500`).all(locationId,locationId,from,from,to,to);
     return rows;
   }
