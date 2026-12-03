@@ -11,6 +11,7 @@ const { createAuthService } = require("../electron/security/auth.cjs");
 const { createInventoryService } = require("../electron/inventory/service.cjs");
 const { createCommerceService } = require("../electron/commerce/service.cjs");
 const { planLegacyCatalog, migrateLegacyCatalog } = require("../electron/import/migrate-legacy-catalog.cjs");
+const { planLegacyStock } = require("../electron/import/plan-legacy-stock.cjs");
 
 function fixture() {
   const db = new Database(":memory:");
@@ -516,4 +517,28 @@ test("legacy catalog migration refuses unknown locations and leaves SQLite uncha
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM products").get().n,0);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM locations").get().n,0);
   db.close();
+});
+
+
+test("legacy stock planner reconciles IMEI and accessory on-hand against cost batches without double counting", () => {
+  const data={
+    locations:["Shop 1"],
+    products:[{id:"m1",type:"mobile"},{id:"a1",type:"accessory"}],
+    devices:[{id:"d1",productId:"m1",imei:"123456789012345",location:"Shop 1",batchId:"bm1"}],
+    accessories:[{productId:"a1",location:"Shop 1",qty:3,batchIds:["ba1"]}],
+    batches:[
+      {id:"bm1",productId:"m1",location:"Shop 1",qty:1,unitCost:10000,sellingPrice:12000,costVerified:true},
+      {id:"ba1",productId:"a1",location:"Shop 1",qty:3,unitCost:100,sellingPrice:200,costVerified:true}
+    ]
+  };
+  const report=planLegacyStock(data);
+  assert.equal(report.ready,true);
+  assert.equal(report.summary.onHandUnits,4);
+  assert.equal(report.summary.batchUnits,4);
+  assert.equal(report.summary.unverifiedCostUnits,0);
+  const mismatch=planLegacyStock({...data,batches:data.batches.map(b=>b.id==="ba1"?{...b,qty:2}:b)});
+  assert.equal(mismatch.ready,false);
+  assert.ok(mismatch.blockers.some(message=>message.includes("Batch/on-hand mismatch")));
+  assert.equal(mismatch.summary.onHandUnits,4);
+  assert.equal(mismatch.summary.batchUnits,3);
 });
