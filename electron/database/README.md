@@ -4,7 +4,7 @@ The desktop app keeps its database under Electron's per-user application data di
 
 ## Current schema
 
-The current schema is version **10**. The initial schema creates locations, users, products, inventory balances, stock movements, IMEI devices, sales, sale items, transfers, transfer items, audit logs, and app settings.
+The current schema is version **11**. The initial schema creates locations, users, products, inventory balances, stock movements, IMEI devices, sales, sale items, transfers, transfer items, audit logs, and app settings.
 
 Numbered migrations add:
 - FIFO cost batches and immutable stock movement, audit, and completed-sale protections.
