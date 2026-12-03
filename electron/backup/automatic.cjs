@@ -5,12 +5,15 @@ const Database = require("better-sqlite3");
 const BACKUP_NAME = /^automatic-\d{4}-\d{2}-\d{2}\.sqlite$/;
 
 function verifySQLiteBackup(filePath) {
-  const snapshot = new Database(filePath, { readonly: true, fileMustExist: true });
+  let snapshot;
   try {
+    snapshot = new Database(filePath, { readonly: true, fileMustExist: true });
     const result = snapshot.pragma("quick_check");
     return Array.isArray(result) && result.length === 1 && result[0].quick_check === "ok";
+  } catch {
+    return false;
   } finally {
-    snapshot.close();
+    if (snapshot) snapshot.close();
   }
 }
 
