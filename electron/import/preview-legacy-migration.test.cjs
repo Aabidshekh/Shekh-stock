@@ -32,6 +32,7 @@ test("migration preview reports catalog, stock sources and blockers without writ
   assert.equal(report.products.total,2);
   assert.equal(report.products.existingIdConflicts,1);
   assert.equal(report.stockSources.devices.units,1);
+  assert.equal(report.stockSources.devices.stockCandidateUnits,1);
   assert.equal(report.stockSources.accessories.units,12);
   assert.equal(report.stockSources.batches.units,10);
   assert.equal(report.imeis.valid,1);
@@ -56,6 +57,7 @@ test("migration preview flags duplicate and malformed IMEIs and unknown location
   assert.equal(report.imeis.duplicateValid,1);
   assert.equal(report.imeis.invalid,1);
   assert.equal(report.stockSources.devices.unknownLocations,1);
+  assert.equal(report.stockSources.devices.missingLocations,0);
   db.close();
 });
 
@@ -64,4 +66,22 @@ test("money conversion uses integer paise and rejects invalid values", () => {
   assert.equal(moneyToMinor(undefined),0);
   assert.equal(moneyToMinor(-1),null);
   assert.equal(moneyToMinor("bad"),null);
+});
+
+
+test("preview blocks duplicate product IDs and missing required location data", () => {
+  const db=makeDb();
+  const report=previewLegacyMigration(db,{
+    products:[
+      {id:"x",type:"accessory",purchasePrice:1,salePrice:2},
+      {id:"x",type:"accessory",purchasePrice:1,salePrice:2}
+    ],
+    locations:["Shop 1"],
+    accessories:[{productId:"x",qty:2}]
+  });
+  assert.equal(report.products.duplicateIds,1);
+  assert.equal(report.stockSources.accessories.missingLocations,1);
+  assert.ok(report.blockers.some(x=>x.includes("duplicate product IDs")));
+  assert.ok(report.blockers.some(x=>x.includes("without a required location")));
+  db.close();
 });
