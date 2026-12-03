@@ -80,6 +80,8 @@ function previewLegacyMigration(db, data) {
   const blockers = [];
   if (!products.length) blockers.push("No product catalog was found.");
   if (!locationNames.length) blockers.push("No locations were found in the legacy backup.");
+  if (duplicateProductIds) blockers.push(duplicateProductIds + " duplicate product IDs exist in the backup.");
+  if (missingProductIds) blockers.push(missingProductIds + " products are missing required IDs.");
   if (productTypeCounts.unknown) blockers.push(productTypeCounts.unknown + " products have no recognizable legacy type.");
   if (invalidPrices) blockers.push(invalidPrices + " products have invalid purchase or selling prices.");
   if (productIdConflicts) blockers.push(productIdConflicts + " product IDs already exist in SQLite.");
