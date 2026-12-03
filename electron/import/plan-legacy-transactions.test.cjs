@@ -1,0 +1,52 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { planLegacyTransactions } = require("./plan-legacy-transactions.cjs");
+
+test("legacy transaction planner validates linked purchases, sales, returns and stock history without writes", () => {
+  const data = {
+    locations: ["Shop 1", "Main Godown"],
+    products: [{ id: "p1", type: "accessory" }],
+    suppliers: [{ id: "sup1", name: "Supplier" }],
+    batches: [{ id: "b1" }],
+    purchases: [{ id: "purchase1", productId: "p1", location: "Main Godown", qty: 4, unitPrice: 80, batchId: "b1", supplierId: "sup1" }],
+    sales: [{ id: "sale1", invoiceNo: "INV-1", location: "Shop 1", subtotal: 200, discount: 0, total: 200, items: [{ productId: "p1", qty: 2, unitPrice: 100, batchAllocations: [{ batchId: "b1", qty: 2 }] }] }],
+    returns: [{ id: "return1", type: "customer", productId: "p1", location: "Shop 1", qty: 1, saleId: "sale1", saleItemIndex: 0, batchAllocations: [{ batchId: "b1", qty: 1 }] }],
+    damages: [{ id: "damage1", productId: "p1", location: "Shop 1", qty: 1, costLayers: [{ batchId: "b1", qty: 1 }] }],
+    transfers: [{ id: "transfer1", productId: "p1", from: "Main Godown", to: "Shop 1", qty: 1, batchId: "b1" }],
+    stockOuts: [{ id: "out1", productId: "p1", location: "Shop 1", qty: 1, batchId: "b1" }],
+    adjustments: [{ id: "adjust1", productId: "p1", location: "Shop 1", qty: 1 }],
+    supplierPayments: [{ id: "payment1", supplierId: "sup1", amount: 100 }],
+    purchaseReturns: [{ id: "pr1", productId: "p1", location: "Main Godown", qty: 1, purchaseId: "purchase1", supplierId: "sup1", batchId: "b1" }]
+  };
+  const report = planLegacyTransactions(data);
+  assert.equal(report.ready, true, report.blockers.join("\n"));
+  assert.equal(report.counts.sales, 1);
+  assert.equal(report.counts.saleItems, 1);
+  assert.equal(report.sourceTotals.purchaseLineValueMinor, 32000);
+  assert.equal(report.sourceTotals.saleLineValueMinor, 20000);
+  assert.match(report.note, /Read-only/);
+});
+
+test("legacy transaction planner blocks orphaned references, duplicate IDs and invalid quantities", () => {
+  const report = planLegacyTransactions({
+    locations: ["Shop 1"],
+    products: [{ id: "p1" }],
+    sales: [
+      { id: "s1", location: "Shop 1", items: [{ productId: "missing", qty: 0, unitPrice: -1, batchAllocations: [{ batchId: "gone" }] }] },
+      { id: "s1", location: "Unknown Shop", items: [{ productId: "p1", qty: 1, unitPrice: 10 }] }
+    ],
+    returns: [{ id: "r1", type: "customer", productId: "p1", location: "Shop 1", qty: 1, saleId: "missing-sale", saleItemIndex: -1 }]
+  });
+  assert.equal(report.ready, false);
+  assert.ok(report.blockers.some(x => x.includes("Duplicate sale ID")));
+  assert.ok(report.blockers.some(x => x.includes("unknown product")));
+  assert.ok(report.blockers.some(x => x.includes("invalid quantity")));
+  assert.ok(report.blockers.some(x => x.includes("missing batch")));
+  assert.ok(report.blockers.some(x => x.includes("unknown location")));
+  assert.ok(report.blockers.some(x => x.includes("unknown original sale")));
+});
+
+test("legacy transaction planner accepts an empty history but rejects malformed input", () => {
+  assert.equal(planLegacyTransactions({}).ready, true);
+  assert.throws(() => planLegacyTransactions([]), /data object/);
+});
