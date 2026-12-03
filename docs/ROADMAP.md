@@ -79,7 +79,8 @@
 - [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales barcode auto-add to invoice cart, Stock Out barcode scanning, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
 - [x] Add focused tests for automatic backup concurrency, daily cadence, retention pruning, same-day restart behavior, and retry after backup failure (awaiting CI verification).
 - [ ] Extend automated integration tests for repeat legacy migration, concurrent/double-submit sales, returns, damage, profit, location isolation, and normalized SQLite screen workflows.
-- [x] Add automatic daily local SQLite backup on app startup and while running (six-hour checks), atomic temporary-file promotion, same-day restart protection, and 30-day retention.\n- [x] Wait for an in-progress automatic backup to finish before closing SQLite during app shutdown; add a focused regression test (awaiting full CI).
+- [x] Add automatic daily local SQLite backup on app startup and while running (six-hour checks), atomic temporary-file promotion, same-day restart protection, and 30-day retention.
+- [x] Wait for an in-progress automatic backup to finish before closing SQLite during app shutdown; add a focused regression test (awaiting full CI).
 - [ ] Add configurable backup destination/retention and visible last-backup status; verify automatic backup/restore on Windows and second HDD / external drive.
 - [ ] Verify restore from a second HDD / external backup and recovery after primary disk failure.
 - [ ] Verify offline operation with no public server or cloud hosting.
