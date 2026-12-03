@@ -43,6 +43,7 @@ contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
   getSalesHistory: input => ipcRenderer.invoke("sales:history", input),
   getInventoryOverview: input => ipcRenderer.invoke("inventory:overview", input),
   previewLegacyMigration: token => ipcRenderer.invoke("migration:preview-legacy", token),
+  commitLegacyCatalog: token => ipcRenderer.invoke("migration:commit-catalog", token),
   validateJsonBackup: () => ipcRenderer.invoke("import:validate-json"),
   commitJsonImport: token => ipcRenderer.invoke("import:commit-json", token),
   createDatabaseBackup: token => ipcRenderer.invoke("database:backup", token)

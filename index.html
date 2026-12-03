@@ -1220,9 +1220,24 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
           }catch(error){alert("Migration preview failed: "+error.message);}
           finally{migrationPreview.disabled=false;}
         });
+        const stageCatalog=document.createElement("button");stageCatalog.textContent="Stage Catalog in SQLite";
+        stageCatalog.addEventListener("click",async()=>{
+          stageCatalog.disabled=true;
+          try{
+            const report=await window.shekhDesktop.previewLegacyMigration(token);
+            if(!report.catalogMigration.ready||!report.stockMigration.ready||!report.transactionMigration.ready){
+              throw new Error("Migration is blocked. Run Preview SQLite Migration and resolve every catalog, stock and transaction blocker first.");
+            }
+            const counts=report.catalogMigration.counts;
+            if(!confirm("Stage legacy catalog in SQLite?\\n\\nLocations: "+counts.locations+"\\nProducts: "+counts.products+"\\nSuppliers: "+counts.suppliers+"\\n\\nA verified safety backup will be created first. Existing screens will continue using their current data until the remaining migration is completed."))return;
+            const result=await window.shekhDesktop.commitLegacyCatalog(token);
+            alert("Catalog staged in SQLite.\\nLocations: "+result.counts.locations+"\\nProducts: "+result.counts.products+"\\nSuppliers: "+result.counts.suppliers+"\\nSafety backup: "+result.backupPath+"\\n\\nThe active business data source has not been switched.");
+          }catch(error){alert("Catalog migration not performed: "+error.message);}
+          finally{stageCatalog.disabled=false;}
+        });
         const logout=document.createElement("button");logout.textContent="Sign Out";
         logout.addEventListener("click",()=>{window.shekhDesktop.logout(token);location.reload();});
-        tools.append(who,backup,importButton,migrationPreview,logout);sidebar.appendChild(tools);
+        tools.append(who,backup,importButton,migrationPreview,stageCatalog,logout);sidebar.appendChild(tools);
       }
       window.shekhDesktopSession=Object.freeze({role:"owner",displayName:owner.displayName,token});
       setupStaffManager();

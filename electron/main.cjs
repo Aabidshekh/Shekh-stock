@@ -9,7 +9,7 @@ const { createAutomaticBackupService, verifySQLiteBackup } = require("./backup/a
 const { validateLegacyBackup } = require("./import/validate-backup.cjs");
 const { archiveLegacyData } = require("./import/archive-legacy.cjs");
 const { previewLegacyMigration } = require("./import/preview-legacy-migration.cjs");
-const { planLegacyCatalog } = require("./import/migrate-legacy-catalog.cjs");
+const { planLegacyCatalog, migrateLegacyCatalog } = require("./import/migrate-legacy-catalog.cjs");
 const { planLegacyStock } = require("./import/plan-legacy-stock.cjs");
 const { planLegacyTransactions } = require("./import/plan-legacy-transactions.cjs");
 const fs = require("node:fs/promises");
@@ -124,6 +124,35 @@ function registerHandlers() {
   handleTrusted("damage:create", (_event, input) => commerce.createDamage(input.token,input.damage));
   handleTrusted("sales:history", (_event, input) => commerce.getSalesHistory(input.token,input.filters));
   handleTrusted("inventory:overview", (_event, input) => commerce.getInventoryOverview(input.token));
+
+  handleTrusted("migration:commit-catalog", async (_event, token) => {
+    const owner = auth.requireOwner(token);
+    const raw = database.db.prepare("SELECT value FROM app_kv WHERE key='shekh-stock-v3'").get()?.value;
+    if (!raw) throw new Error("No legacy shop data is available in this database. Import a validated JSON backup first.");
+    let data;
+    try { data = JSON.parse(raw); } catch { throw new Error("Stored legacy shop data is not valid JSON."); }
+
+    // Re-run every relevant preflight immediately before writing. The UI preview
+    // is informational and must never be trusted as authorization to mutate data.
+    const catalogPlan = planLegacyCatalog(database.db, data);
+    if (!catalogPlan.ready) throw new Error("Catalog migration is blocked: " + catalogPlan.blockers.join(" "));
+    const stockPlan = planLegacyStock(data);
+    const transactionPlan = planLegacyTransactions(data);
+    if (!stockPlan.ready || !transactionPlan.ready) {
+      throw new Error("Catalog staging is held until stock and transaction preflight are clean. Resolve the migration preview blockers first.");
+    }
+
+    const backupDir = path.join(app.getPath("userData"), "backups");
+    await fs.mkdir(backupDir, { recursive: true });
+    const backupPath = path.join(backupDir, "before-catalog-migration-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
+    await database.backup(backupPath);
+    if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-migration SQLite safety backup failed integrity verification. No catalog records were staged.");
+
+    const result = migrateLegacyCatalog(database.db, data);
+    database.db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,details_json) VALUES (?,?,?,?,?)")
+      .run(require("node:crypto").randomUUID(),owner.id,"legacy_catalog_staged","legacy_catalog",JSON.stringify({importId:result.importId,replayed:result.replayed,counts:result.counts,backupPath}));
+    return { ...result, backupPath, activeDataSourceChanged:false, note:"Catalog records are staged in SQLite. Existing business screens remain on the legacy compatibility data until stock and transaction migration is completed and reconciled." };
+  });
 
   handleTrusted("migration:preview-legacy", (_event, token) => {
     auth.requireOwner(token);

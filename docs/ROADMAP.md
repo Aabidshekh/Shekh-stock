@@ -25,6 +25,7 @@
 ## Phase 2 — Data migration and source-of-truth transition
 - [ ] Design and implement a safe, repeatable migration from the legacy `shekh-stock-v3` JSON state into normalized SQLite tables.
 - [x] Add a transactional, repeatable catalog migration phase for locations, products, supplier masters, product-to-location visibility, and shop GSTINs; it refuses conflicting IDs/barcodes/names and does not move stock or activate the new data path.
+- [x] Expose an owner-only catalog staging action that re-runs catalog/stock/transaction preflight, takes and verifies a pre-migration SQLite backup, and writes catalog rows transactionally without switching active business screens; replay is idempotent.
 - [x] Add owner-only, read-only legacy migration preview with product/location conflicts, product types/prices, independent stock-source counts, IMEI validation, orphan references and blockers; preview does not mutate SQLite.
 - [x] Expose the read-only migration preview in the owner toolbar; show counts and blockers without changing records.
 - [x] Add an immutable, idempotent JSON-row archive for every legacy top-level field during validated import; take a pre-import SQLite backup and audit the archive ID/count before any normalized conversion. This is a preservation/staging layer, not completion of normalized migration.
