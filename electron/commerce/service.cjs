@@ -96,13 +96,25 @@ function createCommerceService(db, auth) {
     const invoiceNumber = String(input.invoiceNumber||"").trim() || "INV-" + Date.now().toString(36).toUpperCase();
     const prepared = input.items.map(item => {
       const p=product.get(item.productId);
-      if (!p || !Number.isInteger(item.quantity) || item.quantity<=0 ||
-          !Number.isSafeInteger(item.unitPriceMinor) || item.unitPriceMinor<0) throw new Error("Sale contains an invalid product, quantity or price.");
+      if (!p || !Number.isInteger(item.quantity) || item.quantity<=0) throw new Error("Sale contains an invalid product, quantity or price.");
       if (p.product_type==="mobile" && (!item.deviceId || item.quantity!==1)) throw new Error("Each mobile phone sale must include its unique IMEI and quantity must be 1.");
       if (p.product_type!=="mobile" && item.deviceId) throw new Error("IMEI/device selection is only valid for mobile phones.");
+      let unitPriceMinor=item.unitPriceMinor;
+      if(unitPriceMinor===undefined||unitPriceMinor===null){
+        if(item.deviceId){
+          const device=db.prepare("SELECT selling_price_minor FROM devices WHERE id=? AND product_id=? AND location_id=? AND status='in_stock'").get(item.deviceId,item.productId,locationId);
+          unitPriceMinor=device?.selling_price_minor??p.selling_price_minor;
+        }else{
+          const batch=item.batchId
+            ? db.prepare("SELECT unit_selling_price_minor FROM batches WHERE id=? AND product_id=? AND location_id=? AND quantity_remaining>0").get(item.batchId,item.productId,locationId)
+            : db.prepare("SELECT unit_selling_price_minor FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,id LIMIT 1").get(item.productId,locationId);
+          unitPriceMinor=batch?.unit_selling_price_minor??p.selling_price_minor;
+        }
+      }
+      if(!Number.isSafeInteger(unitPriceMinor)||unitPriceMinor<0) throw new Error("Sale contains an invalid product, quantity or price.");
       const gst=item.gstPercent===undefined?p.gst_percent:item.gstPercent;
       if (!Number.isFinite(gst)||gst<0||gst>100) throw new Error("GST rate must be between 0 and 100.");
-      return {...item,gst,line:Math.round(item.quantity*item.unitPriceMinor)};
+      return {...item,unitPriceMinor,gst,line:Math.round(item.quantity*unitPriceMinor)};
     });
     const subtotal=prepared.reduce((sum,item)=>sum+item.line,0);
     const discount=input.discountMinor===undefined?0:input.discountMinor;
