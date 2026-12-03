@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const Database = require("better-sqlite3");
 
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 
 function openDatabase(userDataPath) {
   fs.mkdirSync(userDataPath, { recursive: true });
@@ -88,6 +88,16 @@ function openDatabase(userDataPath) {
     });
     applySeventhMigration();
     current = 7;
+  }
+
+  if (current < 8) {
+    const migration = fs.readFileSync(path.join(__dirname, "migrations", "008_transfer_batch_price_layers.sql"), "utf8");
+    const applyEighthMigration = db.transaction(() => {
+      db.exec(migration);
+      db.prepare("INSERT INTO schema_migrations(version) VALUES (8)").run();
+    });
+    applyEighthMigration();
+    current = 8;
   }
 
   if (current > SCHEMA_VERSION) {
