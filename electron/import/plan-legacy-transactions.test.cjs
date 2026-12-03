@@ -14,7 +14,7 @@ test("legacy transaction planner validates linked purchases, sales, returns and 
     damages: [{ id: "damage1", productId: "p1", location: "Shop 1", qty: 1, costLayers: [{ batchId: "b1", qty: 1 }] }],
     transfers: [{ id: "transfer1", productId: "p1", from: "Main Godown", to: "Shop 1", qty: 1, batchId: "b1" }],
     stockOuts: [{ id: "out1", productId: "p1", location: "Shop 1", qty: 1, batchId: "b1" }],
-    adjustments: [{ id: "adjust1", productId: "p1", location: "Shop 1", qty: 1 }],
+    adjustments: [{ id: "adjust1", productId: "p1", location: "Shop 1", qty: 1, before: 0, after: 1 }],
     supplierPayments: [{ id: "payment1", supplierId: "sup1", amount: 100 }],
     purchaseReturns: [{ id: "pr1", productId: "p1", location: "Main Godown", qty: 1, purchaseId: "purchase1", supplierId: "sup1", batchId: "b1" }]
   };
