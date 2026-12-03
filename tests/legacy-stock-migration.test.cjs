@@ -19,7 +19,7 @@ test("legacy stock staging creates balances, IMEIs, opening layers and is idempo
  assert.equal(migrateLegacyStock(db,data).replayed,true);assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices").get().n,1);close();
 });
 test("legacy batch layers and explicit IMEI batch links are preserved",()=>{
- const {db,close}=fixture(),data=sample();data.batches=[{id:"batch-phone",productId:"phone-1",location:"Shop 1",qty:1,unitCost:9000,sellingPrice:12000,costVerified:true}];data.devices[0].batchId="batch-phone";
+ const {db,close}=fixture(),data=sample();data.batches=[{id:"batch-phone",productId:"phone-1",location:"Shop 1",qty:1,unitCost:9000,costVerified:true}];data.devices[0].batchId="batch-phone";
  migrateLegacyCatalog(db,data);const result=migrateLegacyStock(db,data);assert.equal(result.counts.legacyBatches,1);
  assert.equal(db.prepare("SELECT batch_id FROM devices WHERE imei='123456789012345'").get().batch_id,"batch-phone");
  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone-1'").get().quantity,1);close();

@@ -50,7 +50,7 @@ function migrateLegacyStock(db,data){
  const products=new Map(db.prepare("SELECT id,purchase_price_minor,selling_price_minor FROM products").all().map(x=>[x.id,x]));
  const batchesByPair=new Map();
  const legacyBatches=rows(data.batches).filter(b=>Number(b?.qty??b?.quantity)>0).map(b=>{
-  const key=String(b.productId)+"\u0000"+norm(b.location),cost=moneyToMinor(b.unitCost),selling=moneyToMinor(b.sellingPrice);
+  const key=String(b.productId)+"\u0000"+norm(b.location),product=products.get(String(b.productId)),cost=b.unitCost===undefined||b.unitCost===null||b.unitCost===""?(product?.purchase_price_minor||0):moneyToMinor(b.unitCost),selling=b.sellingPrice===undefined||b.sellingPrice===null||b.sellingPrice===""?(product?.selling_price_minor??null):moneyToMinor(b.sellingPrice);
   const row={id:String(b.id).trim(),productId:String(b.productId),locationId:locations.get(norm(b.location)),batchNumber:String(b.batchNumber||b.number||b.id||""),qty:Number(b.qty??b.quantity),cost:cost??0,selling,receivedAt:b.receivedAt||b.createdAt||null,supplier:String(b.supplierName||""),reference:String(b.purchaseId||b.referenceId||b.id||"")};
   if(!batchesByPair.has(key))batchesByPair.set(key,[]);
   batchesByPair.get(key).push(row);return row;
