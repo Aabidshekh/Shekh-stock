@@ -11,8 +11,8 @@ test("owner can list and deactivate staff without exposing password hashes", asy
   const database = openDatabase(directory);
   try {
     const auth = createAuthService(database.db);
-    database.db.prepare("INSERT INTO locations(id,name,type) VALUES (?,?,?)")
-      .run("shop-1", "Shop 1", "shop");
+    database.db.prepare("INSERT INTO locations(id,name,type) VALUES (?,?,?)").run("shop-1", "Shop 1", "shop");
+    database.db.prepare("INSERT INTO locations(id,name,type) VALUES (?,?,?)").run("godown-1", "Main Godown", "godown");
 
     await auth.setupFirstOwner({
       username: "owner.test",
@@ -28,6 +28,13 @@ test("owner can list and deactivate staff without exposing password hashes", asy
       locationId: "shop-1"
     });
     const staffLogin = await auth.login({ username: "staff.test", password: "StaffPassword123!" });
+
+    assert.throws(() => auth.createStaff(owner.token, {
+      username: "godown.staff",
+      displayName: "Godown Staff",
+      password: "StaffPassword123!",
+      locationId: "godown-1"
+    }), /active shop/i);
 
     const users = auth.listUsers(owner.token);
     assert.equal(users.length, 2);
@@ -45,6 +52,13 @@ test("owner can list and deactivate staff without exposing password hashes", asy
       /incorrect/i
     );
     assert.equal(auth.listUsers(owner.token).find(user => user.id === staff.id).isActive, false);
+
+    auth.assignStaffToShop(owner.token, staff.id, "shop-1");
+    await auth.resetStaffPassword(owner.token, staff.id, "NewStaffPassword123!");
+    const resetUser = database.db.prepare("SELECT must_change_password FROM users WHERE id=?").get(staff.id);
+    assert.equal(resetUser.must_change_password, 1);
+    const resetLogin = await auth.login({ username: "staff.test", password: "NewStaffPassword123!" });
+    assert.equal(resetLogin.user.mustChangePassword, true);
     assert.equal(
       database.db.prepare("SELECT COUNT(*) AS count FROM audit_logs WHERE action='staff_deactivated' AND entity_id=?")
         .get(staff.id).count,
