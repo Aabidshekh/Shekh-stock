@@ -197,12 +197,12 @@ function createCommerceService(db, auth) {
         if(entry.quantity!==1||!sold.device_id||entry.deviceId!==sold.device_id) throw new Error("Mobile return must match the original sold IMEI.");
         const device=db.prepare("SELECT * FROM devices WHERE id=? AND status='sold'").get(sold.device_id);
         if(!device) throw new Error("This IMEI has already been returned or is not marked sold.");
-        db.prepare("UPDATE devices SET status='returned',location_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(sale.location_id,device.id);
+        db.prepare("UPDATE devices SET status='returned',location_id=?,selling_price_minor=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(sale.location_id,sold.unit_price_minor,device.id);
         if(device.batch_id) db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining+1 WHERE id=?").run(device.batch_id);
       } else {
         const batchId=randomUUID();
-        db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,reference_id)
-          VALUES (?,?,?,'RETURN',?,?,?,?)`).run(batchId,sold.product_id,sale.location_id,entry.quantity,entry.quantity,sold.unit_cost_minor,returnId);
+        db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id)
+          VALUES (?,?,?,'RETURN',?,?,?,?,?)`).run(batchId,sold.product_id,sale.location_id,entry.quantity,entry.quantity,sold.unit_cost_minor,sold.unit_price_minor,returnId);
       }
       const current=balance.get(sold.product_id,sale.location_id)?.quantity||0;
       setBalance.run(sold.product_id,sale.location_id,current+entry.quantity);
