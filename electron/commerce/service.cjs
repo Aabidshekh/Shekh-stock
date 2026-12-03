@@ -331,6 +331,26 @@ function createCommerceService(db, auth) {
       ORDER BY l.name,p.category,p.name`).all(locationId,locationId);
     return rows;
   }
-  return {createLocation,createProduct,createProductWithOpeningStock,getLocations,getProducts,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview};
+  function getSaleDetails(token,saleId) {
+    const user=auth.requireSession(token);
+    if(typeof saleId!=="string"||!saleId.trim()) throw new Error("Select a valid invoice.");
+    const sale=db.prepare(`SELECT s.id,s.invoice_number,s.location_id,l.name AS location_name,
+      s.customer_name,s.customer_phone,s.subtotal_minor,s.discount_minor,s.tax_minor,s.total_minor,
+      s.status,s.created_at,s.completed_at
+      FROM sales s JOIN locations l ON l.id=s.location_id
+      WHERE s.id=? AND s.status='completed' AND (?='owner' OR s.location_id=?)`)
+      .get(saleId,user.role,user.locationId);
+    if(!sale) throw new Error("Completed invoice was not found in your permitted shop.");
+    const items=db.prepare(`SELECT si.id,si.product_id,p.name AS product_name,p.product_type,
+      si.device_id,d.imei,si.quantity,si.unit_price_minor,si.unit_cost_minor,si.gst_percent,si.line_total_minor
+      FROM sale_items si JOIN products p ON p.id=si.product_id
+      LEFT JOIN devices d ON d.id=si.device_id
+      WHERE si.sale_id=? ORDER BY si.rowid`).all(saleId).map(item=>{
+        if(user.role!=="owner"){const {unit_cost_minor,...staffSafe}=item;return staffSafe;}
+        return item;
+      });
+    return {sale,items};
+  }
+  return {createLocation,createProduct,createProductWithOpeningStock,getLocations,getProducts,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview,getSaleDetails};
 }
 module.exports={createCommerceService};

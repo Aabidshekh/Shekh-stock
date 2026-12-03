@@ -1590,6 +1590,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
 <h2>Sales & Invoice History</h2>
 <div class="panel"><div id="salesDateFilterInfo" style="display:none;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><span></span><strong id="salesDateTotal" style="color:#29213f;font-size:14px;white-space:nowrap"></strong><button type="button" class="text-link" onclick="clearSalesDateFilter()">Clear date filter ×</button></div><input id="salesSearch" placeholder="Search invoice, customer, phone or staff" oninput="renderSalesHistory()">
 <div class="tablewrap"><table><thead><tr><th>Invoice No.</th><th>Date & Time</th><th>Customer</th><th>Location</th><th>Total</th><th>Payment</th><th>Invoice</th></tr></thead><tbody id="salesRows"></tbody></table></div></div>
+<div class="panel" id="sqliteSalesHistoryPanel"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3 style="margin-bottom:4px">SQLite Invoice History</h3><p class="muted" style="margin:0">Read-only normalized records. This view does not replace or merge the existing legacy history.</p></div><button type="button" class="secondary" id="refreshSqliteSalesHistory">Refresh SQLite History</button></div><p id="sqliteSalesHistoryStatus" class="muted" role="status">Loading SQLite invoices…</p><div class="tablewrap"><table><thead><tr><th>Invoice</th><th>Date & Time</th><th>Customer</th><th>Location</th><th>Subtotal</th><th>Discount</th><th>GST</th><th>Total</th><th>Details</th></tr></thead><tbody id="sqliteSalesRows"><tr><td colspan="9">Loading…</td></tr></tbody></table></div><div id="sqliteInvoiceDetails" style="display:none;margin-top:14px" aria-live="polite"></div></div>
 <div id="invoicePreview" style="display:none" aria-live="polite"></div>
 </section>
 <section id="outHistory">
@@ -2389,11 +2390,40 @@ if(!confirm("Mark remaining "+pending+" item(s) as Total Loss? This cannot be un
 d.lossQty+=pending;d.status=d.replacementReceived>0?"Closed - Partial Replacement / Loss":"Total Loss";
 save();render();appNotify("Remaining quantity marked as Total Loss.");
 }
+async function renderSqliteSalesHistory(){
+ const body=$("sqliteSalesRows"),status=$("sqliteSalesHistoryStatus");
+ if(!body||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
+ body.innerHTML="<tr><td colspan='9'>Loading SQLite invoices…</td></tr>";
+ try{
+  const filters=salesHistoryDateFilter?{from:salesHistoryDateFilter,to:salesHistoryDateFilter}:{};
+  const rows=await window.shekhDesktop.getSalesHistory({token:window.shekhDesktopSession.token,filters});
+  const q=String($("salesSearch")?.value||"").trim().toLowerCase();
+  const filtered=rows.filter(s=>(String(s.invoice_number||"")+" "+String(s.customer_name||"")+" "+String(s.customer_phone||"")+" "+String(s.location_name||"")).toLowerCase().includes(q));
+  body.innerHTML=filtered.map(s=>"<tr><td>"+esc(s.invoice_number)+"</td><td>"+date(s.created_at)+"</td><td>"+esc(s.customer_name||"Walk-in")+"</td><td>"+esc(s.location_name)+"</td><td>"+formatMoney(s.subtotal_minor/100)+"</td><td>"+formatMoney(s.discount_minor/100)+"</td><td>"+formatMoney(s.tax_minor/100)+"</td><td><strong>"+formatMoney(s.total_minor/100)+"</strong></td><td><button type='button' class='secondary' data-sqlite-sale-id='"+esc(s.id)+"'>View</button></td></tr>").join("")||"<tr><td colspan='9'>No normalized SQLite invoices found for this filter.</td></tr>";
+  status.textContent=filtered.length+" normalized SQLite invoice(s). Read-only view; existing legacy history remains unchanged.";
+  body.querySelectorAll("button[data-sqlite-sale-id]").forEach(button=>button.addEventListener("click",()=>showSqliteSaleDetails(button.dataset.sqliteSaleId)));
+ }catch(error){body.innerHTML="<tr><td colspan='9'>Could not load SQLite invoices.</td></tr>";status.textContent=error.message||"SQLite history could not be loaded.";}
+}
+async function showSqliteSaleDetails(saleId){
+ const target=$("sqliteInvoiceDetails");if(!target)return;
+ target.style.display="block";target.innerHTML="<p class='muted'>Loading invoice details…</p>";
+ try{
+  const result=await window.shekhDesktop.getSaleDetails({token:window.shekhDesktopSession.token,saleId});
+  const s=result.sale;
+  target.innerHTML="<h3>Invoice "+esc(s.invoice_number)+"</h3><p class='muted'>"+esc(s.location_name)+" · "+date(s.created_at)+" · "+esc(s.customer_name||"Walk-in")+"</p><div class='tablewrap'><table><thead><tr><th>Product</th><th>IMEI</th><th>Qty</th><th>Unit Price</th><th>GST</th><th>Line Total</th></tr></thead><tbody>"+result.items.map(item=>"<tr><td>"+esc(item.product_name)+"</td><td>"+esc(item.imei||"—")+"</td><td>"+item.quantity+"</td><td>"+formatMoney(item.unit_price_minor/100)+"</td><td>"+Number(item.gst_percent||0)+"%</td><td>"+formatMoney(item.line_total_minor/100)+"</td></tr>").join("")+"</tbody></table></div><p><strong>Subtotal: "+formatMoney(s.subtotal_minor/100)+" · Discount: "+formatMoney(s.discount_minor/100)+" · GST: "+formatMoney(s.tax_minor/100)+" · Total: "+formatMoney(s.total_minor/100)+"</strong></p>";
+  target.scrollIntoView({behavior:"smooth",block:"nearest"});
+ }catch(error){target.innerHTML="<p role='alert'>"+esc(error.message)+"</p>";}
+}
+function bindSqliteSalesHistory(){
+ const button=$("refreshSqliteSalesHistory");if(button&&!button.dataset.bound){button.dataset.bound="1";button.addEventListener("click",renderSqliteSalesHistory);}
+ renderSqliteSalesHistory();
+}
 function renderSalesHistory(){
 if(!$("salesRows"))return;
 let q=($("salesSearch").value||"").toLowerCase();
 const info=$("salesDateFilterInfo");
 if(info){info.style.display=salesHistoryDateFilter?"flex":"none";const span=info.querySelector("span");if(span)span.textContent="Showing sales for "+salesHistoryDateFilter.split("-").reverse().join("-");const daySales=db.sales.filter(s=>locationVisible(s.location)&&localDateKey(s.at)===salesHistoryDateFilter);const dayTotal=daySales.reduce((sum,s)=>sum+Number(s.total||0),0);const totalEl=$("salesDateTotal");if(totalEl)totalEl.textContent="Total Sales: "+formatMoney(dayTotal); }
+if($("sqliteSalesRows"))renderSqliteSalesHistory();
 $("salesRows").innerHTML=db.sales.slice().reverse().filter(s=>locationVisible(s.location)&&(!salesHistoryDateFilter||localDateKey(s.at)===salesHistoryDateFilter)&&(s.invoiceNo+" "+s.customer+" "+s.phone+" "+s.staff).toLowerCase().includes(q)).map(s=>'<tr><td>'+esc(s.invoiceNo)+'</td><td>'+date(s.at)+'</td><td>'+esc(s.customer||"Walk-in")+'</td><td>'+esc(s.location)+'</td><td>₹'+Number(s.total||0).toFixed(2)+'</td><td>'+esc(s.payment)+'</td><td><button type="button" data-sale-id="'+esc(s.id)+'" onclick="showInvoice(db.sales.find(x=>x.id===this.dataset.saleId))">View / Print</button></td></tr>').join("")||"<tr><td colspan='7'>No sales found for the selected filter.</td></tr>";
 }
 
@@ -2904,7 +2934,7 @@ $("saleProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${e
 $("customerReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");syncReturnForms();
 $("shopReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
 $("damageProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
-syncSale();renderSaleCart();renderSalesHistory();
+syncSale();renderSaleCart();renderSalesHistory();bindSqliteSalesHistory();
 if($("outProduct")){$("outProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");syncOut();}
 let loc=activeLocation,scope=[activeLocation];
 let devices=db.devices.filter(d=>d.location===activeLocation),accessories=db.accessories.filter(a=>a.location===activeLocation);

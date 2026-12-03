@@ -544,3 +544,34 @@ test("legacy stock planner reconciles IMEI and accessory on-hand against cost ba
   assert.equal(mismatch.summary.onHandUnits,4);
   assert.equal(mismatch.summary.batchUnits,3);
 });
+
+
+test("normalized SQLite sales history and invoice details are read-only and shop-scoped", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',18,500)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"p1",quantity:2,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  commerce.createPurchase(owner,{locationId:"shop-b",supplierName:"Supplier",items:[{productId:"p1",quantity:1,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  const saleA=commerce.createSale(owner,{locationId:"shop-a",customerName:"Customer A",customerPhone:"9999999999",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]});
+  const saleB=commerce.createSale(owner,{locationId:"shop-b",customerName:"Customer B",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]});
+  const ownerRows=commerce.getSalesHistory(owner);
+  assert.equal(ownerRows.length,2);
+  const detail=commerce.getSaleDetails(owner,saleA.saleId);
+  assert.equal(detail.sale.invoice_number, saleA.invoiceNumber);
+  assert.equal(detail.items.length,1);
+  assert.equal(detail.items[0].product_name,"USB Cable");
+  assert.equal(detail.items[0].unit_cost_minor,200);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.equal(commerce.getSalesHistory(staff).length,1);
+  assert.equal(commerce.getSalesHistory(staff)[0].id,saleA.saleId);
+  const staffDetail=commerce.getSaleDetails(staff,saleA.saleId);
+  assert.equal(staffDetail.items.length,1);
+  assert.equal("unit_cost_minor" in staffDetail.items[0],false);
+  assert.throws(()=>commerce.getSaleDetails(staff,saleB.saleId),/not found/);
+  assert.throws(()=>db.prepare("UPDATE sales SET total_minor=1 WHERE id=?").run(saleA.saleId),/read-only/);
+  db.close();
+});
