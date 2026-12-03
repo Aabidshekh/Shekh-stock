@@ -21,6 +21,16 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
       const finalPath = path.join(backupDirectory, `automatic-${today}.sqlite`);
       const temporaryPath = finalPath + ".partial";
       try {
+        try {
+          const existing = await fileSystem.stat(finalPath);
+          if (existing.isFile() && existing.size > 0) {
+            lastBackupDate = today;
+            return { skipped: true, reason: "today-backup-already-exists", filePath: finalPath };
+          }
+          await fileSystem.unlink(finalPath);
+        } catch (error) {
+          if (error.code !== "ENOENT") throw error;
+        }
         await database.backup(temporaryPath);
         await fileSystem.rename(temporaryPath, finalPath);
         lastBackupDate = today;
