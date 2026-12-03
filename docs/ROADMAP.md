@@ -13,7 +13,7 @@
 ## Phase 1 — Windows desktop foundation
 - [x] Electron desktop shell with context isolation, sandboxing, navigation restrictions, and CSP.
 - [x] Windows NSIS installer configuration and GitHub Actions build workflow.
-- [x] Per-user app data directory, SQLite WAL mode, foreign keys, and versioned schema migrations through version 6.
+- [x] Per-user app data directory, SQLite WAL mode, foreign keys, and versioned schema migrations through version 8.
 - [x] SQLite-backed persistence for the existing app-state key.
 - [x] First-owner setup, owner sign-in, scrypt password hashing, expiring in-memory sessions, and temporary lockout after repeated failed sign-ins.
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
@@ -70,7 +70,7 @@
 - [ ] Test barcode scanner and printer hardware on Windows.
 
 ## Phase 6 — Backup, resilience, testing and release
-- [x] Automated Node tests cover authentication, lockout, staff transfer lifecycle/partial receipt, owner-only adjustments, staff scoping, purchase/FIFO sale, IMEI purchase/sale/return, damage accounting, immutable history, trusted-frame IPC enforcement, schema-v5-to-v6 upgrade, SQLite backup/restore integrity, full legacy backup preview validation, duplicate IMEI, and whole-unit quantity validation.
+- [x] Automated Node tests cover authentication, lockout, staff transfer lifecycle/partial receipt, owner-only adjustments, staff scoping, purchase/FIFO sale, IMEI purchase/sale/return, damage accounting, immutable history, trusted-frame IPC enforcement, schema-v5-to-v8 upgrade, SQLite backup/restore integrity, full legacy backup preview validation, duplicate IMEI, and whole-unit quantity validation.
 - [x] Latest verified Windows CI run: 20 tests passed, 0 failed; Windows x64 NSIS installer built and uploaded successfully.
 - [x] Dependency audit now reports 0 vulnerabilities; CI blocks builds if any npm vulnerability is reported.
 - [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales barcode auto-add to invoice cart, Stock Out barcode scanning, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
