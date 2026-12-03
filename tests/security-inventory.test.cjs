@@ -10,6 +10,7 @@ const Database = require("better-sqlite3");
 const { createAuthService } = require("../electron/security/auth.cjs");
 const { createInventoryService } = require("../electron/inventory/service.cjs");
 const { createCommerceService } = require("../electron/commerce/service.cjs");
+const { planLegacyCatalog, migrateLegacyCatalog } = require("../electron/import/migrate-legacy-catalog.cjs");
 
 function fixture() {
   const db = new Database(":memory:");
@@ -24,6 +25,7 @@ function fixture() {
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/008_transfer_batch_price_layers.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/009_legacy_import_archive.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/010_legacy_commerce_ledgers.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/011_legacy_catalog_mapping.sql"),"utf8"));
   const auth = createAuthService(db);
   const inventory = createInventoryService(db,auth);
   return {db,auth,inventory};
@@ -473,5 +475,47 @@ test("schema version 10 creates idempotent legacy commerce ledgers and immutable
   db.prepare("INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor) VALUES ('pay1','s1','Supplier A',5000)").run();
   assert.throws(()=>db.prepare("UPDATE supplier_payments SET amount_minor=6000 WHERE id='pay1'").run(),/immutable/);
   assert.throws(()=>db.prepare("DELETE FROM supplier_payments WHERE id='pay1'").run(),/immutable/);
+  db.close();
+});
+
+
+test("legacy catalog migration imports locations products suppliers atomically and is idempotent", () => {
+  const {db}=fixture();
+  const data={
+    locations:["Main Godown","Shop 1"],
+    locationTypes:{"Main Godown":"godown","Shop 1":"shop"},
+    locationGstins:{"Shop 1":"08ABCDE1234F1Z5"},
+    products:[{id:"legacy-p1",type:"accessory",name:"USB Cable",brand:"ABC",model:"C1",category:"Cables",barcode:"LEGACY-CABLE-1",salePrice:150,purchasePrice:80,gstRate:18,minStock:5,createdLocation:"Shop 1",catalogLocations:["Shop 1","Main Godown"]}],
+    suppliers:[{id:"legacy-s1",name:"ABC Distributors",phone:"9999999999",gstin:"08ABCDE1234F1Z5",address:"Jaipur",note:"Main supplier"}]
+  };
+  const plan=planLegacyCatalog(db,data);
+  assert.equal(plan.ready,true);
+  const first=migrateLegacyCatalog(db,data);
+  assert.equal(first.success,true);
+  assert.equal(first.replayed,false);
+  assert.deepEqual(first.counts,{locations:2,products:1,suppliers:1});
+  assert.equal(db.prepare("SELECT type FROM locations WHERE name='Main Godown'").get().type,"godown");
+  assert.equal(db.prepare("SELECT gstin FROM locations WHERE name='Shop 1'").get().gstin,"08ABCDE1234F1Z5");
+  assert.equal(db.prepare("SELECT purchase_price_minor FROM products WHERE id='legacy-p1'").get().purchase_price_minor,8000);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM product_location_catalog WHERE product_id='legacy-p1'").get().n,2);
+  assert.equal(db.prepare("SELECT legacy_source_id FROM suppliers WHERE id='legacy-s1'").get().legacy_source_id,"legacy-s1");
+  const replay=migrateLegacyCatalog(db,data);
+  assert.equal(replay.replayed,true);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM products WHERE id='legacy-p1'").get().n,1);
+  db.close();
+});
+
+test("legacy catalog migration refuses unknown locations and leaves SQLite unchanged", () => {
+  const {db}=fixture();
+  const data={
+    locations:["Shop 1"],locationTypes:{"Shop 1":"shop"},
+    products:[{id:"legacy-p1",type:"mobile",name:"Phone",salePrice:10000,purchasePrice:8000,createdLocation:"Missing Shop",catalogLocations:["Missing Shop"]}]
+  };
+  const plan=planLegacyCatalog(db,data);
+  assert.equal(plan.ready,false);
+  assert.ok(plan.blockers.some(message=>message.includes("unknown catalog location")));
+  assert.throws(()=>migrateLegacyCatalog(db,data),/blocked/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM products").get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM locations").get().n,0);
   db.close();
 });
