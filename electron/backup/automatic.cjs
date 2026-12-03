@@ -1,11 +1,23 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const Database = require("better-sqlite3");
 
 const BACKUP_NAME = /^automatic-\d{4}-\d{2}-\d{2}\.sqlite$/;
 
-function createAutomaticBackupService({ database, backupDirectory, retentionDays = 30, clock = () => new Date(), fileSystem = fs }) {
+function verifySQLiteBackup(filePath) {
+  const snapshot = new Database(filePath, { readonly: true, fileMustExist: true });
+  try {
+    const result = snapshot.pragma("quick_check");
+    return Array.isArray(result) && result.length === 1 && result[0].quick_check === "ok";
+  } finally {
+    snapshot.close();
+  }
+}
+
+function createAutomaticBackupService({ database, backupDirectory, retentionDays = 30, clock = () => new Date(), fileSystem = fs, verifyBackup = verifySQLiteBackup }) {
   if (!database || typeof database.backup !== "function") throw new Error("A SQLite backup provider is required.");
   if (!backupDirectory || typeof backupDirectory !== "string") throw new Error("A backup directory is required.");
+  if (typeof verifyBackup !== "function") throw new Error("A backup verification function is required.");
   if (!Number.isInteger(retentionDays) || retentionDays < 1 || retentionDays > 365) throw new Error("Backup retention must be between 1 and 365 days.");
 
   let running = null;
@@ -32,6 +44,8 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
           if (error.code !== "ENOENT") throw error;
         }
         await database.backup(temporaryPath);
+        const verified = await verifyBackup(temporaryPath);
+        if (verified !== true) throw new Error("Automatic backup failed SQLite integrity verification.");
         await fileSystem.rename(temporaryPath, finalPath);
         lastBackupDate = today;
       } catch (error) {
@@ -59,4 +73,4 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
   return { runIfDue, waitForIdle };
 }
 
-module.exports = { createAutomaticBackupService };
+module.exports = { createAutomaticBackupService, verifySQLiteBackup };
