@@ -7,6 +7,7 @@ Shekh Stock is being prepared as an offline-first Windows desktop inventory appl
 - Electron desktop shell with context isolation, sandboxing, navigation restrictions, and a restrictive content security policy.
 - SQLite database stored in the current Windows user's application-data directory, using WAL mode and foreign-key enforcement.
 - Database schema and migrations through version 8.
+- Batch-specific selling prices, explicit current-product-price override, barcode-to-batch price selection, and cost/selling-price layer preservation through partial transfers.
 - First-run owner account setup and owner-only sign-in. Passwords are hashed with scrypt, repeated failed sign-ins are temporarily locked, and sessions expire.
 - Manual SQLite backup and validated legacy JSON backup import, with an automatic database backup before import.
 - Owner-controlled shop/godown and product master-data APIs; product creation with opening stock is committed atomically.
@@ -68,6 +69,8 @@ npm run dist:win
 Dependency installation intentionally skips lifecycle scripts first. The project applies a compatibility patch to node-gyp's streaming extraction before rebuilding native SQLite dependencies against the installed Electron ABI. Use the commands above rather than running an unqualified `npm install`.
 
 The committed `package-lock.json` pins the tested dependency tree. Windows CI uses `npm ci`, reports npm advisories, and blocks installer builds while any dependency vulnerability remains.
+
+Legacy batches created before batch-level selling prices were recorded are initialized from the current product selling price; their historical old/new price cannot be reconstructed retroactively. New purchase batches preserve their selling price independently.
 
 The installer is written to the `release` folder. On first launch, create the owner account and use a strong password of at least 12 characters.
 
