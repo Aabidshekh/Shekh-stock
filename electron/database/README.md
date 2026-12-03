@@ -4,7 +4,7 @@ The desktop app keeps its database under Electron's per-user application data di
 
 ## Current schema
 
-The current schema is version **6**. The initial schema creates locations, users, products, inventory balances, stock movements, IMEI devices, sales, sale items, transfers, transfer items, audit logs, and app settings.
+The current schema is version **7**. The initial schema creates locations, users, products, inventory balances, stock movements, IMEI devices, sales, sale items, transfers, transfer items, audit logs, and app settings.
 
 Numbered migrations add:
 - FIFO cost batches and immutable stock movement, audit, and completed-sale protections.
@@ -12,6 +12,7 @@ Numbered migrations add:
 - Customer return and damage audit tables.
 - Transfer batch-cost tracking.
 - Purchase idempotency keys and request fingerprints.
+- Per-batch selling prices, preserved independently from the current product master price.
 
 Quantities are stored as numeric values with application-level whole-unit validation for the current phone/accessory inventory workflows. Currency values are stored as integer minor units (paise) to avoid floating-point currency errors.
 
