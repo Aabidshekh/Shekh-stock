@@ -169,7 +169,71 @@ function createInventoryService(db, auth) {
     return { success:true,status };
   });
 
-  return { adjustStock, createTransfer:(token,input)=>{const user=auth.requireSession(token);return createTransfer({...input,user});}, dispatchTransfer, receiveTransfer };
+
+  const createStockOutTx = db.transaction((user,input) => {
+    const locationId=user.role==="owner"?input.locationId:user.locationId;
+    if(!locationId||!getLocation.get(locationId)) throw new Error("Select a valid active stock location.");
+    if(user.role!=="owner"&&input.locationId&&input.locationId!==user.locationId) throw new Error("Staff can record stock out only for their assigned shop.");
+    if(!Array.isArray(input.items)||input.items.length===0) throw new Error("Stock out must contain at least one item.");
+    const reason=String(input.reason||"").trim();
+    if(!reason) throw new Error("Enter a reason for stock out.");
+    const method=input.removalMethod==="manual"?"manual":"fifo";
+    const prepared=input.items.map(entry=>{
+      const product=getProduct.get(entry.productId);
+      if(!product||product.product_type==="service") throw new Error("Select a valid stock product.");
+      if(product.product_type==="mobile") throw new Error("Mobile stock out requires the IMEI-specific device workflow and is not enabled for this operation yet.");
+      if(!Number.isInteger(entry.quantity)||entry.quantity<=0) throw new Error("Stock-out quantity must be a positive whole number.");
+      if(method==="manual"&&(!entry.batchId||typeof entry.batchId!=="string")) throw new Error("Select a specific batch for manual stock removal.");
+      if(method==="fifo"&&entry.batchId) throw new Error("A batch can be selected only when manual removal is chosen.");
+      const current=getBalance.get(product.id,locationId)?.quantity||0;
+      if(current<entry.quantity) throw new Error("Insufficient stock for "+product.id+".");
+      const batches=method==="manual"
+        ? db.prepare("SELECT * FROM batches WHERE id=? AND product_id=? AND location_id=? AND quantity_remaining>0").all(entry.batchId,product.id,locationId)
+        : db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(product.id,locationId);
+      let remaining=entry.quantity,costMinor=0;
+      const layers=[];
+      for(const batch of batches){
+        if(remaining<=0) break;
+        const take=Math.min(remaining,batch.quantity_remaining);
+        db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(take,batch.id);
+        costMinor+=take*batch.unit_cost_minor;
+        layers.push({batchId:batch.id,quantity:take,unitCostMinor:batch.unit_cost_minor});
+        remaining-=take;
+      }
+      if(remaining>0) throw new Error(method==="manual"?"Selected batch does not contain enough stock.":"Stock batches are missing. Reconcile stock before recording stock out.");
+      return {product,quantity:entry.quantity,current,costMinor,layers};
+    });
+    const fingerprint=JSON.stringify({locationId,reason,note:String(input.note||""),method,items:prepared.map(x=>({productId:x.product.id,quantity:x.quantity,layers:x.layers}))});
+    const idempotencyKey=input.idempotencyKey==null?"":String(input.idempotencyKey).trim();
+    if(idempotencyKey){
+      if(idempotencyKey.length>160) throw new Error("Stock-out request key is too long.");
+      const existing=db.prepare("SELECT id,legacy_metadata_json FROM stock_outs WHERE legacy_source_id=?").get(idempotencyKey);
+      if(existing){
+        let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}
+        if(metadata.fingerprint!==fingerprint) throw new Error("This stock-out request key was already used for a different request.");
+        return {stockOutId:existing.id,replayed:true};
+      }
+    }
+    const stockOutId=randomUUID();
+    db.prepare("INSERT INTO stock_outs(id,location_id,reason,note,removal_method,created_by,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?)")
+      .run(stockOutId,locationId,reason,String(input.note||""),method,user.id,idempotencyKey||null,JSON.stringify({fingerprint}));
+    for(const item of prepared){
+      setBalance.run(item.product.id,locationId,item.current-item.quantity);
+      db.prepare("INSERT INTO stock_out_items(id,stock_out_id,product_id,quantity,cost_layers_json) VALUES (?,?,?,?,?)")
+        .run(randomUUID(),stockOutId,item.product.id,item.quantity,JSON.stringify(item.layers));
+      insertMovement.run(randomUUID(),item.product.id,locationId,null,item.quantity,"adjustment","stock_out",stockOutId,user.id,reason);
+    }
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+      .run(randomUUID(),user.id,"stock_out_recorded","stock_out",stockOutId,JSON.stringify({locationId,reason,method,itemCount:prepared.length,totalUnits:prepared.reduce((n,x)=>n+x.quantity,0),costMinor:prepared.reduce((n,x)=>n+x.costMinor,0)}));
+    return {stockOutId,replayed:false,totalUnits:prepared.reduce((n,x)=>n+x.quantity,0),costMinor:prepared.reduce((n,x)=>n+x.costMinor,0)};
+  });
+
+  function createStockOut(token,input){
+    const user=auth.requireSession(token);
+    return createStockOutTx(user,input||{});
+  }
+
+  return { createStockOut, adjustStock, createTransfer:(token,input)=>{const user=auth.requireSession(token);return createTransfer({...input,user});}, dispatchTransfer, receiveTransfer };
 }
 
 module.exports = { createInventoryService };
