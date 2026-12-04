@@ -112,15 +112,34 @@ function reconcileLegacyStock(db,data){
  const phase=db.prepare("SELECT details_json FROM legacy_normalization_phases WHERE import_id=? AND phase='stock'").get(importId);
  if(!phase)return {ready:false,imported:false,blockers:["Legacy stock has not been staged in SQLite."],rows:[]};
  const source=planLegacyStock(data),locations=new Map(db.prepare("SELECT id,name FROM locations").all().map(x=>[norm(x.name),x.id]));
+ const sourceProducts=new Map(rows(data.products).map(product=>[String(product?.id||""),product]));
+ const sourceBatches=rows(data.batches).filter(batch=>Number(batch?.qty??batch?.quantity)>0);
  const rowsOut=[],blockers=[];
  for(const item of source.totals){
   const locationId=locations.get(norm(item.location));
   const balance=db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id=?").get(item.productId,locationId)?.quantity||0;
-  const batches=db.prepare("SELECT COALESCE(SUM(quantity_remaining),0) AS quantity FROM batches WHERE product_id=? AND location_id=?").get(item.productId,locationId).quantity;
+  const actual=db.prepare("SELECT COALESCE(SUM(quantity_remaining),0) AS quantity,COALESCE(SUM(quantity_remaining*unit_cost_minor),0) AS purchase_value_minor,COALESCE(SUM(quantity_remaining*COALESCE(unit_selling_price_minor,0)),0) AS selling_value_minor FROM batches WHERE product_id=? AND location_id=?").get(item.productId,locationId);
   const devices=db.prepare("SELECT COUNT(*) AS n FROM devices WHERE product_id=? AND location_id=? AND status IN ('in_stock','returned')").get(item.productId,locationId).n;
-  const row={productId:item.productId,location:item.location,expectedOnHand:item.onHand,actualBalance:balance,remainingBatchUnits:batches,activeImeis:devices};
+  const product=sourceProducts.get(String(item.productId))||{};
+  const pairBatches=sourceBatches.filter(batch=>String(batch.productId)===String(item.productId)&&norm(batch.location)===norm(item.location));
+  let expectedPurchaseValueMinor=0,expectedSellingValueMinor=0;
+  if(pairBatches.length){
+   for(const batch of pairBatches){
+    const quantity=Number(batch.qty??batch.quantity);
+    const cost=batch.unitCost===undefined||batch.unitCost===null||batch.unitCost===""?moneyToMinor(product.purchasePrice)??0:moneyToMinor(batch.unitCost)??0;
+    const selling=batch.sellingPrice===undefined||batch.sellingPrice===null||batch.sellingPrice===""?moneyToMinor(product.salePrice)??0:moneyToMinor(batch.sellingPrice)??0;
+    expectedPurchaseValueMinor+=quantity*cost;
+    expectedSellingValueMinor+=quantity*selling;
+   }
+  }else{
+   expectedPurchaseValueMinor=item.onHand*(moneyToMinor(product.purchasePrice)??0);
+   expectedSellingValueMinor=item.onHand*(moneyToMinor(product.salePrice)??0);
+  }
+  const row={productId:item.productId,location:item.location,expectedOnHand:item.onHand,actualBalance:balance,remainingBatchUnits:actual.quantity,activeImeis:devices,expectedPurchaseValueMinor,actualPurchaseValueMinor:actual.purchase_value_minor,expectedSellingValueMinor,actualSellingValueMinor:actual.selling_value_minor};
   if(balance!==item.onHand)blockers.push("SQLite balance mismatch for "+item.productId+" at "+item.location+": expected "+item.onHand+", found "+balance+".");
-  if(batches!==item.onHand)blockers.push("SQLite batch mismatch for "+item.productId+" at "+item.location+": expected "+item.onHand+", found "+batches+".");
+  if(actual.quantity!==item.onHand)blockers.push("SQLite batch mismatch for "+item.productId+" at "+item.location+": expected "+item.onHand+", found "+actual.quantity+".");
+  if(expectedPurchaseValueMinor!==actual.purchase_value_minor)blockers.push("SQLite purchase valuation mismatch for "+item.productId+" at "+item.location+": expected "+expectedPurchaseValueMinor+", found "+actual.purchase_value_minor+".");
+  if(expectedSellingValueMinor!==actual.selling_value_minor)blockers.push("SQLite selling valuation mismatch for "+item.productId+" at "+item.location+": expected "+expectedSellingValueMinor+", found "+actual.selling_value_minor+".");
   if(item.productType==="mobile"&&devices!==item.onHand)blockers.push("IMEI count mismatch for "+item.productId+" at "+item.location+": expected "+item.onHand+", found "+devices+".");
   rowsOut.push(row);
  }
