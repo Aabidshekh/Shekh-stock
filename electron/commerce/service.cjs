@@ -357,7 +357,10 @@ function createCommerceService(db, auth) {
       .get(saleId,user.role,user.locationId);
     if(!sale) throw new Error("Completed invoice was not found in your permitted shop.");
     const items=db.prepare(`SELECT si.id,si.product_id,p.name AS product_name,p.product_type,
-      si.device_id,d.imei,si.quantity,si.unit_price_minor,si.unit_cost_minor,si.gst_percent,si.line_total_minor
+      si.device_id,d.imei,si.quantity,
+      CASE WHEN si.device_id IS NOT NULL THEN CASE WHEN d.status='sold' THEN 1 ELSE 0 END
+        ELSE (si.quantity-COALESCE((SELECT SUM(sri.quantity) FROM sale_return_items sri WHERE sri.sale_item_id=si.id),0)) END AS returnable_quantity,
+      si.unit_price_minor,si.unit_cost_minor,si.gst_percent,si.line_total_minor
       FROM sale_items si JOIN products p ON p.id=si.product_id
       LEFT JOIN devices d ON d.id=si.device_id
       WHERE si.sale_id=? ORDER BY si.rowid`).all(saleId).map(item=>{
