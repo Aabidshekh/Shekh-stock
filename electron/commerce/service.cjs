@@ -343,6 +343,66 @@ function createCommerceService(db, auth) {
       ORDER BY s.created_at DESC LIMIT 500`).all(locationId,locationId,from,from,to,to);
     return rows;
   }
+  function getProfitSummary(token,filters={}) {
+    const user=auth.requireOwner(token);
+    const validDate=value=>{
+      if(value==null||value==="")return true;
+      if(typeof value!=="string")return false;
+      const match=/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(value);
+      if(!match)return false;
+      const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
+      const parsed=new Date(Date.UTC(year,month-1,day));
+      return parsed.getUTCFullYear()===year&&parsed.getUTCMonth()===month-1&&parsed.getUTCDate()===day;
+    };
+    const from=filters.from||null,to=filters.to||null,locationId=filters.locationId||null;
+    if(!validDate(from)||!validDate(to))throw new Error("Profit dates must use YYYY-MM-DD.");
+    if(from&&to&&from>to)throw new Error("Profit start date cannot be after its end date.");
+    if(locationId&&!location.get(locationId))throw new Error("Select a valid active profit location.");
+    const sales=db.prepare(`SELECT COUNT(*) AS invoice_count,
+      COALESCE(SUM(s.subtotal_minor-s.discount_minor),0) AS revenue_minor,
+      COALESCE(SUM((SELECT SUM(si.quantity*si.unit_cost_minor) FROM sale_items si WHERE si.sale_id=s.id AND si.cost_status='verified')),0) AS cogs_minor
+      FROM sales s WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))`)
+      .get(locationId,locationId,from,from,to,to);
+    const returns=db.prepare(`SELECT COUNT(*) AS return_count,
+      COALESCE(SUM(ROUND(ri.quantity*si.unit_price_minor-CASE WHEN s.subtotal_minor>0 THEN s.discount_minor*(ri.quantity*si.unit_price_minor)/s.subtotal_minor ELSE 0 END)),0) AS revenue_credit_minor,
+      COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN ri.quantity*ri.unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
+      COALESCE(SUM(CASE WHEN si.cost_status<>'verified' THEN 1 ELSE 0 END),0) AS unverified_item_count
+      FROM sale_returns r JOIN sale_return_items ri ON ri.return_id=r.id
+      JOIN sale_items si ON si.id=ri.sale_item_id JOIN sales s ON s.id=r.sale_id
+      WHERE (? IS NULL OR r.location_id=?) AND (? IS NULL OR date(r.created_at)>=date(?)) AND (? IS NULL OR date(r.created_at)<=date(?))`)
+      .get(locationId,locationId,from,from,to,to);
+    const unknown=db.prepare(`SELECT COUNT(*) AS item_count,COALESCE(SUM(si.quantity),0) AS units
+      FROM sale_items si JOIN sales s ON s.id=si.sale_id
+      WHERE s.status='completed' AND si.cost_status<>'verified'
+        AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))`)
+      .get(locationId,locationId,from,from,to,to);
+    const damage=db.prepare(`SELECT COUNT(*) AS record_count,
+      COALESCE(SUM(d.quantity*d.unit_cost_minor),0) AS loss_minor
+      FROM damage_records d WHERE (? IS NULL OR d.location_id=?) AND (? IS NULL OR date(d.created_at)>=date(?)) AND (? IS NULL OR date(d.created_at)<=date(?))`)
+      .get(locationId,locationId,from,from,to,to);
+    const unverifiedItems=unknown.item_count+returns.unverified_item_count;
+    const netRevenue=sales.revenue_minor-returns.revenue_credit_minor;
+    const netCogs=sales.cogs_minor-returns.cost_credit_minor;
+    return {
+      from,to,locationId,
+      invoice_count:sales.invoice_count,
+      sales_revenue_minor:sales.revenue_minor,
+      customer_return_revenue_minor:returns.revenue_credit_minor,
+      net_revenue_minor:netRevenue,
+      verified_cogs_minor:sales.cogs_minor,
+      returned_cost_credit_minor:returns.cost_credit_minor,
+      net_cogs_minor:netCogs,
+      cost_data_complete:unverifiedItems===0,
+      unverified_sale_item_count:unknown.item_count,
+      unverified_sale_units:unknown.units,
+      unverified_return_item_count:returns.unverified_item_count,
+      gross_profit_minor:unverifiedItems===0?netRevenue-netCogs:null,
+      damage_loss_minor:damage.loss_minor,
+      damage_record_count:damage.record_count,
+      damage_is_separate:true
+    };
+  }
+
   function getDashboardSummary(token,filters={}) {
     const user=auth.requireSession(token);
     const validDate=value=>{
@@ -388,7 +448,7 @@ function createCommerceService(db, auth) {
       inventory.purchase_value_minor=inventoryRows.reduce((sum,row)=>sum+Number(row.purchase_value_minor||0),0);
       inventory.selling_value_minor=inventoryRows.reduce((sum,row)=>sum+Number(row.selling_value_minor||0),0);
     }
-    return {from,to,locationId,totals,dailySales,topProducts,recentSales,inventory};
+    const summary={from,to,locationId,totals,dailySales,topProducts,recentSales,inventory};\n    if(user.role==="owner")summary.profit=getProfitSummary(token,{from,to,locationId});\n    return summary;
   }
   function getInventoryOverview(token) {
     const user=auth.requireSession(token);
@@ -547,6 +607,6 @@ function createCommerceService(db, auth) {
         WHERE sp.supplier_id=s.id OR (sp.supplier_id IS NULL AND lower(trim(sp.supplier_name_snapshot))=lower(trim(s.name)))) AS payment_count
       FROM suppliers s WHERE s.is_active=1 ORDER BY lower(s.name),s.id`).all();
   }
-  return {createLocation,createProduct,createProductWithOpeningStock,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview,getDashboardSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
+  return {createLocation,createProduct,createProductWithOpeningStock,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
 }
 module.exports={createCommerceService};
