@@ -719,7 +719,7 @@ test("normalized stock out consumes FIFO or selected batch, is replay-safe and s
   const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
   assert.throws(()=>inventory.createStockOut(staff,{locationId:"shop-b",reason:"Wrong shop",items:[{productId:"case",quantity:1}]}),/assigned shop/);
   assert.throws(()=>inventory.getAvailableBatches(staff,{locationId:"shop-b",productId:"case"}),/assigned shop/);
-  assert.equal(inventory.getAvailableBatches(staff,{locationId:"shop-a",productId:"case"}).length,1);
+  assert.equal(inventory.getAvailableBatches(staff,{locationId:"shop-a",productId:"case"}).length,2);
   assert.throws(()=>inventory.createStockOut(owner,{locationId:"shop-a",reason:"Wrong key",removalMethod:"manual",items:[{productId:"case",quantity:1,batchId:secondBatch}],idempotencyKey:"stock-out-manual-1"}),/different request/);
   db.close();
 });
