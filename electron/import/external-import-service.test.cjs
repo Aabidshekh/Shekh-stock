@@ -94,3 +94,14 @@ test("rejects non-owner imports and malformed previews without writing", t => {
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM products").get().n,0);
   assert.throws(()=>service.import({id:"owner-test",role:"owner"},{parsed:{...parsed,issues:[{line:2,message:"broken row"}]},profile:"products"}),/Import is blocked/);
 });
+
+test("imports shop and godown GSTIN values without losing location type", t => {
+  const {db,user,service}=fixture(t);
+  const parsed=parseDelimitedText("Shop Name,Location Type,GST No\nMain Shop,shop,08AAAAA0000A1Z5");
+  const result=service.import(user,{parsed,profile:"locations"});
+  assert.equal(result.imported,1);
+  const location=db.prepare("SELECT name,type,gstin FROM locations").get();
+  assert.equal(location.name,"Main Shop");
+  assert.equal(location.type,"shop");
+  assert.equal(location.gstin,"08AAAAA0000A1Z5");
+});
