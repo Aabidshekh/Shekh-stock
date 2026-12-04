@@ -346,13 +346,24 @@ function createCommerceService(db, auth) {
   function getInventoryOverview(token) {
     const user=auth.requireSession(token);
     const locationId=user.role==="owner"?null:user.locationId;
-    // Start from active products and active locations so zero-stock products remain visible.
+    // Owners receive cost/selling valuation from remaining batch layers, never from
+    // mutable product defaults. Staff receive only their assigned shop's quantities.
+    const ownerValuation=user.role==="owner";
+    const valuationJoin=ownerValuation?`LEFT JOIN (
+        SELECT product_id,location_id,
+          SUM(quantity_remaining*unit_cost_minor) AS purchase_value_minor,
+          SUM(quantity_remaining*COALESCE(unit_selling_price_minor,0)) AS selling_value_minor
+        FROM batches WHERE quantity_remaining>0 GROUP BY product_id,location_id
+      ) v ON v.product_id=p.id AND v.location_id=l.id`:"";
+    const valuationColumns=ownerValuation?`,COALESCE(v.purchase_value_minor,0) AS purchase_value_minor,
+      COALESCE(v.selling_value_minor,0) AS selling_value_minor`:"";
     const rows=db.prepare(`SELECT p.id,p.name,p.brand,p.model,p.category,p.product_type,p.barcode,
       l.id AS location_id,l.name AS location_name,COALESCE(b.quantity,0) AS quantity,p.low_stock_limit,
-      CASE WHEN COALESCE(b.quantity,0)<=p.low_stock_limit THEN 1 ELSE 0 END AS is_low_stock
+      CASE WHEN COALESCE(b.quantity,0)<=p.low_stock_limit THEN 1 ELSE 0 END AS is_low_stock${valuationColumns}
       FROM products p
       JOIN locations l ON l.is_active=1 AND (? IS NULL OR l.id=?)
       LEFT JOIN inventory_balances b ON b.product_id=p.id AND b.location_id=l.id
+      ${valuationJoin}
       WHERE p.is_active=1
       ORDER BY l.name,p.category,p.name`).all(locationId,locationId);
     return rows;
