@@ -5,7 +5,7 @@
 - Do not change or merge into `main` until the desktop release is complete and the owner explicitly approves.
 - Preserve the approved dashboard theme and layout. Do not redesign working screens without an explicit request.
 - Windows desktop and offline SQLite are the current release target. Central server and Android are later phases.
-- Preserve existing user data. Any migration must preview counts/totals, create a safety backup, be repeatable, and never silently overwrite data.
+- Preserve customer business data. Any migration/import must preview counts/totals, create a safety backup, be repeatable, and never silently overwrite data. The old `main` branch dataset is development test data and does not need to be restored or migrated.
 - Enforce permissions and stock ownership in backend services, not only by hiding UI.
 - Staff must see only their assigned shop and must not see purchase cost or owner profit data.
 - No product/customer photos are required in the database.
@@ -98,7 +98,7 @@
 - [ ] Real Windows smoke tests: install, update, first-run owner setup, restart persistence, backup/restore, barcode scanner, printer, and multi-location data isolation.
 - [ ] Release only after all business screens use the normalized SQLite source of truth and reconciliation/tests pass.
 
-## Commercial product architecture rules
+## Customer onboarding and data portability\n- Treat data portability as a permanent commercial product feature, not a one-time developer migration script.\n- A customer switching from another software must be able to export their data there, map it in Shekh Stock, inspect a preview, correct errors, and import safely.\n- Keep the import engine modular: generic CSV/XLSX/JSON readers plus separate source-software adapters, with a visible import history and downloadable error report.\n- Never merge unknown fields or conflicting records silently; ask the customer to resolve duplicates or choose an explicit merge/skip policy.\n\n## Commercial product architecture rules
 - Keep the normalized inventory and transaction engine business-type neutral: product types, units, categories, locations, batches, prices, taxes, suppliers, customers, and stock movements must not assume mobile-phone-only workflows.
 - Keep mobile-only features such as IMEI/device identity as optional product capabilities, not requirements for every product.
 - Keep business vertical presets (mobile shop, wholesale, general retail, medical/general store) and their screen/design changes out of this desktop completion phase; do not redesign the approved UI until the owner requests it.
