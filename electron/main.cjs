@@ -11,6 +11,7 @@ const { restoreDatabaseFromBackup } = require("./backup/restore.cjs");
 const { validateLegacyBackup } = require("./import/validate-backup.cjs");
 const { parseDelimitedText } = require("./import/external-import.cjs");
 const { PROFILES, previewProfileImport } = require("./import/import-profiles.cjs");
+const { createExternalImportService } = require("./import/external-import-service.cjs");
 const { archiveLegacyData } = require("./import/archive-legacy.cjs");
 const { previewLegacyMigration } = require("./import/preview-legacy-migration.cjs");
 const { planLegacyCatalog, migrateLegacyCatalog } = require("./import/migrate-legacy-catalog.cjs");
@@ -28,6 +29,7 @@ let auth;
 let inventory;
 let commerce;
 let supplierLedger;
+let externalImport;
 let pendingImport = null;
 let pendingExternalImport = null;
 let automaticBackupTimer = null;
@@ -308,6 +310,35 @@ function registerHandlers() {
     };
   });
 
+  handleTrusted("import:commit-external", async (_event, input) => {
+    const owner = auth.requireOwner(input?.token);
+    if (!pendingExternalImport || input?.importToken !== pendingExternalImport.token) {
+      throw new Error("Choose and preview the external data file again before importing.");
+    }
+    if (Date.now() - pendingExternalImport.createdAt > 30 * 60 * 1000) {
+      pendingExternalImport = null;
+      throw new Error("The import preview expired. Choose the file again.");
+    }
+    const preview = previewProfileImport(pendingExternalImport.parsed, String(input.profile || ""), input.mapping || {});
+    if (!preview.ready) throw new Error("Import is blocked. Correct all preview errors before importing.");
+    const backupDir = path.join(app.getPath("userData"), "backups");
+    await fs.mkdir(backupDir, { recursive: true });
+    const backupPath = path.join(backupDir, "before-external-import-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
+    await database.backup(backupPath);
+    if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-import SQLite safety backup failed integrity verification. No records were imported.");
+    const result = externalImport.import(owner, {
+      parsed: pendingExternalImport.parsed,
+      profile: String(input.profile || ""),
+      mapping: input.mapping || {},
+      duplicateMode: input.duplicateMode || "error",
+      fileName: path.basename(pendingExternalImport.sourcePath)
+    });
+    database.db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+      .run(require("node:crypto").randomUUID(), owner.id, "external_import_backup_created", "external_import", result.importId || null, JSON.stringify({backupPath,profile:result.profile}));
+    pendingExternalImport = null;
+    return {...result,backupPath};
+  });
+
   handleTrusted("import:validate-json", async () => {
     const result = await dialog.showOpenDialog({
       title: "Choose Shekh Stock JSON backup",
@@ -426,6 +457,7 @@ app.whenReady().then(() => {
     auth = createAuthService(database.db);
     inventory = createInventoryService(database.db, auth);
     commerce = createCommerceService(database.db, auth);
+    externalImport = createExternalImportService(database.db);
   supplierLedger = createSupplierLedgerService(database.db, auth);
     registerHandlers();
     automaticBackups = createAutomaticBackupService({
