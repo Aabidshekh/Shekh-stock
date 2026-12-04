@@ -5,7 +5,7 @@
 - Do not change or merge into `main` until the desktop release is complete and the owner explicitly approves.
 - Preserve the approved dashboard theme and layout. Do not redesign working screens without an explicit request.
 - Windows desktop and offline SQLite are the current release target. Central server and Android are later phases.
-- Preserve customer business data. Any migration/import must preview counts/totals, create a safety backup, be repeatable, and never silently overwrite data. The old `main` branch dataset is development test data and does not need to be restored or migrated.
+- Preserve customer business data. Imports must preview counts/totals, validate mappings and references, create a safety backup, be repeatable, and never silently overwrite data. The old browser app's sample/testing records are not production data and do not need to be restored into this desktop app. Keep any one-off compatibility migration separate from the general-purpose importer.
 - Enforce permissions and stock ownership in backend services, not only by hiding UI.
 - Staff must see only their assigned shop and must not see purchase cost or owner profit data.
 - No product/customer photos are required in the database.
@@ -22,8 +22,8 @@
 - [x] Windows x64 installer built successfully in GitHub Actions on 2 December 2026.
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
 
-## Phase 2 — Data migration and source-of-truth transition
-- [ ] Design and implement a safe, repeatable migration from the legacy `shekh-stock-v3` JSON state into normalized SQLite tables.
+## Phase 2 — Data migration and source-of-truth transition (internal compatibility work, not a fresh-install requirement)
+- [ ] Keep legacy `shekh-stock-v3` JSON conversion optional and isolated; do not require it for a fresh desktop installation or migrate the developer's browser testing dataset.
 - [x] Add owner-only, backup-protected, repeatable physical stock staging into normalized SQLite: preserve IMEI records, accessory quantities, legacy batch cost/price layers, generate opening layers where missing, assign IMEIs to batches, and create location-scoped opening balances/movements without switching the active data source.
 - [x] Add a transactional, repeatable catalog migration phase for locations, products, supplier masters, product-to-location visibility, and shop GSTINs; it refuses conflicting IDs/barcodes/names and does not move stock or activate the new data path.
 - [x] Expose an owner-only catalog staging action that re-runs catalog/stock/transaction preflight, takes and verifies a pre-migration SQLite backup, and writes catalog rows transactionally without switching active business screens; replay is idempotent.
@@ -40,6 +40,18 @@
 - [ ] Keep the legacy snapshot read-only and available for rollback until the normalized data passes reconciliation.
 - [x] Add source-hash replay protection to catalog, stock and transaction migration phases; stock retries now require a fresh balance/batch/IMEI reconciliation before reporting success.
 - [ ] Make migration idempotent so restarting or retrying cannot duplicate records or stock.
+
+## Phase 2A — Import from other shop-management software
+- [x] Add a bounded-size CSV/TSV parser with quoted-cell and multiline support, delimiter detection, duplicate-header detection, and row-width diagnostics.
+- [x] Add read-only column-mapping preflight with required-field checks, duplicate-key detection, row-level errors, and a 10-row sample; no database writes occur during preview.
+- [x] Add owner-authenticated native file selection and a short-lived in-memory import preview token; source files are not silently copied into the business database.
+- [ ] Add mapping profiles for common product, category, supplier, customer, location, opening-stock, IMEI/device, purchase and sales export layouts.
+- [ ] Add Excel (.xlsx) workbook reading, sheet selection, and safe formula/value handling.
+- [ ] Add product/category/supplier/customer import with transactionally safe writes, duplicate resolution choices, and a pre-import verified SQLite backup.
+- [ ] Add opening-stock import by location, with batch cost/price layers and exact 15-digit IMEI validation; never import historical movements as current stock without explicit mapping.
+- [ ] Add optional purchase/sales history import only when source fields can be reconciled; preserve invoice totals, discounts, GST, dates and source references.
+- [ ] Add an import summary and downloadable row-error report; support dry-run, safe retry, idempotency and rollback.
+- [ ] Add sample templates and a guided field-mapping UI; import must never overwrite existing products, IMEIs or balances silently.
 
 ## Phase 3 — Connect every business screen to SQLite
 - [x] Add a separate owner-only normalized SQLite purchase-entry form: supplier master auto-create/reuse, location, product, purchase/selling price, GST, quantity/IMEIs, batch and stock movement in one transaction. Legacy purchase form remains separate until source-of-truth transition.
