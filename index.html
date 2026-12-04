@@ -1212,7 +1212,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
               if(!chosen.headers.includes(source)){alert("Column not found: "+source);return;}
               mapping[fieldName]=source;
             }
-            if(profile.id==="products"&&(preview.blockers||[]).some(message=>message.includes("Product type is not mapped"))){
+            if(profile.id==="products"&&((preview.blockers||[]).some(message=>message.includes("Product type is not mapped"))||(preview.rowErrors||[]).some(row=>row.errors.some(error=>error.includes("productType is blank"))))){
               const typeChoice=prompt("No product type column was detected. Choose the default type for every imported row:\n1 = Accessory\n2 = Mobile\n3 = Service\n4 = Other\n\nFor mixed product files, cancel and add a product type column.","1");
               if(typeChoice===null)return;
               const types={1:"accessory",2:"mobile",3:"service",4:"other"};
