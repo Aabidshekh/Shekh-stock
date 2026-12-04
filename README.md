@@ -11,7 +11,7 @@ Shekh Stock is being prepared as an offline-first Windows desktop inventory appl
 - First-run owner account setup and owner-only sign-in. Passwords are hashed with scrypt, repeated failed sign-ins are temporarily locked, and sessions expire.
 - Manual SQLite backup and restore, plus an optional compatibility import for genuine Shekh Stock JSON backups. The developer's old browser testing data is not required for a fresh installation.
 - Owner-controlled shop/godown and product master-data APIs; product creation with opening stock is committed atomically.
-- Normalized transactional backend services for purchases, sales, IMEI-tracked mobiles, FIFO accessory costing, customer returns, damage write-offs, stock transfers, inventory overview, and read-only sales history.
+- Normalized transactional backend services for purchases, sales, IMEI-tracked mobiles, FIFO accessory costing, customer returns, damage write-offs, stock transfers, inventory overview, read-only sales history, and a permission-scoped SQLite dashboard summary API.
 - Audit records and immutable completed-sale / stock-movement history.
 - Existing inventory interface and approved dashboard theme are retained.
 
@@ -19,7 +19,7 @@ Shekh Stock is being prepared as an offline-first Windows desktop inventory appl
 
 The desktop shell, owner sign-in, SQLite persistence bridge, location creation, and product/opening-stock creation are connected.
 
-The existing business screens still primarily use the legacy application-state JSON record stored in SQLite's compatibility key. The normalized purchase, sale, return, damage, transfer, inventory, and sales-history services exist, but must not be treated as the live source of truth until the corresponding screens are connected and tested. A fresh desktop installation does not need the old browser testing dataset.
+The existing business screens and visible dashboard still primarily use the legacy application-state JSON record stored in SQLite's compatibility key. A normalized dashboard summary API is now available to the trusted desktop renderer, including daily sales, top products, recent invoices and location-scoped inventory; it deliberately is not activated in the visible dashboard until operational screen cutover is reconciled. The normalized purchase, sale, return, damage, transfer, inventory, and sales-history services exist, but must not be treated as the live source of truth until the corresponding screens are connected and tested. A fresh desktop installation does not need the old browser testing dataset.
 
 Staff sign-in remains disabled intentionally. It must stay disabled until shop-specific permissions are enforced in every screen and backend operation. Staff must only see their assigned shop and must never see purchase cost or other shops' stock.
 
