@@ -139,6 +139,7 @@ function planMappedImport(input) {
     if (errors.length) rowErrors.push({ line: record?.line ?? mappedRows.length + 2, errors });
     mappedRows.push(mapped);
   }
+  if (mappedRows.length === 0) blockers.push("No usable data rows remain after column mapping.");
   if (rowErrors.length) warnings.push(rowErrors.length + " row(s) need correction before import.");
   return {
     ready: blockers.length === 0 && rowErrors.length === 0,
