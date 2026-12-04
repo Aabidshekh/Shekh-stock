@@ -343,6 +343,45 @@ function createCommerceService(db, auth) {
       ORDER BY s.created_at DESC LIMIT 500`).all(locationId,locationId,from,from,to,to);
     return rows;
   }
+  function getDashboardSummary(token,filters={}) {
+    const user=auth.requireSession(token);
+    const validDate=value=>value==null||value===""||(typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T00:00:00Z")));
+    const from=filters.from||null,to=filters.to||null;
+    if(!validDate(from)||!validDate(to))throw new Error("Dashboard dates must use YYYY-MM-DD.");
+    if(from&&to&&from>to)throw new Error("Dashboard start date cannot be after its end date.");
+    let locationId=user.role==="owner"?(filters.locationId||null):user.locationId;
+    if(locationId&&!db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(locationId))throw new Error("Select a valid active dashboard location.");
+    const scope="(? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))";
+    const args=[locationId,locationId,from,from,to,to];
+    const totals=db.prepare(`SELECT COUNT(*) AS invoice_count,COALESCE(SUM(s.total_minor),0) AS sales_minor,
+      COALESCE((SELECT SUM(si.quantity) FROM sale_items si JOIN sales sx ON sx.id=si.sale_id
+        WHERE sx.status='completed' AND (? IS NULL OR sx.location_id=?) AND (? IS NULL OR date(sx.created_at)>=date(?)) AND (? IS NULL OR date(sx.created_at)<=date(?))),0) AS units_sold
+      FROM sales s WHERE s.status='completed' AND ${scope}`).get(...args,...args);
+    const dailySales=db.prepare(`SELECT date(s.created_at) AS day,COUNT(*) AS invoice_count,
+      COALESCE(SUM(s.total_minor),0) AS sales_minor
+      FROM sales s WHERE s.status='completed' AND ${scope}
+      GROUP BY date(s.created_at) ORDER BY day`).all(...args);
+    const topProducts=db.prepare(`SELECT p.id,p.name,p.brand,p.model,p.product_type,
+      SUM(si.quantity) AS units_sold,SUM(si.line_total_minor) AS sales_minor
+      FROM sale_items si JOIN sales s ON s.id=si.sale_id JOIN products p ON p.id=si.product_id
+      WHERE s.status='completed' AND ${scope}
+      GROUP BY p.id ORDER BY units_sold DESC,sales_minor DESC,p.name LIMIT 5`).all(...args);
+    const recentSales=db.prepare(`SELECT s.id,s.invoice_number,s.customer_name,s.total_minor,s.created_at,l.name AS location_name,
+      (SELECT COALESCE(SUM(si.quantity),0) FROM sale_items si WHERE si.sale_id=s.id) AS units_sold
+      FROM sales s JOIN locations l ON l.id=s.location_id
+      WHERE s.status='completed' AND ${scope}
+      ORDER BY s.created_at DESC LIMIT 8`).all(...args);
+    const inventoryRows=getInventoryOverview(token).filter(row=>!locationId||row.location_id===locationId);
+    const inventory={
+      units:inventoryRows.reduce((sum,row)=>sum+Number(row.quantity||0),0),
+      locations:[...new Set(inventoryRows.map(row=>row.location_name))].length
+    };
+    if(user.role==="owner"){
+      inventory.purchase_value_minor=inventoryRows.reduce((sum,row)=>sum+Number(row.purchase_value_minor||0),0);
+      inventory.selling_value_minor=inventoryRows.reduce((sum,row)=>sum+Number(row.selling_value_minor||0),0);
+    }
+    return {from,to,locationId,totals,dailySales,topProducts,recentSales,inventory};
+  }
   function getInventoryOverview(token) {
     const user=auth.requireSession(token);
     const locationId=user.role==="owner"?null:user.locationId;
