@@ -96,30 +96,37 @@ function createExternalImportService(db) {
       });
       const imeis = prepared.filter(item=>item.imei).map(item=>item.imei);
       if (new Set(imeis).size !== imeis.length) throw new Error("The file contains duplicate IMEI numbers.");
-      if (prepared.some(item=>item.location.id!==prepared[0].location.id)) throw new Error("Import opening stock for one location at a time so each purchase and stock movement is assigned correctly.");
-      const purchaseId = randomUUID();
-      const purchaseNumber = "EXT-OPEN-" + purchaseId.slice(0,12).toUpperCase();
-      const subtotal = prepared.reduce((sum,item)=>sum+item.quantity*item.cost,0);
-      db.prepare("INSERT INTO purchases(id,purchase_number,location_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by,idempotency_key,request_fingerprint) VALUES (?,?,?,'External opening stock import',?,0,?,'received',?,?,?)")
-        .run(purchaseId,purchaseNumber,prepared[0].location.id,subtotal,subtotal,user.id,"external-import-"+sourceHash,sourceHash);
+      const byLocation = new Map();
       for (const item of prepared) {
-        const batchId = randomUUID();
-        db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,supplier_name,reference_id) VALUES (?,?,?, ?,?,?,?,?,?,?)")
-          .run(batchId,item.product.id,item.location.id,"EXT-OPEN",item.quantity,item.quantity,item.cost,item.selling,"External opening stock import",purchaseId);
-        db.prepare("INSERT INTO purchase_items(id,purchase_id,product_id,batch_id,quantity,unit_cost_minor,gst_percent,line_total_minor) VALUES (?,?,?,?,?,?,0,?)")
-          .run(randomUUID(),purchaseId,item.product.id,batchId,item.quantity,item.cost,item.quantity*item.cost);
-        const current = db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id=?").get(item.product.id,item.location.id)?.quantity || 0;
-        db.prepare("INSERT INTO inventory_balances(product_id,location_id,quantity,updated_at) VALUES (?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(product_id,location_id) DO UPDATE SET quantity=excluded.quantity,updated_at=CURRENT_TIMESTAMP")
-          .run(item.product.id,item.location.id,current+item.quantity);
-        db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(item.product.id,item.location.id);
-        db.prepare("INSERT INTO stock_movements(id,product_id,from_location_id,to_location_id,quantity,movement_type,reference_type,reference_id,created_by,note) VALUES (?,?,NULL,?,?,'purchase','purchase',?,?,?)")
-          .run(randomUUID(),item.product.id,item.location.id,item.quantity,purchaseId,user.id,"External opening stock import");
-        if (item.imei) db.prepare("INSERT INTO devices(id,imei,product_id,location_id,batch_id,status,purchase_price_minor,selling_price_minor) VALUES (?,?,?,?,?,'in_stock',?,?)")
-          .run(randomUUID(),item.imei,item.product.id,item.location.id,batchId,item.cost,item.selling);
-        result.imported++;
+        if (!byLocation.has(item.location.id)) byLocation.set(item.location.id, []);
+        byLocation.get(item.location.id).push(item);
       }
-      result.purchaseId = purchaseId;
-      result.purchaseNumber = purchaseNumber;
+      result.purchases = [];
+      for (const [locationId, locationItems] of byLocation) {
+        const purchaseId = randomUUID();
+        const purchaseNumber = "EXT-OPEN-" + purchaseId.slice(0,12).toUpperCase();
+        const subtotal = locationItems.reduce((sum,item)=>sum+item.quantity*item.cost,0);
+        const purchaseKey = "external-import-" + sourceHash + "-" + mappingHash.slice(0,16) + "-" + locationId.slice(0,12);
+        db.prepare("INSERT INTO purchases(id,purchase_number,location_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by,idempotency_key,request_fingerprint) VALUES (?,?,?,'External opening stock import',?,0,?,'received',?,?,?)")
+          .run(purchaseId,purchaseNumber,locationId,subtotal,subtotal,user.id,purchaseKey,sourceHash+mappingHash);
+        for (const item of locationItems) {
+          const batchId = randomUUID();
+          db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,supplier_name,reference_id) VALUES (?,?,?, ?,?,?,?,?,?,?)")
+            .run(batchId,item.product.id,item.location.id,"EXT-OPEN",item.quantity,item.quantity,item.cost,item.selling,"External opening stock import",purchaseId);
+          db.prepare("INSERT INTO purchase_items(id,purchase_id,product_id,batch_id,quantity,unit_cost_minor,gst_percent,line_total_minor) VALUES (?,?,?,?,?,?,0,?)")
+            .run(randomUUID(),purchaseId,item.product.id,batchId,item.quantity,item.cost,item.quantity*item.cost);
+          const current = db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id=?").get(item.product.id,item.location.id)?.quantity || 0;
+          db.prepare("INSERT INTO inventory_balances(product_id,location_id,quantity,updated_at) VALUES (?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(product_id,location_id) DO UPDATE SET quantity=excluded.quantity,updated_at=CURRENT_TIMESTAMP")
+            .run(item.product.id,item.location.id,current+item.quantity);
+          db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(item.product.id,item.location.id);
+          db.prepare("INSERT INTO stock_movements(id,product_id,from_location_id,to_location_id,quantity,movement_type,reference_type,reference_id,created_by,note) VALUES (?,?,NULL,?,?,'purchase','purchase',?,?,?)")
+            .run(randomUUID(),item.product.id,item.location.id,item.quantity,purchaseId,user.id,"External opening stock import");
+          if (item.imei) db.prepare("INSERT INTO devices(id,imei,product_id,location_id,batch_id,status,purchase_price_minor,selling_price_minor) VALUES (?,?,?,?,?,'in_stock',?,?)")
+            .run(randomUUID(),item.imei,item.product.id,item.location.id,batchId,item.cost,item.selling);
+          result.imported++;
+        }
+        result.purchases.push({purchaseId,purchaseNumber,locationId,units:locationItems.reduce((sum,item)=>sum+item.quantity,0),subtotalMinor:subtotal});
+      }
     } else {
       throw new Error("This import profile is not enabled for database import.");
     }
