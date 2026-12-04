@@ -147,6 +147,34 @@ test("owner controls product and location setup while staff cannot see purchase 
   db.close();
 });
 
+
+test("owner inventory overview values remaining batch layers separately by location and hides cost from staff", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('p1','USB Cable','accessory',999,1999)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"p1",quantity:4,unitCostMinor:1000,unitSellingPriceMinor:1500}]});
+  const overview=commerce.getInventoryOverview(owner);
+  const shopA=overview.find(row=>row.location_id==="shop-a");
+  const shopB=overview.find(row=>row.location_id==="shop-b");
+  assert.equal(shopA.quantity,4);
+  assert.equal(shopA.purchase_value_minor,4000);
+  assert.equal(shopA.selling_value_minor,6000);
+  assert.equal(shopB.quantity,0);
+  assert.equal(shopB.purchase_value_minor,0);
+  assert.equal(shopB.selling_value_minor,0);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staffRows=commerce.getInventoryOverview(staff);
+  assert.equal(staffRows.length,1);
+  assert.equal(staffRows[0].location_id,"shop-a");
+  assert.equal("purchase_value_minor" in staffRows[0],false);
+  assert.equal("selling_value_minor" in staffRows[0],false);
+  db.close();
+});
+
 test("purchase receipt creates a batch and sale consumes FIFO cost with immutable invoice", async () => {
   const {db,auth}=fixture();
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
