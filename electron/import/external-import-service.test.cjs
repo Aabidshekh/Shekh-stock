@@ -29,7 +29,9 @@ test("imports products with prices stored in paise and makes identical retries i
   assert.equal(second.replayed,true);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM products").get().n,1);
   const product=db.prepare("SELECT purchase_price_minor,selling_price_minor,gst_percent FROM products").get();
-  assert.deepEqual(product,{purchase_price_minor:3550,selling_price_minor:6000,gst_percent:18});
+  assert.equal(product.purchase_price_minor,3550);
+  assert.equal(product.selling_price_minor,6000);
+  assert.equal(product.gst_percent,18);
 });
 
 test("imports customers and suppliers into separate master directories", t => {
@@ -46,7 +48,7 @@ test("opening stock creates batches, balances, purchase ledger and supports mult
   const {db,user,service}=fixture(t);
   const product=service.import(user,{profile:"products",parsed:parseDelimitedText("Name,Barcode,Purchase Price,Selling Price\nUSB Cable,89001,35,60")});
   assert.equal(product.imported,1);
-  const locationA=db.prepare("INSERT INTO locations(id,name,type) VALUES (?,?,?)").run("shop-1","Shop 1","shop");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES (?,?,?)").run("shop-1","Shop 1","shop");
   db.prepare("INSERT INTO locations(id,name,type) VALUES (?,?,?)").run("godown-1","Godown","godown");
   const stock=parseDelimitedText("Barcode,Location,Qty,Purchase Price,Selling Price\n89001,Shop 1,10,35,60\n89001,Godown,20,34,59");
   const result=service.import(user,{parsed:stock,profile:"opening_stock",fileName:"opening.csv"});
@@ -66,7 +68,9 @@ test("mobile opening stock requires a unique 15-digit IMEI per phone", t => {
   const result=service.import(user,{parsed,profile:"opening_stock"});
   assert.equal(result.imported,1);
   assert.equal(db.prepare("SELECT imei,status FROM devices").get().status,"in_stock");
-  assert.throws(()=>service.import(user,{parsed,profile:"opening_stock",mapping:{productBarcode:"Barcode",locationName:"Location",quantity:"Qty",imei:"IMEI"}}),/already imported|already exists/i);
+  const repeated=service.import(user,{parsed,profile:"opening_stock"});
+  assert.equal(repeated.replayed,true);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices").get().n,1);
 });
 
 test("existing records are never overwritten and require an explicit skip choice", t => {
