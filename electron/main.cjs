@@ -294,7 +294,7 @@ function registerHandlers() {
   });
 
   handleTrusted("import:map-external", (_event, input) => {
-    auth.requireOwner(input?.token);
+    const owner = auth.requireOwner(input?.token);
     if (!pendingExternalImport || input?.importToken !== pendingExternalImport.token) {
       throw new Error("Choose the external data file again before mapping columns.");
     }
@@ -303,7 +303,12 @@ function registerHandlers() {
       throw new Error("The import preview expired. Choose the file again.");
     }
     const profile = String(input.profile || "");
-    const plan = previewProfileImport(pendingExternalImport.parsed, profile, input.mapping || {}, input.defaults || {});
+    const plan = externalImport.preview(owner, {
+      parsed: pendingExternalImport.parsed,
+      profile,
+      mapping: input.mapping || {},
+      defaults: input.defaults || {}
+    });
     return {
       ...plan,
       fileName: path.basename(pendingExternalImport.sourcePath),
@@ -321,8 +326,16 @@ function registerHandlers() {
       pendingExternalImport = null;
       throw new Error("The import preview expired. Choose the file again.");
     }
-    const preview = previewProfileImport(pendingExternalImport.parsed, String(input.profile || ""), input.mapping || {}, input.defaults || {});
-    if (!preview.ready) throw new Error("Import is blocked. Correct all preview errors before importing.");
+    const preview = externalImport.preview(owner, {
+      parsed: pendingExternalImport.parsed,
+      profile: String(input.profile || ""),
+      mapping: input.mapping || {},
+      defaults: input.defaults || {}
+    });
+    if (!preview.ready) throw new Error("Import is blocked. Correct all preview and database-reference errors before importing.");
+    if ((input.duplicateMode || "error") === "error" && preview.existingConflicts?.length) {
+      throw new Error("Existing records were found. Choose 'skip existing records' or correct the source data before importing.");
+    }
     const backupDir = path.join(app.getPath("userData"), "backups");
     await fs.mkdir(backupDir, { recursive: true });
     const backupPath = path.join(backupDir, "before-external-import-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
