@@ -11,7 +11,7 @@ test("suggests product fields from common Indian inventory export headers", () =
   assert.equal(mapping.barcode, "Barcode");
   assert.equal(mapping.purchasePrice, "Purchase Rate");
   assert.equal(mapping.sellingPrice, "MRP");
-  const preview = previewProfileImport(parsed, "products");
+  const preview = previewProfileImport(parsed, "products", {}, {productType:"accessory"});
   assert.equal(preview.ready, true);
   assert.equal(preview.counts.validRows, 1);
 });
@@ -45,7 +45,7 @@ test("opening stock requires a product identifier, valid location, positive quan
 test("unknown profiles are rejected and optional unmapped fields are identified", () => {
   assert.throws(() => suggestProfileMapping(["Name"], "not-a-profile"), /Unknown import profile/);
   const parsed = parseDelimitedText("Name\nUSB Cable");
-  const report = previewProfileImport(parsed, "products");
+  const report = previewProfileImport(parsed, "products", {}, {productType:"accessory"});
   assert.equal(report.ready, true);
   assert.ok(report.unmappedOptionalFields.includes("barcode"));
 });
@@ -54,6 +54,15 @@ test("parses rupee symbols, Rs prefixes and Indian comma grouping", () => {
   assert.equal(parseNumericCell("₹ 1,20,500.50"), 120500.5);
   assert.equal(parseNumericCell("Rs. 2,450"), 2450);
   const parsed = parseDelimitedText("Product Name,Purchase Price,MRP\nCable,₹ 1,200.50,Rs. 1,499");
-  const preview = previewProfileImport(parsed, "products");
+  const preview = previewProfileImport(parsed, "products", {}, {productType:"accessory"});
   assert.equal(preview.ready, true);
+});
+
+test("does not silently assume all imported products are accessories", () => {
+  const parsed = parseDelimitedText("Name,SKU\nPhone A,P-1");
+  const blocked = previewProfileImport(parsed, "products");
+  assert.equal(blocked.ready, false);
+  assert.ok(blocked.blockers.some(message => message.includes("Product type is not mapped")));
+  const explicit = previewProfileImport(parsed, "products", {}, {productType:"mobile"});
+  assert.equal(explicit.ready, true);
 });
