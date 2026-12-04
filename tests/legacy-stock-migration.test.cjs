@@ -12,7 +12,13 @@ test("legacy stock staging creates balances, IMEIs, opening layers and is idempo
  const {db,close}=fixture(),data=sample();migrateLegacyCatalog(db,data);
  assert.equal(planLegacyStockImport(db,data).ready,true);
  const result=migrateLegacyStock(db,data);assert.equal(result.success,true);assert.equal(result.counts.onHandUnits,4);assert.equal(result.counts.generatedOpeningBatches,2);
- assert.equal(reconcileLegacyStock(db,data).ready,true);
+ const reconciled=reconcileLegacyStock(db,data);assert.equal(reconciled.ready,true);
+ const phoneRow=reconciled.rows.find(row=>row.productId==="phone-1");
+ const caseRow=reconciled.rows.find(row=>row.productId==="case-1");
+ assert.equal(phoneRow.expectedPurchaseValueMinor,1000000);assert.equal(phoneRow.actualPurchaseValueMinor,1000000);
+ assert.equal(phoneRow.expectedSellingValueMinor,1200000);assert.equal(phoneRow.actualSellingValueMinor,1200000);
+ assert.equal(caseRow.expectedPurchaseValueMinor,30000);assert.equal(caseRow.actualPurchaseValueMinor,30000);
+ assert.equal(caseRow.expectedSellingValueMinor,60000);assert.equal(caseRow.actualSellingValueMinor,60000);
  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone-1'").get().quantity,1);
  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case-1'").get().quantity,3);
  assert.equal(db.prepare("SELECT status FROM devices WHERE imei='123456789012345'").get().status,"in_stock");
@@ -26,7 +32,12 @@ test("legacy batch layers and explicit IMEI batch links are preserved",()=>{
  migrateLegacyCatalog(db,data);const result=migrateLegacyStock(db,data);assert.equal(result.counts.legacyBatches,1);
  assert.equal(db.prepare("SELECT batch_id FROM devices WHERE imei='123456789012345'").get().batch_id,"batch-phone");
  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone-1'").get().quantity,1);
- assert.equal(db.prepare("SELECT unit_selling_price_minor FROM batches WHERE id='batch-phone'").get().unit_selling_price_minor,1200000);close();
+ assert.equal(db.prepare("SELECT unit_selling_price_minor FROM batches WHERE id='batch-phone'").get().unit_selling_price_minor,1200000);
+ const check=reconcileLegacyStock(db,data);assert.equal(check.ready,true);
+ assert.equal(check.rows.find(row=>row.productId==="phone-1").expectedPurchaseValueMinor,900000);
+ db.prepare("UPDATE batches SET unit_cost_minor=800000 WHERE id='batch-phone'").run();
+ const changed=reconcileLegacyStock(db,data);assert.equal(changed.ready,false);
+ assert.match(changed.blockers.join(" "),/purchase valuation mismatch/);close();
 });
 test("legacy stock migration refuses mismatched batches and leaves balances untouched",()=>{
  const {db,close}=fixture(),data=sample();data.batches=[{id:"batch-case",productId:"case-1",location:"Shop 1",qty:2,unitCost:100,sellingPrice:200}];migrateLegacyCatalog(db,data);
