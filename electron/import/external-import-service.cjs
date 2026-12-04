@@ -12,7 +12,7 @@ function createExternalImportService(db) {
   function preview(user, input) {
     if (!user || user.role !== "owner") throw new Error("Only the owner can preview external business data.");
     const { parsed, profile, mapping = {}, defaults = {} } = input;
-    const report = preview(user, input);
+    const report = previewProfileImport(parsed, profile, mapping, defaults);
     const rows = mapProfileRows(parsed, profile, mapping, defaults);
     const existingConflicts = [];
     const referenceErrors = [];
