@@ -48,3 +48,10 @@ test("mapping preview is read-only and does not accept an absent source column",
   assert.equal(report.ready, false);
   assert.ok(report.blockers.some(message => message.includes("missing source column")));
 });
+
+
+test("strips a UTF-8 BOM and enforces the import byte-size limit", () => {
+  const parsed = parseDelimitedText("\uFEFFName,Qty\nCase,2");
+  assert.deepEqual(parsed.headers, ["Name", "Qty"]);
+  assert.throws(() => parseDelimitedText("Name\n" + "x".repeat(40), { maxBytes: 20 }), /20 MB safety limit/);
+});
