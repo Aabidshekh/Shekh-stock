@@ -126,6 +126,7 @@ function registerHandlers() {
   handleTrusted("product:create", (_event, input) => commerce.createProduct(input.token,input.product));
   handleTrusted("product:create-with-opening-stock", (_event, input) => commerce.createProductWithOpeningStock(input.token,input));
   handleTrusted("products:list", (_event, input) => commerce.getProducts(input.token));
+  handleTrusted("devices:available", (_event, input) => commerce.getAvailableDevices(input.token,input.filters));
   handleTrusted("purchase:create", (_event, input) => commerce.createPurchase(input.token,input.purchase));
   handleTrusted("sale:create", (_event, input) => commerce.createSale(input.token,input.sale));
   handleTrusted("return:create", (_event, input) => commerce.createReturn(input.token,input.return));
