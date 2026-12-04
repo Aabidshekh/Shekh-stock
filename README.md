@@ -25,7 +25,15 @@ Staff sign-in remains disabled intentionally. It must stay disabled until shop-s
 
 Mobile transfers remain disabled in the normalized transfer service until an IMEI-level dispatch/receive workflow is implemented.
 
-## External software data import\n\nA first import foundation is now present on `desktop-foundation`: owner-authenticated CSV/TSV/TXT file selection, quoted-cell parsing, delimiter detection, column-mapping preflight, duplicate-key checks, and row-level diagnostics.  Excel workbook support, mapping profiles, normalized writes, backup/rollback, import reports, and the guided UI remain pending. The goal is to let a shop switch from another inventory program without manually re-entering all exportable records.\n\n## Verified build baseline
+## External software data import
+
+The owner toolbar now has an initial guided import flow for CSV/TSV/TXT exports (20 MB limit). It supports automatic field suggestions and validation profiles for products, suppliers, customers, shops/godowns, and opening stock. Before committing, the owner sees row counts, mapped fields, and validation errors, then chooses whether to stop on existing records or explicitly skip them.
+
+The transactional importer currently writes product, supplier, customer, and location master records. Opening-stock import creates per-location purchase records, FIFO cost/selling-price batches, inventory balances, stock movements, product-location visibility, and mobile IMEI device records. Every commit creates and verifies a SQLite safety backup first. Import content and mapping hashes prevent the same import from adding records or stock twice. Customer directory and import-run history were added in schema migrations 14 and 15.
+
+Excel workbook support, polished in-app mapping controls, downloadable error reports/templates, and reconciled historical purchase/sales import remain pending. The current guided flow uses native prompts for profile/required-column choices; it is functional groundwork, not the final import-center design.
+
+## Verified build baseline
 
 The latest verified Windows CI baseline is commit `fa018e29d2d28c77be50cfb3c5c9e56058d71a2f`:
 - Automated tests: **62 passed, 0 failed**.
