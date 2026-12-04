@@ -6,7 +6,7 @@ Shekh Stock is being prepared as an offline-first Windows desktop inventory appl
 
 - Electron desktop shell with context isolation, sandboxing, navigation restrictions, and a restrictive content security policy.
 - SQLite database stored in the current Windows user's application-data directory, using WAL mode and foreign-key enforcement.
-- Database schema and migrations through version 13.
+- Database schema and migrations through version 15, including a customer directory and idempotent external-import run ledger.
 - Batch-specific selling prices, explicit current-product-price override, barcode-to-batch price selection, and cost/selling-price layer preservation through partial transfers (SQLite schema version 8).
 - First-run owner account setup and owner-only sign-in. Passwords are hashed with scrypt, repeated failed sign-ins are temporarily locked, and sessions expire.
 - Manual SQLite backup and restore, plus an optional compatibility import for genuine Shekh Stock JSON backups. The developer's old browser testing data is not required for a fresh installation.
@@ -25,7 +25,7 @@ Staff sign-in remains disabled intentionally. It must stay disabled until shop-s
 
 Mobile transfers remain disabled in the normalized transfer service until an IMEI-level dispatch/receive workflow is implemented.
 
-## External software data import\n\nA first import foundation is now present on `desktop-foundation`: owner-authenticated CSV/TSV/TXT file selection, quoted-cell parsing, delimiter detection, column-mapping preflight, duplicate-key checks, and row-level diagnostics. This stage is preview-only and does not write business data. Excel workbook support, mapping profiles, normalized writes, backup/rollback, import reports, and the guided UI remain pending. The goal is to let a shop switch from another inventory program without manually re-entering all exportable records.\n\n## Verified build baseline
+## External software data import\n\nA first import foundation is now present on `desktop-foundation`: owner-authenticated CSV/TSV/TXT file selection, quoted-cell parsing, delimiter detection, column-mapping preflight, duplicate-key checks, and row-level diagnostics.  Excel workbook support, mapping profiles, normalized writes, backup/rollback, import reports, and the guided UI remain pending. The goal is to let a shop switch from another inventory program without manually re-entering all exportable records.\n\n## Verified build baseline
 
 The latest verified Windows CI baseline is commit `fa018e29d2d28c77be50cfb3c5c9e56058d71a2f`:
 - Automated tests: **62 passed, 0 failed**.
@@ -33,11 +33,11 @@ The latest verified Windows CI baseline is commit `fa018e29d2d28c77be50cfb3c5c9e
 - Windows x64 NSIS installer: built successfully and uploaded as a workflow artifact.
 - Browser regression checks cover accessory stock, mobile IMEI intake, barcode generation and sales barcode auto-add to the invoice cart, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
 
-This confirms CI compilation and packaging, not a real user-machine installation or runtime smoke test. Subsequent legacy IMEI preflight fixes and regression tests have been committed after that verified baseline and still require a new CI run. Installing on the owner's Windows PC, first-run setup, offline operation, and restore testing are still required before live business use.
+This confirms CI compilation and packaging, not a real user-machine installation or runtime smoke test. Subsequent import, migration and regression-test changes have been committed after that verified baseline and still require a new CI run. Installing on the owner's Windows PC, first-run setup, offline operation, and restore testing are still required before live business use.
 
 ## Work remaining before release
 
-1. Finish the guided external import center for other shop-management software: product/category/supplier/customer masters, shop/godown locations, opening stock, IMEIs, batches and cost layers. Map columns, preview counts/totals, validate references, make a verified backup, and provide safe duplicate handling and rollback. Historical purchases/sales should import only when source records can be reconciled. The old browser testing data is not a required migration source.
+1. Finish the external import center: add Excel workbooks, a polished mapping editor, row-error downloads/templates, richer duplicate resolution, and optional historical purchases/sales only when source records can be reconciled. The CSV/TSV/TXT importer already supports product, supplier, customer, location and opening-stock writes with backup, transaction rollback and replay protection. The old browser testing data is not a required migration source.
 2. Connect purchase and stock-in screens to SQLite transactions, including supplier/reference details, per-product GST, IMEI validation, and idempotent submission.
 3. Connect sales and barcode scan/cart flow to SQLite transactions. Preserve invoice immutability, discounts, GST, FIFO costing, manual batch selection, IMEI capture, and duplicate-submit protection.
 4. Connect customer returns, supplier/purchase returns, damage, replacement, stock adjustment, and stock-out workflows. Keep damage loss separately reported and never rewrite completed invoices.
