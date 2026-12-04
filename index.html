@@ -1586,7 +1586,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
   <p class="sales-summary-note">Stock will be deducted only after the sale is confirmed.</p>
  </aside>
 </div>
-</section>
+<div class="panel" id="sqliteSaleEntryPanel"><h3>Normalized SQLite Sale &amp; Invoice</h3><p class="muted">Owner-only normalized sale entry. Supports multiple items, mobile IMEI, accessory quantity, FIFO or selected batch, per-item GST and invoice discount. The legacy sale screen remains separate until migration reconciliation is complete.</p><form id="sqliteSaleEntryForm"><label>Sale Location</label><select id="sqliteSaleLocation" required></select><label>Customer Name (optional)</label><input id="sqliteSaleCustomer" maxlength="120"><label>Customer Mobile (optional)</label><input id="sqliteSalePhone" maxlength="20"><label>Scan Product Barcode (optional)</label><input id="sqliteSaleBarcode" autocomplete="off" placeholder="Scan product barcode to select it"><label>Product</label><select id="sqliteSaleProduct" required></select><div id="sqliteSaleImeiWrap" style="display:none"><label>Available IMEI</label><select id="sqliteSaleImei"></select></div><div id="sqliteSaleAccessoryWrap"><label>Quantity</label><input id="sqliteSaleQty" type="number" min="1" step="1" value="1"></div><div id="sqliteSaleBatchWrap"><label>Batch (optional — FIFO if not selected)</label><select id="sqliteSaleBatch"><option value="">Automatic FIFO</option></select></div><label>Selling Price per Unit (₹)</label><input id="sqliteSalePrice" type="number" min="0" step="0.01" required><label>GST (%)</label><input id="sqliteSaleGst" type="number" min="0" max="100" step="0.01" value="0" required><button type="button" id="sqliteSaleAddItem">Add Item to Invoice</button><div class="tablewrap"><table><thead><tr><th>Product</th><th>IMEI / Qty</th><th>Price</th><th>GST</th><th>Amount</th><th>Action</th></tr></thead><tbody id="sqliteSaleCartRows"><tr><td colspan="6">No items added yet.</td></tr></tbody></table></div><label>Invoice Discount (₹)</label><input id="sqliteSaleDiscount" type="number" min="0" step="0.01" value="0"><button type="submit">Complete SQLite Sale</button></form><p id="sqliteSaleEntryStatus" class="muted" role="status"></p></div></section>
 <section id="salesHistory">
 <h2>Sales & Invoice History</h2>
 <div class="panel"><div id="salesDateFilterInfo" style="display:none;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><span></span><strong id="salesDateTotal" style="color:#29213f;font-size:14px;white-space:nowrap"></strong><button type="button" class="text-link" onclick="clearSalesDateFilter()">Clear date filter ×</button></div><input id="salesSearch" placeholder="Search invoice, customer, phone or staff" oninput="renderSalesHistory()">
@@ -2081,6 +2081,45 @@ async function renderSqliteSupplierSummary(){
   body.innerHTML="<tr><td colspan='5'>Could not load normalized supplier accounts.</td></tr>";
   status.textContent=error.message||"SQLite supplier accounts could not be loaded.";
  }
+}
+let sqliteSaleProducts=[],sqliteSaleBatches=[],sqliteSaleDevices=[],sqliteSaleCart=[];
+function renderSqliteSaleCart(){
+ const body=$("sqliteSaleCartRows");if(!body)return;
+ body.innerHTML=sqliteSaleCart.map((item,index)=>'<tr><td>'+esc(item.productName)+'</td><td>'+esc(item.imei||String(item.quantity)+" units")+'</td><td>'+formatMoney(item.unitPriceMinor/100)+'</td><td>'+Number(item.gstPercent)+'%</td><td>'+formatMoney(item.quantity*item.unitPriceMinor/100)+'</td><td><button type="button" class="secondary" data-sqlite-sale-remove="'+index+'">Remove</button></td></tr>').join("")||'<tr><td colspan="6">No items added yet.</td></tr>';
+ body.querySelectorAll("[data-sqlite-sale-remove]").forEach(button=>button.addEventListener("click",()=>{sqliteSaleCart.splice(Number(button.dataset.sqliteSaleRemove),1);delete $("sqliteSaleEntryForm").dataset.requestKey;renderSqliteSaleCart();}));
+}
+async function syncSqliteSaleProduct(){
+ const p=sqliteSaleProducts.find(x=>x.id===$("sqliteSaleProduct").value),locationId=$("sqliteSaleLocation").value,mobile=p?.product_type==="mobile";
+ $("sqliteSaleImeiWrap").style.display=mobile?"block":"none";$("sqliteSaleAccessoryWrap").style.display=mobile?"none":"block";$("sqliteSaleBatchWrap").style.display=mobile?"none":"block";
+ $("sqliteSaleBatch").innerHTML='<option value="">Automatic FIFO</option>';sqliteSaleBatches=[];sqliteSaleDevices=[];
+ if(!p)return;
+ $("sqliteSalePrice").value=(Number(p.selling_price_minor||0)/100).toFixed(2);$("sqliteSaleGst").value=Number(p.gst_percent||0);
+ if(mobile){sqliteSaleDevices=(await window.shekhDesktop.getAvailableDevices({token:window.shekhDesktopSession.token,filters:{locationId,productId:p.id}})).filter(x=>x.status==="in_stock");$("sqliteSaleImei").innerHTML=sqliteSaleDevices.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.imei)+'</option>').join("")||'<option value="">No available IMEI</option>';if(sqliteSaleDevices.length)$("sqliteSalePrice").value=(Number(p.selling_price_minor||0)/100).toFixed(2);}
+ else{sqliteSaleBatches=await window.shekhDesktop.getAvailableBatches({token:window.shekhDesktopSession.token,filters:{locationId,productId:p.id}});$("sqliteSaleBatch").innerHTML='<option value="">Automatic FIFO</option>'+sqliteSaleBatches.map(b=>'<option value="'+esc(b.id)+'" data-price="'+Number(b.sellingPriceMinor||0)+'" data-qty="'+Number(b.quantityRemaining)+'">'+esc(b.batchNumber||"Batch")+' · '+Number(b.quantityRemaining)+' units</option>').join("");}
+}
+async function bindNormalizedSaleEntry(){
+ const form=$("sqliteSaleEntryForm");if(!form||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
+ if(!form.dataset.bound){
+  form.dataset.bound="1";$("sqliteSaleProduct").addEventListener("change",syncSqliteSaleProduct);$("sqliteSaleLocation").addEventListener("change",syncSqliteSaleProduct);
+  $("sqliteSaleBatch").addEventListener("change",()=>{const option=$("sqliteSaleBatch").selectedOptions[0],price=Number(option?.dataset.price||0);if($("sqliteSaleBatch").value&&price>=0)$("sqliteSalePrice").value=(price/100).toFixed(2);});
+  $("sqliteSaleBarcode").addEventListener("change",()=>{const code=$("sqliteSaleBarcode").value.trim().toLowerCase(),p=sqliteSaleProducts.find(x=>x.barcode&&String(x.barcode).toLowerCase()===code);if(!p){$("sqliteSaleEntryStatus").textContent="Product barcode not found in normalized catalog.";return;} $("sqliteSaleProduct").value=p.id;syncSqliteSaleProduct();$("sqliteSaleBarcode").value="";});
+  form.addEventListener("input",()=>delete form.dataset.requestKey);
+  $("sqliteSaleAddItem").addEventListener("click",()=>{
+   const p=sqliteSaleProducts.find(x=>x.id===$("sqliteSaleProduct").value),mobile=p?.product_type==="mobile",device=mobile?sqliteSaleDevices.find(x=>x.id===$("sqliteSaleImei").value):null,quantity=mobile?1:Number($("sqliteSaleQty").value),price=Math.round(Number($("sqliteSalePrice").value)*100),gst=Number($("sqliteSaleGst").value),batchId=mobile?null:($("sqliteSaleBatch").value||null),batch=sqliteSaleBatches.find(x=>x.id===batchId);
+   if(!p||!Number.isInteger(quantity)||quantity<1||!Number.isSafeInteger(price)||price<0||!Number.isFinite(gst)||gst<0||gst>100||(mobile&&!device)||(batch&&quantity>batch.quantityRemaining)){ $("sqliteSaleEntryStatus").textContent="Check product, available stock/IMEI, quantity, price and GST.";return;}
+   const available=sqliteSaleBatches.reduce((n,x)=>n+Number(x.quantityRemaining||0),0);if(!mobile&&!batch&&quantity>available){$("sqliteSaleEntryStatus").textContent="Requested quantity exceeds available normalized stock.";return;}
+   sqliteSaleCart.push({productId:p.id,productName:p.name,quantity,unitPriceMinor:price,gstPercent:gst,...(device?{deviceId:device.id,imei:device.imei}:{}),...(batch?{batchId:batch.id}:{})});delete form.dataset.requestKey;renderSqliteSaleCart();$("sqliteSaleQty").value="1";$("sqliteSaleEntryStatus").textContent="Item added to the normalized invoice cart.";
+  });
+  form.addEventListener("submit",async e=>{
+   e.preventDefault();const status=$("sqliteSaleEntryStatus"),discountMinor=Math.round(Number($("sqliteSaleDiscount").value||0)*100);if(!sqliteSaleCart.length||!Number.isSafeInteger(discountMinor)||discountMinor<0){if(status)status.textContent="Add invoice items and enter a valid discount.";return;}
+   const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;
+   try{const sale={locationId:$("sqliteSaleLocation").value,customerName:$("sqliteSaleCustomer").value.trim(),customerPhone:$("sqliteSalePhone").value.trim(),discountMinor,idempotencyKey:(form.dataset.requestKey||(form.dataset.requestKey=crypto.randomUUID())),items:sqliteSaleCart.map(({productId,quantity,unitPriceMinor,gstPercent,deviceId,batchId})=>({productId,quantity,unitPriceMinor,gstPercent,...(deviceId?{deviceId}:{}),...(batchId?{batchId}:{})}))};const result=await window.shekhDesktop.createSale({token:window.shekhDesktopSession.token,sale});delete form.dataset.requestKey;sqliteSaleCart=[];renderSqliteSaleCart();form.reset();if(status)status.textContent="SQLite invoice "+result.invoiceNumber+" completed. Total ₹"+(result.totalMinor/100).toFixed(2)+".";await renderSqliteSalesHistory();await renderSqliteInventoryOverview();await renderSqliteOperationalHistory();await bindNormalizedSaleEntry();}
+   catch(error){if(status)status.textContent=error.message||"SQLite sale could not be completed.";}
+   finally{if(button)button.disabled=false;}
+  });
+ }
+ try{const token=window.shekhDesktopSession.token,[locations,products]=await Promise.all([window.shekhDesktop.getLocations({token}),window.shekhDesktop.getProducts({token})]);sqliteSaleProducts=products;const loc=$("sqliteSaleLocation"),prod=$("sqliteSaleProduct"),oldLoc=loc.value,oldProd=prod.value;loc.innerHTML=locations.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");prod.innerHTML=products.filter(x=>x.product_type!=="service").map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");if(locations.some(x=>x.id===oldLoc))loc.value=oldLoc;if(products.some(x=>x.id===oldProd))prod.value=oldProd;if(locations.length&&prod.options.length)await syncSqliteSaleProduct();else{const status=$("sqliteSaleEntryStatus");if(status)status.textContent="Normalized locations and products are required. Complete catalog staging first.";}}
+ catch(error){const status=$("sqliteSaleEntryStatus");if(status)status.textContent=error.message||"Normalized sale setup could not be loaded.";}
 }
 async function syncSqlitePurchaseType(){
  const token=window.shekhDesktopSession?.token,products=await window.shekhDesktop.getProducts({token}),p=products.find(x=>x.id===$("sqlitePurchaseProduct").value),mobile=p?.product_type==="mobile";
@@ -3135,7 +3174,7 @@ $("saleProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${e
 $("customerReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");syncReturnForms();
 $("shopReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
 $("damageProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
-syncSale();renderSaleCart();renderSalesHistory();bindSqliteSalesHistory();bindSqliteInventoryOverview();bindSqlitePurchaseHistory();bindNormalizedPurchase();bindSqliteSupplierSummary();bindSqlitePurchaseReturn();bindNormalizedCustomerReturn();bindSqliteOperationalHistory();bindNormalizedStockOut();bindNormalizedStockAdjustment();bindNormalizedDamage();
+syncSale();renderSaleCart();renderSalesHistory();bindSqliteSalesHistory();bindSqliteInventoryOverview();bindSqlitePurchaseHistory();bindNormalizedSaleEntry();bindNormalizedPurchase();bindSqliteSupplierSummary();bindSqlitePurchaseReturn();bindNormalizedCustomerReturn();bindSqliteOperationalHistory();bindNormalizedStockOut();bindNormalizedStockAdjustment();bindNormalizedDamage();
 if($("outProduct")){$("outProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");syncOut();}
 let loc=activeLocation,scope=[activeLocation];
 let devices=db.devices.filter(d=>d.location===activeLocation),accessories=db.accessories.filter(a=>a.location===activeLocation);
