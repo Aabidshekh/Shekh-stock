@@ -719,3 +719,31 @@ test("normalized stock out consumes FIFO or selected batch, is replay-safe and s
   assert.throws(()=>inventory.createStockOut(owner,{locationId:"shop-a",reason:"Wrong key",removalMethod:"manual",items:[{productId:"case",quantity:1,batchId:secondBatch}],idempotencyKey:"stock-out-manual-1"}),/different request/);
   db.close();
 });
+
+
+test("normalized stock adjustment records before/after quantities, cost layers and replay protection", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('case','Phone Case','accessory',250,500)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",idempotencyKey:"adjustment-purchase",items:[{productId:"case",quantity:5,unitCostMinor:200}]});
+  const reduction=inventory.createStockAdjustment(owner,{locationId:"shop-a",reason:"Physical count correction",idempotencyKey:"adjustment-negative",items:[{productId:"case",quantityDelta:-2}]});
+  assert.equal(reduction.totalDelta,-2);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,3);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE product_id='case'").get().quantity_remaining,3);
+  const replay=inventory.createStockAdjustment(owner,{locationId:"shop-a",reason:"Physical count correction",idempotencyKey:"adjustment-negative",items:[{productId:"case",quantityDelta:-2}]});
+  assert.equal(replay.adjustmentId,reduction.adjustmentId);
+  assert.equal(replay.replayed,true);
+  const increase=inventory.createStockAdjustment(owner,{locationId:"shop-a",reason:"Opening correction",idempotencyKey:"adjustment-positive",items:[{productId:"case",quantityDelta:4,unitCostMinor:250}]});
+  assert.equal(increase.totalDelta,4);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,7);
+  assert.equal(db.prepare("SELECT SUM(quantity_remaining) AS q FROM batches WHERE product_id='case'").get().q,7);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustments").get().n,2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustment_items").get().n,2);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>inventory.createStockAdjustment(staff,{locationId:"shop-a",reason:"Not allowed",items:[{productId:"case",quantityDelta:1}]}),/owner/);
+  db.close();
+});
