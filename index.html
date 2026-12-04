@@ -1188,6 +1188,53 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
             location.reload();
           }catch(e){alert("Import failed: "+e.message);}
         });
+        const externalImportButton=document.createElement("button");externalImportButton.textContent="Import from Other Software";
+        externalImportButton.addEventListener("click",async()=>{
+          externalImportButton.disabled=true;
+          try{
+            const chosen=await window.shekhDesktop.previewExternalImport(token);
+            if(chosen.canceled)return;
+            if(!chosen.headers?.length){alert("The selected file has no readable column headers.");return;}
+            const profileList=(chosen.profiles||[]).map((p,i)=>(i+1)+". "+p.label+" ("+p.id+")").join("\n");
+            const selected=prompt("Choose what you want to import:\n"+profileList+"\n\nEnter the number:");
+            if(selected===null)return;
+            const profile=chosen.profiles?.[Number(selected)-1];
+            if(!profile){alert("Invalid import type.");return;}
+            let mapping={};
+            let preview=await window.shekhDesktop.mapExternalImport({token,importToken:chosen.token,profile:profile.id,mapping});
+            for(const field of (preview.blockers||[])){
+              const match=field.match(/^Required field is not mapped: (.+)\.$/);
+              if(!match)continue;
+              const fieldName=match[1];
+              const source=prompt("Select the source column for required field '"+fieldName+"'.\nAvailable columns:\n"+chosen.headers.join("\n"));
+              if(source===null)return;
+              if(!chosen.headers.includes(source)){alert("Column not found: "+source);return;}
+              mapping[fieldName]=source;
+            }
+            preview=await window.shekhDesktop.mapExternalImport({token,importToken:chosen.token,profile:profile.id,mapping});
+            const lines=[
+              "FILE: "+chosen.fileName,
+              "IMPORT TYPE: "+profile.label,
+              "Rows in file: "+preview.counts.sourceRows,
+              "Mapped rows: "+preview.counts.mappedRows,
+              "Valid rows: "+preview.counts.validRows,
+              "Rows with errors: "+preview.counts.invalidRows,
+              "Suggested columns: "+Object.entries(preview.mapping||{}).map(([field,source])=>field+" ← "+source).join(", "),
+              "Missing optional fields: "+(preview.unmappedOptionalFields||[]).join(", "),
+              "Blockers: "+(preview.blockers?.length?preview.blockers.join("; "):"None"),
+              "Row errors: "+(preview.rowErrors||[]).slice(0,8).map(row=>"Line "+row.line+": "+row.errors.join("; ")).join("\n")
+            ];
+            if(!preview.ready){alert(lines.join("\n")+"\n\nCorrect the file/mapping and try again. No data was imported.");return;}
+            const duplicateChoice=prompt("Duplicate handling:\n1 = Stop if any record already exists (safest)\n2 = Skip existing records without overwriting\n\nEnter 1 or 2:","1");
+            if(duplicateChoice===null)return;
+            if(!["1","2"].includes(duplicateChoice)){alert("Invalid duplicate option.");return;}
+            if(!confirm(lines.join("\n")+"\n\nA verified database backup will be created before import. Continue?"))return;
+            const result=await window.shekhDesktop.commitExternalImport({token,importToken:chosen.token,profile:profile.id,mapping,duplicateMode:duplicateChoice==="2"?"skip":"error"});
+            alert("Import completed.\nImported: "+result.imported+"\nSkipped: "+result.skipped+"\nBackup: "+result.backupPath+(result.replayed?"\nThis file was already imported; no duplicate records were added.":""));
+          }catch(e){alert("External import failed: "+e.message);}
+          finally{externalImportButton.disabled=false;}
+        });
+        tools.appendChild(externalImportButton);
         const migrationPreview=document.createElement("button");migrationPreview.textContent="Preview SQLite Migration";
         migrationPreview.addEventListener("click",async()=>{
           migrationPreview.disabled=true;
