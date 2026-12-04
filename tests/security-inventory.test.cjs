@@ -826,6 +826,8 @@ test("SQLite dashboard summary aggregates normalized sales and inventory with st
   assert.throws(()=>commerce.getDashboardSummary(owner,{locationId:"missing-shop"}),/valid active dashboard location/);
   assert.throws(()=>commerce.getDashboardSummary(owner,{from:"2026-12-10",to:"2026-12-01"}),/cannot be after/);
   assert.throws(()=>commerce.getDashboardSummary(owner,{from:"10-12-2026"}),/YYYY-MM-DD/);
+  assert.throws(()=>commerce.getDashboardSummary(owner,{from:"2026-02-31"}),/YYYY-MM-DD/);
+  assert.throws(()=>commerce.getDashboardSummary(owner,{from:"2026-13-01"}),/YYYY-MM-DD/);
 
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
   const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
