@@ -94,6 +94,10 @@ function createExternalImportService(db) {
         const quantity = parseNumericCell(row.quantity);
         const cost = row.purchasePrice === undefined || row.purchasePrice === "" ? product.purchase_price_minor : toMinor(row.purchasePrice);
         const selling = row.sellingPrice === undefined || row.sellingPrice === "" ? product.selling_price_minor : toMinor(row.sellingPrice);
+        if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error("Line "+record.line+": quantity must be a positive whole number.");
+        if (!Number.isSafeInteger(cost) || cost < 0 || !Number.isSafeInteger(selling) || selling < 0 || !Number.isSafeInteger(quantity * cost)) {
+          throw new Error("Line "+record.line+": stock quantity or price exceeds the safe database limit.");
+        }
         if (product.product_type === "mobile" && (!row.imei || quantity !== 1)) throw new Error("Line "+record.line+": mobile opening stock requires one 15-digit IMEI per row.");
         if (product.product_type !== "mobile" && row.imei) throw new Error("Line "+record.line+": IMEI can only be imported for mobile products.");
         if (row.imei && db.prepare("SELECT id FROM devices WHERE imei=?").get(row.imei.replace(/\s/g,""))) throw new Error("Line "+record.line+": IMEI already exists in this database.");
@@ -111,6 +115,7 @@ function createExternalImportService(db) {
         const purchaseId = randomUUID();
         const purchaseNumber = "EXT-OPEN-" + purchaseId.slice(0,12).toUpperCase();
         const subtotal = locationItems.reduce((sum,item)=>sum+item.quantity*item.cost,0);
+        if (!Number.isSafeInteger(subtotal)) throw new Error("Opening stock total exceeds the safe currency limit for this location.");
         const purchaseKey = "external-import-" + sourceHash + "-" + mappingHash.slice(0,16) + "-" + locationId.slice(0,12);
         db.prepare("INSERT INTO purchases(id,purchase_number,location_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by,idempotency_key,request_fingerprint) VALUES (?,?,?,'External opening stock import',?,0,?,'received',?,?,?)")
           .run(purchaseId,purchaseNumber,locationId,subtotal,subtotal,user.id,purchaseKey,sourceHash+mappingHash);
