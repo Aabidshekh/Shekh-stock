@@ -203,8 +203,10 @@ test("customer return must match original sold IMEI and does not edit the sale",
   const device=db.prepare("SELECT id FROM devices WHERE imei='123456789012345'").get();
   const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"phone",deviceId:device.id,quantity:1,unitPriceMinor:120000}]});
   const saleItem=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(sale.saleId);
+  assert.equal(commerce.getSaleDetails(owner,sale.saleId).items[0].returnable_quantity,1);
   assert.throws(()=>commerce.createReturn(owner,{saleId:sale.saleId,items:[{saleItemId:saleItem.id,deviceId:"wrong",quantity:1}]}),/original sold IMEI/);
   commerce.createReturn(owner,{saleId:sale.saleId,items:[{saleItemId:saleItem.id,deviceId:device.id,quantity:1}]});
+  assert.equal(commerce.getSaleDetails(owner,sale.saleId).items[0].returnable_quantity,0);
   assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(device.id).status,"returned");
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,1);
   assert.equal(db.prepare("SELECT status FROM sales WHERE id=?").get(sale.saleId).status,"completed");
