@@ -6,7 +6,7 @@ Shekh Stock is being prepared as an offline-first Windows desktop inventory appl
 
 - Electron desktop shell with context isolation, sandboxing, navigation restrictions, and a restrictive content security policy.
 - SQLite database stored in the current Windows user's application-data directory, using WAL mode and foreign-key enforcement.
-- Database schema and migrations through version 8.
+- Database schema and migrations through version 13.
 - Batch-specific selling prices, explicit current-product-price override, barcode-to-batch price selection, and cost/selling-price layer preservation through partial transfers (SQLite schema version 8).
 - First-run owner account setup and owner-only sign-in. Passwords are hashed with scrypt, repeated failed sign-ins are temporarily locked, and sessions expire.
 - Manual SQLite backup and validated legacy JSON backup import, with an automatic database backup before import.
@@ -27,13 +27,13 @@ Mobile transfers remain disabled in the normalized transfer service until an IME
 
 ## Verified build baseline
 
-The latest verified Windows build at commit `b4ddd5f1407e3b5bafe77fb195377f6c2daec5d1` completed successfully:
-- Automated tests: **22 passed, 0 failed**.
+The latest verified Windows CI baseline is commit `fa018e29d2d28c77be50cfb3c5c9e56058d71a2f`:
+- Automated tests: **62 passed, 0 failed**.
 - npm audit: **0 vulnerabilities**; CI blocks builds if any vulnerability is reported.
 - Windows x64 NSIS installer: built successfully and uploaded as a workflow artifact.
 - Browser regression checks cover accessory stock, mobile IMEI intake, barcode generation and sales barcode auto-add to the invoice cart, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
 
-This confirms CI compilation and packaging, not a real user-machine installation or runtime smoke test. Installing on the owner's Windows PC, first-run setup, offline operation, and restore testing are still required before live business use. A newer CI run is validating the expanded legacy-backup checks and dashboard date-range fixes.
+This confirms CI compilation and packaging, not a real user-machine installation or runtime smoke test. Subsequent legacy IMEI preflight fixes and regression tests have been committed after that verified baseline and still require a new CI run. Installing on the owner's Windows PC, first-run setup, offline operation, and restore testing are still required before live business use.
 
 ## Work remaining before release
 
