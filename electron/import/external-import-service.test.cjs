@@ -105,3 +105,24 @@ test("imports shop and godown GSTIN values without losing location type", t => {
   assert.equal(location.type,"shop");
   assert.equal(location.gstin,"08AAAAA0000A1Z5");
 });
+
+test("database-aware preview catches missing products and locations before backup", t => {
+  const {db,user,service}=fixture(t);
+  db.prepare("INSERT INTO products(id,barcode,name,product_type) VALUES ('p1','B-1','Cable','accessory')").run();
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-1','Shop 1','shop')").run();
+  const parsed=parseDelimitedText("Barcode,Location,Qty\nMISSING,Shop 1,5");
+  const preview=service.preview(user,{parsed,profile:"opening_stock"});
+  assert.equal(preview.ready,false);
+  assert.equal(preview.referenceErrors.length,1);
+  assert.match(preview.referenceErrors[0].message,/Product does not match/);
+});
+
+test("database-aware preview reports existing master records without overwriting them", t => {
+  const {db,user,service}=fixture(t);
+  db.prepare("INSERT INTO products(id,sku,name,product_type) VALUES ('p1','SKU-1','Existing Cable','accessory')").run();
+  const parsed=parseDelimitedText("Name,SKU\nCable,SKU-1");
+  const preview=service.preview(user,{parsed,profile:"products",defaults:{productType:"accessory"}});
+  assert.equal(preview.ready,true);
+  assert.equal(preview.existingConflicts.length,1);
+  assert.equal(preview.counts.existingConflicts,1);
+});
