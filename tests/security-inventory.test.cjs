@@ -571,6 +571,40 @@ test("normalized SQLite purchase history and details are owner-only and read-onl
   db.close();
 });
 
+test("normalized SQLite supplier account summary reconciles purchases, returns and payments for owner only", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',18,500)").run();
+  db.prepare("INSERT INTO suppliers(id,name) VALUES ('sup-a','Supplier A'),('sup-b','Supplier B')").run();
+  const commerce=createCommerceService(db,auth);
+  const first=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"supplier a",items:[{productId:"p1",quantity:3,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"p1",quantity:2,unitCostMinor:300,unitSellingPriceMinor:500}]});
+  const purchaseItem=db.prepare("SELECT id,batch_id FROM purchase_items WHERE purchase_id=?").get(first.purchaseId);
+  db.prepare("INSERT INTO purchase_returns(id,return_number,purchase_id,supplier_id,supplier_name_snapshot,location_id,reason) VALUES ('ret-a','PR-1',?,'sup-a','Supplier A','shop-a','Defective')").run(first.purchaseId);
+  db.prepare("INSERT INTO purchase_return_items(id,purchase_return_id,purchase_item_id,batch_id,product_id,quantity,unit_cost_minor) VALUES ('ret-item-a','ret-a',?,?,'p1',1,200)").run(purchaseItem.id,purchaseItem.batch_id);
+  db.prepare("INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor,payment_mode) VALUES ('pay-a','sup-a','Supplier A',100,'UPI')").run();
+  const rows=commerce.getSupplierAccountSummary(owner);
+  const supplier=rows.find(row=>row.id==="sup-a");
+  assert.equal(rows.length,2);
+  assert.equal(supplier.purchases_minor,1200);
+  assert.equal(supplier.returns_minor,200);
+  assert.equal(supplier.payments_minor,100);
+  assert.equal(supplier.purchase_count,2);
+  assert.equal(supplier.return_count,1);
+  assert.equal(supplier.payment_count,1);
+  assert.equal(supplier.purchases_minor-supplier.returns_minor-supplier.payments_minor,900);
+  const empty=rows.find(row=>row.id==="sup-b");
+  assert.equal(empty.purchases_minor,0);
+  assert.equal(empty.returns_minor,0);
+  assert.equal(empty.payments_minor,0);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>commerce.getSupplierAccountSummary(staff),/owner only/);
+  db.close();
+});
+
 test("normalized SQLite sales history and invoice details are read-only and shop-scoped", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
