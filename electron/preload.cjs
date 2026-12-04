@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
   createStockOut: input => ipcRenderer.invoke("stock-out:create", input),
   createStockAdjustment: input => ipcRenderer.invoke("stock-adjustment:create", input),
   getAvailableBatches: input => ipcRenderer.invoke("inventory:batches", input),
+  getTransferDetails: input => ipcRenderer.invoke("transfer:details", input),
   adjustStock: input => ipcRenderer.invoke("inventory:adjust", input),
   createTransfer: input => ipcRenderer.invoke("transfer:create", input),
   dispatchTransfer: input => ipcRenderer.invoke("transfer:dispatch", input),
