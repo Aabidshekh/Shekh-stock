@@ -94,3 +94,18 @@ test("supplier return can send a customer-returned mobile IMEI back to the origi
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
   db.close();
 });
+
+
+test("normalized purchase automatically creates and reuses a case-insensitive supplier master", async () => {
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','USB Cable','accessory')").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"p1",quantity:1,unitCostMinor:100}]});
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:" supplier a ",items:[{productId:"p1",quantity:1,unitCostMinor:100}]});
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM suppliers WHERE lower(trim(name))='supplier a'").get().n,1);
+  assert.equal(commerce.getSupplierAccountSummary(owner).length,1);
+  db.close();
+});
