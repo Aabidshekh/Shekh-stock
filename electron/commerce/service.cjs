@@ -384,6 +384,25 @@ function createCommerceService(db, auth) {
       WHERE pi.purchase_id=? ORDER BY pi.rowid`).all(purchaseId);
     return {purchase,items};
   }
-  return {createLocation,createProduct,createProductWithOpeningStock,getLocations,getProducts,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview,getSaleDetails,getPurchaseHistory,getPurchaseDetails};
+  function getSupplierAccountSummary(token) {
+    const user=auth.requireSession(token);
+    if(user.role!=="owner") throw new Error("Supplier account summary is available to the owner only.");
+    return db.prepare(`SELECT s.id,s.name,
+      COALESCE((SELECT SUM(p.subtotal_minor) FROM purchases p
+        WHERE p.status='received' AND lower(trim(COALESCE(p.supplier_name,'')))=lower(trim(s.name))),0) AS purchases_minor,
+      COALESCE((SELECT SUM(CAST(ROUND(ri.quantity*ri.unit_cost_minor) AS INTEGER))
+        FROM purchase_return_items ri JOIN purchase_returns pr ON pr.id=ri.purchase_return_id
+        WHERE pr.supplier_id=s.id OR (pr.supplier_id IS NULL AND lower(trim(COALESCE(pr.supplier_name_snapshot,'')))=lower(trim(s.name)))),0) AS returns_minor,
+      COALESCE((SELECT SUM(sp.amount_minor) FROM supplier_payments sp
+        WHERE sp.supplier_id=s.id OR (sp.supplier_id IS NULL AND lower(trim(sp.supplier_name_snapshot))=lower(trim(s.name)))),0) AS payments_minor,
+      (SELECT COUNT(*) FROM purchases p WHERE p.status='received'
+        AND lower(trim(COALESCE(p.supplier_name,'')))=lower(trim(s.name))) AS purchase_count,
+      (SELECT COUNT(*) FROM purchase_returns pr
+        WHERE pr.supplier_id=s.id OR (pr.supplier_id IS NULL AND lower(trim(COALESCE(pr.supplier_name_snapshot,'')))=lower(trim(s.name)))) AS return_count,
+      (SELECT COUNT(*) FROM supplier_payments sp
+        WHERE sp.supplier_id=s.id OR (sp.supplier_id IS NULL AND lower(trim(sp.supplier_name_snapshot))=lower(trim(s.name)))) AS payment_count
+      FROM suppliers s WHERE s.is_active=1 ORDER BY lower(s.name),s.id`).all();
+  }
+  return {createLocation,createProduct,createProductWithOpeningStock,getLocations,getProducts,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary};
 }
 module.exports={createCommerceService};
