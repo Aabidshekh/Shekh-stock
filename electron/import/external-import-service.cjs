@@ -94,18 +94,24 @@ function createExternalImportService(db) {
     const { parsed, profile, mapping = {}, defaults = {}, duplicateMode = "error", fileName = "" } = input;
     if (!parsed || !Array.isArray(parsed.headers) || !Array.isArray(parsed.rows)) throw new Error("External import preview is missing or expired.");
     if (!["error","skip"].includes(duplicateMode)) throw new Error("Choose a valid duplicate handling option.");
-    const report = preview(user, input);
-    if (!report.ready || (duplicateMode === "error" && report.existingConflicts.length)) {
-      const messages = report.blockers.concat(report.rowErrors.slice(0,5).map(row => "Line "+row.line+": "+row.errors.join(" ")), report.referenceErrors.map(row => "Line "+row.line+": "+row.message));
-      if (duplicateMode === "error" && report.existingConflicts.length) messages.push(report.existingConflicts.length + " existing record(s) conflict with this import. Select skip existing records to continue without overwriting.");
-      throw new Error("Import is blocked. Correct the preview errors before importing: " + messages.join(" "));
+    const structuralReport = previewProfileImport(parsed, profile, mapping, defaults);
+    if (!structuralReport.ready) {
+      throw new Error("Import is blocked. Correct the preview errors before importing: " + structuralReport.blockers.concat(structuralReport.rowErrors.slice(0,5).map(row => "Line "+row.line+": "+row.errors.join(" "))).join(" "));
     }
     const rows = mapProfileRows(parsed, profile, mapping, defaults);
     const canonicalRows = rows.map(record=>record.values).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
     const sourceHash = createHash("sha256").update(JSON.stringify({profile,rows:canonicalRows})).digest("hex");
     const mappingHash = createHash("sha256").update(JSON.stringify({profile,fields:Object.keys(PROFILES[profile].fields)})).digest("hex");
     const existingRun = db.prepare("SELECT id,result_json FROM external_import_runs WHERE profile=? AND source_hash=? AND mapping_hash=?").get(profile,sourceHash,mappingHash);
+    // An exact replay must be recognized before checking current database conflicts:
+    // the imported IMEIs/products now exist because this very import created them.
     if (existingRun) return { ...JSON.parse(existingRun.result_json), replayed:true, importId:existingRun.id };
+    const report = preview(user, input);
+    if (!report.ready || (duplicateMode === "error" && report.existingConflicts.length)) {
+      const messages = report.blockers.concat(report.rowErrors.slice(0,5).map(row => "Line "+row.line+": "+row.errors.join(" ")), report.referenceErrors.map(row => "Line "+row.line+": "+row.message));
+      if (duplicateMode === "error" && report.existingConflicts.length) messages.push(report.existingConflicts.length + " existing record(s) conflict with this import. Select skip existing records to continue without overwriting.");
+      throw new Error("Import is blocked. Correct the preview errors before importing: " + messages.join(" "));
+    }
 
     const result = { profile, imported:0, skipped:0 };
     const skipOrThrow = message => {
