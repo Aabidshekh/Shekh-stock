@@ -145,6 +145,7 @@ function previewProfileImport(parsed, profileId, overrides = {}, defaults = {}) 
   const profile = PROFILES[profileId];
   if (!profile) throw new Error("Unknown import profile.");
   const suggested = suggestProfileMapping(parsed.headers, profileId);
+  const unknownTargets = Object.keys(overrides).filter(field => !Object.prototype.hasOwnProperty.call(profile.fields, field));
   const mapping = { ...suggested, ...overrides };
   const requiredFields = Object.entries(profile.fields).filter(([,spec]) => spec.required).map(([field]) => field);
   const report = planMappedImport({
@@ -176,7 +177,9 @@ function previewProfileImport(parsed, profileId, overrides = {}, defaults = {}) 
     }
     report.ready = report.blockers.length === 0 && report.rowErrors.length === 0;
   }
-  const unmapped = Object.keys(profile.fields).filter(field => !report.mapping[field]);
+  for (const field of unknownTargets) report.blockers.push("Unknown target field in mapping: " + field + ".");
+  if (unknownTargets.length) report.ready = false;
+  const unmapped = Object.keys(profile.fields).filter(field => !report.mapping[field] && !(profileId === "products" && field === "productType" && defaults.productType));
   return {
     ...report,
     profile: profileId,
