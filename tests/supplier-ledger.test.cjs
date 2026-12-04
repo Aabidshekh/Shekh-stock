@@ -70,3 +70,27 @@ test("supplier ledger writes reject staff, invalid amounts and over-returns with
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchase_returns").get().n,0);
   db.close();
 });
+
+
+test("supplier return can send a customer-returned mobile IMEI back to the original supplier", async () => {
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Phone','mobile')").run();
+  db.prepare("INSERT INTO suppliers(id,name) VALUES ('sup-a','Supplier A')").run();
+  const commerce=createCommerceService(db,auth),ledger=createSupplierLedgerService(db,auth);
+  const purchase=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"phone",quantity:1,unitCostMinor:100000,imeis:["123456789012345"]}]});
+  const item=db.prepare("SELECT id FROM purchase_items WHERE purchase_id=?").get(purchase.purchaseId);
+  const device=db.prepare("SELECT id FROM devices WHERE imei='123456789012345'").get();
+  const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"phone",deviceId:device.id,quantity:1,unitPriceMinor:120000}]});
+  const saleItem=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(sale.saleId);
+  commerce.createReturn(owner,{saleId:sale.saleId,items:[{saleItemId:saleItem.id,deviceId:device.id,quantity:1}]});
+  assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(device.id).status,"returned");
+  const returned=ledger.createPurchaseReturn(owner,{purchaseId:purchase.purchaseId,supplierId:"sup-a",reason:"Customer return sent to supplier",items:[{purchaseItemId:item.id,deviceId:device.id,quantity:1}]});
+  assert.equal(returned.creditMinor,100000);
+  assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(device.id).status,"transferred");
+  assert.equal(db.prepare("SELECT location_id FROM devices WHERE id=?").get(device.id).location_id,null);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
+  db.close();
+});
