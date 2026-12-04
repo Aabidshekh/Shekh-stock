@@ -116,6 +116,7 @@ function registerHandlers() {
   handleTrusted("stock-out:create", (_event, input) => inventory.createStockOut(input.token,input.stockOut));
   handleTrusted("stock-adjustment:create", (_event, input) => inventory.createStockAdjustment(input.token,input.adjustment));
   handleTrusted("inventory:batches", (_event, input) => inventory.getAvailableBatches(input.token,input.filters));
+  handleTrusted("transfer:details", (_event, input) => inventory.getTransferDetails(input.token,input.transferId));
   handleTrusted("inventory:adjust", (_event, input) => inventory.adjustStock(input.token,input.movement));
   handleTrusted("transfer:create", (_event, input) => inventory.createTransfer(input.token,input.transfer));
   handleTrusted("transfer:dispatch", (_event, input) => inventory.dispatchTransfer(input.token,input.transferId));
