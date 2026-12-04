@@ -78,7 +78,12 @@ test("shop staff can request, dispatch and partially receive only their transfer
   inventory.adjustStock(owner,{productId:"p1",toLocationId:"shop-a",quantity:2,movementType:"opening"});
   const commerce=createCommerceService(db,auth);
   commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",idempotencyKey:"transfer-price-purchase",items:[{productId:"p1",quantity:3,unitCostMinor:1000,unitSellingPriceMinor:3000}]});
-  const transfer=inventory.createTransfer(staffB,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:4}]});
+  const transferInput={fromLocationId:"shop-a",toLocationId:"shop-b",idempotencyKey:"transfer-request-once",items:[{productId:"p1",quantity:4}]};
+  const transfer=inventory.createTransfer(staffB,transferInput);
+  const transferReplay=inventory.createTransfer(staffB,transferInput);
+  assert.equal(transferReplay.transferId,transfer.transferId);
+  assert.equal(transferReplay.replayed,true);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transfers").get().n,1);
   const transferDetails=inventory.getTransferDetails(staffB,transfer.transferId);
   assert.equal(transferDetails.transfer.to_location_id,"shop-b");
   assert.equal(transferDetails.items[0].requested_quantity,4);
