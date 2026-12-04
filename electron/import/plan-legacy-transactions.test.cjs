@@ -50,3 +50,42 @@ test("legacy transaction planner accepts an empty history but rejects malformed 
   assert.equal(planLegacyTransactions({}).ready, true);
   assert.throws(() => planLegacyTransactions([]), /data object/);
 });
+
+
+test("legacy transaction planner accepts valid 15-digit IMEIs in sale items", () => {
+  const report = planLegacyTransactions({
+    locations: ["Shop 1"],
+    products: [{ id: "mobile1" }],
+    sales: [{
+      id: "sale-imei",
+      invoiceNo: "IMEI-1",
+      location: "Shop 1",
+      total: 12000,
+      items: [{ productId: "mobile1", qty: 1, unitPrice: 12000, imei: "123456789012345" }]
+    }]
+  });
+  assert.equal(report.ready, true, report.blockers.join("\n"));
+});
+
+test("legacy transaction planner matches customer return IMEIs after whitespace normalization", () => {
+  const report = planLegacyTransactions({
+    locations: ["Shop 1"],
+    products: [{ id: "mobile1" }],
+    sales: [{
+      id: "sale-imei-return",
+      invoiceNo: "IMEI-RETURN-1",
+      location: "Shop 1",
+      total: 12000,
+      items: [{ productId: "mobile1", qty: 1, unitPrice: 12000, imei: "123456789012345" }]
+    }],
+    returns: [{
+      id: "return-imei",
+      type: "customer",
+      productId: "mobile1",
+      location: "Shop 1",
+      qty: 1,
+      imei: "123 456 789 012 345"
+    }]
+  });
+  assert.equal(report.ready, true, report.blockers.join("\n"));
+});
