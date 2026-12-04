@@ -22,7 +22,7 @@ const PROFILES = Object.freeze({
       for (const field of ["purchasePrice","sellingPrice","gstPercent","lowStockLimit"]) {
         if (row[field] === undefined || row[field] === "") continue;
         const n = Number(row[field]);
-        if (!Number.isFinite(n) || n < 0 || (field === "gstPercent" && n > 100)) errors.push(field + " must be a valid non-negative number" + (field === "gstPercent" ? " up to 100" : "") + ".");
+        if (!Number.isFinite(n) || n < 0 || (field === "gstPercent" && n > 100) || (["purchasePrice","sellingPrice"].includes(field) && !Number.isSafeInteger(Math.round(n * 100)))) errors.push(field + " must be a valid non-negative number" + (field === "gstPercent" ? " up to 100" : "") + ".");
         if (["purchasePrice","sellingPrice"].includes(field) && Number.isFinite(n) && Math.round(n * 100) !== n * 100) errors.push(field + " may have at most 2 decimal places.");
       }
       if (row.productType && !["mobile","accessory","service","other"].includes(row.productType.trim().toLowerCase())) errors.push("productType must be mobile, accessory, service or other.");
@@ -95,7 +95,7 @@ const PROFILES = Object.freeze({
       for (const field of ["purchasePrice","sellingPrice"]) {
         if (row[field] !== undefined && row[field] !== "") {
           const n = Number(row[field]);
-          if (!Number.isFinite(n) || n < 0 || Math.round(n*100) !== n*100) errors.push(field + " must be a non-negative amount with at most 2 decimals.");
+          if (!Number.isFinite(n) || n < 0 || Math.round(n*100) !== n*100 || !Number.isSafeInteger(Math.round(n*100))) errors.push(field + " must be a safe non-negative amount with at most 2 decimals.");
         }
       }
       if (row.imei && !/^\d{15}$/.test(row.imei.replace(/\s/g,""))) errors.push("imei must contain exactly 15 digits.");
