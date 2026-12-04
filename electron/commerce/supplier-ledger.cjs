@@ -8,6 +8,7 @@ function createSupplierLedgerService(db, auth) {
     const location = db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(purchase.location_id);
     if (!location) throw new Error("The purchase location is no longer active.");
     if (!Array.isArray(input.items) || input.items.length === 0) throw new Error("Purchase return must contain at least one item.");
+    if (new Set(input.items.map(entry => entry.purchaseItemId)).size !== input.items.length) throw new Error("Each purchased item can appear only once in a purchase return.");
     const prepared = input.items.map(entry => {
       const purchaseItem = db.prepare(`SELECT pi.*,p.product_type FROM purchase_items pi
         JOIN products p ON p.id=pi.product_id WHERE pi.id=? AND pi.purchase_id=?`).get(entry.purchaseItemId, purchase.id);
@@ -41,6 +42,7 @@ function createSupplierLedgerService(db, auth) {
     for (const entry of prepared) {
       const { purchaseItem, batch, device, quantity } = entry;
       const lineCredit = quantity * purchaseItem.unit_cost_minor;
+      if (!Number.isSafeInteger(lineCredit) || !Number.isSafeInteger(creditMinor + lineCredit)) throw new Error("Purchase return credit exceeds the supported money limit.");
       creditMinor += lineCredit;
       db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(quantity, batch.id);
       const current = db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id=?").get(purchaseItem.product_id, purchase.location_id)?.quantity || 0;
