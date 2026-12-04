@@ -5,6 +5,7 @@ const { openDatabase } = require("./database/database.cjs");
 const { createAuthService } = require("./security/auth.cjs");
 const { createInventoryService } = require("./inventory/service.cjs");
 const { createCommerceService } = require("./commerce/service.cjs");
+const { createSupplierLedgerService } = require("./commerce/supplier-ledger.cjs");
 const { createAutomaticBackupService, verifySQLiteBackup } = require("./backup/automatic.cjs");
 const { restoreDatabaseFromBackup } = require("./backup/restore.cjs");
 const { validateLegacyBackup } = require("./import/validate-backup.cjs");
@@ -24,6 +25,7 @@ let database;
 let auth;
 let inventory;
 let commerce;
+let supplierLedger;
 let pendingImport = null;
 let automaticBackupTimer = null;
 let automaticBackups = null;
@@ -131,6 +133,8 @@ function registerHandlers() {
   handleTrusted("purchase:details", (_event, input) => commerce.getPurchaseDetails(input.token,input.purchaseId));
   handleTrusted("suppliers:account-summary", (_event, input) => commerce.getSupplierAccountSummary(input.token));
   handleTrusted("operations:history", (_event, input) => commerce.getOperationalHistory(input.token,input.filters));
+  handleTrusted("purchase-return:create", (_event, input) => supplierLedger.createPurchaseReturn(input.token,input.purchaseReturn));
+  handleTrusted("supplier-payment:create", (_event, input) => supplierLedger.recordSupplierPayment(input.token,input.payment));
   handleTrusted("inventory:overview", (_event, input) => commerce.getInventoryOverview(input.token));
 
   handleTrusted("migration:commit-catalog", async (_event, token) => {
@@ -365,6 +369,7 @@ app.whenReady().then(() => {
     auth = createAuthService(database.db);
     inventory = createInventoryService(database.db, auth);
     commerce = createCommerceService(database.db, auth);
+  supplierLedger = createSupplierLedgerService(database.db, auth);
     registerHandlers();
     automaticBackups = createAutomaticBackupService({
       database,
