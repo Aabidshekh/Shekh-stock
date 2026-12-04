@@ -539,6 +539,6 @@ function createCommerceService(db, auth) {
         WHERE sp.supplier_id=s.id OR (sp.supplier_id IS NULL AND lower(trim(sp.supplier_name_snapshot))=lower(trim(s.name)))) AS payment_count
       FROM suppliers s WHERE s.is_active=1 ORDER BY lower(s.name),s.id`).all();
   }
-  return {createLocation,createProduct,createProductWithOpeningStock,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
+  return {createLocation,createProduct,createProductWithOpeningStock,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview,getDashboardSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
 }
 module.exports={createCommerceService};
