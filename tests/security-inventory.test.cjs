@@ -684,3 +684,33 @@ test("normalized SQLite sales history and invoice details are read-only and shop
   assert.throws(()=>db.prepare("UPDATE sales SET total_minor=1 WHERE id=?").run(saleA.saleId),/read-only/);
   db.close();
 });
+
+
+test("normalized stock out consumes FIFO or selected batch, is replay-safe and shop-scoped", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case','Phone Case','accessory')").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",idempotencyKey:"stock-out-purchase-a",items:[{productId:"case",quantity:2,unitCostMinor:100}]});
+  const second=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier B",idempotencyKey:"stock-out-purchase-b",items:[{productId:"case",quantity:3,unitCostMinor:200}]});
+  const secondBatch=db.prepare("SELECT batch_id FROM purchase_items WHERE purchase_id=?").get(second.purchaseId).batch_id;
+  const manual=inventory.createStockOut(owner,{locationId:"shop-a",reason:"Internal shop use",removalMethod:"manual",items:[{productId:"case",quantity:2,batchId:secondBatch}],idempotencyKey:"stock-out-manual-1"});
+  assert.equal(manual.totalUnits,2);
+  assert.equal(manual.costMinor,400);
+  const replay=inventory.createStockOut(owner,{locationId:"shop-a",reason:"Internal shop use",removalMethod:"manual",items:[{productId:"case",quantity:2,batchId:secondBatch}],idempotencyKey:"stock-out-manual-1"});
+  assert.equal(replay.stockOutId,manual.stockOutId);
+  assert.equal(replay.replayed,true);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,3);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(secondBatch).quantity_remaining,1);
+  const fifo=inventory.createStockOut(owner,{locationId:"shop-a",reason:"Demo sample",items:[{productId:"case",quantity:1}],idempotencyKey:"stock-out-fifo-1"});
+  assert.equal(fifo.costMinor,100);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_outs").get().n,2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_type='stock_out'").get().n,2);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>inventory.createStockOut(staff,{locationId:"shop-b",reason:"Wrong shop",items:[{productId:"case",quantity:1}]}),/assigned shop/);
+  assert.throws(()=>inventory.createStockOut(owner,{locationId:"shop-a",reason:"Wrong key",removalMethod:"manual",items:[{productId:"case",quantity:1,batchId:secondBatch}],idempotencyKey:"stock-out-manual-1"}),/different request/);
+  db.close();
+});
