@@ -589,10 +589,10 @@ test("normalized operational history returns all seven ledgers with date and own
   db.prepare("INSERT INTO purchase_returns(id,return_number,purchase_id,supplier_id,supplier_name_snapshot,location_id,reason,reference) VALUES ('pr1','PR-1',?,'sup-a','Supplier A','shop-a','Defective','DN-1')").run(purchase.id);
   db.prepare("INSERT INTO purchase_return_items(id,purchase_return_id,purchase_item_id,batch_id,product_id,quantity,unit_cost_minor) VALUES ('pri1','pr1',?,?,'p1',1,200)").run(purchaseItem.id,purchaseItem.batch_id);
   db.prepare("INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor,payment_mode,reference) VALUES ('sp1','sup-a','Supplier A',100,'UPI','TXN-1')").run();
-  db.prepare("INSERT INTO stock_adjustments(id,location_id,reason,note) VALUES ('adj1','shop-a','Count correction','Cycle count')");
-  db.prepare("INSERT INTO stock_adjustment_items(id,adjustment_id,product_id,quantity_before,quantity_after,quantity_delta) VALUES ('adji1','adj1','p1',3,4,1)");
-  db.prepare("INSERT INTO stock_outs(id,location_id,reason,note,removal_method) VALUES ('out1','shop-a','Internal use','Shop use','FIFO')");
-  db.prepare("INSERT INTO stock_out_items(id,stock_out_id,product_id,quantity) VALUES ('outi1','out1','p1',1)");
+  db.prepare("INSERT INTO stock_adjustments(id,location_id,reason,note) VALUES ('adj1','shop-a','Count correction','Cycle count')").run();
+  db.prepare("INSERT INTO stock_adjustment_items(id,adjustment_id,product_id,quantity_before,quantity_after,quantity_delta) VALUES ('adji1','adj1','p1',3,4,1)").run();
+  db.prepare("INSERT INTO stock_outs(id,location_id,reason,note,removal_method) VALUES ('out1','shop-a','Internal use','Shop use','FIFO')").run();
+  db.prepare("INSERT INTO stock_out_items(id,stock_out_id,product_id,quantity) VALUES ('outi1','out1','p1',1)").run();
   const transfer=inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:1}]});
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustments").get().n,1,"fixture adjustment header should exist");
   const history=commerce.getOperationalHistory(owner);
