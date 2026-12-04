@@ -1524,7 +1524,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
 </form>
 </div>
 <div class="panel"><h3>Return History</h3><input id="returnSearch" placeholder="Search product, IMEI, shop or customer" oninput="renderReturns()"><div class="tablewrap"><table><thead><tr><th>Date & Time</th><th>Return Type</th><th>Product</th><th>IMEI / Qty</th><th>Location</th><th>Condition / Note</th></tr></thead><tbody id="returnRows"></tbody></table></div></div>
-</section>
+<div class="panel" id="sqliteCustomerReturnPanel"><h3>Normalized SQLite Customer Return</h3><p class="muted">Owner-only return against the original completed invoice. Mobile returns must match the sold IMEI; accessory returns cannot exceed the unreturned quantity.</p><form id="sqliteCustomerReturnForm"><label>Original Invoice</label><select id="sqliteReturnSale" required></select><label>Sold Item</label><select id="sqliteReturnSaleItem" required disabled></select><div id="sqliteCustomerReturnQtyWrap"><label>Return Quantity</label><input id="sqliteCustomerReturnQty" type="number" min="1" step="1" value="1" required></div><label>Return Reason</label><input id="sqliteCustomerReturnReason" required maxlength="200" placeholder="Customer return / faulty / changed mind"><button type="submit">Save SQLite Customer Return</button></form><p id="sqliteCustomerReturnStatus" class="muted" role="status"></p></div></section>
 <section id="damage">
 <h2>Damage & Company Replacement</h2>
 <p class="muted">Damaged items are removed from usable stock. Only received replacement items are added back to usable stock.</p>
@@ -2780,6 +2780,24 @@ function renderProducts(){
  if($("productSelectedCategory"))$("productSelectedCategory").textContent=q&&selectedCategory==="All Categories"?"Search Results":selectedCategory;
  if($("productSelectedCount"))$("productSelectedCount").textContent=products.length+" products";
 }
+let sqliteReturnSaleItems=[];
+async function loadSqliteSaleItems(){
+ const saleId=$("sqliteReturnSale")?.value,select=$("sqliteReturnSaleItem"),status=$("sqliteCustomerReturnStatus");if(!select)return;select.disabled=true;select.innerHTML='<option value="">Loading invoice items…</option>';sqliteReturnSaleItems=[];if(!saleId){select.innerHTML='<option value="">Select an invoice first</option>';return;}
+ try{const detail=await window.shekhDesktop.getSaleDetails({token:window.shekhDesktopSession.token,saleId});sqliteReturnSaleItems=detail.items||[];select.innerHTML='<option value="">Select sold item</option>'+sqliteReturnSaleItems.map(item=>'<option value="'+esc(item.id)+'">'+esc(item.product_name)+' · '+(item.imei?('IMEI '+esc(item.imei)):Number(item.returnable_quantity??item.quantity)+' returnable unit(s)')+'</option>').join("");select.disabled=false;if(status)status.textContent="Invoice "+detail.sale.invoice_number+" loaded. Returnable quantities are shown for each item.";}
+ catch(error){select.innerHTML='<option value="">Could not load invoice items</option>';if(status)status.textContent=error.message||"Invoice items could not be loaded.";}syncSqliteSaleReturnItem();
+}
+function syncSqliteSaleReturnItem(){
+ const item=sqliteReturnSaleItems.find(x=>x.id===$("sqliteReturnSaleItem")?.value),wrap=$("sqliteCustomerReturnQtyWrap"),qty=$("sqliteCustomerReturnQty");if(!item){if(wrap)wrap.style.display="block";return;}
+ if(item.device_id){if(wrap)wrap.style.display="none";}else{if(wrap)wrap.style.display="block";if(qty){qty.max=String(item.returnable_quantity??item.quantity);qty.value="1";}}
+}
+async function bindNormalizedCustomerReturn(){
+ const form=$("sqliteCustomerReturnForm");if(!form||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
+ if(!form.dataset.bound){form.dataset.bound="1";$("sqliteReturnSale").addEventListener("change",loadSqliteSaleItems);$("sqliteReturnSaleItem").addEventListener("change",syncSqliteSaleReturnItem);
+ form.addEventListener("submit",async e=>{e.preventDefault();const status=$("sqliteCustomerReturnStatus"),saleId=$("sqliteReturnSale").value,item=sqliteReturnSaleItems.find(x=>x.id===$("sqliteReturnSaleItem").value);if(!saleId||!item){if(status)status.textContent="Select the original invoice and sold item.";return;}const quantity=item.device_id?1:Number($("sqliteCustomerReturnQty").value);if(!Number.isInteger(quantity)||quantity<1||(!item.device_id&&quantity>Number(item.returnable_quantity??item.quantity))||(item.device_id&&Number(item.returnable_quantity??0)<1)){if(status)status.textContent="This item has no remaining returnable quantity or the quantity is invalid.";return;}const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;try{const result=await window.shekhDesktop.createReturn({token:window.shekhDesktopSession.token,return:{saleId,reason:$("sqliteCustomerReturnReason").value.trim(),items:[{saleItemId:item.id,quantity,...(item.device_id?{deviceId:item.device_id}:{})}]}});if(status)status.textContent="Customer return "+result.returnNumber+" saved against the original invoice.";form.reset();sqliteReturnSaleItems=[];$("sqliteReturnSaleItem").innerHTML='<option value="">Select an invoice first</option>';await loadSqliteSaleItems();await renderSqliteOperationalHistory();await renderSqliteInventoryOverview();}catch(error){if(status)status.textContent=error.message||"Customer return could not be saved.";}finally{if(button)button.disabled=false;}});
+ }
+ try{const rows=await window.shekhDesktop.getSalesHistory({token:window.shekhDesktopSession.token}),select=$("sqliteReturnSale"),previous=select.value;select.innerHTML='<option value="">Select original invoice</option>'+(rows||[]).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.invoice_number)+' · '+esc(s.customer_name||"Walk-in")+' · '+esc(s.location_name)+'</option>').join("");if(previous&&(rows||[]).some(s=>s.id===previous))select.value=previous;if(select.value)await loadSqliteSaleItems();const status=$("sqliteCustomerReturnStatus");if(status&&!rows.length)status.textContent="No normalized completed invoices found. Complete transaction staging first.";}
+ catch(error){const status=$("sqliteCustomerReturnStatus");if(status)status.textContent=error.message||"Normalized sales history could not be loaded.";}
+}
 async function syncSqliteDamageDevices(){
  const productId=$("sqliteDamageProduct")?.value,locationId=$("sqliteDamageLocation")?.value,products=await window.shekhDesktop.getProducts({token:window.shekhDesktopSession.token}),product=products.find(x=>x.id===productId),mobile=product?.product_type==="mobile";
  $("sqliteDamageImeiWrap").style.display=mobile?"block":"none";$("sqliteDamageQtyWrap").style.display=mobile?"none":"block";
@@ -3117,7 +3135,7 @@ $("saleProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${e
 $("customerReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");syncReturnForms();
 $("shopReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
 $("damageProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
-syncSale();renderSaleCart();renderSalesHistory();bindSqliteSalesHistory();bindSqliteInventoryOverview();bindSqlitePurchaseHistory();bindNormalizedPurchase();bindSqliteSupplierSummary();bindSqlitePurchaseReturn();bindSqliteOperationalHistory();bindNormalizedStockOut();bindNormalizedStockAdjustment();bindNormalizedDamage();
+syncSale();renderSaleCart();renderSalesHistory();bindSqliteSalesHistory();bindSqliteInventoryOverview();bindSqlitePurchaseHistory();bindNormalizedPurchase();bindSqliteSupplierSummary();bindSqlitePurchaseReturn();bindNormalizedCustomerReturn();bindSqliteOperationalHistory();bindNormalizedStockOut();bindNormalizedStockAdjustment();bindNormalizedDamage();
 if($("outProduct")){$("outProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");syncOut();}
 let loc=activeLocation,scope=[activeLocation];
 let devices=db.devices.filter(d=>d.location===activeLocation),accessories=db.accessories.filter(a=>a.location===activeLocation);
