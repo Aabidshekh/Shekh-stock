@@ -91,7 +91,7 @@ function createInventoryService(db, auth) {
           requestedDeviceIds.add(deviceId);
           if(!db.prepare("SELECT id FROM devices WHERE id=? AND product_id=? AND location_id=? AND status IN ('in_stock','returned')").get(deviceId,item.productId,fromLocationId))throw new Error("Selected IMEI is not available at the sending location.");
         }
-      } else if (item.deviceId || deviceIds.length) throw new Error("IMEI/device selection is only valid for mobile phones.");
+      } else if (item.deviceId || deviceIds.length) throw new Error("Device IDs can only be used for mobile phones; IMEI/device selection is only valid for mobile phones.");
       const transferItemId=randomUUID();insertItem.run(transferItemId,transferId,item.productId,item.quantity);
       for(const deviceId of deviceIds)insertDevice.run(randomUUID(),transferItemId,deviceId);
     }
