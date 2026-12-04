@@ -84,8 +84,9 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
   let customerReturns=0,customerReturnItems=0;
   for(const r of rows(data.returns).filter(x=>x?.type==="customer")){
    let saleSourceId=String(r.saleId||""),itemIndex=Number(r.saleItemIndex);
-   if(r.imei){
-    const found=rows(data.sales).map((sale,index)=>({sale,index,itemIndex:rows(sale.items).findIndex(item=>String(item?.imei||item?.IMEI||"").replace(/\s/g,"")===String(r.imei).replace(/\s/g,""))})).find(x=>x.itemIndex>=0);
+   const returnImei=r.imei||r.IMEI;
+   if(returnImei){
+    const found=rows(data.sales).map((sale,index)=>({sale,index,itemIndex:rows(sale.items).findIndex(item=>String(item?.imei||item?.IMEI||"").replace(/\s/g,"")===String(returnImei).replace(/\s/g,""))})).find(x=>x.itemIndex>=0);
     if(!found)throw new Error("Customer return IMEI could not be mapped to its original sale.");
     saleSourceId=String(found.sale.id);itemIndex=found.itemIndex;
    }
@@ -94,7 +95,7 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
    if(!original)throw new Error("Customer return could not be linked to its original invoice item.");
    const location=locationId(r.location),returnId=stable("legacy-sale-return",r.id),number="LEGACY-RET-"+createHash("sha256").update(String(r.id)).digest("hex").slice(0,12).toUpperCase();
    insertCustomerReturn.run(returnId,number,stable("legacy-sale",saleSourceId),location,String(r.note||r.condition||""),null,timestamp(r.at),String(r.id),JSON.stringify(r));
-   insertCustomerReturnItem.run(stable("legacy-sale-return-item",r.id),returnId,original.id,original.product_id,null,Number(r.qty??r.quantity??1),original.unit_cost_minor,String(r.id),JSON.stringify({imei:r.imei||null,condition:r.condition||"",source:r}));
+   insertCustomerReturnItem.run(stable("legacy-sale-return-item",r.id),returnId,original.id,original.product_id,null,Number(r.qty??r.quantity??1),original.unit_cost_minor,String(r.id),JSON.stringify({imei:r.imei||r.IMEI||null,condition:r.condition||"",source:r}));
    customerReturns++;customerReturnItems++;
   }
 
