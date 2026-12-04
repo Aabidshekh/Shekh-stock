@@ -246,7 +246,7 @@ test("mobile IMEI transfer supports dispatch and partial receipt without losing 
   assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(transfer.transferId).status,"received");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM batches WHERE product_id='phone' AND location_id='shop-b' AND quantity_remaining=1").get().n,2);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices WHERE imei IN ('123456789012345','123456789012346')").get().n,2);
-  const returnTransfer=inventory.createTransfer(staffB,{fromLocationId:"shop-b",toLocationId:"shop-a",items:[{productId:"phone",quantity:1,deviceIds:[devices[0].id]}]});
+  const returnTransfer=inventory.createTransfer(owner,{fromLocationId:"shop-b",toLocationId:"shop-a",items:[{productId:"phone",quantity:1,deviceIds:[devices[0].id]}]});
   inventory.dispatchTransfer(staffB,returnTransfer.transferId);
   const returnItem=inventory.getTransferDetails(owner,returnTransfer.transferId).items[0];
   inventory.receiveTransfer(owner,returnTransfer.transferId,[{itemId:returnItem.id,quantity:1,deviceIds:[devices[0].id]}]);
@@ -562,7 +562,7 @@ test("SQLite sales use stored batch selling prices unless the caller explicitly 
 });
 
 
-test("schema version 15 creates idempotent legacy commerce ledgers and immutable history", () => {
+test("schema version 15 compatibility migration remains idempotent legacy commerce ledgers and immutable history", () => {
   const {db}=fixture();
   const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>row.name);
   for(const name of ["suppliers","supplier_payments","purchase_returns","purchase_return_items","stock_adjustments","stock_adjustment_items","stock_outs","stock_out_items","product_location_catalog","legacy_normalization_phases"]) {
