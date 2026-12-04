@@ -17,7 +17,7 @@ function createExternalImportService(db) {
     const report = previewProfileImport(parsed, profile, mapping, defaults);
     if (!report.ready) throw new Error("Import is blocked. Correct the preview errors before importing: " + report.blockers.concat(report.rowErrors.slice(0,5).map(row => "Line "+row.line+": "+row.errors.join(" "))).join(" "));
     const rows = mapProfileRows(parsed, profile, mapping, defaults);
-    const sourceHash = createHash("sha256").update(JSON.stringify({headers:parsed.headers,rows:parsed.rows})).digest("hex");
+    const sourceHash = createHash("sha256").update(JSON.stringify({headers:parsed.headers,rows:parsed.rows.map(record=>record.values)})).digest("hex");
     const mappingHash = createHash("sha256").update(JSON.stringify({mapping:report.mapping,defaults})).digest("hex");
     const existingRun = db.prepare("SELECT id,result_json FROM external_import_runs WHERE profile=? AND source_hash=? AND mapping_hash=?").get(profile,sourceHash,mappingHash);
     if (existingRun) return { ...JSON.parse(existingRun.result_json), replayed:true, importId:existingRun.id };
