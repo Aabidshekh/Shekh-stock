@@ -269,6 +269,8 @@ function registerHandlers() {
       filters: [{ name: "CSV / tabular export", extensions: ["csv", "tsv", "txt"] }]
     });
     if (picked.canceled || !picked.filePaths[0]) return { canceled: true };
+    const fileInfo = await fs.stat(picked.filePaths[0]);
+    if (!fileInfo.isFile() || fileInfo.size > 20 * 1024 * 1024) throw new Error("Choose a CSV/TSV/TXT file smaller than 20 MB.");
     const raw = await fs.readFile(picked.filePaths[0], "utf8");
     const parsed = parseDelimitedText(raw);
     const importToken = require("node:crypto").randomUUID();
