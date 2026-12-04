@@ -89,3 +89,26 @@ test("legacy transaction planner matches customer return IMEIs after whitespace 
   });
   assert.equal(report.ready, true, report.blockers.join("\n"));
 });
+
+
+test("legacy transaction planner supports uppercase IMEI fields used by older exports", () => {
+  const report = planLegacyTransactions({
+    locations: ["Shop 1"],
+    products: [{ id: "mobile1" }],
+    sales: [{
+      id: "sale-uppercase-imei",
+      invoiceNo: "IMEI-UPPER-1",
+      location: "Shop 1",
+      total: 12000,
+      items: [{ productId: "mobile1", qty: 1, unitPrice: 12000, IMEI: "123456789012345" }]
+    }],
+    returns: [{
+      id: "return-uppercase-imei",
+      type: "customer",
+      productId: "mobile1",
+      location: "Shop 1",
+      IMEI: "123456789012345"
+    }]
+  });
+  assert.equal(report.ready, true, report.blockers.join("\n"));
+});
