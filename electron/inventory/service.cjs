@@ -70,13 +70,13 @@ function createInventoryService(db, auth) {
     if(requestKey.length>160)throw new Error("Transfer request key is too long.");
     const requestFingerprint=JSON.stringify({requestedBy:user.id,fromLocationId,toLocationId,items:items.map(x=>({productId:x.productId,quantity:x.quantity,deviceId:x.deviceId||null})).sort((a,b)=>String(a.productId).localeCompare(String(b.productId))||String(a.deviceId||"").localeCompare(String(b.deviceId||""))||a.quantity-b.quantity)});
     if(requestKey){
-      const existing=db.prepare("SELECT id,transfer_number,legacy_metadata_json FROM transfers WHERE legacy_source_id=?").get(requestKey);
+      const existing=db.prepare("SELECT id,transfer_number,legacy_metadata_json FROM transfers WHERE legacy_source_id IS NULL AND json_extract(legacy_metadata_json,'$.idempotencyKey')=?").get(requestKey);
       if(existing){let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}if(metadata.requestFingerprint!==requestFingerprint)throw new Error("This transfer request key was already used for a different transfer.");return {transferId:existing.id,transferNumber:existing.transfer_number,status:"requested",replayed:true};}
     }
     const transferId = randomUUID();
     const transferNumber = "TR-" + Date.now().toString(36).toUpperCase() + "-" + randomUUID().slice(0,6).toUpperCase();
-    db.prepare("INSERT INTO transfers(id,transfer_number,from_location_id,to_location_id,status,requested_by,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?)")
-      .run(transferId, transferNumber, fromLocationId, toLocationId, "requested", user.id,requestKey||null,JSON.stringify({requestFingerprint}));
+    db.prepare("INSERT INTO transfers(id,transfer_number,from_location_id,to_location_id,status,requested_by,legacy_metadata_json) VALUES (?,?,?,?,?,?,?)")
+      .run(transferId, transferNumber, fromLocationId, toLocationId, "requested", user.id,JSON.stringify({requestFingerprint,idempotencyKey:requestKey||null}));
     const insertItem = db.prepare("INSERT INTO transfer_items(id,transfer_id,product_id,requested_quantity) VALUES (?,?,?,?)");
     for (const item of items) {
       if (!getProduct.get(item.productId) || !Number.isInteger(item.quantity) || item.quantity <= 0) throw new Error("Invalid transfer item.");
