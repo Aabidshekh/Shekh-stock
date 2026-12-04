@@ -14,7 +14,7 @@ const { PROFILES } = require("./import/import-profiles.cjs");
 const { createExternalImportService } = require("./import/external-import-service.cjs");
 const { archiveLegacyData } = require("./import/archive-legacy.cjs");
 const { previewLegacyMigration } = require("./import/preview-legacy-migration.cjs");
-const { planLegacyCatalog, migrateLegacyCatalog } = require("./import/migrate-legacy-catalog.cjs");
+const { planLegacyCatalog, migrateLegacyCatalog, reconcileLegacyCatalog } = require("./import/migrate-legacy-catalog.cjs");
 const { planLegacyStock } = require("./import/plan-legacy-stock.cjs");
 const { planLegacyStockImport, migrateLegacyStock, reconcileLegacyStock } = require("./import/migrate-legacy-stock.cjs");
 const { planLegacyTransactionImport, migrateLegacyTransactions, reconcileLegacyTransactions } = require("./import/migrate-legacy-transactions.cjs");
@@ -172,9 +172,11 @@ function registerHandlers() {
     if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-migration SQLite safety backup failed integrity verification. No catalog records were staged.");
 
     const result = migrateLegacyCatalog(database.db, data);
+    const reconciliation = reconcileLegacyCatalog(database.db,data);
+    if (!reconciliation.ready) throw new Error("Catalog staging did not reconcile: " + reconciliation.blockers.join(" "));
     database.db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,details_json) VALUES (?,?,?,?,?)")
-      .run(require("node:crypto").randomUUID(),owner.id,"legacy_catalog_staged","legacy_catalog",JSON.stringify({importId:result.importId,replayed:result.replayed,counts:result.counts,backupPath}));
-    return { ...result, backupPath, activeDataSourceChanged:false, note:"Catalog records are staged in SQLite. Existing business screens remain on the legacy compatibility data until stock and transaction migration is completed and reconciled." };
+      .run(require("node:crypto").randomUUID(),owner.id,"legacy_catalog_staged","legacy_catalog",JSON.stringify({importId:result.importId,replayed:result.replayed,counts:result.counts,reconciliationReady:reconciliation.ready,backupPath}));
+    return { ...result, reconciliation, backupPath, activeDataSourceChanged:false, note:"Catalog records are staged and reconciled in SQLite. Existing business screens remain on the legacy compatibility data until stock and transaction migration is completed and reconciled." };
   });
 
   handleTrusted("migration:commit-stock", async (_event, token) => {
@@ -258,7 +260,8 @@ function registerHandlers() {
       ready: catalog.ready,
       counts: catalog.counts,
       blockers: catalog.blockers,
-      note: "Catalog staging only; stock quantities, IMEIs and transaction history are not migrated in this phase."
+      note: "Catalog staging only; stock quantities, IMEIs and transaction history are not migrated in this phase.",
+      reconciliation: reconcileLegacyCatalog(database.db,data)
     }};
   });
 
