@@ -62,9 +62,11 @@ function createCommerceService(db, auth) {
       }
     }
     const supplierName=String(input.supplierName||"").trim();
-    if(supplierName.length<2||supplierName.length>120)throw new Error("Enter a valid supplier name.");
-    let supplier=db.prepare("SELECT id FROM suppliers WHERE is_active=1 AND lower(trim(name))=lower(trim(?)) ORDER BY created_at LIMIT 1").get(supplierName);
-    if(!supplier)db.prepare("INSERT INTO suppliers(id,name) VALUES (?,?)").run(randomUUID(),supplierName);
+    if(supplierName.length>120||(supplierName.length===1))throw new Error("Enter a valid supplier name.");
+    if(supplierName){
+      const supplier=db.prepare("SELECT id FROM suppliers WHERE is_active=1 AND lower(trim(name))=lower(trim(?)) ORDER BY created_at LIMIT 1").get(supplierName);
+      if(!supplier)db.prepare("INSERT INTO suppliers(id,name) VALUES (?,?)").run(randomUUID(),supplierName);
+    }
     const purchaseId = randomUUID();
     const purchaseNumber = String(input.purchaseNumber || "").trim() || "PO-" + Date.now().toString(36).toUpperCase() + "-" + randomUUID().slice(0,6).toUpperCase();
     db.prepare(`INSERT INTO purchases(id,purchase_number,location_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by)
