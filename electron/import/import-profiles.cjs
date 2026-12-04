@@ -125,7 +125,7 @@ function suggestProfileMapping(headers, profileId) {
   return mapping;
 }
 
-function mapProfileRows(parsed, profileId, overrides = {}) {
+function mapProfileRows(parsed, profileId, overrides = {}, defaults = {}) {
   const profile = PROFILES[profileId];
   if (!profile) throw new Error("Unknown import profile.");
   const mapping = { ...suggestProfileMapping(parsed.headers, profileId), ...overrides };
@@ -136,11 +136,12 @@ function mapProfileRows(parsed, profileId, overrides = {}) {
       if (!parsed.headers.includes(sourceHeader)) continue;
       mapped[field] = String(record.values?.[sourceHeader] ?? "").trim();
     }
+    if (profileId === "products" && !mapped.productType && defaults.productType) mapped.productType = String(defaults.productType).toLowerCase();
     return { line: record.line, values: mapped };
   }).filter(record => Object.values(record.values).some(value => value !== ""));
 }
 
-function previewProfileImport(parsed, profileId, overrides = {}) {
+function previewProfileImport(parsed, profileId, overrides = {}, defaults = {}) {
   const profile = PROFILES[profileId];
   if (!profile) throw new Error("Unknown import profile.");
   const suggested = suggestProfileMapping(parsed.headers, profileId);
@@ -157,6 +158,13 @@ function previewProfileImport(parsed, profileId, overrides = {}) {
   if (parsed.issues.length) {
     report.blockers.push(...parsed.issues.map(issue => "Line " + issue.line + ": " + issue.message));
     report.ready = false;
+  }
+  if (profileId === "products" && !report.mapping.productType) {
+    if (!defaults.productType) report.blockers.push("Product type is not mapped. Choose a default type or map a product type column.");
+    else if (!["mobile","accessory","service","other"].includes(String(defaults.productType).toLowerCase())) {
+      report.blockers.push("Default product type must be mobile, accessory, service or other.");
+    }
+    report.ready = report.blockers.length === 0 && report.rowErrors.length === 0;
   }
   const unmapped = Object.keys(profile.fields).filter(field => !report.mapping[field]);
   return {
