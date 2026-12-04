@@ -234,7 +234,16 @@ function createInventoryService(db, auth) {
     return createStockOutTx(user,input||{});
   }
 
-  return { createStockOut, adjustStock, createTransfer:(token,input)=>{const user=auth.requireSession(token);return createTransfer({...input,user});}, dispatchTransfer, receiveTransfer };
+  function getAvailableBatches(token,filters={}){
+    const user=auth.requireSession(token),locationId=String(filters.locationId||""),productId=String(filters.productId||"");
+    if(!locationId||!productId) throw new Error("Select a location and product.");
+    if(user.role!=="owner"&&user.locationId!==locationId) throw new Error("Staff can view batches only for their assigned shop.");
+    if(!getLocation.get(locationId)||!getProduct.get(productId)) throw new Error("Select a valid active location and product.");
+    return db.prepare("SELECT id,batch_number,quantity_remaining,unit_selling_price_minor,received_at FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid")
+      .all(productId,locationId).map(batch=>({id:batch.id,batchNumber:batch.batch_number,quantityRemaining:batch.quantity_remaining,sellingPriceMinor:batch.unit_selling_price_minor,receivedAt:batch.received_at}));
+  }
+
+  return { createStockOut, getAvailableBatches, adjustStock, createTransfer:(token,input)=>{const user=auth.requireSession(token);return createTransfer({...input,user});}, dispatchTransfer, receiveTransfer };
 }
 
 module.exports = { createInventoryService };
