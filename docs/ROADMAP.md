@@ -43,17 +43,17 @@
 
 ## Phase 3 — Connect every business screen to SQLite
 - [x] Add a separate owner-only normalized SQLite purchase-entry form: supplier master auto-create/reuse, location, product, purchase/selling price, GST, quantity/IMEIs, batch and stock movement in one transaction. Legacy purchase form remains separate until source-of-truth transition.
-- [ ] Sales: barcode scan should add the scanned item directly to the invoice/cart; support manual entry too.
-- [ ] Sales: preserve per-batch barcode price, manual batch selection, FIFO default, discounts, per-product GST, optional GST/non-GST invoice, and shop-specific GSTIN.
+- [x] Add normalized multi-item SQLite invoice entry with product barcode / IMEI scan-to-cart, manual product selection, batch selection, FIFO default, per-item GST, discount and duplicate-submit protection. Legacy sales form remains separate until source-of-truth cutover.
+- [ ] Finish normalized invoice requirements: optional GST/non-GST mode, shop GSTIN snapshot, payment mode and printed normalized invoice. Batch price, manual batch selection, FIFO, discounts and per-product GST are implemented in normalized sale entry.
 - [ ] Sales: invoice history view/print must be read-only; never reopen a completed invoice in an editable sale form.
 - [x] Add normalized SQLite accessory stock-out form with FIFO/manual batch selection, cost-layer record, location validation, idempotency and audit history. Existing legacy Stock Out still supports barcode scan/IMEI; normalized mobile stock-out remains pending.
 - [x] Add normalized SQLite customer-return form tied to the original completed invoice, remaining-quantity checks and exact IMEI matching; original sales remain immutable. Good-vs-damaged condition workflow and active-screen cutover remain pending.
 - [x] Add normalized SQLite purchase-return form tied to original purchase/batch/IMEI, supplier payment form, supplier master auto-create/reuse, and transactional accessory stock adjustments with FIFO/manual batch removal. Replacement-item workflow and active-screen cutover remain pending.
 - [x] Add normalized SQLite damage-record form with accessory quantity or exact mobile IMEI, location, purchase-cost ledger and separate damage history. Damage-loss dashboard cutover remains pending.
-- [ ] Transfers: request/approve/dispatch/receive with timestamps, partial receipt, owner notifications, and immutable audit trail. Implement mobile transfers by IMEI before enabling mobile transfer.
+- [ ] Finish transfer workflow: accessory request/dispatch/partial receipt is connected to SQLite UI with reopen-from-history and audit records. Add owner notifications/approval policy and implement mobile IMEI transfers before enabling mobile transfers.
 - [x] Normalized SQLite sale/purchase services store per-batch selling prices; selected batch/device price is the default unless the seller explicitly overrides it.
 - [x] Normalized SQLite transfer service preserves individual cost and selling-price layers across partial dispatch/receipt.
-- [ ] Finish connecting every business screen to normalized SQLite. Purchase, supplier payment/return, customer return, damage, stock-out and stock-adjustment forms now have normalized write paths; sales, transfers and full migration cutover remain.
+- [ ] Finish active-screen source-of-truth cutover only after migration reconciliation. Separate normalized UI/write paths now cover purchase, multi-item sales, customer returns, supplier payments/returns, damage, accessory stock-out, accessory stock adjustment and accessory transfers; remaining legacy screens and workflow parity still need migration and verification.
 
 ## Phase 4 — Owner/staff permissions and location isolation
 - [x] Backend foundation restricts owner-only product/location setup and manual adjustments.
