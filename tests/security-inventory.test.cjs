@@ -571,6 +571,54 @@ test("normalized SQLite purchase history and details are owner-only and read-onl
   db.close();
 });
 
+test("normalized operational history returns all seven ledgers with date and owner controls", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',18,500)").run();
+  db.prepare("INSERT INTO suppliers(id,name) VALUES ('sup-a','Supplier A')").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"p1",quantity:5,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  const sale=commerce.createSale(owner,{locationId:"shop-a",customerName:"Customer",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]});
+  const saleItem=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(sale.saleId);
+  commerce.createReturn(owner,{saleId:sale.saleId,reason:"Customer changed mind",items:[{saleItemId:saleItem.id,quantity:1}]});
+  commerce.createDamage(owner,{locationId:"shop-a",productId:"p1",quantity:1,reason:"Broken"});
+  const purchase=db.prepare("SELECT id FROM purchases WHERE supplier_name='Supplier A'").get();
+  const purchaseItem=db.prepare("SELECT id,batch_id FROM purchase_items WHERE purchase_id=?").get(purchase.id);
+  db.prepare("INSERT INTO purchase_returns(id,return_number,purchase_id,supplier_id,supplier_name_snapshot,location_id,reason,reference) VALUES ('pr1','PR-1',?,'sup-a','Supplier A','shop-a','Defective','DN-1')").run(purchase.id);
+  db.prepare("INSERT INTO purchase_return_items(id,purchase_return_id,purchase_item_id,batch_id,product_id,quantity,unit_cost_minor) VALUES ('pri1','pr1',?,?,'p1',1,200)").run(purchaseItem.id,purchaseItem.batch_id);
+  db.prepare("INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor,payment_mode,reference) VALUES ('sp1','sup-a','Supplier A',100,'UPI','TXN-1')").run();
+  db.prepare("INSERT INTO stock_adjustments(id,location_id,reason,note) VALUES ('adj1','shop-a','Count correction','Cycle count')");
+  db.prepare("INSERT INTO stock_adjustment_items(id,adjustment_id,product_id,quantity_before,quantity_after,quantity_delta) VALUES ('adji1','adj1','p1',3,4,1)");
+  db.prepare("INSERT INTO stock_outs(id,location_id,reason,note,removal_method) VALUES ('out1','shop-a','Internal use','Shop use','FIFO')");
+  db.prepare("INSERT INTO stock_out_items(id,stock_out_id,product_id,quantity) VALUES ('outi1','out1','p1',1)");
+  const transfer=inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:1}]});
+  const history=commerce.getOperationalHistory(owner);
+  assert.equal(history.customerReturns.length,1);
+  assert.equal(history.customerReturns[0].return_number.startsWith("RET-"),true);
+  assert.equal(history.purchaseReturns.length,1);
+  assert.equal(history.purchaseReturns[0].credit_minor,200);
+  assert.equal(history.damages.length,1);
+  assert.equal(history.damages[0].loss_minor,200);
+  assert.equal(history.transfers.length,1);
+  assert.equal(history.transfers[0].id,transfer.transferId);
+  assert.equal(history.stockAdjustments.length,1);
+  assert.equal(history.stockAdjustments[0].changed_units,1);
+  assert.equal(history.stockOuts.length,1);
+  assert.equal(history.stockOuts[0].total_units,1);
+  assert.equal(history.supplierPayments.length,1);
+  assert.equal(history.supplierPayments[0].amount_minor,100);
+  const filtered=commerce.getOperationalHistory(owner,{locationId:"shop-b"});
+  assert.equal(filtered.customerReturns.length,0);
+  assert.equal(filtered.damages.length,0);
+  assert.equal(filtered.transfers.length,1);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>commerce.getOperationalHistory(staff),/owner only/);
+  db.close();
+});
+
 test("normalized SQLite supplier account summary reconciles purchases, returns and payments for owner only", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
