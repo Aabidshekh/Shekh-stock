@@ -8,3 +8,4 @@ CREATE TABLE IF NOT EXISTS transfer_device_items (
  UNIQUE(device_id),UNIQUE(transfer_item_id,device_id)
 );
 CREATE INDEX IF NOT EXISTS idx_transfer_device_items_item_status ON transfer_device_items(transfer_item_id,status);
+CREATE INDEX IF NOT EXISTS idx_transfer_device_items_device_status ON transfer_device_items(device_id,status);
