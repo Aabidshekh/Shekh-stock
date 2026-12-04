@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const Database = require("better-sqlite3");
 
-const SCHEMA_VERSION = 15;
+const SCHEMA_VERSION = 16;
 
 function openDatabase(userDataPath) {
   fs.mkdirSync(userDataPath, { recursive: true });
@@ -172,6 +172,14 @@ function openDatabase(userDataPath) {
     current = 15;
   }
 
+  if (current < 16) {
+    const migration = fs.readFileSync(path.join(__dirname, "migrations", "016_imei_transfers.sql"), "utf8");
+    const applySixteenthMigration = db.transaction(() => {
+      db.exec(migration);
+      db.prepare("INSERT INTO schema_migrations(version) VALUES (16)").run();
+    });
+    applySixteenthMigration();current=16;
+  }
   if (current > SCHEMA_VERSION) {
     db.close();
     throw new Error("This database was created by a newer Shekh Stock version. Update the application before opening it.");
