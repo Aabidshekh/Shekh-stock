@@ -1540,7 +1540,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
 </form>
 </div>
 <div class="panel"><h3>Damage & Replacement Register</h3><input id="damageSearch" placeholder="Search product, IMEI, company or status" oninput="renderDamages()"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Product</th><th>IMEI / Qty</th><th>Company</th><th>Received</th><th>Pending</th><th>Total Loss</th><th>Status / Action</th></tr></thead><tbody id="damageRows"></tbody></table></div></div>
-</section>
+<div class="panel" id="sqliteDamagePanel"><h3>Normalized SQLite Damage Record</h3><p class="muted">Owner-only damage write-off. Accessories are removed by quantity; mobile phones require the exact IMEI. Damage cost is kept separate from sales profit.</p><form id="sqliteDamageForm"><label>Location</label><select id="sqliteDamageLocation" required></select><label>Product</label><select id="sqliteDamageProduct" required></select><div id="sqliteDamageImeiWrap" style="display:none"><label>Damaged IMEI</label><select id="sqliteDamageImei" required></select></div><div id="sqliteDamageQtyWrap"><label>Damaged Quantity</label><input id="sqliteDamageQty" type="number" min="1" step="1" value="1" required></div><label>Damage Reason</label><input id="sqliteDamageReason" required maxlength="200" placeholder="Physical damage / not working"><button type="submit">Save SQLite Damage Record</button></form><p id="sqliteDamageStatus" class="muted" role="status"></p></div></section>
 <section id="sales" class="sales-workspace">
 <h2>Sale & Invoice</h2>
 <p class="muted">Create invoices easily. Add products, let the system calculate GST automatically, and complete the invoice.</p>
@@ -2767,6 +2767,19 @@ function renderProducts(){
  if($("productSelectedCategory"))$("productSelectedCategory").textContent=q&&selectedCategory==="All Categories"?"Search Results":selectedCategory;
  if($("productSelectedCount"))$("productSelectedCount").textContent=products.length+" products";
 }
+async function syncSqliteDamageDevices(){
+ const productId=$("sqliteDamageProduct")?.value,locationId=$("sqliteDamageLocation")?.value,products=await window.shekhDesktop.getProducts({token:window.shekhDesktopSession.token}),product=products.find(x=>x.id===productId),mobile=product?.product_type==="mobile";
+ $("sqliteDamageImeiWrap").style.display=mobile?"block":"none";$("sqliteDamageQtyWrap").style.display=mobile?"none":"block";
+ if(mobile){const devices=await window.shekhDesktop.getAvailableDevices({token:window.shekhDesktopSession.token,filters:{locationId,productId}});$("sqliteDamageImei").innerHTML=devices.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.imei)+'</option>').join("")||'<option value="">No available IMEI</option>';}
+}
+async function bindNormalizedDamage(){
+ const form=$("sqliteDamageForm");if(!form||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
+ if(!form.dataset.bound){form.dataset.bound="1";$("sqliteDamageLocation").addEventListener("change",syncSqliteDamageDevices);$("sqliteDamageProduct").addEventListener("change",syncSqliteDamageDevices);
+ form.addEventListener("submit",async e=>{e.preventDefault();const status=$("sqliteDamageStatus"),token=window.shekhDesktopSession.token,products=await window.shekhDesktop.getProducts({token}),product=products.find(x=>x.id===$("sqliteDamageProduct").value),mobile=product?.product_type==="mobile",quantity=mobile?1:Number($("sqliteDamageQty").value),deviceId=mobile?$("sqliteDamageImei").value:undefined;if(!product||!Number.isInteger(quantity)||quantity<1||(mobile&&!deviceId)){if(status)status.textContent="Select a valid product, quantity or available IMEI.";return;}const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;try{const result=await window.shekhDesktop.createDamage({token,damage:{locationId:$("sqliteDamageLocation").value,productId:product.id,quantity,...(deviceId?{deviceId}:{}),reason:$("sqliteDamageReason").value.trim()}});if(status)status.textContent="Damage "+result.damageNumber+" saved. Recorded quantity: "+quantity+"; damage cost is tracked separately.";form.reset();await syncSqliteDamageDevices();await renderSqliteOperationalHistory();await renderSqliteInventoryOverview();}catch(error){if(status)status.textContent=error.message||"Damage record could not be saved.";}finally{if(button)button.disabled=false;}});
+ }
+ try{const token=window.shekhDesktopSession.token,[locations,products]=await Promise.all([window.shekhDesktop.getLocations({token}),window.shekhDesktop.getProducts({token})]);const loc=$("sqliteDamageLocation"),prod=$("sqliteDamageProduct"),oldLoc=loc.value,oldProd=prod.value;loc.innerHTML=locations.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");prod.innerHTML=products.filter(x=>x.product_type==="mobile"||x.product_type==="accessory"||x.product_type==="other").map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");if(locations.some(x=>x.id===oldLoc))loc.value=oldLoc;if(products.some(x=>x.id===oldProd))prod.value=oldProd;if(locations.length&&prod.options.length)await syncSqliteDamageDevices();else{const status=$("sqliteDamageStatus");if(status)status.textContent="Normalized locations and stock products are required. Complete catalog staging first.";}}
+ catch(error){const status=$("sqliteDamageStatus");if(status)status.textContent=error.message||"Damage setup could not be loaded.";}
+}
 async function loadSqliteAdjustmentBatches(){
  const method=$("sqliteAdjustMethod")?.value,wrap=$("sqliteAdjustBatchWrap"),select=$("sqliteAdjustBatch");if(!select||!wrap)return;wrap.style.display=method==="manual"?"block":"none";if(method!=="manual")return;
  try{const rows=await window.shekhDesktop.getAvailableBatches({token:window.shekhDesktopSession.token,filters:{locationId:$("sqliteAdjustLocation").value,productId:$("sqliteAdjustProduct").value}});select.innerHTML=rows.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.batchNumber||"Batch")+' · '+Number(b.quantityRemaining)+' units</option>').join("")||'<option value="">No available batches</option>';}
@@ -3091,7 +3104,7 @@ $("saleProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${e
 $("customerReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");syncReturnForms();
 $("shopReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
 $("damageProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
-syncSale();renderSaleCart();renderSalesHistory();bindSqliteSalesHistory();bindSqliteInventoryOverview();bindSqlitePurchaseHistory();bindSqliteSupplierSummary();bindSqlitePurchaseReturn();bindSqliteOperationalHistory();bindNormalizedStockOut();bindNormalizedStockAdjustment();
+syncSale();renderSaleCart();renderSalesHistory();bindSqliteSalesHistory();bindSqliteInventoryOverview();bindSqlitePurchaseHistory();bindSqliteSupplierSummary();bindSqlitePurchaseReturn();bindSqliteOperationalHistory();bindNormalizedStockOut();bindNormalizedStockAdjustment();bindNormalizedDamage();
 if($("outProduct")){$("outProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");syncOut();}
 let loc=activeLocation,scope=[activeLocation];
 let devices=db.devices.filter(d=>d.location===activeLocation),accessories=db.accessories.filter(a=>a.location===activeLocation);
