@@ -13,7 +13,7 @@
 ## Phase 1 — Windows desktop foundation
 - [x] Electron desktop shell with context isolation, sandboxing, navigation restrictions, and CSP.
 - [x] Windows NSIS installer configuration and GitHub Actions build workflow.
-- [x] Per-user app data directory, SQLite WAL mode, foreign keys, and versioned schema migrations through version 13.
+- [x] Per-user app data directory, SQLite WAL mode, foreign keys, and versioned schema migrations through version 15.
 - [x] SQLite-backed persistence for the existing app-state key.
 - [x] First-owner setup, owner sign-in, scrypt password hashing, expiring in-memory sessions, and temporary lockout after repeated failed sign-ins.
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
@@ -42,16 +42,16 @@
 - [ ] Make migration idempotent so restarting or retrying cannot duplicate records or stock.
 
 ## Phase 2A — Import from other shop-management software
-- [x] Add a bounded-size CSV/TSV parser with quoted-cell and multiline support, delimiter detection, duplicate-header detection, and row-width diagnostics.
+- [x] Add a bounded-size (20 MB) CSV/TSV/TXT parser with quoted-cell and multiline support, delimiter detection, duplicate-header detection, row-width diagnostics, and empty-row protection.
 - [x] Add read-only column-mapping preflight with required-field checks, duplicate-key detection, row-level errors, and a 10-row sample; no database writes occur during preview.
-- [x] Add owner-authenticated native file selection and a short-lived in-memory import preview token; source files are not silently copied into the business database.
-- [ ] Add mapping profiles for common product, category, supplier, customer, location, opening-stock, IMEI/device, purchase and sales export layouts.
+- [x] Add owner-authenticated native file selection, a 30-minute in-memory preview token, and a pre-import file-size check; source files are not silently copied into the business database.
+- [x] Add initial mapping/validation profiles for products, suppliers, customers, locations and opening stock; automatically suggest common Indian inventory export column names.
 - [ ] Add Excel (.xlsx) workbook reading, sheet selection, and safe formula/value handling.
-- [ ] Add product/category/supplier/customer import with transactionally safe writes, duplicate resolution choices, and a pre-import verified SQLite backup.
-- [ ] Add opening-stock import by location, with batch cost/price layers and exact 15-digit IMEI validation; never import historical movements as current stock without explicit mapping.
+- [x] Import product, supplier, customer and location masters transactionally; never overwrite existing rows and require an explicit stop-or-skip duplicate policy.
+- [x] Import opening stock by location into purchase headers/items, FIFO cost/selling-price batches, inventory balances, stock movements, product-location visibility and exact 15-digit IMEI device records.
 - [ ] Add optional purchase/sales history import only when source fields can be reconciled; preserve invoice totals, discounts, GST, dates and source references.
-- [ ] Add an import summary and downloadable row-error report; support dry-run, safe retry, idempotency and rollback.
-- [ ] Add sample templates and a guided field-mapping UI; import must never overwrite existing products, IMEIs or balances silently.
+- [x] Add import summary counts, pre-import verified SQLite backup, transactional rollback and source/mapping-hash replay protection. Downloadable row-error reports remain pending.
+- [ ] Replace the initial native-prompt mapping flow with a polished in-app field-mapping editor; add sample templates and downloadable row-error reports. Import must never overwrite existing products, IMEIs or balances silently.
 
 ## Phase 3 — Connect every business screen to SQLite
 - [x] Add a separate owner-only normalized SQLite purchase-entry form: supplier master auto-create/reuse, location, product, purchase/selling price, GST, quantity/IMEIs, batch and stock movement in one transaction. Legacy purchase form remains separate until source-of-truth transition.
