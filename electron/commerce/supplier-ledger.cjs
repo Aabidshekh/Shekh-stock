@@ -9,6 +9,18 @@ function createSupplierLedgerService(db, auth) {
     if (!location) throw new Error("The purchase location is no longer active.");
     if (!Array.isArray(input.items) || input.items.length === 0) throw new Error("Purchase return must contain at least one item.");
     if (new Set(input.items.map(entry => entry.purchaseItemId)).size !== input.items.length) throw new Error("Each purchased item can appear only once in a purchase return.");
+    const idempotencyKey=String(input.idempotencyKey||"").trim();
+    if(idempotencyKey.length>160)throw new Error("Purchase return request key is too long.");
+    const requestFingerprint=JSON.stringify({purchaseId:purchase.id,supplierId:input.supplierId||null,reason:String(input.reason||""),reference:String(input.reference||""),items:input.items.map(x=>({purchaseItemId:x.purchaseItemId,quantity:x.quantity,deviceId:x.deviceId||null})).sort((a,b)=>String(a.purchaseItemId).localeCompare(String(b.purchaseItemId)))});
+    if(idempotencyKey){
+      const existing=db.prepare("SELECT id,return_number,legacy_metadata_json FROM purchase_returns WHERE legacy_source_id=?").get(idempotencyKey);
+      if(existing){
+        let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}
+        if(metadata.requestFingerprint!==requestFingerprint)throw new Error("This purchase return request key was already used for a different return.");
+        const creditMinor=db.prepare("SELECT COALESCE(SUM(quantity*unit_cost_minor),0) AS amount FROM purchase_return_items WHERE purchase_return_id=?").get(existing.id).amount;
+        return {returnId:existing.id,returnNumber:existing.return_number,creditMinor,itemCount:db.prepare("SELECT COUNT(*) AS n FROM purchase_return_items WHERE purchase_return_id=?").get(existing.id).n,replayed:true};
+      }
+    }
     const prepared = input.items.map(entry => {
       const purchaseItem = db.prepare(`SELECT pi.*,p.product_type FROM purchase_items pi
         JOIN products p ON p.id=pi.product_id WHERE pi.id=? AND pi.purchase_id=?`).get(entry.purchaseItemId, purchase.id);
@@ -35,9 +47,9 @@ function createSupplierLedgerService(db, auth) {
     const supplier = supplierId ? db.prepare("SELECT id,name FROM suppliers WHERE id=? AND is_active=1").get(supplierId) : null;
     if (supplierId && !supplier) throw new Error("Select a valid active supplier.");
     const supplierName = supplier?.name || purchase.supplier_name || "";
-    db.prepare(`INSERT INTO purchase_returns(id,return_number,purchase_id,supplier_id,supplier_name_snapshot,location_id,reason,reference,created_by)
-      VALUES (?,?,?,?,?,?,?,?,?)`).run(returnId, returnNumber, purchase.id, supplierId, supplierName, purchase.location_id,
-      String(input.reason || ""), String(input.reference || ""), user.id);
+    db.prepare(`INSERT INTO purchase_returns(id,return_number,purchase_id,supplier_id,supplier_name_snapshot,location_id,reason,reference,created_by,legacy_source_id,legacy_metadata_json)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(returnId, returnNumber, purchase.id, supplierId, supplierName, purchase.location_id,
+      String(input.reason || ""), String(input.reference || ""), user.id,idempotencyKey||null,JSON.stringify({requestFingerprint}));
     let creditMinor = 0;
     for (const entry of prepared) {
       const { purchaseItem, batch, device, quantity } = entry;
@@ -66,10 +78,20 @@ function createSupplierLedgerService(db, auth) {
     const supplier = db.prepare("SELECT id,name FROM suppliers WHERE id=? AND is_active=1").get(input.supplierId);
     if (!supplier) throw new Error("Select a valid active supplier.");
     if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) throw new Error("Supplier payment amount must be greater than zero.");
+    const paymentMode=String(input.paymentMode||""),reference=String(input.reference||""),note=String(input.note||"");
+    const idempotencyKey=String(input.idempotencyKey||"").trim();
+    if(idempotencyKey.length>160)throw new Error("Supplier payment request key is too long.");
+    if(idempotencyKey){
+      const existing=db.prepare("SELECT * FROM supplier_payments WHERE legacy_source_id=?").get(idempotencyKey);
+      if(existing){
+        if(existing.supplier_id!==supplier.id||existing.amount_minor!==input.amountMinor||existing.payment_mode!==paymentMode||existing.reference!==reference||existing.note!==note||existing.created_by!==user.id)throw new Error("This supplier payment request key was already used for a different payment.");
+        return {paymentId:existing.id,supplierId:supplier.id,amountMinor:input.amountMinor,replayed:true};
+      }
+    }
     const paymentId = randomUUID();
-    db.prepare(`INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor,payment_mode,reference,note,created_by)
-      VALUES (?,?,?,?,?,?,?,?)`).run(paymentId, supplier.id, supplier.name, input.amountMinor,
-        String(input.paymentMode || ""), String(input.reference || ""), String(input.note || ""), user.id);
+    db.prepare(`INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor,payment_mode,reference,note,created_by,legacy_source_id)
+      VALUES (?,?,?,?,?,?,?,?,?)`).run(paymentId, supplier.id, supplier.name, input.amountMinor,
+        paymentMode, reference, note, user.id,idempotencyKey||null);
     db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
       .run(randomUUID(), user.id, "supplier_payment_recorded", "supplier_payment", paymentId,
         JSON.stringify({ supplierId: supplier.id, amountMinor: input.amountMinor, paymentMode: String(input.paymentMode || "") }));
