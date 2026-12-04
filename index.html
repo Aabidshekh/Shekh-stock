@@ -1239,6 +1239,8 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
               "Rows with errors: "+preview.counts.invalidRows,
               "Suggested columns: "+Object.entries(preview.mapping||{}).map(([field,source])=>field+" ← "+source).join(", "),
               "Missing optional fields: "+(preview.unmappedOptionalFields||[]).join(", "),
+              "Existing records (will be skipped only if selected): "+(preview.existingConflicts?.length||0),
+              "Database reference errors: "+(preview.referenceErrors||[]).slice(0,8).map(row=>"Line "+row.line+": "+row.message).join("\n"),
               "Blockers: "+(preview.blockers?.length?preview.blockers.join("; "):"None"),
               "Row errors: "+(preview.rowErrors||[]).slice(0,8).map(row=>"Line "+row.line+": "+row.errors.join("; ")).join("\n")
             ];
@@ -1246,6 +1248,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
             const duplicateChoice=prompt("Duplicate handling:\n1 = Stop if any record already exists (safest)\n2 = Skip existing records without overwriting\n\nEnter 1 or 2:","1");
             if(duplicateChoice===null)return;
             if(!["1","2"].includes(duplicateChoice)){alert("Invalid duplicate option.");return;}
+            if(duplicateChoice==="1"&&(preview.existingConflicts||[]).length){alert("Existing records were found. Choose option 2 to skip them without overwriting, or correct the file. No data was imported.");return;}
             if(!confirm(lines.join("\n")+"\n\nA verified database backup will be created before import. Continue?"))return;
             const result=await window.shekhDesktop.commitExternalImport({token,importToken:chosen.token,profile:profile.id,mapping,defaults,duplicateMode:duplicateChoice==="2"?"skip":"error"});
             alert("Import completed.\nImported: "+result.imported+"\nSkipped: "+result.skipped+"\nBackup: "+result.backupPath+(result.replayed?"\nThis file was already imported; no duplicate records were added.":""));
