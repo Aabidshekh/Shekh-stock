@@ -11,14 +11,14 @@ const toMinor = value => {
 function createExternalImportService(db) {
   const runImport = db.transaction((user, input) => {
     if (!user || user.role !== "owner") throw new Error("Only the owner can import external business data.");
-    const { parsed, profile, mapping = {}, duplicateMode = "error", fileName = "" } = input;
+    const { parsed, profile, mapping = {}, defaults = {}, duplicateMode = "error", fileName = "" } = input;
     if (!parsed || !Array.isArray(parsed.headers) || !Array.isArray(parsed.rows)) throw new Error("External import preview is missing or expired.");
     if (!["error","skip"].includes(duplicateMode)) throw new Error("Choose a valid duplicate handling option.");
-    const report = previewProfileImport(parsed, profile, mapping);
+    const report = previewProfileImport(parsed, profile, mapping, defaults);
     if (!report.ready) throw new Error("Import is blocked. Correct the preview errors before importing: " + report.blockers.concat(report.rowErrors.slice(0,5).map(row => "Line "+row.line+": "+row.errors.join(" "))).join(" "));
-    const rows = mapProfileRows(parsed, profile, mapping);
+    const rows = mapProfileRows(parsed, profile, mapping, defaults);
     const sourceHash = createHash("sha256").update(JSON.stringify({headers:parsed.headers,rows:parsed.rows})).digest("hex");
-    const mappingHash = createHash("sha256").update(JSON.stringify({mapping:report.mapping})).digest("hex");
+    const mappingHash = createHash("sha256").update(JSON.stringify({mapping:report.mapping,defaults})).digest("hex");
     const existingRun = db.prepare("SELECT id,result_json FROM external_import_runs WHERE profile=? AND source_hash=? AND mapping_hash=?").get(profile,sourceHash,mappingHash);
     if (existingRun) return { ...JSON.parse(existingRun.result_json), replayed:true, importId:existingRun.id };
 
@@ -37,7 +37,7 @@ function createExternalImportService(db) {
         if (bySku || byBarcode) { skipOrThrow("Line "+record.line+": product SKU/barcode already exists."); continue; }
         db.prepare("INSERT INTO products(id,sku,barcode,name,brand,model,category,product_type,purchase_price_minor,selling_price_minor,gst_percent,low_stock_limit) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)").run(
           randomUUID(),row.sku||null,row.barcode||null,row.name,String(row.brand||""),String(row.model||""),String(row.category||""),
-          String(row.productType||"accessory").toLowerCase(),toMinor(row.purchasePrice),toMinor(row.sellingPrice),
+          String(row.productType||"").toLowerCase(),toMinor(row.purchasePrice),toMinor(row.sellingPrice),
           (parseNumericCell(row.gstPercent)||0),(parseNumericCell(row.lowStockLimit)||0)
         );
         result.imported++;
