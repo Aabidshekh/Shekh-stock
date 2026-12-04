@@ -29,6 +29,7 @@ function fixture() {
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/011_legacy_catalog_mapping.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/012_legacy_transaction_staging.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/013_legacy_operational_history.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/016_imei_transfers.sql"),"utf8"));
   const auth = createAuthService(db);
   const inventory = createInventoryService(db,auth);
   return {db,auth,inventory};
@@ -215,6 +216,36 @@ test("mobile stock cannot enter an accessory-only transfer request", async () =>
   assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:1,deviceId:"device-1"}]}),/Device IDs can only be used/);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transfers").get().n,0);
   db.close();
+});
+
+test("mobile IMEI transfer supports dispatch and partial receipt without losing device or batch identity", async () => {
+  const {db,auth,inventory}=fixture(),commerce=createCommerceService(db,auth);
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('phone','Test Phone','mobile',150000)").run();
+  await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
+  const staffB=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:2,unitCostMinor:100000,unitSellingPriceMinor:150000,imeis:["123456789012345","123456789012346"]}]});
+  const devices=db.prepare("SELECT id,imei,batch_id FROM devices WHERE product_id='phone' ORDER BY imei").all();
+  const input={fromLocationId:"shop-a",toLocationId:"shop-b",idempotencyKey:"mobile-transfer-once",items:[{productId:"phone",quantity:2,deviceIds:devices.map(x=>x.id)}]};
+  const transfer=inventory.createTransfer(staffB,input),replay=inventory.createTransfer(staffB,{...input,items:[{...input.items[0],deviceIds:[...input.items[0].deviceIds].reverse()}]});
+  assert.equal(replay.replayed,true);assert.throws(()=>inventory.dispatchTransfer(staffB,transfer.transferId),/sending shop or owner/);
+  inventory.dispatchTransfer(owner,transfer.transferId);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices WHERE product_id='phone' AND status='transferred' AND location_id IS NULL").get().n,2);
+  const detail=inventory.getTransferDetails(staffB,transfer.transferId),itemId=detail.items[0].id;
+  assert.deepEqual(detail.items[0].devices.map(x=>x.imei).sort(),["123456789012345","123456789012346"]);
+  assert.throws(()=>inventory.receiveTransfer(staffB,transfer.transferId,[{itemId,quantity:1}]),/exact IMEIs/);
+  inventory.receiveTransfer(staffB,transfer.transferId,[{itemId,quantity:1,deviceIds:[devices[0].id]}]);
+  assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(transfer.transferId).status,"partially_received");
+  const received=db.prepare("SELECT * FROM devices WHERE id=?").get(devices[0].id);
+  assert.equal(received.location_id,"shop-b");assert.equal(received.status,"in_stock");assert.notEqual(received.batch_id,devices[0].batch_id);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-b'").get().quantity,1);
+  inventory.receiveTransfer(staffB,transfer.transferId,[{itemId,quantity:1,deviceIds:[devices[1].id]}]);
+  assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(transfer.transferId).status,"received");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM batches WHERE product_id='phone' AND location_id='shop-b' AND quantity_remaining=1").get().n,2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices WHERE imei IN ('123456789012345','123456789012346')").get().n,2);db.close();
 });
 
 test("mobile purchase requires unique IMEIs and sale consumes the matching device", async () => {
