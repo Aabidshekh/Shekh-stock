@@ -1,7 +1,12 @@
 const { randomUUID, createHash } = require("node:crypto");
-const { mapProfileRows, previewProfileImport } = require("./import-profiles.cjs");
+const { mapProfileRows, previewProfileImport, parseNumericCell } = require("./import-profiles.cjs");
 
-const toMinor = value => Math.round(Number(value || 0) * 100);
+const toMinor = value => {
+  const number = parseNumericCell(value) ?? 0;
+  const minor = Math.round(number * 100);
+  if (!Number.isSafeInteger(minor) || minor < 0) throw new Error("Imported price exceeds the safe currency limit.");
+  return minor;
+};
 
 function createExternalImportService(db) {
   const runImport = db.transaction((user, input) => {
@@ -33,7 +38,7 @@ function createExternalImportService(db) {
         db.prepare("INSERT INTO products(id,sku,barcode,name,brand,model,category,product_type,purchase_price_minor,selling_price_minor,gst_percent,low_stock_limit) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)").run(
           randomUUID(),row.sku||null,row.barcode||null,row.name,String(row.brand||""),String(row.model||""),String(row.category||""),
           String(row.productType||"accessory").toLowerCase(),toMinor(row.purchasePrice),toMinor(row.sellingPrice),
-          Number(row.gstPercent||0),Number(row.lowStockLimit||0)
+          (parseNumericCell(row.gstPercent)||0),(parseNumericCell(row.lowStockLimit)||0)
         );
         result.imported++;
       }
@@ -86,7 +91,7 @@ function createExternalImportService(db) {
         const product = matches.find(match=>match.id===ids[0]);
         const location = db.prepare("SELECT id FROM locations WHERE is_active=1 AND lower(trim(name))=lower(trim(?))").get(row.locationName);
         if (!location) throw new Error("Line "+record.line+": active shop/godown was not found.");
-        const quantity = Number(row.quantity);
+        const quantity = parseNumericCell(row.quantity);
         const cost = row.purchasePrice === undefined || row.purchasePrice === "" ? product.purchase_price_minor : toMinor(row.purchasePrice);
         const selling = row.sellingPrice === undefined || row.sellingPrice === "" ? product.selling_price_minor : toMinor(row.sellingPrice);
         if (product.product_type === "mobile" && (!row.imei || quantity !== 1)) throw new Error("Line "+record.line+": mobile opening stock requires one 15-digit IMEI per row.");
