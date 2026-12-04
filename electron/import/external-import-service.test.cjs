@@ -70,6 +70,9 @@ test("mobile opening stock requires a unique 15-digit IMEI per phone", t => {
   assert.equal(db.prepare("SELECT imei,status FROM devices").get().status,"in_stock");
   const repeated=service.import(user,{parsed,profile:"opening_stock"});
   assert.equal(repeated.replayed,true);
+  const remapped=parseDelimitedText("Product Barcode,Location Name,Quantity,IMEI Number\nPHONE-1,Shop 1,1,123456789012345");
+  const sameDataDifferentHeaders=service.import(user,{parsed:remapped,profile:"opening_stock"});
+  assert.equal(sameDataDifferentHeaders.replayed,true);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices").get().n,1);
 });
 
