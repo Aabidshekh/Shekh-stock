@@ -1,5 +1,12 @@
 const { normalizeHeader, planMappedImport } = require("./external-import.cjs");
 
+function parseNumericCell(value) {
+  if (value === undefined || value === null || String(value).trim() === "") return null;
+  const cleaned = String(value).trim().replace(/^(?:₹|rs\\.?)\\s*/i,"").replace(/,/g,"").replace(/\\s/g,"");
+  const number = Number(cleaned);
+  return Number.isFinite(number) ? number : NaN;
+}
+
 const PROFILES = Object.freeze({
   products: {
     label: "Products",
@@ -21,7 +28,7 @@ const PROFILES = Object.freeze({
       const errors = [];
       for (const field of ["purchasePrice","sellingPrice","gstPercent","lowStockLimit"]) {
         if (row[field] === undefined || row[field] === "") continue;
-        const n = Number(row[field]);
+        const n = parseNumericCell(row[field]);
         if (!Number.isFinite(n) || n < 0 || (field === "gstPercent" && n > 100) || (["purchasePrice","sellingPrice"].includes(field) && !Number.isSafeInteger(Math.round(n * 100)))) errors.push(field + " must be a valid non-negative number" + (field === "gstPercent" ? " up to 100" : "") + ".");
         if (["purchasePrice","sellingPrice"].includes(field) && Number.isFinite(n) && Math.round(n * 100) !== n * 100) errors.push(field + " may have at most 2 decimal places.");
       }
@@ -90,11 +97,11 @@ const PROFILES = Object.freeze({
     validate(row) {
       const errors = [];
       if (!row.productBarcode && !row.productSku && !row.productName) errors.push("At least one product identifier (barcode, SKU or product name) is required.");
-      const qty = Number(row.quantity);
+      const qty = parseNumericCell(row.quantity);
       if (!Number.isSafeInteger(qty) || qty <= 0) errors.push("quantity must be a positive whole number.");
       for (const field of ["purchasePrice","sellingPrice"]) {
         if (row[field] !== undefined && row[field] !== "") {
-          const n = Number(row[field]);
+          const n = parseNumericCell(row[field]);
           if (!Number.isFinite(n) || n < 0 || Math.round(n*100) !== n*100 || !Number.isSafeInteger(Math.round(n*100))) errors.push(field + " must be a safe non-negative amount with at most 2 decimals.");
         }
       }
@@ -162,4 +169,4 @@ function previewProfileImport(parsed, profileId, overrides = {}) {
   };
 }
 
-module.exports = { PROFILES, suggestProfileMapping, mapProfileRows, previewProfileImport };
+module.exports = { PROFILES, parseNumericCell, suggestProfileMapping, mapProfileRows, previewProfileImport };
