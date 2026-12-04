@@ -297,6 +297,15 @@ function createCommerceService(db, auth) {
     if(user.role==="owner") return db.prepare("SELECT id,name,type,is_active FROM locations ORDER BY type,name").all();
     return db.prepare("SELECT id,name,type,is_active FROM locations WHERE id=? AND is_active=1").all(user.locationId);
   }
+  function getAvailableDevices(token,filters={}){
+    const user=auth.requireSession(token),locationId=String(filters.locationId||""),productId=filters.productId?String(filters.productId):null;
+    if(!locationId)throw new Error("Select a location.");
+    if(user.role!=="owner"&&user.locationId!==locationId)throw new Error("Staff can view devices only for their assigned shop.");
+    if(!db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(locationId))throw new Error("Select a valid active location.");
+    const args=[locationId];let productWhere="";
+    if(productId){if(!product.get(productId))throw new Error("Select a valid active product.");productWhere=" AND d.product_id=?";args.push(productId);}
+    return db.prepare("SELECT d.id,d.imei,d.product_id,p.name AS product_name,d.status FROM devices d JOIN products p ON p.id=d.product_id WHERE d.location_id=? AND d.status IN ('in_stock','returned')"+productWhere+" ORDER BY p.name,d.imei").all(...args);
+  }
   function getProducts(token){
     const user=auth.requireSession(token);
     if(user.role==="owner") return db.prepare("SELECT * FROM products WHERE is_active=1 ORDER BY category,name").all();
@@ -460,6 +469,6 @@ function createCommerceService(db, auth) {
         WHERE sp.supplier_id=s.id OR (sp.supplier_id IS NULL AND lower(trim(sp.supplier_name_snapshot))=lower(trim(s.name)))) AS payment_count
       FROM suppliers s WHERE s.is_active=1 ORDER BY lower(s.name),s.id`).all();
   }
-  return {createLocation,createProduct,createProductWithOpeningStock,getLocations,getProducts,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
+  return {createLocation,createProduct,createProductWithOpeningStock,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
 }
 module.exports={createCommerceService};
