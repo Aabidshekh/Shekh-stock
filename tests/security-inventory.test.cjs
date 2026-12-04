@@ -795,3 +795,46 @@ test("normalized stock adjustment records before/after quantities, cost layers a
   assert.throws(()=>inventory.createStockAdjustment(staff,{locationId:"shop-a",reason:"Not allowed",items:[{productId:"case",quantityDelta:1}]}),/owner/);
   db.close();
 });
+
+test("SQLite dashboard summary aggregates normalized sales and inventory with strict shop scoping", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',0,500)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",idempotencyKey:"dashboard-purchase-a",items:[{productId:"p1",quantity:4,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  commerce.createPurchase(owner,{locationId:"shop-b",supplierName:"Supplier B",idempotencyKey:"dashboard-purchase-b",items:[{productId:"p1",quantity:3,unitCostMinor:250,unitSellingPriceMinor:600}]});
+  commerce.createSale(owner,{locationId:"shop-a",customerName:"A Customer",items:[{productId:"p1",quantity:1,unitPriceMinor:500}],idempotencyKey:"dashboard-sale-a"});
+  commerce.createSale(owner,{locationId:"shop-b",customerName:"B Customer",items:[{productId:"p1",quantity:2,unitPriceMinor:600}],idempotencyKey:"dashboard-sale-b"});
+
+  const all=commerce.getDashboardSummary(owner);
+  assert.equal(all.totals.invoice_count,2);
+  assert.equal(all.totals.sales_minor,1700);
+  assert.equal(all.totals.units_sold,3);
+  assert.equal(all.inventory.units,4);
+  assert.equal(all.inventory.purchase_value_minor,600);
+  assert.equal(all.inventory.selling_value_minor,1500);
+  assert.equal(all.topProducts[0].units_sold,3);
+  assert.equal(all.recentSales.length,2);
+
+  const shopA=commerce.getDashboardSummary(owner,{locationId:"shop-a"});
+  assert.equal(shopA.totals.invoice_count,1);
+  assert.equal(shopA.totals.sales_minor,500);
+  assert.equal(shopA.inventory.units,3);
+  assert.equal(shopA.inventory.purchase_value_minor,600);
+  assert.throws(()=>commerce.getDashboardSummary(owner,{locationId:"missing-shop"}),/valid active dashboard location/);
+  assert.throws(()=>commerce.getDashboardSummary(owner,{from:"2026-12-10",to:"2026-12-01"}),/cannot be after/);
+  assert.throws(()=>commerce.getDashboardSummary(owner,{from:"10-12-2026"}),/YYYY-MM-DD/);
+
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staffSummary=commerce.getDashboardSummary(staff,{locationId:"shop-b"});
+  assert.equal(staffSummary.locationId,"shop-a");
+  assert.equal(staffSummary.totals.invoice_count,1);
+  assert.equal(staffSummary.totals.sales_minor,500);
+  assert.equal(staffSummary.inventory.units,3);
+  assert.equal("purchase_value_minor" in staffSummary.inventory,false);
+  assert.equal("selling_value_minor" in staffSummary.inventory,false);
+  db.close();
+});
