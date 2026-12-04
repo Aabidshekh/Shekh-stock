@@ -81,7 +81,7 @@ const PROFILES = Object.freeze({
     validate(row) {
       const errors = [];
       if (row.type && !["shop","godown"].includes(row.type.trim().toLowerCase())) errors.push("type must be shop or godown.");
-      if (row.gstin && !/^[0-9A-Z]{15}$/i.test(row.gstin.replace(/\\s/g,""))) errors.push("gstin must contain 15 letters/numbers.");
+      if (row.gstin && !/^[0-9A-Z]{15}$/i.test(row.gstin.replace(/\s/g,""))) errors.push("gstin must contain 15 letters/numbers.");
       return errors;
     }
   },
