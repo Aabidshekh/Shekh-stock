@@ -930,6 +930,6 @@ test("owner profit summary uses verified purchase costs, reverses customer retur
   assert.throws(()=>commerce.getProfitSummary(owner,{from:"2026-02-31"}),/YYYY-MM-DD/);
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
   const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
-  assert.throws(()=>commerce.getProfitSummary(staff),/owner/);
+  assert.throws(()=>commerce.getProfitSummary(staff),/owner/i);
   db.close();
 });
