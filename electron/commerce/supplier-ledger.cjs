@@ -1,0 +1,87 @@
+const { randomUUID } = require("node:crypto");
+
+function createSupplierLedgerService(db, auth) {
+  const createPurchaseReturnTx = db.transaction((user, input) => {
+    if (user.role !== "owner") throw new Error("Only the owner can record purchase returns.");
+    const purchase = db.prepare("SELECT * FROM purchases WHERE id=? AND status='received'").get(input.purchaseId);
+    if (!purchase) throw new Error("Select a valid received purchase.");
+    const location = db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(purchase.location_id);
+    if (!location) throw new Error("The purchase location is no longer active.");
+    if (!Array.isArray(input.items) || input.items.length === 0) throw new Error("Purchase return must contain at least one item.");
+    const prepared = input.items.map(entry => {
+      const purchaseItem = db.prepare(`SELECT pi.*,p.product_type FROM purchase_items pi
+        JOIN products p ON p.id=pi.product_id WHERE pi.id=? AND pi.purchase_id=?`).get(entry.purchaseItemId, purchase.id);
+      if (!purchaseItem || !Number.isInteger(entry.quantity) || entry.quantity <= 0) {
+        throw new Error("Purchase return contains an invalid purchase item or quantity.");
+      }
+      const alreadyReturned = db.prepare("SELECT COALESCE(SUM(quantity),0) AS quantity FROM purchase_return_items WHERE purchase_item_id=?").get(purchaseItem.id).quantity;
+      if (alreadyReturned + entry.quantity > purchaseItem.quantity) throw new Error("Purchase return quantity cannot exceed the quantity purchased.");
+      const batch = db.prepare("SELECT * FROM batches WHERE id=? AND product_id=? AND location_id=?").get(purchaseItem.batch_id, purchaseItem.product_id, purchase.location_id);
+      if (!batch || batch.quantity_remaining < entry.quantity) throw new Error("The selected purchase batch does not have enough remaining stock to return.");
+      let device = null;
+      if (purchaseItem.product_type === "mobile") {
+        if (entry.quantity !== 1 || typeof entry.deviceId !== "string") throw new Error("Mobile purchase returns must select the original IMEI.");
+        device = db.prepare("SELECT * FROM devices WHERE id=? AND product_id=? AND batch_id=? AND location_id=? AND status='in_stock'").get(entry.deviceId, purchaseItem.product_id, batch.id, purchase.location_id);
+        if (!device) throw new Error("The selected IMEI is not available in the original purchase batch.");
+      } else if (entry.deviceId) {
+        throw new Error("IMEI selection is only valid for mobile products.");
+      }
+      return { purchaseItem, batch, device, quantity: entry.quantity };
+    });
+    const returnId = randomUUID();
+    const returnNumber = String(input.returnNumber || "").trim() || "PR-" + Date.now().toString(36).toUpperCase() + "-" + randomUUID().slice(0,6).toUpperCase();
+    const supplierId = input.supplierId || null;
+    const supplier = supplierId ? db.prepare("SELECT id,name FROM suppliers WHERE id=? AND is_active=1").get(supplierId) : null;
+    if (supplierId && !supplier) throw new Error("Select a valid active supplier.");
+    const supplierName = supplier?.name || purchase.supplier_name || "";
+    db.prepare(`INSERT INTO purchase_returns(id,return_number,purchase_id,supplier_id,supplier_name_snapshot,location_id,reason,reference,created_by)
+      VALUES (?,?,?,?,?,?,?,?,?)`).run(returnId, returnNumber, purchase.id, supplierId, supplierName, purchase.location_id,
+      String(input.reason || ""), String(input.reference || ""), user.id);
+    let creditMinor = 0;
+    for (const entry of prepared) {
+      const { purchaseItem, batch, device, quantity } = entry;
+      const lineCredit = quantity * purchaseItem.unit_cost_minor;
+      creditMinor += lineCredit;
+      db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(quantity, batch.id);
+      const current = db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id=?").get(purchaseItem.product_id, purchase.location_id)?.quantity || 0;
+      if (current < quantity) throw new Error("Location stock is lower than the selected purchase return quantity.");
+      db.prepare("UPDATE inventory_balances SET quantity=quantity-?,updated_at=CURRENT_TIMESTAMP WHERE product_id=? AND location_id=?")
+        .run(quantity, purchaseItem.product_id, purchase.location_id);
+      if (device) db.prepare("UPDATE devices SET status='transferred',location_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(device.id);
+      db.prepare(`INSERT INTO purchase_return_items(id,purchase_return_id,purchase_item_id,batch_id,product_id,device_id,quantity,unit_cost_minor)
+        VALUES (?,?,?,?,?,?,?,?)`).run(randomUUID(), returnId, purchaseItem.id, batch.id, purchaseItem.product_id, device?.id || null, quantity, purchaseItem.unit_cost_minor);
+      db.prepare(`INSERT INTO stock_movements(id,product_id,from_location_id,to_location_id,quantity,movement_type,reference_type,reference_id,created_by,note)
+        VALUES (?,?,?,NULL,?,'adjustment','purchase_return',?,?,?)`).run(randomUUID(), purchaseItem.product_id, purchase.location_id, quantity, returnId, user.id, "Purchase return");
+    }
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+      .run(randomUUID(), user.id, "purchase_return_recorded", "purchase_return", returnId,
+        JSON.stringify({ returnNumber, purchaseId: purchase.id, itemCount: prepared.length, creditMinor }));
+    return { returnId, returnNumber, creditMinor, itemCount: prepared.length };
+  });
+
+  const recordSupplierPaymentTx = db.transaction((user, input) => {
+    if (user.role !== "owner") throw new Error("Only the owner can record supplier payments.");
+    const supplier = db.prepare("SELECT id,name FROM suppliers WHERE id=? AND is_active=1").get(input.supplierId);
+    if (!supplier) throw new Error("Select a valid active supplier.");
+    if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) throw new Error("Supplier payment amount must be greater than zero.");
+    const paymentId = randomUUID();
+    db.prepare(`INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor,payment_mode,reference,note,created_by)
+      VALUES (?,?,?,?,?,?,?,?)`).run(paymentId, supplier.id, supplier.name, input.amountMinor,
+        String(input.paymentMode || ""), String(input.reference || ""), String(input.note || ""), user.id);
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+      .run(randomUUID(), user.id, "supplier_payment_recorded", "supplier_payment", paymentId,
+        JSON.stringify({ supplierId: supplier.id, amountMinor: input.amountMinor, paymentMode: String(input.paymentMode || "") }));
+    return { paymentId, supplierId: supplier.id, amountMinor: input.amountMinor };
+  });
+
+  return {
+    createPurchaseReturn(token, input) {
+      return createPurchaseReturnTx(auth.requireSession(token), input || {});
+    },
+    recordSupplierPayment(token, input) {
+      return recordSupplierPaymentTx(auth.requireSession(token), input || {});
+    }
+  };
+}
+
+module.exports = { createSupplierLedgerService };
