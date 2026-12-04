@@ -1201,7 +1201,8 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
             const profile=chosen.profiles?.[Number(selected)-1];
             if(!profile){alert("Invalid import type.");return;}
             let mapping={};
-            let preview=await window.shekhDesktop.mapExternalImport({token,importToken:chosen.token,profile:profile.id,mapping});
+            let defaults={};
+            let preview=await window.shekhDesktop.mapExternalImport({token,importToken:chosen.token,profile:profile.id,mapping,defaults});
             for(const field of (preview.blockers||[])){
               const match=field.match(/^Required field is not mapped: (.+)\.$/);
               if(!match)continue;
@@ -1211,7 +1212,24 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
               if(!chosen.headers.includes(source)){alert("Column not found: "+source);return;}
               mapping[fieldName]=source;
             }
-            preview=await window.shekhDesktop.mapExternalImport({token,importToken:chosen.token,profile:profile.id,mapping});
+            if(profile.id==="products"&&(preview.blockers||[]).some(message=>message.includes("Product type is not mapped"))){
+              const typeChoice=prompt("No product type column was detected. Choose the default type for every imported row:\n1 = Accessory\n2 = Mobile\n3 = Service\n4 = Other\n\nFor mixed product files, cancel and add a product type column.","1");
+              if(typeChoice===null)return;
+              const types={1:"accessory",2:"mobile",3:"service",4:"other"};
+              if(!types[typeChoice]){alert("Invalid product type.");return;}
+              defaults.productType=types[typeChoice];
+            }
+            if(profile.id==="opening_stock"&&(preview.rowErrors||[]).some(row=>row.errors.some(error=>error.includes("product identifier")))){
+              const identifierChoice=prompt("Which column identifies the product?\n1 = Barcode\n2 = SKU / Product Code\n3 = Product Name");
+              if(identifierChoice===null)return;
+              const targets={1:"productBarcode",2:"productSku",3:"productName"};
+              if(!targets[identifierChoice]){alert("Invalid product identifier choice.");return;}
+              const source=prompt("Enter the exact source column name:\n"+chosen.headers.join("\n"));
+              if(source===null)return;
+              if(!chosen.headers.includes(source)){alert("Column not found: "+source);return;}
+              mapping[targets[identifierChoice]]=source;
+            }
+            preview=await window.shekhDesktop.mapExternalImport({token,importToken:chosen.token,profile:profile.id,mapping,defaults});
             const lines=[
               "FILE: "+chosen.fileName,
               "IMPORT TYPE: "+profile.label,
@@ -1229,7 +1247,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
             if(duplicateChoice===null)return;
             if(!["1","2"].includes(duplicateChoice)){alert("Invalid duplicate option.");return;}
             if(!confirm(lines.join("\n")+"\n\nA verified database backup will be created before import. Continue?"))return;
-            const result=await window.shekhDesktop.commitExternalImport({token,importToken:chosen.token,profile:profile.id,mapping,duplicateMode:duplicateChoice==="2"?"skip":"error"});
+            const result=await window.shekhDesktop.commitExternalImport({token,importToken:chosen.token,profile:profile.id,mapping,defaults,duplicateMode:duplicateChoice==="2"?"skip":"error"});
             alert("Import completed.\nImported: "+result.imported+"\nSkipped: "+result.skipped+"\nBackup: "+result.backupPath+(result.replayed?"\nThis file was already imported; no duplicate records were added.":""));
           }catch(e){alert("External import failed: "+e.message);}
           finally{externalImportButton.disabled=false;}
