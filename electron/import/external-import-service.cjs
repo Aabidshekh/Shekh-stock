@@ -34,8 +34,11 @@ function createExternalImportService(db) {
         const row = record.values;
         const bySku = row.sku ? db.prepare("SELECT id FROM products WHERE sku=?").get(row.sku) : null;
         const byBarcode = row.barcode ? db.prepare("SELECT id FROM products WHERE barcode=?").get(row.barcode) : null;
+        const byDescription = !row.sku && !row.barcode
+          ? db.prepare("SELECT id FROM products WHERE lower(trim(name))=lower(trim(?)) AND lower(trim(COALESCE(brand,'')))=lower(trim(?)) AND lower(trim(COALESCE(model,'')))=lower(trim(?)) LIMIT 1").get(row.name,row.brand||"",row.model||"")
+          : null;
         if (bySku && byBarcode && bySku.id !== byBarcode.id) throw new Error("Line "+record.line+": SKU and barcode belong to different existing products.");
-        if (bySku || byBarcode) { skipOrThrow("Line "+record.line+": product SKU/barcode already exists."); continue; }
+        if (bySku || byBarcode || byDescription) { skipOrThrow("Line "+record.line+": product identifier or matching name/brand/model already exists."); continue; }
         db.prepare("INSERT INTO products(id,sku,barcode,name,brand,model,category,product_type,purchase_price_minor,selling_price_minor,gst_percent,low_stock_limit) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)").run(
           randomUUID(),row.sku||null,row.barcode||null,row.name,String(row.brand||""),String(row.model||""),String(row.category||""),
           String(row.productType||"").toLowerCase(),toMinor(row.purchasePrice),toMinor(row.sellingPrice),
