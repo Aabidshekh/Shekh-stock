@@ -113,6 +113,7 @@ function registerHandlers() {
   handleTrusted("auth:reset-staff-password", async (_event, input) => auth.resetStaffPassword(input.token,input.staffId,input.newPassword));
   handleTrusted("auth:assign-staff-shop", (_event, input) => auth.assignStaffToShop(input.token,input.staffId,input.locationId));
 
+  handleTrusted("stock-out:create", (_event, input) => inventory.createStockOut(input.token,input.stockOut));
   handleTrusted("inventory:adjust", (_event, input) => inventory.adjustStock(input.token,input.movement));
   handleTrusted("transfer:create", (_event, input) => inventory.createTransfer(input.token,input.transfer));
   handleTrusted("transfer:dispatch", (_event, input) => inventory.dispatchTransfer(input.token,input.transferId));
