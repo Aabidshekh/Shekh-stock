@@ -42,18 +42,18 @@
 - [ ] Make migration idempotent so restarting or retrying cannot duplicate records or stock.
 
 ## Phase 3 — Connect every business screen to SQLite
-- [ ] Purchase / stock-in: supplier, invoice reference, location, per-item purchase cost, GST, quantity, IMEIs, and batch creation.
+- [x] Add a separate owner-only normalized SQLite purchase-entry form: supplier master auto-create/reuse, location, product, purchase/selling price, GST, quantity/IMEIs, batch and stock movement in one transaction. Legacy purchase form remains separate until source-of-truth transition.
 - [ ] Sales: barcode scan should add the scanned item directly to the invoice/cart; support manual entry too.
 - [ ] Sales: preserve per-batch barcode price, manual batch selection, FIFO default, discounts, per-product GST, optional GST/non-GST invoice, and shop-specific GSTIN.
 - [ ] Sales: invoice history view/print must be read-only; never reopen a completed invoice in an editable sale form.
-- [ ] Stock-out: support barcode scan and manual entry with location restrictions and immutable movement history.
-- [ ] Customer returns: verify original invoice and IMEI; track good returns separately from damaged returns; never modify the original completed sale.
-- [ ] Purchase returns, supplier balances/payments, replacement items, and stock adjustments.
-- [ ] Damage: record reason, quantity/IMEI, purchase cost, and location; show damage loss separately rather than mixing it into operating profit.
+- [x] Add normalized SQLite accessory stock-out form with FIFO/manual batch selection, cost-layer record, location validation, idempotency and audit history. Existing legacy Stock Out still supports barcode scan/IMEI; normalized mobile stock-out remains pending.
+- [x] Add normalized SQLite customer-return form tied to the original completed invoice, remaining-quantity checks and exact IMEI matching; original sales remain immutable. Good-vs-damaged condition workflow and active-screen cutover remain pending.
+- [x] Add normalized SQLite purchase-return form tied to original purchase/batch/IMEI, supplier payment form, supplier master auto-create/reuse, and transactional accessory stock adjustments with FIFO/manual batch removal. Replacement-item workflow and active-screen cutover remain pending.
+- [x] Add normalized SQLite damage-record form with accessory quantity or exact mobile IMEI, location, purchase-cost ledger and separate damage history. Damage-loss dashboard cutover remains pending.
 - [ ] Transfers: request/approve/dispatch/receive with timestamps, partial receipt, owner notifications, and immutable audit trail. Implement mobile transfers by IMEI before enabling mobile transfer.
 - [x] Normalized SQLite sale/purchase services store per-batch selling prices; selected batch/device price is the default unless the seller explicitly overrides it.
 - [x] Normalized SQLite transfer service preserves individual cost and selling-price layers across partial dispatch/receipt.
-- [ ] Connect all forms using transactional writes and idempotency keys so double-clicks/retries cannot duplicate purchases or sales.
+- [ ] Finish connecting every business screen to normalized SQLite. Purchase, supplier payment/return, customer return, damage, stock-out and stock-adjustment forms now have normalized write paths; sales, transfers and full migration cutover remain.
 
 ## Phase 4 — Owner/staff permissions and location isolation
 - [x] Backend foundation restricts owner-only product/location setup and manual adjustments.
@@ -89,7 +89,7 @@
 - [x] Dependency audit now reports 0 vulnerabilities; CI blocks builds if any npm vulnerability is reported.
 - [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales barcode auto-add to invoice cart, Stock Out barcode scanning, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
 - [x] Add focused tests for automatic backup concurrency, daily cadence, retention pruning, same-day restart behavior, and retry after backup failure (awaiting CI verification).
-- [ ] Extend automated integration tests for repeat legacy migration, concurrent/double-submit sales, returns, damage, profit, location isolation, and normalized SQLite screen workflows.
+- [ ] Extend automated integration tests for repeat legacy migration, concurrent/double-submit sales, returns, damage, profit, location isolation, and normalized SQLite screen workflows. Focused supplier, stock-out, stock-adjustment, IMEI lookup and returnable-quantity tests have been added; latest full CI still needs to verify the combined branch.
 - [x] Add automatic daily local SQLite backup on app startup and while running (six-hour checks), atomic temporary-file promotion, same-day restart protection, and 30-day retention.
 - [x] Wait for an in-progress automatic backup to finish before closing SQLite during app shutdown; add a focused regression test (awaiting full CI).
 - [ ] Add configurable backup destination/retention and visible last-backup status; verify automatic backup/restore on Windows and second HDD / external drive.
