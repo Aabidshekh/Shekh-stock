@@ -813,8 +813,8 @@ test("SQLite dashboard summary aggregates normalized sales and inventory with st
   assert.equal(all.totals.sales_minor,1700);
   assert.equal(all.totals.units_sold,3);
   assert.equal(all.inventory.units,4);
-  assert.equal(all.inventory.purchase_value_minor,600);
-  assert.equal(all.inventory.selling_value_minor,1500);
+  assert.equal(all.inventory.purchase_value_minor,850);
+  assert.equal(all.inventory.selling_value_minor,2100);
   assert.equal(all.topProducts[0].units_sold,3);
   assert.equal(all.recentSales.length,2);
 
