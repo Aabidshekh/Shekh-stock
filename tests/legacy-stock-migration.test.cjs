@@ -4,7 +4,7 @@ const fs=require("node:fs");
 const os=require("node:os");
 const path=require("node:path");
 const {openDatabase}=require("../electron/database/database.cjs");
-const {migrateLegacyCatalog}=require("../electron/import/migrate-legacy-catalog.cjs");
+const {migrateLegacyCatalog,reconcileLegacyCatalog}=require("../electron/import/migrate-legacy-catalog.cjs");
 const {planLegacyStockImport,migrateLegacyStock,reconcileLegacyStock}=require("../electron/import/migrate-legacy-stock.cjs");
 function fixture(){const dir=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-stock-stage-"));const opened=openDatabase(dir);return {db:opened.db,close:()=>{opened.close();fs.rmSync(dir,{recursive:true,force:true})}}}
 function sample(){return {locations:["Shop 1","Main Godown"],locationTypes:{"Shop 1":"shop","Main Godown":"godown"},products:[{id:"phone-1",type:"mobile",name:"Phone",purchasePrice:10000,salePrice:12000,createdLocation:"Shop 1",catalogLocations:["Shop 1"]},{id:"case-1",type:"accessory",name:"Case",purchasePrice:100,salePrice:200,createdLocation:"Shop 1",catalogLocations:["Shop 1","Main Godown"]}],devices:[{id:"device-1",imei:"123456789012345",productId:"phone-1",location:"Shop 1"}],accessories:[{productId:"case-1",location:"Shop 1",qty:3}],batches:[],sales:[],purchases:[],returns:[],damages:[],transfers:[],stockOuts:[],adjustments:[],suppliers:[],supplierPayments:[],purchaseReturns:[]}}
