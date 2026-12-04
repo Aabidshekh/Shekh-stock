@@ -159,10 +159,20 @@ function previewProfileImport(parsed, profileId, overrides = {}, defaults = {}) 
     report.blockers.push(...parsed.issues.map(issue => "Line " + issue.line + ": " + issue.message));
     report.ready = false;
   }
-  if (profileId === "products" && !report.mapping.productType) {
-    if (!defaults.productType) report.blockers.push("Product type is not mapped. Choose a default type or map a product type column.");
-    else if (!["mobile","accessory","service","other"].includes(String(defaults.productType).toLowerCase())) {
+  if (profileId === "products") {
+    const allowedTypes = ["mobile","accessory","service","other"];
+    if (!report.mapping.productType && !defaults.productType) {
+      report.blockers.push("Product type is not mapped. Choose a default type or map a product type column.");
+    }
+    if (defaults.productType && !allowedTypes.includes(String(defaults.productType).toLowerCase())) {
       report.blockers.push("Default product type must be mobile, accessory, service or other.");
+    }
+    if (report.mapping.productType && !defaults.productType) {
+      for (const record of parsed.rows) {
+        if (!String(record.values?.[report.mapping.productType] ?? "").trim()) {
+          report.rowErrors.push({line:record.line,errors:["productType is blank; choose a default type or correct the source file."]});
+        }
+      }
     }
     report.ready = report.blockers.length === 0 && report.rowErrors.length === 0;
   }
