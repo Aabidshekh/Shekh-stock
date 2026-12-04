@@ -129,6 +129,7 @@ function registerHandlers() {
   handleTrusted("sales:details", (_event, input) => commerce.getSaleDetails(input.token,input.saleId));
   handleTrusted("purchase:history", (_event, input) => commerce.getPurchaseHistory(input.token,input.filters));
   handleTrusted("purchase:details", (_event, input) => commerce.getPurchaseDetails(input.token,input.purchaseId));
+  handleTrusted("suppliers:account-summary", (_event, input) => commerce.getSupplierAccountSummary(input.token));
   handleTrusted("inventory:overview", (_event, input) => commerce.getInventoryOverview(input.token));
 
   handleTrusted("migration:commit-catalog", async (_event, token) => {
