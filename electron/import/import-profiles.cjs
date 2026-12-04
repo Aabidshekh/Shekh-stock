@@ -118,6 +118,21 @@ function suggestProfileMapping(headers, profileId) {
   return mapping;
 }
 
+function mapProfileRows(parsed, profileId, overrides = {}) {
+  const profile = PROFILES[profileId];
+  if (!profile) throw new Error("Unknown import profile.");
+  const mapping = { ...suggestProfileMapping(parsed.headers, profileId), ...overrides };
+  return parsed.rows.map(record => {
+    const mapped = {};
+    for (const [field, sourceHeader] of Object.entries(mapping)) {
+      if (!Object.prototype.hasOwnProperty.call(profile.fields, field)) continue;
+      if (!parsed.headers.includes(sourceHeader)) continue;
+      mapped[field] = String(record.values?.[sourceHeader] ?? "").trim();
+    }
+    return { line: record.line, values: mapped };
+  }).filter(record => Object.values(record.values).some(value => value !== ""));
+}
+
 function previewProfileImport(parsed, profileId, overrides = {}) {
   const profile = PROFILES[profileId];
   if (!profile) throw new Error("Unknown import profile.");
@@ -147,4 +162,4 @@ function previewProfileImport(parsed, profileId, overrides = {}) {
   };
 }
 
-module.exports = { PROFILES, suggestProfileMapping, previewProfileImport };
+module.exports = { PROFILES, suggestProfileMapping, mapProfileRows, previewProfileImport };
