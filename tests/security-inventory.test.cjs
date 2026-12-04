@@ -594,6 +594,7 @@ test("normalized operational history returns all seven ledgers with date and own
   db.prepare("INSERT INTO stock_outs(id,location_id,reason,note,removal_method) VALUES ('out1','shop-a','Internal use','Shop use','FIFO')");
   db.prepare("INSERT INTO stock_out_items(id,stock_out_id,product_id,quantity) VALUES ('outi1','out1','p1',1)");
   const transfer=inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:1}]});
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustments").get().n,1,"fixture adjustment header should exist");
   const history=commerce.getOperationalHistory(owner);
   assert.equal(history.customerReturns.length,1);
   assert.equal(history.customerReturns[0].return_number.startsWith("RET-"),true);
