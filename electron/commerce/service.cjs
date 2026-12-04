@@ -384,6 +384,61 @@ function createCommerceService(db, auth) {
       WHERE pi.purchase_id=? ORDER BY pi.rowid`).all(purchaseId);
     return {purchase,items};
   }
+  function getOperationalHistory(token,filters={}) {
+    const user=auth.requireSession(token);
+    if(user.role!=="owner") throw new Error("Operational history is available to the owner only.");
+    const locationId=filters.locationId||null,from=filters.from||null,to=filters.to||null;
+    const dateWhere=(alias)=>`(? IS NULL OR date(${alias}.created_at)>=date(?)) AND (? IS NULL OR date(${alias}.created_at)<=date(?))`;
+    const args=(locationColumn)=>locationColumn
+      ? [locationId,locationId,from,from,to,to]
+      : [from,from,to,to];
+    const customerReturns=db.prepare(`SELECT r.id,r.return_number,r.sale_id,s.invoice_number,r.location_id,l.name AS location_name,
+      r.reason,r.created_at,COUNT(ri.id) AS item_count,COALESCE(SUM(ri.quantity),0) AS total_units,
+      COALESCE(SUM(ri.quantity*ri.unit_cost_minor),0) AS cost_credit_minor
+      FROM sale_returns r JOIN sales s ON s.id=r.sale_id JOIN locations l ON l.id=r.location_id
+      LEFT JOIN sale_return_items ri ON ri.return_id=r.id
+      WHERE (? IS NULL OR r.location_id=?) AND ${dateWhere("r")}
+      GROUP BY r.id ORDER BY r.created_at DESC LIMIT 500`).all(...args(true));
+    const purchaseReturns=db.prepare(`SELECT r.id,r.return_number,r.purchase_id,r.supplier_name_snapshot,r.location_id,l.name AS location_name,
+      r.reason,r.reference,r.created_at,COUNT(ri.id) AS item_count,COALESCE(SUM(ri.quantity),0) AS total_units,
+      COALESCE(SUM(ri.quantity*ri.unit_cost_minor),0) AS credit_minor
+      FROM purchase_returns r JOIN locations l ON l.id=r.location_id
+      LEFT JOIN purchase_return_items ri ON ri.purchase_return_id=r.id
+      WHERE (? IS NULL OR r.location_id=?) AND ${dateWhere("r")}
+      GROUP BY r.id ORDER BY r.created_at DESC LIMIT 500`).all(...args(true));
+    const damages=db.prepare(`SELECT d.id,d.damage_number,d.location_id,l.name AS location_name,d.product_id,p.name AS product_name,
+      d.device_id,dev.imei,d.quantity,d.unit_cost_minor,d.reason,d.created_at,
+      CAST(ROUND(d.quantity*d.unit_cost_minor) AS INTEGER) AS loss_minor
+      FROM damage_records d JOIN locations l ON l.id=d.location_id JOIN products p ON p.id=d.product_id
+      LEFT JOIN devices dev ON dev.id=d.device_id
+      WHERE (? IS NULL OR d.location_id=?) AND ${dateWhere("d")}
+      ORDER BY d.created_at DESC LIMIT 500`).all(...args(true));
+    const transfers=db.prepare(`SELECT t.id,t.transfer_number,t.from_location_id,fl.name AS from_location_name,
+      t.to_location_id,tl.name AS to_location_name,t.status,t.created_at,t.dispatched_at,t.received_at,
+      COUNT(ti.id) AS item_count,COALESCE(SUM(ti.requested_quantity),0) AS requested_units,
+      COALESCE(SUM(ti.dispatched_quantity),0) AS dispatched_units,COALESCE(SUM(ti.received_quantity),0) AS received_units
+      FROM transfers t JOIN locations fl ON fl.id=t.from_location_id JOIN locations tl ON tl.id=t.to_location_id
+      LEFT JOIN transfer_items ti ON ti.transfer_id=t.id
+      WHERE (? IS NULL OR t.from_location_id=? OR t.to_location_id=?) AND ${dateWhere("t")}
+      GROUP BY t.id ORDER BY t.created_at DESC LIMIT 500`).all(locationId,locationId,locationId,from,from,to,to);
+    const stockAdjustments=db.prepare(`SELECT a.id,a.location_id,l.name AS location_name,a.reason,a.note,a.created_at,
+      COUNT(ai.id) AS item_count,COALESCE(SUM(ABS(ai.quantity_delta)),0) AS changed_units
+      FROM stock_adjustments a JOIN locations l ON l.id=a.location_id
+      LEFT JOIN stock_adjustment_items ai ON ai.adjustment_id=a.id
+      WHERE (? IS NULL OR a.location_id=?) AND ${dateWhere("a")}
+      GROUP BY a.id ORDER BY a.created_at DESC LIMIT 500`).all(...args(true));
+    const stockOuts=db.prepare(`SELECT o.id,o.location_id,l.name AS location_name,o.reason,o.note,o.removal_method,o.created_at,
+      COUNT(oi.id) AS item_count,COALESCE(SUM(oi.quantity),0) AS total_units
+      FROM stock_outs o JOIN locations l ON l.id=o.location_id
+      LEFT JOIN stock_out_items oi ON oi.stock_out_id=o.id
+      WHERE (? IS NULL OR o.location_id=?) AND ${dateWhere("o")}
+      GROUP BY o.id ORDER BY o.created_at DESC LIMIT 500`).all(...args(true));
+    const supplierPayments=db.prepare(`SELECT sp.id,sp.supplier_id,sp.supplier_name_snapshot,sp.amount_minor,
+      sp.payment_mode,sp.reference,sp.note,sp.created_at,s.name AS supplier_name
+      FROM supplier_payments sp LEFT JOIN suppliers s ON s.id=sp.supplier_id
+      WHERE ${dateWhere("sp")} ORDER BY sp.created_at DESC LIMIT 500`).all(from,from,to,to);
+    return {customerReturns,purchaseReturns,damages,transfers,stockAdjustments,stockOuts,supplierPayments};
+  }
   function getSupplierAccountSummary(token) {
     const user=auth.requireSession(token);
     if(user.role!=="owner") throw new Error("Supplier account summary is available to the owner only.");
@@ -403,6 +458,6 @@ function createCommerceService(db, auth) {
         WHERE sp.supplier_id=s.id OR (sp.supplier_id IS NULL AND lower(trim(sp.supplier_name_snapshot))=lower(trim(s.name)))) AS payment_count
       FROM suppliers s WHERE s.is_active=1 ORDER BY lower(s.name),s.id`).all();
   }
-  return {createLocation,createProduct,createProductWithOpeningStock,getLocations,getProducts,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary};
+  return {createLocation,createProduct,createProductWithOpeningStock,getLocations,getProducts,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
 }
 module.exports={createCommerceService};
