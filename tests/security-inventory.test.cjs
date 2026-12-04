@@ -696,6 +696,9 @@ test("normalized stock out consumes FIFO or selected batch, is replay-safe and s
   commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",idempotencyKey:"stock-out-purchase-a",items:[{productId:"case",quantity:2,unitCostMinor:100}]});
   const second=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier B",idempotencyKey:"stock-out-purchase-b",items:[{productId:"case",quantity:3,unitCostMinor:200}]});
   const secondBatch=db.prepare("SELECT batch_id FROM purchase_items WHERE purchase_id=?").get(second.purchaseId).batch_id;
+  const visibleBatches=inventory.getAvailableBatches(owner,{locationId:"shop-a",productId:"case"});
+  assert.equal(visibleBatches.length,2);
+  assert.equal("unit_cost_minor" in visibleBatches[0],false);
   const manual=inventory.createStockOut(owner,{locationId:"shop-a",reason:"Internal shop use",removalMethod:"manual",items:[{productId:"case",quantity:2,batchId:secondBatch}],idempotencyKey:"stock-out-manual-1"});
   assert.equal(manual.totalUnits,2);
   assert.equal(manual.costMinor,400);
@@ -711,6 +714,8 @@ test("normalized stock out consumes FIFO or selected batch, is replay-safe and s
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
   const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
   assert.throws(()=>inventory.createStockOut(staff,{locationId:"shop-b",reason:"Wrong shop",items:[{productId:"case",quantity:1}]}),/assigned shop/);
+  assert.throws(()=>inventory.getAvailableBatches(staff,{locationId:"shop-b",productId:"case"}),/assigned shop/);
+  assert.equal(inventory.getAvailableBatches(staff,{locationId:"shop-a",productId:"case"}).length,1);
   assert.throws(()=>inventory.createStockOut(owner,{locationId:"shop-a",reason:"Wrong key",removalMethod:"manual",items:[{productId:"case",quantity:1,batchId:secondBatch}],idempotencyKey:"stock-out-manual-1"}),/different request/);
   db.close();
 });
