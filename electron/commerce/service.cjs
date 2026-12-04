@@ -389,7 +389,7 @@ function createCommerceService(db, auth) {
       (pi.quantity-COALESCE((SELECT SUM(pri.quantity) FROM purchase_return_items pri WHERE pri.purchase_item_id=pi.id),0)) AS returnable_quantity,
       b.batch_number,b.unit_selling_price_minor,
       (SELECT GROUP_CONCAT(d.imei, ', ') FROM devices d WHERE d.batch_id=pi.batch_id) AS imeis,
-      (SELECT GROUP_CONCAT(d.id || '|' || d.imei, ',') FROM devices d WHERE d.batch_id=pi.batch_id AND d.status='in_stock') AS device_refs
+      (SELECT GROUP_CONCAT(d.id || '|' || d.imei, ',') FROM devices d WHERE d.batch_id=pi.batch_id AND d.status IN ('in_stock','returned')) AS device_refs
       FROM purchase_items pi JOIN products pr ON pr.id=pi.product_id
       LEFT JOIN batches b ON b.id=pi.batch_id
       WHERE pi.purchase_id=? ORDER BY pi.rowid`).all(purchaseId);
