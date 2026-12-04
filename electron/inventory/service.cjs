@@ -289,6 +289,14 @@ function createInventoryService(db, auth) {
   });
   function createStockAdjustment(token,input){return createStockAdjustmentTx(auth.requireSession(token),input||{});}
 
+  function getTransferDetails(token,transferId){
+    const user=auth.requireSession(token);
+    const transfer=db.prepare("SELECT t.*,fl.name AS from_location_name,tl.name AS to_location_name FROM transfers t JOIN locations fl ON fl.id=t.from_location_id JOIN locations tl ON tl.id=t.to_location_id WHERE t.id=?").get(transferId);
+    if(!transfer||(user.role!=="owner"&&user.locationId!==transfer.from_location_id&&user.locationId!==transfer.to_location_id))throw new Error("Transfer was not found in your permitted locations.");
+    const items=db.prepare("SELECT ti.id,ti.product_id,p.name AS product_name,p.product_type,ti.requested_quantity,ti.dispatched_quantity,ti.received_quantity FROM transfer_items ti JOIN products p ON p.id=ti.product_id WHERE ti.transfer_id=? ORDER BY ti.rowid").all(transferId);
+    return {transfer,items};
+  }
+
   function getAvailableBatches(token,filters={}){
     const user=auth.requireSession(token),locationId=String(filters.locationId||""),productId=String(filters.productId||"");
     if(!locationId||!productId) throw new Error("Select a location and product.");
@@ -298,7 +306,7 @@ function createInventoryService(db, auth) {
       .all(productId,locationId).map(batch=>({id:batch.id,batchNumber:batch.batch_number,quantityRemaining:batch.quantity_remaining,sellingPriceMinor:batch.unit_selling_price_minor,receivedAt:batch.received_at}));
   }
 
-  return { createStockOut, createStockAdjustment, getAvailableBatches, adjustStock, createTransfer:(token,input)=>{const user=auth.requireSession(token);return createTransfer({...input,user});}, dispatchTransfer, receiveTransfer };
+  return { createStockOut, createStockAdjustment, getAvailableBatches, getTransferDetails, adjustStock, createTransfer:(token,input)=>{const user=auth.requireSession(token);return createTransfer({...input,user});}, dispatchTransfer, receiveTransfer };
 }
 
 module.exports = { createInventoryService };
