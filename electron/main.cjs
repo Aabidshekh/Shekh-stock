@@ -278,7 +278,7 @@ function registerHandlers() {
       canceled: false,
       token: importToken,
       fileName: path.basename(picked.filePaths[0]),
-      delimiter: parsed.delimiter === "\\t" ? "tab" : parsed.delimiter,
+      delimiter: parsed.delimiter === "\t" ? "tab" : parsed.delimiter,
       headers: parsed.headers,
       sample: parsed.rows.slice(0, 5).map(row => row.values),
       sourceRows: parsed.rows.length,
@@ -302,7 +302,12 @@ function registerHandlers() {
       requiredFields: input.requiredFields,
       uniqueFields: input.uniqueFields
     });
-    return { ...plan, fileName: path.basename(pendingExternalImport.sourcePath), importToken: pendingExternalImport.token };
+    const parserIssues = pendingExternalImport.parsed.issues;
+    if (parserIssues.length) {
+      plan.blockers.push(...parserIssues.map(issue => "Line " + issue.line + ": " + issue.message));
+      plan.ready = false;
+    }
+    return { ...plan, parserIssues, fileName: path.basename(pendingExternalImport.sourcePath), importToken: pendingExternalImport.token };
   });
 
   handleTrusted("import:validate-json", async () => {
