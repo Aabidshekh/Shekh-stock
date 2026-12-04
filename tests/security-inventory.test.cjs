@@ -230,7 +230,9 @@ test("mobile IMEI transfer supports dispatch and partial receipt without losing 
   const devices=db.prepare("SELECT id,imei,batch_id FROM devices WHERE product_id='phone' ORDER BY imei").all();
   const input={fromLocationId:"shop-a",toLocationId:"shop-b",idempotencyKey:"mobile-transfer-once",items:[{productId:"phone",quantity:2,deviceIds:devices.map(x=>x.id)}]};
   const transfer=inventory.createTransfer(staffB,input),replay=inventory.createTransfer(staffB,{...input,items:[{...input.items[0],deviceIds:[...input.items[0].deviceIds].reverse()}]});
-  assert.equal(replay.replayed,true);assert.throws(()=>inventory.dispatchTransfer(staffB,transfer.transferId),/sending shop or owner/);
+  assert.equal(replay.replayed,true);
+  assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1,deviceIds:[devices[0].id]}]}),/UNIQUE constraint failed/);
+  assert.throws(()=>inventory.dispatchTransfer(staffB,transfer.transferId),/sending shop or owner/);
   inventory.dispatchTransfer(owner,transfer.transferId);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices WHERE product_id='phone' AND status='transferred' AND location_id IS NULL").get().n,2);
