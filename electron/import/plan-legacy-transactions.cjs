@@ -96,7 +96,7 @@ function planLegacyTransactions(data) {
       const price = amount(item?.unitPrice, itemLabel + " unit price", blockers, true);
       if (qty !== null && price !== null) salesValueMinor += qty * price;
       for (const allocation of rows(item?.batchAllocations ?? item?.costLayers)) checkBatch(allocation?.batchId, itemLabel);
-      if (item?.imei && !/^\\d{15}$/.test(text(item.imei).replace(/\\s/g, ""))) blockers.push(itemLabel + " has an invalid IMEI.");
+      if (item?.imei && !/^\d{15}$/.test(text(item.imei).replace(/\\s/g, ""))) blockers.push(itemLabel + " has an invalid IMEI.");
     }
     for (const field of ["subtotal", "discount", "gstAmount", "total"]) {
       if (sale?.[field] !== undefined && amount(sale[field], label + " " + field, blockers) === null) continue;
