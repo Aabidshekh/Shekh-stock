@@ -448,7 +448,9 @@ function createCommerceService(db, auth) {
       inventory.purchase_value_minor=inventoryRows.reduce((sum,row)=>sum+Number(row.purchase_value_minor||0),0);
       inventory.selling_value_minor=inventoryRows.reduce((sum,row)=>sum+Number(row.selling_value_minor||0),0);
     }
-    const summary={from,to,locationId,totals,dailySales,topProducts,recentSales,inventory};\n    if(user.role==="owner")summary.profit=getProfitSummary(token,{from,to,locationId});\n    return summary;
+    const summary={from,to,locationId,totals,dailySales,topProducts,recentSales,inventory};
+    if(user.role==="owner")summary.profit=getProfitSummary(token,{from,to,locationId});
+    return summary;
   }
   function getInventoryOverview(token) {
     const user=auth.requireSession(token);
