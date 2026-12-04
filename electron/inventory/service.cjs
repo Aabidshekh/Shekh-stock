@@ -234,6 +234,61 @@ function createInventoryService(db, auth) {
     return createStockOutTx(user,input||{});
   }
 
+  const createStockAdjustmentTx=db.transaction((user,input)=>{
+    if(user.role!=="owner")throw new Error("Only the owner can record normalized stock adjustments.");
+    const locationId=String(input.locationId||"");
+    if(!locationId||!getLocation.get(locationId))throw new Error("Select a valid active location.");
+    const reason=String(input.reason||"").trim();if(!reason)throw new Error("Enter a stock adjustment reason.");
+    if(!Array.isArray(input.items)||!input.items.length)throw new Error("Add at least one adjustment item.");
+    if(new Set(input.items.map(x=>x.productId)).size!==input.items.length)throw new Error("Each product can appear only once in an adjustment.");
+    const key=String(input.idempotencyKey||"").trim();if(key.length>160)throw new Error("Adjustment request key is too long.");
+    const requestFingerprint=JSON.stringify({locationId,reason,note:String(input.note||""),items:input.items.map(x=>({productId:x.productId,quantityDelta:x.quantityDelta,batchId:x.batchId||null,unitCostMinor:x.unitCostMinor??null}))});
+    if(key){
+      const existing=db.prepare("SELECT id,legacy_metadata_json FROM stock_adjustments WHERE legacy_source_id=?").get(key);
+      if(existing){let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}if(metadata.requestFingerprint!==requestFingerprint)throw new Error("This adjustment request key was already used for a different request.");return {adjustmentId:existing.id,replayed:true};}
+    }
+    const prepared=input.items.map(entry=>{
+      const product=getProduct.get(entry.productId);if(!product||product.product_type==="service")throw new Error("Select a valid stock product.");
+      if(product.product_type==="mobile")throw new Error("Mobile adjustments require IMEI-level device handling and are not enabled in this accessory adjustment flow.");
+      if(!Number.isSafeInteger(entry.quantityDelta)||entry.quantityDelta===0)throw new Error("Adjustment quantity must be a non-zero whole number.");
+      const before=getBalance.get(product.id,locationId)?.quantity||0,after=before+entry.quantityDelta;
+      if(after<0)throw new Error("Stock adjustment cannot make inventory negative.");
+      const layers=[];let costMinor=0;
+      if(entry.quantityDelta<0){
+        const method=entry.batchId?"manual":"fifo";
+        const batches=method==="manual"?db.prepare("SELECT * FROM batches WHERE id=? AND product_id=? AND location_id=? AND quantity_remaining>0").all(entry.batchId,product.id,locationId):db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(product.id,locationId);
+        let remaining=-entry.quantityDelta;
+        for(const batch of batches){if(remaining<=0)break;const take=Math.min(remaining,batch.quantity_remaining);layers.push({batchId:batch.id,quantity:take,unitCostMinor:batch.unit_cost_minor});costMinor+=take*batch.unit_cost_minor;remaining-=take;}
+        if(remaining>0)throw new Error(method==="manual"?"Selected batch does not contain enough stock.":"Stock batches are missing; reconcile before reducing stock.");
+      }else{
+        const unitCostMinor=entry.unitCostMinor??product.purchase_price_minor??0;
+        if(!Number.isSafeInteger(unitCostMinor)||unitCostMinor<0)throw new Error("Opening adjustment cost must be a valid non-negative amount.");
+        layers.push({batchId:null,quantity:entry.quantityDelta,unitCostMinor});costMinor=entry.quantityDelta*unitCostMinor;
+      }
+      return {product,before,after,delta:entry.quantityDelta,layers,costMinor};
+    });
+    const adjustmentId=randomUUID();
+    db.prepare("INSERT INTO stock_adjustments(id,location_id,reason,note,created_by,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?)").run(adjustmentId,locationId,reason,String(input.note||""),user.id,key||null,JSON.stringify({requestFingerprint}));
+    for(const item of prepared){
+      let batchId=null;
+      if(item.delta>0){
+        batchId=randomUUID();
+        db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id) VALUES (?,?,?,'ADJUSTMENT',?,?,?,?,?)")
+          .run(batchId,item.product.id,locationId,item.delta,item.delta,item.layers[0].unitCostMinor,item.product.selling_price_minor,adjustmentId);
+      }else{
+        for(const layer of item.layers)db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(layer.quantity,layer.batchId);
+      }
+      setBalance.run(item.product.id,locationId,item.after);
+      db.prepare("INSERT INTO stock_adjustment_items(id,adjustment_id,product_id,quantity_before,quantity_after,quantity_delta,batch_id,cost_layers_json) VALUES (?,?,?,?,?,?,?,?)")
+        .run(randomUUID(),adjustmentId,item.product.id,item.before,item.after,item.delta,batchId,JSON.stringify(item.layers));
+      insertMovement.run(randomUUID(),item.product.id,item.delta<0?locationId:null,item.delta>0?locationId:null,Math.abs(item.delta),"adjustment","stock_adjustment",adjustmentId,user.id,reason);
+    }
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+      .run(randomUUID(),user.id,"stock_adjustment_recorded","stock_adjustment",adjustmentId,JSON.stringify({locationId,reason,itemCount:prepared.length,netUnits:prepared.reduce((n,x)=>n+x.delta,0),costMinor:prepared.reduce((n,x)=>n+x.costMinor,0)}));
+    return {adjustmentId,replayed:false,itemCount:prepared.length,totalDelta:prepared.reduce((n,x)=>n+x.delta,0)};
+  });
+  function createStockAdjustment(token,input){return createStockAdjustmentTx(auth.requireSession(token),input||{});}
+
   function getAvailableBatches(token,filters={}){
     const user=auth.requireSession(token),locationId=String(filters.locationId||""),productId=String(filters.productId||"");
     if(!locationId||!productId) throw new Error("Select a location and product.");
@@ -243,7 +298,7 @@ function createInventoryService(db, auth) {
       .all(productId,locationId).map(batch=>({id:batch.id,batchNumber:batch.batch_number,quantityRemaining:batch.quantity_remaining,sellingPriceMinor:batch.unit_selling_price_minor,receivedAt:batch.received_at}));
   }
 
-  return { createStockOut, getAvailableBatches, adjustStock, createTransfer:(token,input)=>{const user=auth.requireSession(token);return createTransfer({...input,user});}, dispatchTransfer, receiveTransfer };
+  return { createStockOut, createStockAdjustment, getAvailableBatches, adjustStock, createTransfer:(token,input)=>{const user=auth.requireSession(token);return createTransfer({...input,user});}, dispatchTransfer, receiveTransfer };
 }
 
 module.exports = { createInventoryService };
