@@ -96,7 +96,8 @@ function planLegacyTransactions(data) {
       const price = amount(item?.unitPrice, itemLabel + " unit price", blockers, true);
       if (qty !== null && price !== null) salesValueMinor += qty * price;
       for (const allocation of rows(item?.batchAllocations ?? item?.costLayers)) checkBatch(allocation?.batchId, itemLabel);
-      if (item?.imei && !/^\d{15}$/.test(text(item.imei).replace(/\\s/g, ""))) blockers.push(itemLabel + " has an invalid IMEI.");
+      const itemImei = item?.imei ?? item?.IMEI;
+      if (itemImei && !/^\d{15}$/.test(text(itemImei).replace(/\s/g, ""))) blockers.push(itemLabel + " has an invalid IMEI.");
     }
     for (const field of ["subtotal", "discount", "gstAmount", "total"]) {
       if (sale?.[field] !== undefined && amount(sale[field], label + " " + field, blockers) === null) continue;
@@ -107,10 +108,11 @@ function planLegacyTransactions(data) {
   for (const [index, record] of rows(data.returns).entries()) {
     const label = "Return row " + (index + 1);
     checkProduct(record, label); checkLocation(record, label); checkDate(record?.at??record?.createdAt,label,blockers);
-    positiveQuantity(record?.qty ?? record?.quantity ?? (record?.imei ? 1 : null), label, blockers);
+    const returnImei = record?.imei ?? record?.IMEI;
+    positiveQuantity(record?.qty ?? record?.quantity ?? (returnImei ? 1 : null), label, blockers);
     if (record?.type === "customer") {
-      if (record?.imei) {
-        const found=rows(data.sales).some(sale=>rows(sale?.items).some(item=>String(item?.imei||item?.IMEI||"").replace(/\\s/g,"")===text(record.imei).replace(/\\s/g,"")));
+      if (returnImei) {
+        const found=rows(data.sales).some(sale=>rows(sale?.items).some(item=>String(item?.imei??item?.IMEI??"").replace(/\s/g,"")===text(returnImei).replace(/\s/g,"")));
         if(!found)blockers.push(label+" references an IMEI that is not present in sales history.");
       } else {
         if (!saleIds.has(text(record.saleId))) blockers.push(label + " references unknown original sale " + text(record.saleId) + ".");
