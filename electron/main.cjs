@@ -303,7 +303,7 @@ function registerHandlers() {
       throw new Error("The import preview expired. Choose the file again.");
     }
     const profile = String(input.profile || "");
-    const plan = previewProfileImport(pendingExternalImport.parsed, profile, input.mapping || {});
+    const plan = previewProfileImport(pendingExternalImport.parsed, profile, input.mapping || {}, input.defaults || {});
     return {
       ...plan,
       fileName: path.basename(pendingExternalImport.sourcePath),
@@ -321,7 +321,7 @@ function registerHandlers() {
       pendingExternalImport = null;
       throw new Error("The import preview expired. Choose the file again.");
     }
-    const preview = previewProfileImport(pendingExternalImport.parsed, String(input.profile || ""), input.mapping || {});
+    const preview = previewProfileImport(pendingExternalImport.parsed, String(input.profile || ""), input.mapping || {}, input.defaults || {});
     if (!preview.ready) throw new Error("Import is blocked. Correct all preview errors before importing.");
     const backupDir = path.join(app.getPath("userData"), "backups");
     await fs.mkdir(backupDir, { recursive: true });
@@ -332,6 +332,7 @@ function registerHandlers() {
       parsed: pendingExternalImport.parsed,
       profile: String(input.profile || ""),
       mapping: input.mapping || {},
+      defaults: input.defaults || {},
       duplicateMode: input.duplicateMode || "error",
       fileName: path.basename(pendingExternalImport.sourcePath)
     });
