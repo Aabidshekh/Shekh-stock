@@ -45,6 +45,7 @@ contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
   getPurchaseHistory: input => ipcRenderer.invoke("purchase:history", input),
   getPurchaseDetails: input => ipcRenderer.invoke("purchase:details", input),
   getSupplierAccountSummary: input => ipcRenderer.invoke("suppliers:account-summary", input),
+  getOperationalHistory: input => ipcRenderer.invoke("operations:history", input),
   getInventoryOverview: input => ipcRenderer.invoke("inventory:overview", input),
   previewLegacyMigration: token => ipcRenderer.invoke("migration:preview-legacy", token),
   commitLegacyCatalog: token => ipcRenderer.invoke("migration:commit-catalog", token),
