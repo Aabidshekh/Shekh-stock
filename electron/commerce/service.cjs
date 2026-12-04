@@ -345,7 +345,15 @@ function createCommerceService(db, auth) {
   }
   function getDashboardSummary(token,filters={}) {
     const user=auth.requireSession(token);
-    const validDate=value=>value==null||value===""||(typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T00:00:00Z")));
+    const validDate=value=>{
+      if(value==null||value==="")return true;
+      if(typeof value!=="string")return false;
+      const match=/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(value);
+      if(!match)return false;
+      const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
+      const parsed=new Date(Date.UTC(year,month-1,day));
+      return parsed.getUTCFullYear()===year&&parsed.getUTCMonth()===month-1&&parsed.getUTCDate()===day;
+    };
     const from=filters.from||null,to=filters.to||null;
     if(!validDate(from)||!validDate(to))throw new Error("Dashboard dates must use YYYY-MM-DD.");
     if(from&&to&&from>to)throw new Error("Dashboard start date cannot be after its end date.");
