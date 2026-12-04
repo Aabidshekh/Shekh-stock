@@ -378,7 +378,8 @@ function createCommerceService(db, auth) {
     const items=db.prepare(`SELECT pi.id,pi.product_id,pr.name AS product_name,pr.product_type,
       pi.batch_id,pi.quantity,pi.unit_cost_minor,pi.gst_percent,pi.line_total_minor,
       b.batch_number,b.unit_selling_price_minor,
-      (SELECT GROUP_CONCAT(d.imei, ', ') FROM devices d WHERE d.batch_id=pi.batch_id) AS imeis
+      (SELECT GROUP_CONCAT(d.imei, ', ') FROM devices d WHERE d.batch_id=pi.batch_id) AS imeis,
+      (SELECT GROUP_CONCAT(d.id || '|' || d.imei, ',') FROM devices d WHERE d.batch_id=pi.batch_id AND d.status='in_stock') AS device_refs
       FROM purchase_items pi JOIN products pr ON pr.id=pi.product_id
       LEFT JOIN batches b ON b.id=pi.batch_id
       WHERE pi.purchase_id=? ORDER BY pi.rowid`).all(purchaseId);
