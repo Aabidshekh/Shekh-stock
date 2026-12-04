@@ -68,7 +68,7 @@ function createInventoryService(db, auth) {
     if (fromLocationId === toLocationId || !getLocation.get(fromLocationId) || !getLocation.get(toLocationId)) throw new Error("Invalid transfer locations.");
     const requestKey=String(idempotencyKey||"").trim();
     if(requestKey.length>160)throw new Error("Transfer request key is too long.");
-    const requestFingerprint=JSON.stringify({requestedBy:user.id,fromLocationId,toLocationId,items:items.map(x=>({productId:x.productId,quantity:x.quantity,deviceId:x.deviceId||null})).sort((a,b)=>String(a.productId).localeCompare(String(b.productId))||String(a.deviceId||"").localeCompare(String(b.deviceId||""))||a.quantity-b.quantity)});
+    const requestFingerprint=JSON.stringify({requestedBy:user.id,fromLocationId,toLocationId,items:items.map(x=>({productId:x.productId,quantity:x.quantity,deviceIds:Array.isArray(x.deviceIds)?[...x.deviceIds].sort():[],deviceId:x.deviceId||null})).sort((a,b)=>String(a.productId).localeCompare(String(b.productId))||a.deviceIds.join(",").localeCompare(b.deviceIds.join(","))||a.quantity-b.quantity)});
     if(requestKey){
       const existing=db.prepare("SELECT id,transfer_number,legacy_metadata_json FROM transfers WHERE legacy_source_id IS NULL AND json_extract(legacy_metadata_json,'$.idempotencyKey')=?").get(requestKey);
       if(existing){let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}if(metadata.requestFingerprint!==requestFingerprint)throw new Error("This transfer request key was already used for a different transfer.");return {transferId:existing.id,transferNumber:existing.transfer_number,status:"requested",replayed:true};}
@@ -78,12 +78,22 @@ function createInventoryService(db, auth) {
     db.prepare("INSERT INTO transfers(id,transfer_number,from_location_id,to_location_id,status,requested_by,legacy_metadata_json) VALUES (?,?,?,?,?,?,?)")
       .run(transferId, transferNumber, fromLocationId, toLocationId, "requested", user.id,JSON.stringify({requestFingerprint,idempotencyKey:requestKey||null}));
     const insertItem = db.prepare("INSERT INTO transfer_items(id,transfer_id,product_id,requested_quantity) VALUES (?,?,?,?)");
+    const insertDevice = db.prepare("INSERT INTO transfer_device_items(id,transfer_item_id,device_id,status) VALUES (?,?,?,'requested')");
+    const requestedDeviceIds = new Set();
     for (const item of items) {
       const product=getProduct.get(item.productId);
       if (!product || !Number.isInteger(item.quantity) || item.quantity <= 0) throw new Error("Invalid transfer item.");
-      if (product.product_type === "mobile") throw new Error("Mobile transfers require an IMEI-level device transfer workflow and are not enabled in this build.");
-      if (item.deviceId) throw new Error("Device IDs can only be used with the IMEI transfer workflow.");
-      insertItem.run(randomUUID(), transferId, item.productId, item.quantity);
+      const deviceIds=Array.isArray(item.deviceIds)?item.deviceIds:[];
+      if (product.product_type === "mobile") {
+        if (item.deviceId || deviceIds.length!==item.quantity || deviceIds.some(id=>typeof id!=="string"||!id.trim()) || new Set(deviceIds).size!==deviceIds.length) throw new Error("Every mobile transfer unit must identify one unique IMEI device.");
+        for(const deviceId of deviceIds){
+          if(requestedDeviceIds.has(deviceId))throw new Error("A mobile IMEI can appear only once in a transfer.");
+          requestedDeviceIds.add(deviceId);
+          if(!db.prepare("SELECT id FROM devices WHERE id=? AND product_id=? AND location_id=? AND status IN ('in_stock','returned')").get(deviceId,item.productId,fromLocationId))throw new Error("Selected IMEI is not available at the sending location.");
+        }
+      } else if (item.deviceId || deviceIds.length) throw new Error("IMEI/device selection is only valid for mobile phones.");
+      const transferItemId=randomUUID();insertItem.run(transferItemId,transferId,item.productId,item.quantity);
+      for(const deviceId of deviceIds)insertDevice.run(randomUUID(),transferItemId,deviceId);
     }
     db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
       .run(randomUUID(), user.id, "transfer_requested", "transfer", transferId, JSON.stringify({ fromLocationId, toLocationId, itemCount: items.length }));
@@ -100,8 +110,18 @@ function createInventoryService(db, auth) {
       const current = getBalance.get(item.product_id, transfer.from_location_id)?.quantity || 0;
       if (current < item.requested_quantity) throw new Error("Insufficient stock to dispatch all transfer items.");
       const p=getProduct.get(item.product_id);
-      if (p.product_type==="mobile") throw new Error("Mobile transfers require an IMEI-level transfer workflow and are not enabled in this build.");
-      const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(item.product_id,transfer.from_location_id);
+      if (p.product_type==="mobile") {
+        const devices=db.prepare("SELECT tdi.device_id,d.batch_id FROM transfer_device_items tdi JOIN devices d ON d.id=tdi.device_id WHERE tdi.transfer_item_id=? AND tdi.status='requested' AND d.product_id=? AND d.location_id=? AND d.status IN ('in_stock','returned')").all(item.id,item.product_id,transfer.from_location_id);
+        if(devices.length!==item.requested_quantity)throw new Error("Mobile transfer IMEI list does not match its requested quantity.");
+        for(const device of devices){
+          if(!device.batch_id)throw new Error("Mobile IMEI is missing its stock batch; reconcile this device before transfer.");
+          if(!db.prepare("SELECT id FROM batches WHERE id=? AND product_id=? AND location_id=? AND quantity_remaining>=1").get(device.batch_id,item.product_id,transfer.from_location_id))throw new Error("Mobile IMEI stock batch is unavailable at the sending location.");
+          db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-1 WHERE id=?").run(device.batch_id);
+          db.prepare("UPDATE devices SET status='transferred',location_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(device.device_id);
+          db.prepare("UPDATE transfer_device_items SET status='dispatched' WHERE transfer_item_id=? AND device_id=?").run(item.id,device.device_id);
+        }
+      }
+      const batches=p.product_type==="mobile"?[]:db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(item.product_id,transfer.from_location_id);
       let remaining=item.requested_quantity,costTotal=0;
       const layers=[];
       for(const batch of batches){
@@ -137,17 +157,36 @@ function createInventoryService(db, auth) {
         throw new Error("Received list contains an item that does not belong to this transfer.");
       }
       if (requestedMap.has(entry.itemId)) throw new Error("Received list contains a duplicate transfer item.");
-      requestedMap.set(entry.itemId, entry.quantity);
+      requestedMap.set(entry.itemId, entry);
+    }
+    const productTypes=new Map();
+    for (const item of rows) {
+      const product=getProduct.get(item.product_id);productTypes.set(item.id,product.product_type);
+      const entry=requestedMap.get(item.id)||{quantity:0,deviceIds:[]},qty=entry.quantity,remaining=item.dispatched_quantity-item.received_quantity;
+      if(!Number.isInteger(qty)||qty<0||qty>remaining)throw new Error("Received quantity is invalid.");
+      const deviceIds=Array.isArray(entry.deviceIds)?entry.deviceIds:[];
+      if(product.product_type==="mobile"){
+        if(deviceIds.length!==qty||new Set(deviceIds).size!==deviceIds.length)throw new Error("For mobile phones, select the exact IMEIs being received.");
+        const dispatched=new Set(db.prepare("SELECT device_id FROM transfer_device_items WHERE transfer_item_id=? AND status='dispatched'").all(item.id).map(row=>row.device_id));
+        if(deviceIds.some(id=>!dispatched.has(id)))throw new Error("Received IMEI does not belong to this dispatched transfer item.");
+      }else if(deviceIds.length)throw new Error("IMEI selection is only valid for mobile phones.");
     }
     for (const item of rows) {
-      const qty = requestedMap.get(item.id) ?? 0;
-      const remaining = item.dispatched_quantity - item.received_quantity;
-      if (!Number.isInteger(qty) || qty < 0 || qty > remaining) throw new Error("Received quantity is invalid.");
-    }
-    for (const item of rows) {
-      const qty = requestedMap.get(item.id) ?? 0;
+      const entry=requestedMap.get(item.id)||{quantity:0,deviceIds:[]},qty=entry.quantity;
       if (qty > 0) {
         moveStock({ productId:item.product_id,toLocationId:transfer.to_location_id,quantity:qty,movementType:"transfer_receive",userId:user.id,referenceType:"transfer",referenceId:transferId });
+        if(productTypes.get(item.id)==="mobile"){
+          for(const deviceId of entry.deviceIds){
+            const device=db.prepare("SELECT * FROM devices WHERE id=? AND status='transferred' AND location_id IS NULL").get(deviceId);
+            if(!device)throw new Error("Selected mobile IMEI is not in transit.");
+            const batchId=randomUUID();
+            db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id)
+              VALUES (?,?,?,'TRANSFER-IMEI',1,1,?,?,?)`).run(batchId,item.product_id,transfer.to_location_id,device.purchase_price_minor,device.selling_price_minor,transferId);
+            db.prepare("UPDATE devices SET location_id=?,batch_id=?,status='in_stock',updated_at=CURRENT_TIMESTAMP WHERE id=?").run(transfer.to_location_id,batchId,deviceId);
+            db.prepare("UPDATE transfer_device_items SET status='received' WHERE transfer_item_id=? AND device_id=?").run(item.id,deviceId);
+          }
+          db.prepare("UPDATE transfer_items SET received_quantity=received_quantity+? WHERE id=?").run(qty,item.id);continue;
+        }
         let remainingToReceive=qty,skipReceived=item.received_quantity,layers=[];
         try { layers=JSON.parse(item.batch_layers_json||"[]"); } catch { layers=[]; }
         if(Array.isArray(layers)&&layers.length){
@@ -304,6 +343,7 @@ function createInventoryService(db, auth) {
     const transfer=db.prepare("SELECT t.*,fl.name AS from_location_name,tl.name AS to_location_name FROM transfers t JOIN locations fl ON fl.id=t.from_location_id JOIN locations tl ON tl.id=t.to_location_id WHERE t.id=?").get(transferId);
     if(!transfer||(user.role!=="owner"&&user.locationId!==transfer.from_location_id&&user.locationId!==transfer.to_location_id))throw new Error("Transfer was not found in your permitted locations.");
     const items=db.prepare("SELECT ti.id,ti.product_id,p.name AS product_name,p.product_type,ti.requested_quantity,ti.dispatched_quantity,ti.received_quantity FROM transfer_items ti JOIN products p ON p.id=ti.product_id WHERE ti.transfer_id=? ORDER BY ti.rowid").all(transferId);
+    for(const item of items)item.devices=db.prepare("SELECT tdi.device_id,d.imei,tdi.status FROM transfer_device_items tdi JOIN devices d ON d.id=tdi.device_id WHERE tdi.transfer_item_id=? ORDER BY d.imei").all(item.id);
     return {transfer,items};
   }
 
