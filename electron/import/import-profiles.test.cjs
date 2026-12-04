@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { parseDelimitedText } = require("./external-import.cjs");
-const { PROFILES, suggestProfileMapping, previewProfileImport } = require("./import-profiles.cjs");
+const { PROFILES, parseNumericCell, suggestProfileMapping, previewProfileImport } = require("./import-profiles.cjs");
 
 test("suggests product fields from common Indian inventory export headers", () => {
   const parsed = parseDelimitedText("Product Name,Item Code,Barcode,Purchase Rate,MRP,GST,Category\nUSB Cable,C-1,89001,35.50,60,18,Cables");
@@ -48,4 +48,12 @@ test("unknown profiles are rejected and optional unmapped fields are identified"
   const report = previewProfileImport(parsed, "products");
   assert.equal(report.ready, true);
   assert.ok(report.unmappedOptionalFields.includes("barcode"));
+});
+
+test("parses rupee symbols, Rs prefixes and Indian comma grouping", () => {
+  assert.equal(parseNumericCell("₹ 1,20,500.50"), 120500.5);
+  assert.equal(parseNumericCell("Rs. 2,450"), 2450);
+  const parsed = parseDelimitedText("Product Name,Purchase Price,MRP\nCable,₹ 1,200.50,Rs. 1,499");
+  const preview = previewProfileImport(parsed, "products");
+  assert.equal(preview.ready, true);
 });
