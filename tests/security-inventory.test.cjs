@@ -344,14 +344,14 @@ test("duplicate IMEI values are rejected by the database", () => {
   db.close();
 });
 
-test("database migrations reach version 16 and app data survives reopening", () => {
+test("database migrations reach version 17 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion, 16);
+  assert.equal(opened.schemaVersion, 17);
   opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
   opened.close();
   opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion, 16);
+  assert.equal(opened.schemaVersion, 17);
   assert.deepEqual(JSON.parse(opened.db.prepare("SELECT value FROM app_kv WHERE key=?").get("shekh-stock-v3").value),{products:[{id:"p1"}]});
   opened.close();
   fs.rmSync(folder,{recursive:true,force:true});
@@ -447,7 +447,7 @@ test("schema version 5 upgrades to version 15 without losing existing locations"
   legacy.close();
 
   const upgraded=openDatabase(folder);
-  assert.equal(upgraded.schemaVersion, 16);
+  assert.equal(upgraded.schemaVersion, 17);
   assert.equal(upgraded.db.prepare("SELECT name FROM locations WHERE id='legacy-shop'").get().name,"Legacy Shop");
   const purchaseColumns=upgraded.db.pragma("table_info(purchases)").map(column=>column.name);
   assert.ok(purchaseColumns.includes("idempotency_key"));
@@ -919,8 +919,9 @@ test("owner profit summary uses verified purchase costs, reverses customer retur
   assert.equal(summary.damage_loss_minor,200);
   assert.equal(summary.damage_is_separate,true);
   assert.equal(summary.cost_data_complete,true);
-  db.prepare("INSERT INTO sales(id,invoice_number,location_id,subtotal_minor,discount_minor,tax_minor,total_minor,status,created_by,legacy_source_id,legacy_metadata_json) VALUES ('legacy-sale','LEGACY-UNKNOWN','shop-a',1000,0,0,1000,'completed',(SELECT id FROM users WHERE username='owner'),'legacy-sale-source','{}')").run();
+  db.prepare("INSERT INTO sales(id,invoice_number,location_id,subtotal_minor,discount_minor,tax_minor,total_minor,status,created_by,legacy_source_id,legacy_metadata_json) VALUES ('legacy-sale','LEGACY-UNKNOWN','shop-a',1000,0,0,1000,'draft',(SELECT id FROM users WHERE username='owner'),'legacy-sale-source','{}')").run();
   db.prepare("INSERT INTO sale_items(id,sale_id,product_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,cost_status,legacy_source_id,legacy_metadata_json) VALUES ('legacy-line','legacy-sale','p1',1,1000,0,0,1000,'unverified','legacy-line-source','{\\\"costVerified\\\":false}')").run();
+  db.prepare("UPDATE sales SET status='completed' WHERE id='legacy-sale'").run();
   const incomplete=commerce.getProfitSummary(owner);
   assert.equal(incomplete.cost_data_complete,false);
   assert.equal(incomplete.unverified_sale_item_count,1);
