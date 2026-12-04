@@ -94,8 +94,12 @@ function createExternalImportService(db) {
     const { parsed, profile, mapping = {}, defaults = {}, duplicateMode = "error", fileName = "" } = input;
     if (!parsed || !Array.isArray(parsed.headers) || !Array.isArray(parsed.rows)) throw new Error("External import preview is missing or expired.");
     if (!["error","skip"].includes(duplicateMode)) throw new Error("Choose a valid duplicate handling option.");
-    const report = previewProfileImport(parsed, profile, mapping, defaults);
-    if (!report.ready) throw new Error("Import is blocked. Correct the preview errors before importing: " + report.blockers.concat(report.rowErrors.slice(0,5).map(row => "Line "+row.line+": "+row.errors.join(" "))).join(" "));
+    const report = preview(user, input);
+    if (!report.ready || (duplicateMode === "error" && report.existingConflicts.length)) {
+      const messages = report.blockers.concat(report.rowErrors.slice(0,5).map(row => "Line "+row.line+": "+row.errors.join(" ")), report.referenceErrors.map(row => "Line "+row.line+": "+row.message));
+      if (duplicateMode === "error" && report.existingConflicts.length) messages.push(report.existingConflicts.length + " existing record(s) conflict with this import. Select skip existing records to continue without overwriting.");
+      throw new Error("Import is blocked. Correct the preview errors before importing: " + messages.join(" "));
+    }
     const rows = mapProfileRows(parsed, profile, mapping, defaults);
     const canonicalRows = rows.map(record=>record.values).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
     const sourceHash = createHash("sha256").update(JSON.stringify({profile,rows:canonicalRows})).digest("hex");
