@@ -2,7 +2,7 @@ const { normalizeHeader, planMappedImport } = require("./external-import.cjs");
 
 function parseNumericCell(value) {
   if (value === undefined || value === null || String(value).trim() === "") return null;
-  const cleaned = String(value).trim().replace(/^(?:₹|rs\\.?)\\s*/i,"").replace(/,/g,"").replace(/\\s/g,"");
+  const cleaned = String(value).trim().replace(/^(?:₹|rs\.?)\s*/i,"").replace(/,/g,"").replace(/\s/g,"");
   const number = Number(cleaned);
   return Number.isFinite(number) ? number : NaN;
 }
