@@ -9,6 +9,84 @@ const toMinor = value => {
 };
 
 function createExternalImportService(db) {
+  function preview(user, input) {
+    if (!user || user.role !== "owner") throw new Error("Only the owner can preview external business data.");
+    const { parsed, profile, mapping = {}, defaults = {} } = input;
+    const report = preview(user, input);
+    const rows = mapProfileRows(parsed, profile, mapping, defaults);
+    const existingConflicts = [];
+    const referenceErrors = [];
+    if (report.ready && profile === "products") {
+      for (const record of rows) {
+        const row = record.values;
+        const bySku = row.sku ? db.prepare("SELECT id FROM products WHERE sku=?").get(row.sku) : null;
+        const byBarcode = row.barcode ? db.prepare("SELECT id FROM products WHERE barcode=?").get(row.barcode) : null;
+        const byDescription = !row.sku && !row.barcode
+          ? db.prepare("SELECT id FROM products WHERE lower(trim(name))=lower(trim(?)) AND lower(trim(COALESCE(brand,'')))=lower(trim(?)) AND lower(trim(COALESCE(model,'')))=lower(trim(?)) LIMIT 1").get(row.name,row.brand||"",row.model||"")
+          : null;
+        if ((bySku && byBarcode && bySku.id !== byBarcode.id) || bySku || byBarcode || byDescription) {
+          existingConflicts.push({line:record.line,message:"Product SKU, barcode or matching name/brand/model already exists."});
+        }
+      }
+    } else if (report.ready && profile === "suppliers") {
+      for (const record of rows) {
+        if (db.prepare("SELECT id FROM suppliers WHERE lower(trim(name))=lower(trim(?)) LIMIT 1").get(record.values.name)) {
+          existingConflicts.push({line:record.line,message:"Supplier already exists."});
+        }
+      }
+    } else if (report.ready && profile === "customers") {
+      for (const record of rows) {
+        const row=record.values;
+        const found=row.phone
+          ? db.prepare("SELECT id FROM customers WHERE phone=? LIMIT 1").get(row.phone)
+          : db.prepare("SELECT id FROM customers WHERE lower(trim(name))=lower(trim(?)) AND COALESCE(address,'')=COALESCE(?,'') LIMIT 1").get(row.name,row.address||null);
+        if(found) existingConflicts.push({line:record.line,message:"Customer already exists."});
+      }
+    } else if (report.ready && profile === "locations") {
+      for (const record of rows) {
+        const found=db.prepare("SELECT id,type FROM locations WHERE lower(trim(name))=lower(trim(?)) LIMIT 1").get(record.values.name);
+        if(found) {
+          if(found.type!==String(record.values.type).toLowerCase()) referenceErrors.push({line:record.line,message:"Location name already exists with a different type."});
+          else existingConflicts.push({line:record.line,message:"Location already exists."});
+        }
+      }
+    } else if (report.ready && profile === "opening_stock") {
+      const seenImeis=new Set();
+      for (const record of rows) {
+        const row=record.values, matches=[];
+        for (const [column,value] of [["barcode",row.productBarcode],["sku",row.productSku],["name",row.productName]]) {
+          if(!value)continue;
+          const found=column==="name"
+            ? db.prepare("SELECT id,product_type FROM products WHERE is_active=1 AND lower(trim(name))=lower(trim(?)) ORDER BY name LIMIT 2").all(value)
+            : [db.prepare("SELECT id,product_type FROM products WHERE is_active=1 AND "+column+"=?").get(value)].filter(Boolean);
+          if(found.length>1){referenceErrors.push({line:record.line,message:"Product name is ambiguous; use a barcode or SKU."});continue;}
+          if(found[0])matches.push(found[0]);
+        }
+        const ids=[...new Set(matches.map(item=>item.id))];
+        if(ids.length!==1){referenceErrors.push({line:record.line,message:"Product does not match exactly one active product."});continue;}
+        const product=matches.find(item=>item.id===ids[0]);
+        if(!db.prepare("SELECT id FROM locations WHERE is_active=1 AND lower(trim(name))=lower(trim(?))").get(row.locationName)) {
+          referenceErrors.push({line:record.line,message:"Active shop/godown was not found."});
+        }
+        const quantity=parseNumericCell(row.quantity);
+        if(product.product_type==="mobile"&&(!row.imei||quantity!==1)) referenceErrors.push({line:record.line,message:"Mobile opening stock requires one 15-digit IMEI per phone."});
+        if(product.product_type!=="mobile"&&row.imei) referenceErrors.push({line:record.line,message:"IMEI is only valid for mobile products."});
+        if(row.imei){
+          const imei=row.imei.replace(/\s/g,"");
+          if(db.prepare("SELECT id FROM devices WHERE imei=?").get(imei)) referenceErrors.push({line:record.line,message:"IMEI already exists in this database."});
+          if(seenImeis.has(imei)) referenceErrors.push({line:record.line,message:"IMEI is duplicated in this file."});
+          seenImeis.add(imei);
+        }
+      }
+    }
+    report.existingConflicts=existingConflicts;
+    report.referenceErrors=referenceErrors;
+    report.ready=report.blockers.length===0&&report.rowErrors.length===0&&referenceErrors.length===0;
+    report.counts.existingConflicts=existingConflicts.length;
+    report.counts.referenceErrors=referenceErrors.length;
+    return report;
+  }
+
   const runImport = db.transaction((user, input) => {
     if (!user || user.role !== "owner") throw new Error("Only the owner can import external business data.");
     const { parsed, profile, mapping = {}, defaults = {}, duplicateMode = "error", fileName = "" } = input;
@@ -154,7 +232,7 @@ function createExternalImportService(db) {
       .run(randomUUID(),user.id,"external_data_imported","external_import",importId,JSON.stringify({profile,imported:result.imported,skipped:result.skipped,sourceRows:result.sourceRows,fileName:result.fileName}));
     return { ...result, importId, replayed:false };
   });
-  return { import: (user,input) => runImport(user,input) };
+  return { preview, import: (user,input) => runImport(user,input) };
 }
 
 module.exports = { createExternalImportService };
