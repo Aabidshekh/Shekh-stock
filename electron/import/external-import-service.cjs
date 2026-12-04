@@ -24,7 +24,9 @@ function createExternalImportService(db) {
         const byDescription = !row.sku && !row.barcode
           ? db.prepare("SELECT id FROM products WHERE lower(trim(name))=lower(trim(?)) AND lower(trim(COALESCE(brand,'')))=lower(trim(?)) AND lower(trim(COALESCE(model,'')))=lower(trim(?)) LIMIT 1").get(row.name,row.brand||"",row.model||"")
           : null;
-        if ((bySku && byBarcode && bySku.id !== byBarcode.id) || bySku || byBarcode || byDescription) {
+        if (bySku && byBarcode && bySku.id !== byBarcode.id) {
+          referenceErrors.push({line:record.line,message:"SKU and barcode point to two different existing products."});
+        } else if (bySku || byBarcode || byDescription) {
           existingConflicts.push({line:record.line,message:"Product SKU, barcode or matching name/brand/model already exists."});
         }
       }
