@@ -79,7 +79,10 @@ function createInventoryService(db, auth) {
       .run(transferId, transferNumber, fromLocationId, toLocationId, "requested", user.id,JSON.stringify({requestFingerprint,idempotencyKey:requestKey||null}));
     const insertItem = db.prepare("INSERT INTO transfer_items(id,transfer_id,product_id,requested_quantity) VALUES (?,?,?,?)");
     for (const item of items) {
-      if (!getProduct.get(item.productId) || !Number.isInteger(item.quantity) || item.quantity <= 0) throw new Error("Invalid transfer item.");
+      const product=getProduct.get(item.productId);
+      if (!product || !Number.isInteger(item.quantity) || item.quantity <= 0) throw new Error("Invalid transfer item.");
+      if (product.product_type === "mobile") throw new Error("Mobile transfers require an IMEI-level device transfer workflow and are not enabled in this build.");
+      if (item.deviceId) throw new Error("Device IDs can only be used with the IMEI transfer workflow.");
       insertItem.run(randomUUID(), transferId, item.productId, item.quantity);
     }
     db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
