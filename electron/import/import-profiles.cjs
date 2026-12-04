@@ -74,11 +74,15 @@ const PROFILES = Object.freeze({
     label: "Shops and Godowns",
     fields: {
       name: { required: true, aliases: ["name","location","location_name","shop","shop_name","godown","warehouse","warehouse_name"] },
-      type: { required: true, aliases: ["type","location_type","shop_type"] }
+      type: { required: true, aliases: ["type","location_type","shop_type"] },
+      gstin: { aliases: ["gstin","gst_number","gst_no","tax_id"] }
     },
     unique: ["name"],
     validate(row) {
-      return row.type && !["shop","godown"].includes(row.type.trim().toLowerCase()) ? ["type must be shop or godown."] : [];
+      const errors = [];
+      if (row.type && !["shop","godown"].includes(row.type.trim().toLowerCase())) errors.push("type must be shop or godown.");
+      if (row.gstin && !/^[0-9A-Z]{15}$/i.test(row.gstin.replace(/\\s/g,""))) errors.push("gstin must contain 15 letters/numbers.");
+      return errors;
     }
   },
   opening_stock: {
