@@ -62,21 +62,21 @@ function createInventoryService(db, auth) {
     return moveStock({ ...input, userId: user.id });
   }
 
-  const createTransfer = db.transaction(({ fromLocationId, toLocationId, items, user }) => {
+  const createTransfer = db.transaction(({ fromLocationId, toLocationId, items, user, idempotencyKey = "" }) => {
     if (user.role !== "owner" && user.locationId !== toLocationId) throw new Error("Staff can request stock only for their assigned shop.");
     if (!Array.isArray(items) || !items.length) throw new Error("Transfer must contain at least one item.");
     if (fromLocationId === toLocationId || !getLocation.get(fromLocationId) || !getLocation.get(toLocationId)) throw new Error("Invalid transfer locations.");
-    const idempotencyKey=String(arguments[0]?.idempotencyKey||"").trim();
-    if(idempotencyKey.length>160)throw new Error("Transfer request key is too long.");
+    const requestKey=String(idempotencyKey||"").trim();
+    if(requestKey.length>160)throw new Error("Transfer request key is too long.");
     const requestFingerprint=JSON.stringify({fromLocationId,toLocationId,items:items.map(x=>({productId:x.productId,quantity:x.quantity,deviceId:x.deviceId||null})).sort((a,b)=>String(a.productId).localeCompare(String(b.productId))||String(a.deviceId||"").localeCompare(String(b.deviceId||""))||a.quantity-b.quantity)});
-    if(idempotencyKey){
-      const existing=db.prepare("SELECT id,transfer_number,legacy_metadata_json FROM transfers WHERE legacy_source_id=?").get(idempotencyKey);
+    if(requestKey){
+      const existing=db.prepare("SELECT id,transfer_number,legacy_metadata_json FROM transfers WHERE legacy_source_id=?").get(requestKey);
       if(existing){let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}if(metadata.requestFingerprint!==requestFingerprint)throw new Error("This transfer request key was already used for a different transfer.");return {transferId:existing.id,transferNumber:existing.transfer_number,status:"requested",replayed:true};}
     }
     const transferId = randomUUID();
     const transferNumber = "TR-" + Date.now().toString(36).toUpperCase() + "-" + randomUUID().slice(0,6).toUpperCase();
     db.prepare("INSERT INTO transfers(id,transfer_number,from_location_id,to_location_id,status,requested_by,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?)")
-      .run(transferId, transferNumber, fromLocationId, toLocationId, "requested", user.id,idempotencyKey||null,JSON.stringify({requestFingerprint}));
+      .run(transferId, transferNumber, fromLocationId, toLocationId, "requested", user.id,requestKey||null,JSON.stringify({requestFingerprint}));
     const insertItem = db.prepare("INSERT INTO transfer_items(id,transfer_id,product_id,requested_quantity) VALUES (?,?,?,?)");
     for (const item of items) {
       if (!getProduct.get(item.productId) || !Number.isInteger(item.quantity) || item.quantity <= 0) throw new Error("Invalid transfer item.");
