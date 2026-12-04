@@ -80,7 +80,7 @@ test("existing records are never overwritten and require an explicit skip choice
   const {db,user,service}=fixture(t);
   db.prepare("INSERT INTO products(id,sku,name,product_type) VALUES ('existing','SKU-1','Existing Cable','accessory')").run();
   const parsed=parseDelimitedText("Name,SKU\nCable,SKU-1");
-  assert.throws(()=>service.import(user,{parsed,profile:"products",defaults:{productType:"accessory"}}),/already exists/);
+  assert.throws(()=>service.import(user,{parsed,profile:"products",defaults:{productType:"accessory"}}),/existing record\(s\) conflict/);
   const skipped=service.import(user,{parsed,profile:"products",defaults:{productType:"accessory"},duplicateMode:"skip"});
   assert.equal(skipped.imported,0);
   assert.equal(skipped.skipped,1);
@@ -93,6 +93,16 @@ test("rejects non-owner imports and malformed previews without writing", t => {
   assert.throws(()=>service.import({id:"staff",role:"staff"},{parsed,profile:"products"}),/Only the owner/);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM products").get().n,0);
   assert.throws(()=>service.import({id:"owner-test",role:"owner"},{parsed:{...parsed,issues:[{line:2,message:"broken row"}]},profile:"products"}),/Import is blocked/);
+});
+
+
+test("import commit reruns database-aware preflight and blocks unresolved references", t => {
+  const {db,user,service}=fixture(t);
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-1','Shop 1','shop')").run();
+  const parsed=parseDelimitedText("Barcode,Location,Qty\\nMISSING,Shop 1,5");
+  assert.throws(()=>service.import(user,{parsed,profile:"opening_stock"}),/Product does not match exactly one active product/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchases").get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM external_import_runs").get().n,0);
 });
 
 test("imports shop and godown GSTIN values without losing location type", t => {
