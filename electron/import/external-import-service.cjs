@@ -1,0 +1,139 @@
+const { randomUUID, createHash } = require("node:crypto");
+const { mapProfileRows, previewProfileImport } = require("./import-profiles.cjs");
+
+const toMinor = value => Math.round(Number(value || 0) * 100);
+
+function createExternalImportService(db) {
+  const runImport = db.transaction((user, input) => {
+    if (!user || user.role !== "owner") throw new Error("Only the owner can import external business data.");
+    const { parsed, profile, mapping = {}, duplicateMode = "error", fileName = "" } = input;
+    if (!parsed || !Array.isArray(parsed.headers) || !Array.isArray(parsed.rows)) throw new Error("External import preview is missing or expired.");
+    if (!["error","skip"].includes(duplicateMode)) throw new Error("Choose a valid duplicate handling option.");
+    const report = previewProfileImport(parsed, profile, mapping);
+    if (!report.ready) throw new Error("Import is blocked. Correct the preview errors before importing: " + report.blockers.concat(report.rowErrors.slice(0,5).map(row => "Line "+row.line+": "+row.errors.join(" "))).join(" "));
+    const rows = mapProfileRows(parsed, profile, mapping);
+    const sourceHash = createHash("sha256").update(JSON.stringify({headers:parsed.headers,rows:parsed.rows})).digest("hex");
+    const mappingHash = createHash("sha256").update(JSON.stringify({mapping:report.mapping,duplicateMode})).digest("hex");
+    const existingRun = db.prepare("SELECT id,result_json FROM external_import_runs WHERE profile=? AND source_hash=? AND mapping_hash=?").get(profile,sourceHash,mappingHash);
+    if (existingRun) return { ...JSON.parse(existingRun.result_json), replayed:true, importId:existingRun.id };
+
+    const result = { profile, imported:0, skipped:0 };
+    const skipOrThrow = message => {
+      if (duplicateMode === "skip") { result.skipped++; return true; }
+      throw new Error(message + " Select 'skip existing records' to continue without overwriting them.");
+    };
+
+    if (profile === "products") {
+      for (const record of rows) {
+        const row = record.values;
+        const bySku = row.sku ? db.prepare("SELECT id FROM products WHERE sku=?").get(row.sku) : null;
+        const byBarcode = row.barcode ? db.prepare("SELECT id FROM products WHERE barcode=?").get(row.barcode) : null;
+        if (bySku && byBarcode && bySku.id !== byBarcode.id) throw new Error("Line "+record.line+": SKU and barcode belong to different existing products.");
+        if (bySku || byBarcode) { skipOrThrow("Line "+record.line+": product SKU/barcode already exists."); continue; }
+        db.prepare("INSERT INTO products(id,sku,barcode,name,brand,model,category,product_type,purchase_price_minor,selling_price_minor,gst_percent,low_stock_limit) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)").run(
+          randomUUID(),row.sku||null,row.barcode||null,row.name,String(row.brand||""),String(row.model||""),String(row.category||""),
+          String(row.productType||"accessory").toLowerCase(),toMinor(row.purchasePrice),toMinor(row.sellingPrice),
+          Number(row.gstPercent||0),Number(row.lowStockLimit||0)
+        );
+        result.imported++;
+      }
+    } else if (profile === "suppliers") {
+      for (const record of rows) {
+        const row = record.values;
+        const existing = db.prepare("SELECT id FROM suppliers WHERE lower(trim(name))=lower(trim(?)) LIMIT 1").get(row.name);
+        if (existing) { skipOrThrow("Line "+record.line+": supplier already exists."); continue; }
+        db.prepare("INSERT INTO suppliers(id,name,phone,gstin,address,note) VALUES (?,?,?,?,?,?)")
+          .run(randomUUID(),row.name,row.phone||null,row.gstin?row.gstin.replace(/\s/g,"").toUpperCase():null,row.address||null,row.note||null);
+        result.imported++;
+      }
+    } else if (profile === "customers") {
+      for (const record of rows) {
+        const row = record.values;
+        const existing = row.phone
+          ? db.prepare("SELECT id FROM customers WHERE phone=? LIMIT 1").get(row.phone)
+          : db.prepare("SELECT id FROM customers WHERE lower(trim(name))=lower(trim(?)) AND COALESCE(address,'')=COALESCE(?,'') LIMIT 1").get(row.name,row.address||null);
+        if (existing) { skipOrThrow("Line "+record.line+": customer already exists."); continue; }
+        db.prepare("INSERT INTO customers(id,name,phone,address,note) VALUES (?,?,?,?,?)")
+          .run(randomUUID(),row.name,row.phone||null,row.address||null,row.note||null);
+        result.imported++;
+      }
+    } else if (profile === "locations") {
+      for (const record of rows) {
+        const row = record.values;
+        const existing = db.prepare("SELECT id,type FROM locations WHERE lower(trim(name))=lower(trim(?)) LIMIT 1").get(row.name);
+        if (existing) {
+          if (existing.type !== row.type.toLowerCase()) throw new Error("Line "+record.line+": location name already exists with a different type.");
+          skipOrThrow("Line "+record.line+": location already exists.");
+          continue;
+        }
+        db.prepare("INSERT INTO locations(id,name,type) VALUES (?,?,?)").run(randomUUID(),row.name,row.type.toLowerCase());
+        result.imported++;
+      }
+    } else if (profile === "opening_stock") {
+      const prepared = rows.map(record => {
+        const row = record.values;
+        const matches = [];
+        for (const [column,value] of [["barcode",row.productBarcode],["sku",row.productSku],["name",row.productName]]) {
+          if (!value) continue;
+          const found = column === "name"
+            ? db.prepare("SELECT id,product_type,purchase_price_minor,selling_price_minor,gst_percent FROM products WHERE is_active=1 AND lower(trim(name))=lower(trim(?)) ORDER BY name LIMIT 2").all(value)
+            : [db.prepare("SELECT id,product_type,purchase_price_minor,selling_price_minor,gst_percent FROM products WHERE is_active=1 AND "+column+"=?").get(value)].filter(Boolean);
+          if (found.length > 1) throw new Error("Line "+record.line+": product name is ambiguous; use barcode or SKU.");
+          if (found[0]) matches.push(found[0]);
+        }
+        const ids = [...new Set(matches.map(match=>match.id))];
+        if (ids.length !== 1) throw new Error("Line "+record.line+": product could not be matched to exactly one existing product.");
+        const product = matches.find(match=>match.id===ids[0]);
+        const location = db.prepare("SELECT id FROM locations WHERE is_active=1 AND lower(trim(name))=lower(trim(?))").get(row.locationName);
+        if (!location) throw new Error("Line "+record.line+": active shop/godown was not found.");
+        const quantity = Number(row.quantity);
+        const cost = row.purchasePrice === undefined || row.purchasePrice === "" ? product.purchase_price_minor : toMinor(row.purchasePrice);
+        const selling = row.sellingPrice === undefined || row.sellingPrice === "" ? product.selling_price_minor : toMinor(row.sellingPrice);
+        if (product.product_type === "mobile" && (!row.imei || quantity !== 1)) throw new Error("Line "+record.line+": mobile opening stock requires one 15-digit IMEI per row.");
+        if (product.product_type !== "mobile" && row.imei) throw new Error("Line "+record.line+": IMEI can only be imported for mobile products.");
+        if (row.imei && db.prepare("SELECT id FROM devices WHERE imei=?").get(row.imei.replace(/\s/g,""))) throw new Error("Line "+record.line+": IMEI already exists in this database.");
+        return { line:record.line,row,product,location,quantity,cost,selling,imei:row.imei?row.imei.replace(/\s/g,""):null };
+      });
+      const imeis = prepared.filter(item=>item.imei).map(item=>item.imei);
+      if (new Set(imeis).size !== imeis.length) throw new Error("The file contains duplicate IMEI numbers.");
+      if (prepared.some(item=>item.location.id!==prepared[0].location.id)) throw new Error("Import opening stock for one location at a time so each purchase and stock movement is assigned correctly.");
+      const purchaseId = randomUUID();
+      const purchaseNumber = "EXT-OPEN-" + purchaseId.slice(0,12).toUpperCase();
+      const subtotal = prepared.reduce((sum,item)=>sum+item.quantity*item.cost,0);
+      db.prepare("INSERT INTO purchases(id,purchase_number,location_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by,idempotency_key,request_fingerprint) VALUES (?,?,?,'External opening stock import',?,0,?,'received',?,?,?)")
+        .run(purchaseId,purchaseNumber,prepared[0].location.id,subtotal,subtotal,user.id,"external-import-"+sourceHash,sourceHash);
+      for (const item of prepared) {
+        const batchId = randomUUID();
+        db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,supplier_name,reference_id) VALUES (?,?,?, ?,?,?,?,?,?,?)")
+          .run(batchId,item.product.id,item.location.id,"EXT-OPEN",item.quantity,item.quantity,item.cost,item.selling,"External opening stock import",purchaseId);
+        db.prepare("INSERT INTO purchase_items(id,purchase_id,product_id,batch_id,quantity,unit_cost_minor,gst_percent,line_total_minor) VALUES (?,?,?,?,?,?,0,?)")
+          .run(randomUUID(),purchaseId,item.product.id,batchId,item.quantity,item.cost,item.quantity*item.cost);
+        const current = db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id=?").get(item.product.id,item.location.id)?.quantity || 0;
+        db.prepare("INSERT INTO inventory_balances(product_id,location_id,quantity,updated_at) VALUES (?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(product_id,location_id) DO UPDATE SET quantity=excluded.quantity,updated_at=CURRENT_TIMESTAMP")
+          .run(item.product.id,item.location.id,current+item.quantity);
+        db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(item.product.id,item.location.id);
+        db.prepare("INSERT INTO stock_movements(id,product_id,from_location_id,to_location_id,quantity,movement_type,reference_type,reference_id,created_by,note) VALUES (?,?,NULL,?,?,'purchase','purchase',?,?,?)")
+          .run(randomUUID(),item.product.id,item.location.id,item.quantity,purchaseId,user.id,"External opening stock import");
+        if (item.imei) db.prepare("INSERT INTO devices(id,imei,product_id,location_id,batch_id,status,purchase_price_minor,selling_price_minor) VALUES (?,?,?,?,?,'in_stock',?,?)")
+          .run(randomUUID(),item.imei,item.product.id,item.location.id,batchId,item.cost,item.selling);
+        result.imported++;
+      }
+      result.purchaseId = purchaseId;
+      result.purchaseNumber = purchaseNumber;
+    } else {
+      throw new Error("This import profile is not enabled for database import.");
+    }
+
+    result.sourceRows = parsed.rows.length;
+    result.fileName = String(fileName).slice(0,180);
+    const importId = randomUUID();
+    db.prepare("INSERT INTO external_import_runs(id,profile,source_hash,mapping_hash,source_file_name,imported_count,skipped_count,result_json,created_by) VALUES (?,?,?,?,?,?,?,?,?)")
+      .run(importId,profile,sourceHash,mappingHash,result.fileName,result.imported,result.skipped,JSON.stringify(result),user.id);
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+      .run(randomUUID(),user.id,"external_data_imported","external_import",importId,JSON.stringify({profile,imported:result.imported,skipped:result.skipped,sourceRows:result.sourceRows,fileName:result.fileName}));
+    return { ...result, importId, replayed:false };
+  });
+  return { import: (user,input) => runImport(user,input) };
+}
+
+module.exports = { createExternalImportService };
