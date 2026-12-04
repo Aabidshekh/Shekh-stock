@@ -22,7 +22,7 @@ function fixture(t) {
 test("imports products with prices stored in paise and makes identical retries idempotent", t => {
   const {db,user,service}=fixture(t);
   const parsed=parseDelimitedText("Product Name,Item Code,Barcode,Purchase Rate,MRP,GST,Category\nUSB Cable,C-1,89001,35.50,60,18,Cables");
-  const input={parsed,profile:"products",fileName:"products.csv"};
+  const input={parsed,profile:"products",defaults:{productType:"accessory"},fileName:"products.csv"};
   const first=service.import(user,input);
   const second=service.import(user,input);
   assert.equal(first.imported,1);
@@ -46,7 +46,7 @@ test("imports customers and suppliers into separate master directories", t => {
 
 test("opening stock creates batches, balances, purchase ledger and supports multiple locations", t => {
   const {db,user,service}=fixture(t);
-  const product=service.import(user,{profile:"products",parsed:parseDelimitedText("Name,Barcode,Purchase Price,Selling Price\nUSB Cable,89001,35,60")});
+  const product=service.import(user,{profile:"products",defaults:{productType:"accessory"},parsed:parseDelimitedText("Name,Barcode,Purchase Price,Selling Price\nUSB Cable,89001,35,60")});
   assert.equal(product.imported,1);
   db.prepare("INSERT INTO locations(id,name,type) VALUES (?,?,?)").run("shop-1","Shop 1","shop");
   db.prepare("INSERT INTO locations(id,name,type) VALUES (?,?,?)").run("godown-1","Godown","godown");
@@ -77,8 +77,8 @@ test("existing records are never overwritten and require an explicit skip choice
   const {db,user,service}=fixture(t);
   db.prepare("INSERT INTO products(id,sku,name,product_type) VALUES ('existing','SKU-1','Existing Cable','accessory')").run();
   const parsed=parseDelimitedText("Name,SKU\nCable,SKU-1");
-  assert.throws(()=>service.import(user,{parsed,profile:"products"}),/already exists/);
-  const skipped=service.import(user,{parsed,profile:"products",duplicateMode:"skip"});
+  assert.throws(()=>service.import(user,{parsed,profile:"products",defaults:{productType:"accessory"}}),/already exists/);
+  const skipped=service.import(user,{parsed,profile:"products",defaults:{productType:"accessory"},duplicateMode:"skip"});
   assert.equal(skipped.imported,0);
   assert.equal(skipped.skipped,1);
   assert.equal(db.prepare("SELECT name FROM products WHERE id='existing'").get().name,"Existing Cable");
