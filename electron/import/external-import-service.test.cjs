@@ -1,0 +1,89 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { openDatabase } = require("../database/database.cjs");
+const { parseDelimitedText } = require("./external-import.cjs");
+const { createExternalImportService } = require("./external-import-service.cjs");
+
+function fixture(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(),"shekh-external-import-"));
+  const database = openDatabase(dir);
+  const db = database.db;
+  const user = { id:"owner-test", role:"owner" };
+  db.prepare("INSERT INTO users(id,username,display_name,password_hash,role) VALUES (?,?,?,?,?)")
+    .run(user.id,"owner-test","Owner","test-hash","owner");
+  const service = createExternalImportService(db);
+  t.after(() => { database.close(); fs.rmSync(dir,{recursive:true,force:true}); });
+  return { db,user,service };
+}
+
+test("imports products with prices stored in paise and makes identical retries idempotent", t => {
+  const {db,user,service}=fixture(t);
+  const parsed=parseDelimitedText("Product Name,Item Code,Barcode,Purchase Rate,MRP,GST,Category\nUSB Cable,C-1,89001,35.50,60,18,Cables");
+  const input={parsed,profile:"products",fileName:"products.csv"};
+  const first=service.import(user,input);
+  const second=service.import(user,input);
+  assert.equal(first.imported,1);
+  assert.equal(second.replayed,true);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM products").get().n,1);
+  const product=db.prepare("SELECT purchase_price_minor,selling_price_minor,gst_percent FROM products").get();
+  assert.deepEqual(product,{purchase_price_minor:3550,selling_price_minor:6000,gst_percent:18});
+});
+
+test("imports customers and suppliers into separate master directories", t => {
+  const {db,user,service}=fixture(t);
+  const suppliers=parseDelimitedText("Supplier Name,Mobile,GST No\nVendor A,9876543210,22AAAAA0000A1Z5");
+  const customers=parseDelimitedText("Customer Name,Mobile,Address\nBuyer A,9876543211,Jaipur");
+  assert.equal(service.import(user,{parsed:suppliers,profile:"suppliers"}).imported,1);
+  assert.equal(service.import(user,{parsed:customers,profile:"customers"}).imported,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM suppliers").get().n,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM customers").get().n,1);
+});
+
+test("opening stock creates batches, balances, purchase ledger and supports multiple locations", t => {
+  const {db,user,service}=fixture(t);
+  const product=service.import(user,{profile:"products",parsed:parseDelimitedText("Name,Barcode,Purchase Price,Selling Price\nUSB Cable,89001,35,60")});
+  assert.equal(product.imported,1);
+  const locationA=db.prepare("INSERT INTO locations(id,name,type) VALUES (?,?,?)").run("shop-1","Shop 1","shop");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES (?,?,?)").run("godown-1","Godown","godown");
+  const stock=parseDelimitedText("Barcode,Location,Qty,Purchase Price,Selling Price\n89001,Shop 1,10,35,60\n89001,Godown,20,34,59");
+  const result=service.import(user,{parsed:stock,profile:"opening_stock",fileName:"opening.csv"});
+  assert.equal(result.imported,2);
+  assert.equal(result.purchases.length,2);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE location_id='shop-1'").get().quantity,10);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE location_id='godown-1'").get().quantity,20);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM batches").get().n,2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE movement_type='purchase'").get().n,2);
+});
+
+test("mobile opening stock requires a unique 15-digit IMEI per phone", t => {
+  const {db,user,service}=fixture(t);
+  service.import(user,{profile:"products",parsed:parseDelimitedText("Name,Barcode,Type\nPhone A,PHONE-1,mobile")});
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-1','Shop 1','shop')").run();
+  const parsed=parseDelimitedText("Barcode,Location,Qty,IMEI\nPHONE-1,Shop 1,1,123456789012345");
+  const result=service.import(user,{parsed,profile:"opening_stock"});
+  assert.equal(result.imported,1);
+  assert.equal(db.prepare("SELECT imei,status FROM devices").get().status,"in_stock");
+  assert.throws(()=>service.import(user,{parsed,profile:"opening_stock",mapping:{productBarcode:"Barcode",locationName:"Location",quantity:"Qty",imei:"IMEI"}}),/already imported|already exists/i);
+});
+
+test("existing records are never overwritten and require an explicit skip choice", t => {
+  const {db,user,service}=fixture(t);
+  db.prepare("INSERT INTO products(id,sku,name,product_type) VALUES ('existing','SKU-1','Existing Cable','accessory')").run();
+  const parsed=parseDelimitedText("Name,SKU\nCable,SKU-1");
+  assert.throws(()=>service.import(user,{parsed,profile:"products"}),/already exists/);
+  const skipped=service.import(user,{parsed,profile:"products",duplicateMode:"skip"});
+  assert.equal(skipped.imported,0);
+  assert.equal(skipped.skipped,1);
+  assert.equal(db.prepare("SELECT name FROM products WHERE id='existing'").get().name,"Existing Cable");
+});
+
+test("rejects non-owner imports and malformed previews without writing", t => {
+  const {db,service}=fixture(t);
+  const parsed=parseDelimitedText("Name\nCable");
+  assert.throws(()=>service.import({id:"staff",role:"staff"},{parsed,profile:"products"}),/Only the owner/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM products").get().n,0);
+  assert.throws(()=>service.import({id:"owner-test",role:"owner"},{parsed:{...parsed,issues:[{line:2,message:"broken row"}]},profile:"products"}),/Import is blocked/);
+});
