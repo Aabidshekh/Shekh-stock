@@ -1,12 +1,12 @@
-const DELIMITERS = [",", ";", "\\t", "|"];
+const DELIMITERS = [",", ";", "\t", "|"];
 
 function normalizeHeader(value) {
-  return String(value ?? "").replace(/^\\uFEFF/, "").trim().toLowerCase()
+  return String(value ?? "").replace(/^\uFEFF/, "").trim().toLowerCase()
     .replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 }
 
 function detectDelimiter(input) {
-  const sample = String(input ?? "").split(/\\r?\\n/, 1)[0] || "";
+  const sample = String(input ?? "").split(/\r?\n/, 1)[0] || "";
   let best = ",", bestCount = -1;
   for (const delimiter of DELIMITERS) {
     let count = 0, quoted = false;
@@ -25,12 +25,12 @@ function detectDelimiter(input) {
 // silently dropping malformed records or shifting values into wrong columns.
 function parseDelimitedText(input, options = {}) {
   if (typeof input !== "string") throw new TypeError("Import content must be text.");
-  if (input.length > (options.maxBytes ?? 20 * 1024 * 1024)) {
+  if (Buffer.byteLength(input, "utf8") > (options.maxBytes ?? 20 * 1024 * 1024)) {
     throw new Error("Import file exceeds the 20 MB safety limit.");
   }
   const delimiter = options.delimiter || detectDelimiter(input);
   if (!DELIMITERS.includes(delimiter)) throw new Error("Unsupported column separator.");
-  const source = input.replace(/^\\uFEFF/, "");
+  const source = input.replace(/^\uFEFF/, "");
   const records = [];
   const issues = [];
   let row = [], field = "", quoted = false, afterQuote = false, line = 1, rowLine = 1;
@@ -51,22 +51,22 @@ function parseDelimitedText(input, options = {}) {
         else { quoted = false; afterQuote = true; }
       } else {
         field += ch;
-        if (ch === "\\n") line++;
-        else if (ch === "\\r" && source[i + 1] !== "\\n") line++;
+        if (ch === "\n") line++;
+        else if (ch === "\r" && source[i + 1] !== "\n") line++;
       }
       continue;
     }
-    if (afterQuote && ch !== delimiter && ch !== "\\r" && ch !== "\\n" && ch !== " " && ch !== "\\t") {
+    if (afterQuote && ch !== delimiter && ch !== "\r" && ch !== "\n" && ch !== " " && ch !== "\t") {
       issues.push({ line, message: "Unexpected character after a closing quote." });
       afterQuote = false;
     }
     if (ch === '"' && field === "") quoted = true;
     else if (ch === delimiter) pushField();
-    else if (ch === "\\n") { line++; pushRow(); rowLine = line; }
-    else if (ch === "\\r") {
-      if (source[i + 1] === "\\n") { i++; line++; pushRow(); rowLine = line; }
+    else if (ch === "\n") { line++; pushRow(); rowLine = line; }
+    else if (ch === "\r") {
+      if (source[i + 1] === "\n") { i++; line++; pushRow(); rowLine = line; }
       else { line++; pushRow(); rowLine = line; }
-    } else if (!afterQuote || (ch !== " " && ch !== "\\t")) field += ch;
+    } else if (!afterQuote || (ch !== " " && ch !== "\t")) field += ch;
   }
   if (quoted) issues.push({ line: rowLine, message: "A quoted field was not closed." });
   if (row.length || field.length || afterQuote) pushRow();
