@@ -333,6 +333,7 @@ function registerHandlers() {
       defaults: input.defaults || {}
     });
     if (!preview.ready) throw new Error("Import is blocked. Correct all preview and database-reference errors before importing.");
+    if (!["error","skip"].includes(input.duplicateMode || "error")) throw new Error("Choose a valid duplicate handling option.");
     if ((input.duplicateMode || "error") === "error" && preview.existingConflicts?.length) {
       throw new Error("Existing records were found. Choose 'skip existing records' or correct the source data before importing.");
     }
