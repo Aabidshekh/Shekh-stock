@@ -68,7 +68,7 @@ function createInventoryService(db, auth) {
     if (fromLocationId === toLocationId || !getLocation.get(fromLocationId) || !getLocation.get(toLocationId)) throw new Error("Invalid transfer locations.");
     const requestKey=String(idempotencyKey||"").trim();
     if(requestKey.length>160)throw new Error("Transfer request key is too long.");
-    const requestFingerprint=JSON.stringify({fromLocationId,toLocationId,items:items.map(x=>({productId:x.productId,quantity:x.quantity,deviceId:x.deviceId||null})).sort((a,b)=>String(a.productId).localeCompare(String(b.productId))||String(a.deviceId||"").localeCompare(String(b.deviceId||""))||a.quantity-b.quantity)});
+    const requestFingerprint=JSON.stringify({requestedBy:user.id,fromLocationId,toLocationId,items:items.map(x=>({productId:x.productId,quantity:x.quantity,deviceId:x.deviceId||null})).sort((a,b)=>String(a.productId).localeCompare(String(b.productId))||String(a.deviceId||"").localeCompare(String(b.deviceId||""))||a.quantity-b.quantity)});
     if(requestKey){
       const existing=db.prepare("SELECT id,transfer_number,legacy_metadata_json FROM transfers WHERE legacy_source_id=?").get(requestKey);
       if(existing){let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}if(metadata.requestFingerprint!==requestFingerprint)throw new Error("This transfer request key was already used for a different transfer.");return {transferId:existing.id,transferNumber:existing.transfer_number,status:"requested",replayed:true};}
@@ -185,7 +185,7 @@ function createInventoryService(db, auth) {
     const reason=String(input.reason||"").trim();
     if(!reason) throw new Error("Enter a reason for stock out.");
     const method=input.removalMethod==="manual"?"manual":"fifo";
-    const requestFingerprint=JSON.stringify({locationId,reason,note:String(input.note||""),method,items:input.items.map(x=>({productId:x.productId,quantity:x.quantity,batchId:x.batchId||null}))});
+    const requestFingerprint=JSON.stringify({requestedBy:user.id,locationId,reason,note:String(input.note||""),method,items:input.items.map(x=>({productId:x.productId,quantity:x.quantity,batchId:x.batchId||null}))});
     const idempotencyKey=input.idempotencyKey==null?"":String(input.idempotencyKey).trim();
     if(idempotencyKey){
       if(idempotencyKey.length>160) throw new Error("Stock-out request key is too long.");
