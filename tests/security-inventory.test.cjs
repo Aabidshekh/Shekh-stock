@@ -79,6 +79,10 @@ test("shop staff can request, dispatch and partially receive only their transfer
   const commerce=createCommerceService(db,auth);
   commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",idempotencyKey:"transfer-price-purchase",items:[{productId:"p1",quantity:3,unitCostMinor:1000,unitSellingPriceMinor:3000}]});
   const transfer=inventory.createTransfer(staffB,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:4}]});
+  const transferDetails=inventory.getTransferDetails(staffB,transfer.transferId);
+  assert.equal(transferDetails.transfer.to_location_id,"shop-b");
+  assert.equal(transferDetails.items[0].requested_quantity,4);
+  assert.throws(()=>inventory.getTransferDetails(staffB,"missing-transfer"),/permitted locations/);
   const item=db.prepare("SELECT id FROM transfer_items WHERE transfer_id=?").get(transfer.transferId);
   inventory.dispatchTransfer(owner,transfer.transferId);
   assert.throws(()=>inventory.receiveTransfer(staffB,transfer.transferId,[{itemId:"not-an-item",quantity:1}]),/does not belong/);
