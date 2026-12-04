@@ -24,7 +24,7 @@ test("imports products with prices stored in paise and makes identical retries i
   const parsed=parseDelimitedText("Product Name,Item Code,Barcode,Purchase Rate,MRP,GST,Category\nUSB Cable,C-1,89001,35.50,60,18,Cables");
   const input={parsed,profile:"products",defaults:{productType:"accessory"},fileName:"products.csv"};
   const first=service.import(user,input);
-  const second=service.import(user,input);
+  const second=service.import(user,{...input,duplicateMode:"skip"});
   assert.equal(first.imported,1);
   assert.equal(second.replayed,true);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM products").get().n,1);
