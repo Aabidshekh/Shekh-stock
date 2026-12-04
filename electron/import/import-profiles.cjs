@@ -134,7 +134,7 @@ function mapProfileRows(parsed, profileId, overrides = {}, defaults = {}) {
   if (!profile) throw new Error("Unknown import profile.");
   const mapping = { ...suggestProfileMapping(parsed.headers, profileId), ...overrides };
   return parsed.rows.map(record => {
-    const mapped = {};
+    const mapped = Object.fromEntries(Object.keys(profile.fields).map(field => [field, ""]));
     for (const [field, sourceHeader] of Object.entries(mapping)) {
       if (!Object.prototype.hasOwnProperty.call(profile.fields, field)) continue;
       if (!parsed.headers.includes(sourceHeader)) continue;
