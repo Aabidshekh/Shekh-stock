@@ -53,7 +53,7 @@ test("unknown profiles are rejected and optional unmapped fields are identified"
 test("parses rupee symbols, Rs prefixes and Indian comma grouping", () => {
   assert.equal(parseNumericCell("₹ 1,20,500.50"), 120500.5);
   assert.equal(parseNumericCell("Rs. 2,450"), 2450);
-  const parsed = parseDelimitedText("Product Name,Purchase Price,MRP\nCable,"₹ 1,200.50","Rs. 1,499"");
+  const parsed = parseDelimitedText(`Product Name,Purchase Price,MRP\nCable,"₹ 1,200.50","Rs. 1,499"`);
   const preview = previewProfileImport(parsed, "products", {}, {productType:"accessory"});
   assert.equal(preview.ready, true);
 });
