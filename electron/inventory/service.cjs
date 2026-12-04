@@ -178,6 +178,17 @@ function createInventoryService(db, auth) {
     const reason=String(input.reason||"").trim();
     if(!reason) throw new Error("Enter a reason for stock out.");
     const method=input.removalMethod==="manual"?"manual":"fifo";
+    const requestFingerprint=JSON.stringify({locationId,reason,note:String(input.note||""),method,items:input.items.map(x=>({productId:x.productId,quantity:x.quantity,batchId:x.batchId||null}))});
+    const idempotencyKey=input.idempotencyKey==null?"":String(input.idempotencyKey).trim();
+    if(idempotencyKey){
+      if(idempotencyKey.length>160) throw new Error("Stock-out request key is too long.");
+      const existing=db.prepare("SELECT id,legacy_metadata_json FROM stock_outs WHERE legacy_source_id=?").get(idempotencyKey);
+      if(existing){
+        let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}
+        if(metadata.requestFingerprint!==requestFingerprint) throw new Error("This stock-out request key was already used for a different request.");
+        return {stockOutId:existing.id,replayed:true};
+      }
+    }
     const prepared=input.items.map(entry=>{
       const product=getProduct.get(entry.productId);
       if(!product||product.product_type==="service") throw new Error("Select a valid stock product.");
@@ -203,17 +214,6 @@ function createInventoryService(db, auth) {
       return {product,quantity:entry.quantity,current,costMinor,layers};
     });
     if(new Set(prepared.map(item=>item.product.id)).size!==prepared.length) throw new Error("Add each product only once to a stock-out record.");
-    const requestFingerprint=JSON.stringify({locationId,reason,note:String(input.note||""),method,items:input.items.map(x=>({productId:x.productId,quantity:x.quantity,batchId:x.batchId||null}))});
-    const idempotencyKey=input.idempotencyKey==null?"":String(input.idempotencyKey).trim();
-    if(idempotencyKey){
-      if(idempotencyKey.length>160) throw new Error("Stock-out request key is too long.");
-      const existing=db.prepare("SELECT id,legacy_metadata_json FROM stock_outs WHERE legacy_source_id=?").get(idempotencyKey);
-      if(existing){
-        let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}
-        if(metadata.requestFingerprint!==requestFingerprint) throw new Error("This stock-out request key was already used for a different request.");
-        return {stockOutId:existing.id,replayed:true};
-      }
-    }
     const stockOutId=randomUUID();
     db.prepare("INSERT INTO stock_outs(id,location_id,reason,note,removal_method,created_by,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?)")
       .run(stockOutId,locationId,reason,String(input.note||""),method,user.id,idempotencyKey||null,JSON.stringify({requestFingerprint}));
