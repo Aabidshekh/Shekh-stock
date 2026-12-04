@@ -191,9 +191,20 @@ function createCommerceService(db, auth) {
     if(!sale) throw new Error("Completed sale not found.");
     if(user.role!=="owner" && user.locationId!==sale.location_id) throw new Error("Staff can return items only for their assigned shop.");
     if(!Array.isArray(input.items)||input.items.length===0) throw new Error("Select at least one item to return.");
+    const idempotencyKey=String(input.idempotencyKey||"").trim();
+    if(idempotencyKey.length>160)throw new Error("Customer return request key is too long.");
+    const requestFingerprint=JSON.stringify({saleId:sale.id,reason:String(input.reason||""),items:input.items.map(x=>({saleItemId:x.saleItemId,quantity:x.quantity,deviceId:x.deviceId||null})).sort((a,b)=>String(a.saleItemId).localeCompare(String(b.saleItemId)))});
+    if(idempotencyKey){
+      const existing=db.prepare("SELECT id,return_number,legacy_metadata_json FROM sale_returns WHERE legacy_source_id=?").get(idempotencyKey);
+      if(existing){
+        let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}
+        if(metadata.requestFingerprint!==requestFingerprint)throw new Error("This customer return request key was already used for a different return.");
+        return {returnId:existing.id,returnNumber:existing.return_number,replayed:true,itemCount:db.prepare("SELECT COUNT(*) AS n FROM sale_return_items WHERE return_id=?").get(existing.id).n};
+      }
+    }
     const returnId=randomUUID(), returnNumber=String(input.returnNumber||"").trim()||"RET-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
-    db.prepare("INSERT INTO sale_returns(id,return_number,sale_id,location_id,reason,created_by) VALUES (?,?,?,?,?,?)")
-      .run(returnId,returnNumber,sale.id,sale.location_id,String(input.reason||""),user.id);
+    db.prepare("INSERT INTO sale_returns(id,return_number,sale_id,location_id,reason,created_by,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?)")
+      .run(returnId,returnNumber,sale.id,sale.location_id,String(input.reason||""),user.id,idempotencyKey||null,JSON.stringify({requestFingerprint}));
     for(const entry of input.items){
       const sold=db.prepare("SELECT si.*,p.product_type FROM sale_items si JOIN products p ON p.id=si.product_id WHERE si.id=? AND si.sale_id=?").get(entry.saleItemId,sale.id);
       if(!sold||!Number.isInteger(entry.quantity)||entry.quantity<=0) throw new Error("Invalid return item or quantity.");
