@@ -179,6 +179,10 @@ test("mobile purchase requires unique IMEIs and sale consumes the matching devic
   assert.throws(()=>commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:1,unitCostMinor:100000}]}),/IMEI/);
   commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:1,unitCostMinor:100000,imeis:["123456789012345"]}]});
   const device=db.prepare("SELECT id FROM devices WHERE imei='123456789012345'").get();
+  const available=commerce.getAvailableDevices(owner,{locationId:"shop-a",productId:"phone"});
+  assert.equal(available.length,1);
+  assert.equal(available[0].id,device.id);
+  assert.equal("purchase_price_minor" in available[0],false);
   const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"phone",deviceId:device.id,quantity:1,unitPriceMinor:120000}]});
   assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(device.id).status,"sold");
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
