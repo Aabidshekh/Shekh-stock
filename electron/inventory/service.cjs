@@ -85,7 +85,7 @@ function createInventoryService(db, auth) {
       if (!product || !Number.isInteger(item.quantity) || item.quantity <= 0) throw new Error("Invalid transfer item.");
       const deviceIds=Array.isArray(item.deviceIds)?item.deviceIds:[];
       if (product.product_type === "mobile") {
-        if (item.deviceId || deviceIds.length!==item.quantity || deviceIds.some(id=>typeof id!=="string"||!id.trim()) || new Set(deviceIds).size!==deviceIds.length) throw new Error("Every mobile transfer unit must identify one unique IMEI device.");
+        if (item.deviceId || deviceIds.length!==item.quantity || deviceIds.some(id=>typeof id!=="string"||!id.trim()) || new Set(deviceIds).size!==deviceIds.length) throw new Error("Mobile transfers require an IMEI-level device transfer workflow: select one unique IMEI device per unit.");
         for(const deviceId of deviceIds){
           if(requestedDeviceIds.has(deviceId))throw new Error("A mobile IMEI can appear only once in a transfer.");
           requestedDeviceIds.add(deviceId);
