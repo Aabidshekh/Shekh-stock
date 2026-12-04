@@ -205,6 +205,18 @@ test("purchase receipt creates a batch and sale consumes FIFO cost with immutabl
   db.close();
 });
 
+test("mobile stock cannot enter an accessory-only transfer request", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Test Phone','mobile'),('p1','Test Accessory','accessory')").run();
+  assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1}]}),/IMEI-level device transfer workflow/);
+  assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:1,deviceId:"device-1"}]}),/Device IDs can only be used/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transfers").get().n,0);
+  db.close();
+});
+
 test("mobile purchase requires unique IMEIs and sale consumes the matching device", async () => {
   const {db,auth}=fixture();
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
