@@ -8,6 +8,24 @@ const {migrateLegacyCatalog,reconcileLegacyCatalog}=require("../electron/import/
 const {planLegacyStockImport,migrateLegacyStock,reconcileLegacyStock}=require("../electron/import/migrate-legacy-stock.cjs");
 function fixture(){const dir=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-stock-stage-"));const opened=openDatabase(dir);return {db:opened.db,close:()=>{opened.close();fs.rmSync(dir,{recursive:true,force:true})}}}
 function sample(){return {locations:["Shop 1","Main Godown"],locationTypes:{"Shop 1":"shop","Main Godown":"godown"},products:[{id:"phone-1",type:"mobile",name:"Phone",purchasePrice:10000,salePrice:12000,createdLocation:"Shop 1",catalogLocations:["Shop 1"]},{id:"case-1",type:"accessory",name:"Case",purchasePrice:100,salePrice:200,createdLocation:"Shop 1",catalogLocations:["Shop 1","Main Godown"]}],devices:[{id:"device-1",imei:"123456789012345",productId:"phone-1",location:"Shop 1"}],accessories:[{productId:"case-1",location:"Shop 1",qty:3}],batches:[],sales:[],purchases:[],returns:[],damages:[],transfers:[],stockOuts:[],adjustments:[],suppliers:[],supplierPayments:[],purchaseReturns:[]}}
+test("legacy catalog staging reconciliation checks product and location scope values",()=>{
+ const {db,close}=fixture(),data=sample();
+ data.suppliers=[{id:"supplier-1",name:"Supplier One",phone:"9999999999",address:"Jaipur",note:"Preferred"}];
+ migrateLegacyCatalog(db,data);
+ const good=reconcileLegacyCatalog(db,data);
+ assert.equal(good.ready,true);
+ assert.equal(good.rows.length,5);
+ db.prepare("UPDATE products SET brand='Changed' WHERE id='case-1'").run();
+ const changed=reconcileLegacyCatalog(db,data);
+ assert.equal(changed.ready,false);
+ assert.match(changed.blockers.join(" "),/product mismatch/);
+ db.prepare("UPDATE products SET brand='' WHERE id='case-1'").run();
+ db.prepare("DELETE FROM product_location_catalog WHERE product_id='case-1' AND location_id=(SELECT id FROM locations WHERE name='Main Godown')").run();
+ const scopeChanged=reconcileLegacyCatalog(db,data);
+ assert.equal(scopeChanged.ready,false);
+ assert.match(scopeChanged.blockers.join(" "),/scope mismatch/);
+ close();
+});
 test("legacy stock staging creates balances, IMEIs, opening layers and is idempotent",()=>{
  const {db,close}=fixture(),data=sample();migrateLegacyCatalog(db,data);
  assert.equal(planLegacyStockImport(db,data).ready,true);
