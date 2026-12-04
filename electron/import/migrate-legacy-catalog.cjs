@@ -143,4 +143,40 @@ function migrateLegacyCatalog(db, data) {
   return { success:true, replayed:false, importId, counts };
 }
 
-module.exports = { planLegacyCatalog, migrateLegacyCatalog };
+
+function reconcileLegacyCatalog(db,data){
+  const importId=createHash("sha256").update(JSON.stringify(data)).digest("hex");
+  const phase=db.prepare("SELECT details_json FROM legacy_normalization_phases WHERE import_id=? AND phase='catalog'").get(importId);
+  if(!phase)return {ready:false,imported:false,importId,blockers:["Legacy catalog has not been staged in SQLite."],rows:[]};
+  const plan=planLegacyCatalog(db,data);
+  const locations=new Map(db.prepare("SELECT id,name,type,gstin FROM locations").all().map(row=>[normalizedName(row.name),row]));
+  const products=new Map(db.prepare("SELECT id,name,brand,model,category,product_type,purchase_price_minor,selling_price_minor,gst_percent,low_stock_limit,barcode FROM products").all().map(row=>[row.id,row]));
+  const suppliers=new Map(db.prepare("SELECT id,name,phone,gstin,address,note FROM suppliers WHERE legacy_source_id IS NOT NULL").all().map(row=>[row.id,row]));
+  const blockers=[],rowsOut=[];
+  for(const expected of plan.locations){
+    const actual=locations.get(normalizedName(expected.name));
+    const row={type:"location",id:expected.id,name:expected.name,found:Boolean(actual)};
+    if(!actual||actual.id!==expected.id||actual.type!==expected.type||(actual.gstin||"")!==(expected.gstin||""))blockers.push("SQLite catalog location mismatch: "+expected.name+".");
+    rowsOut.push(row);
+  }
+  for(const expected of plan.products){
+    const actual=products.get(expected.id);
+    const row={type:"product",id:expected.id,name:expected.name,found:Boolean(actual)};
+    if(!actual||actual.name!==expected.name||actual.brand!==expected.brand||actual.model!==expected.model||actual.category!==expected.category||actual.product_type!==expected.type||actual.purchase_price_minor!==expected.purchase||actual.selling_price_minor!==expected.selling||actual.gst_percent!==expected.gst||actual.low_stock_limit!==expected.low||actual.barcode!==expected.barcode)blockers.push("SQLite catalog product mismatch: "+expected.id+".");
+    const actualScopes=actual?db.prepare("SELECT l.name FROM product_location_catalog plc JOIN locations l ON l.id=plc.location_id WHERE plc.product_id=? ORDER BY lower(l.name)").all(expected.id).map(x=>normalizedName(x.name)):[];
+    const expectedScopes=expected.catalogLocations.map(normalizedName).sort();
+    if(actualScopes.length!==expectedScopes.length||actualScopes.some((value,index)=>value!==expectedScopes[index]))blockers.push("SQLite product-location catalog scope mismatch: "+expected.id+".");
+    rowsOut.push({...row,locationScopesExpected:expectedScopes.length,locationScopesActual:actualScopes.length});
+  }
+  for(const expected of plan.suppliers){
+    const actual=suppliers.get(expected.id);
+    if(!actual||actual.name!==expected.name||actual.phone!==expected.phone||actual.gstin!==expected.gstin||actual.address!==expected.address||actual.note!==expected.note)blockers.push("SQLite catalog supplier mismatch: "+expected.id+".");
+    rowsOut.push({type:"supplier",id:expected.id,name:expected.name,found:Boolean(actual)});
+  }
+  const counts=JSON.parse(phase.details_json||"{}");
+  const expectedCounts={locations:plan.locations.length,products:plan.products.length,suppliers:plan.suppliers.length};
+  for(const key of Object.keys(expectedCounts))if(Number(counts[key]||0)!==expectedCounts[key])blockers.push("Catalog staged "+key+" count does not match the legacy source.");
+  return {ready:blockers.length===0,imported:true,importId,blockers,counts,rows:rowsOut};
+}
+
+module.exports = { planLegacyCatalog, migrateLegacyCatalog, reconcileLegacyCatalog };
