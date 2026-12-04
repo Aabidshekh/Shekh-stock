@@ -122,7 +122,7 @@ function createInventoryService(db, auth) {
         }
       }
       const batches=p.product_type==="mobile"?[]:db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(item.product_id,transfer.from_location_id);
-      let remaining=item.requested_quantity,costTotal=0;
+      let remaining=p.product_type==="mobile"?0:item.requested_quantity,costTotal=0;
       const layers=[];
       for(const batch of batches){
         if(remaining<=0)break;
