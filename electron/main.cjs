@@ -9,7 +9,8 @@ const { createSupplierLedgerService } = require("./commerce/supplier-ledger.cjs"
 const { createAutomaticBackupService, verifySQLiteBackup } = require("./backup/automatic.cjs");
 const { restoreDatabaseFromBackup } = require("./backup/restore.cjs");
 const { validateLegacyBackup } = require("./import/validate-backup.cjs");
-const { parseDelimitedText, planMappedImport } = require("./import/external-import.cjs");
+const { parseDelimitedText } = require("./import/external-import.cjs");
+const { PROFILES, previewProfileImport } = require("./import/import-profiles.cjs");
 const { archiveLegacyData } = require("./import/archive-legacy.cjs");
 const { previewLegacyMigration } = require("./import/preview-legacy-migration.cjs");
 const { planLegacyCatalog, migrateLegacyCatalog } = require("./import/migrate-legacy-catalog.cjs");
@@ -283,7 +284,8 @@ function registerHandlers() {
       headers: parsed.headers,
       sample: parsed.rows.slice(0, 5).map(row => row.values),
       sourceRows: parsed.rows.length,
-      issues: parsed.issues
+      issues: parsed.issues,
+      profiles: Object.entries(PROFILES).map(([id, profile]) => ({ id, label: profile.label }))
     };
   });
 
@@ -296,19 +298,14 @@ function registerHandlers() {
       pendingExternalImport = null;
       throw new Error("The import preview expired. Choose the file again.");
     }
-    const plan = planMappedImport({
-      headers: pendingExternalImport.parsed.headers,
-      rows: pendingExternalImport.parsed.rows,
-      mapping: input.mapping,
-      requiredFields: input.requiredFields,
-      uniqueFields: input.uniqueFields
-    });
-    const parserIssues = pendingExternalImport.parsed.issues;
-    if (parserIssues.length) {
-      plan.blockers.push(...parserIssues.map(issue => "Line " + issue.line + ": " + issue.message));
-      plan.ready = false;
-    }
-    return { ...plan, parserIssues, fileName: path.basename(pendingExternalImport.sourcePath), importToken: pendingExternalImport.token };
+    const profile = String(input.profile || "");
+    const plan = previewProfileImport(pendingExternalImport.parsed, profile, input.mapping || {});
+    return {
+      ...plan,
+      fileName: path.basename(pendingExternalImport.sourcePath),
+      importToken: pendingExternalImport.token,
+      note: "Validated preview only. No database records or stock quantities are created or changed."
+    };
   });
 
   handleTrusted("import:validate-json", async () => {
