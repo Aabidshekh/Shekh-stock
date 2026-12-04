@@ -1,5 +1,5 @@
 const { randomUUID, createHash } = require("node:crypto");
-const { mapProfileRows, previewProfileImport, parseNumericCell } = require("./import-profiles.cjs");
+const { PROFILES, mapProfileRows, previewProfileImport, parseNumericCell } = require("./import-profiles.cjs");
 
 const toMinor = value => {
   const number = parseNumericCell(value) ?? 0;
@@ -17,8 +17,9 @@ function createExternalImportService(db) {
     const report = previewProfileImport(parsed, profile, mapping, defaults);
     if (!report.ready) throw new Error("Import is blocked. Correct the preview errors before importing: " + report.blockers.concat(report.rowErrors.slice(0,5).map(row => "Line "+row.line+": "+row.errors.join(" "))).join(" "));
     const rows = mapProfileRows(parsed, profile, mapping, defaults);
-    const sourceHash = createHash("sha256").update(JSON.stringify({headers:parsed.headers,rows:parsed.rows.map(record=>record.values)})).digest("hex");
-    const mappingHash = createHash("sha256").update(JSON.stringify({mapping:report.mapping,defaults})).digest("hex");
+    const canonicalRows = rows.map(record=>record.values).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+    const sourceHash = createHash("sha256").update(JSON.stringify({profile,rows:canonicalRows})).digest("hex");
+    const mappingHash = createHash("sha256").update(JSON.stringify({profile,fields:Object.keys(PROFILES[profile].fields)})).digest("hex");
     const existingRun = db.prepare("SELECT id,result_json FROM external_import_runs WHERE profile=? AND source_hash=? AND mapping_hash=?").get(profile,sourceHash,mappingHash);
     if (existingRun) return { ...JSON.parse(existingRun.result_json), replayed:true, importId:existingRun.id };
 
