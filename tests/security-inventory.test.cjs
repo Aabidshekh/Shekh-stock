@@ -30,6 +30,7 @@ function fixture() {
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/012_legacy_transaction_staging.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/013_legacy_operational_history.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/016_imei_transfers.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/017_sale_cost_confidence.sql"),"utf8"));
   const auth = createAuthService(db);
   const inventory = createInventoryService(db,auth);
   return {db,auth,inventory};
@@ -868,6 +869,8 @@ test("SQLite dashboard summary aggregates normalized sales and inventory with st
   assert.equal(all.inventory.selling_value_minor,2100);
   assert.equal(all.topProducts[0].units_sold,3);
   assert.equal(all.recentSales.length,2);
+  assert.equal(all.profit.gross_profit_minor,1000);
+  assert.equal(all.profit.cost_data_complete,true);
 
   const shopA=commerce.getDashboardSummary(owner,{locationId:"shop-a"});
   assert.equal(shopA.totals.invoice_count,1);
@@ -889,5 +892,43 @@ test("SQLite dashboard summary aggregates normalized sales and inventory with st
   assert.equal(staffSummary.inventory.units,3);
   assert.equal("purchase_value_minor" in staffSummary.inventory,false);
   assert.equal("selling_value_minor" in staffSummary.inventory,false);
+  db.close();
+});
+
+
+test("owner profit summary uses verified purchase costs, reverses customer returns, and keeps damage separate", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',0,500)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"p1",quantity:5,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"p1",quantity:2,unitPriceMinor:500}],discountMinor:100});
+  const details=commerce.getSaleDetails(owner,sale.saleId);
+  commerce.createReturn(owner,{saleId:sale.saleId,reason:"Customer return",items:[{saleItemId:details.items[0].id,quantity:1}]});
+  commerce.createDamage(owner,{locationId:"shop-a",productId:"p1",quantity:1,reason:"Screen damaged"});
+  const summary=commerce.getProfitSummary(owner);
+  assert.equal(summary.sales_revenue_minor,900);
+  assert.equal(summary.customer_return_revenue_minor,450);
+  assert.equal(summary.net_revenue_minor,450);
+  assert.equal(summary.verified_cogs_minor,400);
+  assert.equal(summary.returned_cost_credit_minor,200);
+  assert.equal(summary.net_cogs_minor,200);
+  assert.equal(summary.gross_profit_minor,250);
+  assert.equal(summary.damage_loss_minor,200);
+  assert.equal(summary.damage_is_separate,true);
+  assert.equal(summary.cost_data_complete,true);
+  db.prepare("INSERT INTO sales(id,invoice_number,location_id,subtotal_minor,discount_minor,tax_minor,total_minor,status,created_by,legacy_source_id,legacy_metadata_json) VALUES ('legacy-sale','LEGACY-UNKNOWN','shop-a',1000,0,0,1000,'completed',(SELECT id FROM users WHERE username='owner'),'legacy-sale-source','{}')").run();
+  db.prepare("INSERT INTO sale_items(id,sale_id,product_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,cost_status,legacy_source_id,legacy_metadata_json) VALUES ('legacy-line','legacy-sale','p1',1,1000,0,0,1000,'unverified','legacy-line-source','{\\\"costVerified\\\":false}')").run();
+  const incomplete=commerce.getProfitSummary(owner);
+  assert.equal(incomplete.cost_data_complete,false);
+  assert.equal(incomplete.unverified_sale_item_count,1);
+  assert.equal(incomplete.gross_profit_minor,null);
+  assert.throws(()=>commerce.getProfitSummary(owner,{locationId:"missing-shop"}),/valid active profit location/);
+  assert.throws(()=>commerce.getProfitSummary(owner,{from:"2026-02-31"}),/YYYY-MM-DD/);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>commerce.getProfitSummary(staff),/owner/);
   db.close();
 });

@@ -50,24 +50,27 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
    purchaseLineValueMinor+=line;purchaseTotalMinor+=line+tax;
   }
   const insertSale=db.prepare("INSERT INTO sales(id,invoice_number,location_id,customer_name,customer_phone,subtotal_minor,discount_minor,tax_minor,total_minor,status,created_by,created_at,completed_at,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,'draft',?,COALESCE(?,CURRENT_TIMESTAMP),COALESCE(?,CURRENT_TIMESTAMP),?,?)");
-  const insertSaleItem=db.prepare("INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)");
+  const insertSaleItem=db.prepare("INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,cost_status,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)");
   let saleLineValueMinor=0,salesTotalMinor=0;
   for(const [i,s] of rows(data.sales).entries()){
    const sourceId=String(s.id),saleId=stable("legacy-sale",sourceId),invoice=String(s.invoiceNo||s.invoiceNumber||("LEGACY-"+sourceId));
    const loc=locationId(s.location||s.shop||s.godown),items=rows(s.items);
    const lines=items.map(item=>{
     const qty=Number(item.qty??item.quantity),price=minor(item.unitPrice),line=qty*price,gst=Number(item.gstRate??item.gstPercent??0);
-    const costLayers=rows(item.costLayers||item.batchAllocations),known=costLayers.length&&costLayers.every(x=>x.costVerified&&x.unitCost!==null&&x.unitCost!==undefined);
-    const cost=known?Math.round(costLayers.reduce((sum,x)=>sum+Number(x.qty)*minor(x.unitCost),0)/qty):item.costOfGoodsSold!==undefined&&item.costOfGoodsSold!==null?Math.round(minor(item.costOfGoodsSold)/qty):0;
-    return {item,qty,price,line,gst,cost};
+    const costLayers=rows(item.costLayers||item.batchAllocations);
+    const known=costLayers.length&&costLayers.every(x=>x.costVerified&&x.unitCost!==null&&x.unitCost!==undefined);
+    const explicitCost=item.costOfGoodsSold!==undefined&&item.costOfGoodsSold!==null;
+    const costVerified=!!(known||(item.costVerified===true&&explicitCost));
+    const cost=known?Math.round(costLayers.reduce((sum,x)=>sum+Number(x.qty)*minor(x.unitCost),0)/qty):explicitCost?Math.round(minor(item.costOfGoodsSold)/qty):0;
+    return {item,qty,price,line,gst,cost,costVerified,costLayers};
    });
    const computedSubtotal=lines.reduce((n,x)=>n+x.line,0),subtotal=minor(s.subtotal,computedSubtotal),discount=minor(s.discount,0),tax=minor(s.gstAmount,lines.reduce((n,x)=>n+Math.round(x.line*x.gst/100),0)),total=minor(s.total,subtotal-discount+tax),at=timestamp(s.at||s.createdAt);
    insertSale.run(saleId,invoice,loc,String(s.customer||""),String(s.phone||""),subtotal,discount,tax,total,null,at,at,sourceId,JSON.stringify({staff:s.staff||"",payment:s.payment||"",invoiceType:s.invoiceType||"non-gst",gstin:s.gstin||"",customerState:s.customerState||"",sellerState:s.sellerState||"",source:s}));
    for(const [j,x] of lines.entries()){
     const item=x.item,imei=String(item.imei||item.IMEI||"").replace(/\s/g,""),deviceId=(item.deviceId&&db.prepare("SELECT id FROM devices WHERE id=?").get(String(item.deviceId))?String(item.deviceId):null)||(imei?db.prepare("SELECT id FROM devices WHERE imei=?").get(imei)?.id:null);
     const lineTax=Math.round((x.line-(subtotal?discount*x.line/subtotal:0))*x.gst/100),lineTotal=x.line-Math.round(subtotal?discount*x.line/subtotal:0)+lineTax;
-    const layers=rows(item.costLayers||item.batchAllocations);
-    insertSaleItem.run(stable("legacy-sale-item",sourceId+":"+j),saleId,String(item.productId),deviceId,x.qty,x.price,x.cost,x.gst,lineTotal,sourceId+":"+j,JSON.stringify({imei:imei||null,costVerified:!!item.costVerified,costLayers:layers,source:item}));
+    const layers=x.costLayers;
+    insertSaleItem.run(stable("legacy-sale-item",sourceId+":"+j),saleId,String(item.productId),deviceId,x.qty,x.price,x.cost,x.gst,lineTotal,x.costVerified?"verified":"unverified",sourceId+":"+j,JSON.stringify({imei:imei||null,costVerified:x.costVerified,costLayers:layers,source:item}));
     saleLineValueMinor+=x.line;
    }
    db.prepare("UPDATE sales SET status='completed' WHERE id=?").run(saleId);
