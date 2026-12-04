@@ -97,6 +97,17 @@ test("legacy transaction staging imports immutable sale and purchase history wit
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustment_items WHERE legacy_source_id='adjust-old-1'").get().n,1);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchase_return_items WHERE legacy_source_id='pr-old-1'").get().n,1);
  assert.equal(reconcileLegacyTransactions(db,data).ready,true);
+ db.prepare("UPDATE sale_items SET quantity=2 WHERE legacy_source_id='sale-old-1:0'").run();
+ const changedSaleQuantity=reconcileLegacyTransactions(db,data);
+ assert.equal(changedSaleQuantity.ready,false);
+ assert.match(changedSaleQuantity.blockers.join(" "),/saleQuantity total mismatch/);
+ db.prepare("UPDATE sale_items SET quantity=1 WHERE legacy_source_id='sale-old-1:0'").run();
+ db.prepare("UPDATE damage_records SET quantity=2 WHERE legacy_source_id='damage-old-1'").run();
+ const changedDamageQuantity=reconcileLegacyTransactions(db,data);
+ assert.equal(changedDamageQuantity.ready,false);
+ assert.match(changedDamageQuantity.blockers.join(" "),/damageQuantity total mismatch/);
+ db.prepare("UPDATE damage_records SET quantity=1 WHERE legacy_source_id='damage-old-1'").run();
+ assert.equal(reconcileLegacyTransactions(db,data).ready,true);
  assert.equal(migrateLegacyTransactions(db,data).replayed,true);
  assert.throws(()=>db.prepare("UPDATE sales SET total_minor=0 WHERE invoice_number='INV-OLD-1'").run(),/read-only/);
  assert.throws(()=>db.prepare("UPDATE purchases SET total_minor=0 WHERE legacy_source_id='purchase-old-1'").run(),/immutable/);
