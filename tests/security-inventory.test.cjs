@@ -245,7 +245,13 @@ test("mobile IMEI transfer supports dispatch and partial receipt without losing 
   inventory.receiveTransfer(staffB,transfer.transferId,[{itemId,quantity:1,deviceIds:[devices[1].id]}]);
   assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(transfer.transferId).status,"received");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM batches WHERE product_id='phone' AND location_id='shop-b' AND quantity_remaining=1").get().n,2);
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices WHERE imei IN ('123456789012345','123456789012346')").get().n,2);db.close();
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices WHERE imei IN ('123456789012345','123456789012346')").get().n,2);
+  const returnTransfer=inventory.createTransfer(staffB,{fromLocationId:"shop-b",toLocationId:"shop-a",items:[{productId:"phone",quantity:1,deviceIds:[devices[0].id]}]});
+  inventory.dispatchTransfer(staffB,returnTransfer.transferId);
+  const returnItem=inventory.getTransferDetails(owner,returnTransfer.transferId).items[0];
+  inventory.receiveTransfer(owner,returnTransfer.transferId,[{itemId:returnItem.id,quantity:1,deviceIds:[devices[0].id]}]);
+  assert.equal(db.prepare("SELECT location_id FROM devices WHERE id=?").get(devices[0].id).location_id,"shop-a");
+  db.close();
 });
 
 test("mobile purchase requires unique IMEIs and sale consumes the matching device", async () => {
