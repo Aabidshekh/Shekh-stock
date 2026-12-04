@@ -9,6 +9,7 @@ const { createSupplierLedgerService } = require("./commerce/supplier-ledger.cjs"
 const { createAutomaticBackupService, verifySQLiteBackup } = require("./backup/automatic.cjs");
 const { restoreDatabaseFromBackup } = require("./backup/restore.cjs");
 const { validateLegacyBackup } = require("./import/validate-backup.cjs");
+const { parseDelimitedText, planMappedImport } = require("./import/external-import.cjs");
 const { archiveLegacyData } = require("./import/archive-legacy.cjs");
 const { previewLegacyMigration } = require("./import/preview-legacy-migration.cjs");
 const { planLegacyCatalog, migrateLegacyCatalog } = require("./import/migrate-legacy-catalog.cjs");
@@ -26,7 +27,7 @@ let auth;
 let inventory;
 let commerce;
 let supplierLedger;
-let pendingImport = null;
+let pendingImport = null;\nlet pendingExternalImport = null;
 let automaticBackupTimer = null;
 let automaticBackups = null;
 let isFinalQuit = false;
@@ -254,6 +255,54 @@ function registerHandlers() {
       blockers: catalog.blockers,
       note: "Catalog staging only; stock quantities, IMEIs and transaction history are not migrated in this phase."
     }};
+  });
+
+  handleTrusted("import:preview-external", async (_event, token) => {
+    auth.requireOwner(token);
+    const picked = await dialog.showOpenDialog({
+      title: "Choose data exported from your previous software",
+      properties: ["openFile"],
+      filters: [{ name: "CSV / tabular export", extensions: ["csv", "tsv", "txt"] }]
+    });
+    if (picked.canceled || !picked.filePaths[0]) return { canceled: true };
+    const raw = await fs.readFile(picked.filePaths[0], "utf8");
+    const parsed = parseDelimitedText(raw);
+    const importToken = require("node:crypto").randomUUID();
+    pendingExternalImport = {
+      token: importToken,
+      sourcePath: picked.filePaths[0],
+      parsed,
+      createdAt: Date.now()
+    };
+    return {
+      canceled: false,
+      token: importToken,
+      fileName: path.basename(picked.filePaths[0]),
+      delimiter: parsed.delimiter === "\\t" ? "tab" : parsed.delimiter,
+      headers: parsed.headers,
+      sample: parsed.rows.slice(0, 5).map(row => row.values),
+      sourceRows: parsed.rows.length,
+      issues: parsed.issues
+    };
+  });
+
+  handleTrusted("import:map-external", (_event, input) => {
+    auth.requireOwner(input?.token);
+    if (!pendingExternalImport || input?.importToken !== pendingExternalImport.token) {
+      throw new Error("Choose the external data file again before mapping columns.");
+    }
+    if (Date.now() - pendingExternalImport.createdAt > 30 * 60 * 1000) {
+      pendingExternalImport = null;
+      throw new Error("The import preview expired. Choose the file again.");
+    }
+    const plan = planMappedImport({
+      headers: pendingExternalImport.parsed.headers,
+      rows: pendingExternalImport.parsed.rows,
+      mapping: input.mapping,
+      requiredFields: input.requiredFields,
+      uniqueFields: input.uniqueFields
+    });
+    return { ...plan, fileName: path.basename(pendingExternalImport.sourcePath), importToken: pendingExternalImport.token };
   });
 
   handleTrusted("import:validate-json", async () => {
