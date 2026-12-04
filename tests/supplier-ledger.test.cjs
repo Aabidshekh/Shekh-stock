@@ -43,7 +43,7 @@ test("owner can record supplier payment and purchase return with stock, batch an
   assert.equal(summary.returns_minor,400);
   assert.equal(summary.payments_minor,250);
   assert.equal(summary.purchases_minor-summary.returns_minor-summary.payments_minor,350);
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_id=? AND movement_type='adjustment'").get().n,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_id=? AND movement_type='adjustment'").get(returned.returnId).n,1);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE entity_id IN (?,?)").get(returned.returnId,payment.paymentId).n,2);
   db.close();
 });
