@@ -146,6 +146,7 @@ function registerHandlers() {
   handleTrusted("purchase-return:create", (_event, input) => supplierLedger.createPurchaseReturn(input.token,input.purchaseReturn));
   handleTrusted("supplier-payment:create", (_event, input) => supplierLedger.recordSupplierPayment(input.token,input.payment));
   handleTrusted("inventory:overview", (_event, input) => commerce.getInventoryOverview(input.token));
+  handleTrusted("dashboard:summary", (_event, input) => commerce.getDashboardSummary(input.token,input.filters));
 
   handleTrusted("migration:commit-catalog", async (_event, token) => {
     const owner = auth.requireOwner(token);
