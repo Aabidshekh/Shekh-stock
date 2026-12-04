@@ -71,7 +71,7 @@ function createExternalImportService(db) {
           skipOrThrow("Line "+record.line+": location already exists.");
           continue;
         }
-        db.prepare("INSERT INTO locations(id,name,type,gstin) VALUES (?,?,?,?)").run(randomUUID(),row.name,row.type.toLowerCase(),row.gstin?row.gstin.replace(/\\s/g,"").toUpperCase():null);
+        db.prepare("INSERT INTO locations(id,name,type,gstin) VALUES (?,?,?,?)").run(randomUUID(),row.name,row.type.toLowerCase(),row.gstin?row.gstin.replace(/\s/g,"").toUpperCase():null);
         result.imported++;
       }
     } else if (profile === "opening_stock") {
