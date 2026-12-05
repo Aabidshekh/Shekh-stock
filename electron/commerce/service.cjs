@@ -610,7 +610,8 @@ function createCommerceService(db, auth) {
       WHERE (? IS NULL OR a.location_id=?) AND ${dateWhere("a")}
       GROUP BY a.id ORDER BY a.created_at DESC LIMIT 500`).all(...args(true));
     const stockOuts=db.prepare(`SELECT o.id,o.location_id,l.name AS location_name,o.reason,o.note,o.removal_method,o.created_at,
-      COUNT(oi.id) AS item_count,COALESCE(SUM(oi.quantity),0) AS total_units
+      COUNT(oi.id) AS item_count,COALESCE(SUM(oi.quantity),0) AS total_units,
+      (SELECT GROUP_CONCAT(sod.imei_snapshot, ', ') FROM stock_out_device_items sod JOIN stock_out_items soi ON soi.id=sod.stock_out_item_id WHERE soi.stock_out_id=o.id) AS imeis
       FROM stock_outs o JOIN locations l ON l.id=o.location_id
       LEFT JOIN stock_out_items oi ON oi.stock_out_id=o.id
       WHERE (? IS NULL OR o.location_id=?) AND ${dateWhere("o")}
