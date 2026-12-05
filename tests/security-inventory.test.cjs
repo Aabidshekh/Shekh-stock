@@ -244,7 +244,7 @@ test("mobile stock cannot enter an accessory-only transfer request", async () =>
   const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Test Phone','mobile'),('p1','Test Accessory','accessory')").run();
-  assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1}]}),/IMEI-level device transfer workflow/);
+  assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1}]}),/Owner-created mobile transfers require one unique IMEI per unit/);
   assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:1,deviceId:"device-1"}]}),/Device IDs can only be used/);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transfers").get().n,0);
   db.close();
@@ -291,12 +291,13 @@ test("mobile IMEI transfer supports dispatch and partial receipt without losing 
   const staffB=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
   commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:2,unitCostMinor:100000,unitSellingPriceMinor:150000,imeis:["123456789012345","123456789012346"]}]});
   const devices=db.prepare("SELECT id,imei,batch_id FROM devices WHERE product_id='phone' ORDER BY imei").all();
-  const input={fromLocationId:"shop-a",toLocationId:"shop-b",idempotencyKey:"mobile-transfer-once",items:[{productId:"phone",quantity:2,deviceIds:devices.map(x=>x.id)}]};
-  const transfer=inventory.createTransfer(staffB,input),replay=inventory.createTransfer(staffB,{...input,items:[{...input.items[0],deviceIds:[...input.items[0].deviceIds].reverse()}]});
+  const input={fromLocationId:"shop-a",toLocationId:"shop-b",idempotencyKey:"mobile-transfer-once",items:[{productId:"phone",quantity:2}]};
+  const transfer=inventory.createTransfer(staffB,input),replay=inventory.createTransfer(staffB,input);
   assert.equal(replay.replayed,true);
-  assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1,deviceIds:[devices[0].id]}]}),/UNIQUE constraint failed/);
   assert.throws(()=>inventory.dispatchTransfer(staffB,transfer.transferId),/approved by the owner/);
-  assert.equal(inventory.approveTransfer(owner,transfer.transferId).status,"approved");
+  const pending=inventory.getTransferDetails(owner,transfer.transferId).items[0];
+  assert.equal(inventory.approveTransfer(owner,transfer.transferId,[{itemId:pending.id,deviceIds:devices.map(x=>x.id)}]).status,"approved");
+  assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1,deviceIds:[devices[0].id]}]}),/not available/i);
   assert.throws(()=>inventory.dispatchTransfer(staffB,transfer.transferId),/sending shop or owner/);
   inventory.dispatchTransfer(owner,transfer.transferId);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
