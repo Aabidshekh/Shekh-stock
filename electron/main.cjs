@@ -124,6 +124,8 @@ function registerHandlers() {
   handleTrusted("transfer:details", (_event, input) => inventory.getTransferDetails(input.token,input.transferId));
   handleTrusted("inventory:adjust", (_event, input) => inventory.adjustStock(input.token,input.movement));
   handleTrusted("transfer:create", (_event, input) => inventory.createTransfer(input.token,input.transfer));
+  handleTrusted("transfer:approve", (_event, input) => inventory.approveTransfer(input.token,input.transferId));
+  handleTrusted("transfer:reject", (_event, input) => inventory.rejectTransfer(input.token,input.transferId,input.reason));
   handleTrusted("transfer:dispatch", (_event, input) => inventory.dispatchTransfer(input.token,input.transferId));
   handleTrusted("transfer:receive", (_event, input) => inventory.receiveTransfer(input.token,input.transferId,input.items));
 
