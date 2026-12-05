@@ -1040,3 +1040,68 @@ test("GST and non-GST invoices save immutable shop and payment snapshots", async
   assert.throws(()=>commerce.createSale(owner,{locationId:"shop-gst",invoiceType:"non_gst",customerStateCode:"RJ",items:[{productId:"gst-item",quantity:1,unitPriceMinor:100000}]}),/exactly two digits/);
   db.close();
 });
+
+
+test("company accessory replacements restore only received quantity and are idempotent", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('case','Phone Case','accessory',500,1000)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"case",quantity:5,unitCostMinor:500,unitSellingPriceMinor:1000}]});
+  const damage=commerce.createDamage(owner,{locationId:"shop-a",productId:"case",quantity:3,reason:"Factory defect"});
+  const first=commerce.createReplacement(owner,{damageRecordId:damage.damageId,quantity:2,unitCostMinor:0,companyName:"Warranty Company",idempotencyKey:"case-replacement-1"});
+  const replay=commerce.createReplacement(owner,{damageRecordId:damage.damageId,quantity:2,unitCostMinor:0,companyName:"Warranty Company",idempotencyKey:"case-replacement-1"});
+  assert.equal(replay.replayed,true);
+  assert.equal(replay.replacementId,first.replacementId);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,4);
+  assert.equal(db.prepare("SELECT SUM(quantity_remaining) AS quantity FROM batches WHERE product_id='case' AND location_id='shop-a'").get().quantity,4);
+  assert.throws(()=>commerce.createReplacement(owner,{damageRecordId:damage.damageId,quantity:2,unitCostMinor:0}),/cannot exceed/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchases").get().n,1,"replacement must not be counted as a supplier purchase");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM replacement_receipts WHERE damage_record_id=?").get(damage.damageId).n,1);
+  assert.throws(()=>db.prepare("UPDATE replacement_receipts SET note='changed' WHERE id=?").run(first.replacementId),/immutable/);
+  const history=commerce.getOperationalHistory(owner,{});
+  assert.equal(history.replacements.length,1);
+  assert.equal(history.replacements[0].replacement_number,first.replacementNumber);
+  db.close();
+});
+
+test("mobile replacement must use a new IMEI and damaged device stays damaged", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('phone','Test Phone','mobile',100000,120000)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"phone",quantity:1,unitCostMinor:100000,unitSellingPriceMinor:120000,imeis:["111111111111111"]}]});
+  const original=db.prepare("SELECT id FROM devices WHERE imei='111111111111111'").get();
+  const damage=commerce.createDamage(owner,{locationId:"shop-a",productId:"phone",quantity:1,deviceId:original.id,reason:"Dead on arrival"});
+  assert.throws(()=>commerce.createReplacement(owner,{damageRecordId:damage.damageId,quantity:1,imei:"111111111111111",unitCostMinor:0}),/new replacement phone/);
+  const received=commerce.createReplacement(owner,{damageRecordId:damage.damageId,quantity:1,imei:"222222222222222",unitCostMinor:0,companyName:"Brand Warranty"});
+  assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(original.id).status,"damaged");
+  const replacement=db.prepare("SELECT * FROM devices WHERE id=?").get(received.deviceId);
+  assert.equal(replacement.imei,"222222222222222");
+  assert.equal(replacement.status,"in_stock");
+  assert.equal(replacement.purchase_price_minor,0);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM batches WHERE reference_id=?").get(received.replacementId).n,1);
+  assert.throws(()=>commerce.createReplacement(owner,{damageRecordId:damage.damageId,quantity:1,imei:"333333333333333",unitCostMinor:0}),/cannot exceed/);
+  db.close();
+});
+
+test("staff cannot receive a replacement for another shop damage record", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case','Phone Case','accessory')").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"case",quantity:1,unitCostMinor:100}]});
+  const damage=commerce.createDamage(owner,{locationId:"shop-a",productId:"case",quantity:1,reason:"Damaged"});
+  await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
+  const staff=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>commerce.createReplacement(staff,{damageRecordId:damage.damageId,quantity:1,unitCostMinor:100}),/same active location/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM replacement_receipts").get().n,0);
+  db.close();
+});
