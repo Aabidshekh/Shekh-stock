@@ -6,7 +6,7 @@ Shekh Stock is being prepared as an offline-first Windows desktop inventory appl
 
 - Electron desktop shell with context isolation, sandboxing, navigation restrictions, and a restrictive content security policy.
 - SQLite database stored in the current Windows user's application-data directory, using WAL mode and foreign-key enforcement.
-- Database schema and migrations through version 18, including a customer directory, idempotent external-import run ledger, IMEI transfer support, sale cost-confidence tracking, and immutable invoice snapshots.
+- Database schema and migrations through version 19, including a customer directory, idempotent external-import run ledger, IMEI transfer support, sale cost-confidence tracking, and immutable invoice snapshots.
 - Batch-specific selling prices, explicit current-product-price override, barcode-to-batch price selection, and cost/selling-price layer preservation through partial transfers (SQLite schema version 8).
 - First-run owner account setup and owner-only sign-in. Passwords are hashed with scrypt, repeated failed sign-ins are temporarily locked, and sessions expire.
 - Manual SQLite backup and restore, plus an optional compatibility import for genuine Shekh Stock JSON backups. The developer's old browser testing data is not required for a fresh installation.
@@ -91,3 +91,7 @@ GitHub Actions runs `npm test` and builds the Windows x64 NSIS installer on rele
 The SQLite database is stored separately from the installation folder in Electron's per-user application-data directory. Keep additional backups outside the PC to protect against hardware loss. Do not use this unfinished software for live business records until all business screens, external data import, backup/restore, permissions, and real Windows smoke tests are complete.
 
 Central-server connectivity, remote multi-shop synchronization, and the Android app are later phases; the current priority is a reliable offline Windows desktop application.
+
+
+### Schema v19 — IMEI stock-out
+Normalized stock-out now supports mobile phones by selecting the exact IMEI for each unit. It records an immutable device/IMEI snapshot and purchase-cost layer, reduces the location balance and batch quantity, and excludes removed devices from sale, damage, transfer, and available-device selection. Accessory stock-out retains FIFO or manually selected batch removal.
