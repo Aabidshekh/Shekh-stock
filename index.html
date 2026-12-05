@@ -1171,7 +1171,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
       let products=[],locations=[],inventory=[],devices=[];
       const locationId=staffUser.locationId;
       const money=minor=>"₹"+(Number(minor||0)/100).toFixed(2);
-      byId("swIdentity").textContent="Signed in: "+staffUser.displayName+" · "+staffUser.locationName;
+      byId("swIdentity").textContent="Signed in: "+staffUser.displayName+" · Your assigned shop";
       byId("swLogout").addEventListener("click",()=>{window.shekhDesktop.logout(staffToken);location.reload();});
       root.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{
         root.querySelectorAll("[data-tab]").forEach(item=>item.classList.toggle("active",item===button));
