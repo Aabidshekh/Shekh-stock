@@ -282,7 +282,7 @@ function createInventoryService(db, auth) {
       if(item.product.product_type==="mobile"){
         const batchCounts=new Map();
         for(const device of item.devices) if(device.batch_id) batchCounts.set(device.batch_id,(batchCounts.get(device.batch_id)||0)+1);
-        for(const [batchId,quantity] of batchCounts) db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=? AND quantity_remaining>=?").run(quantity,batchId,quantity);
+        for(const [batchId,quantity] of batchCounts){const changed=db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=? AND quantity_remaining>=?").run(quantity,batchId,quantity);if(changed.changes!==1)throw new Error("Selected mobile IMEI batch quantity is inconsistent. Reconcile stock before recording stock out.");}
       } else {
         for(const layer of item.layers) db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(layer.quantity,layer.batchId);
       }
