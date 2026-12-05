@@ -294,7 +294,7 @@ function createCommerceService(db, auth) {
     const quantity=input.quantity;
     if(!Number.isInteger(quantity)||quantity<=0) throw new Error("Enter a valid replacement quantity.");
     const imei=input.imei===undefined||input.imei===null?"":String(input.imei).trim();
-    if(p.product_type==="mobile"&&(quantity!==1||!/^\\d{15}$/.test(imei))) {
+    if(p.product_type==="mobile"&&(quantity!==1||!/^[0-9]{15}$/.test(imei))) {
       throw new Error("A mobile replacement must have quantity 1 and a new 15-digit IMEI.");
     }
     if(p.product_type!=="mobile"&&imei) throw new Error("IMEI is only accepted for mobile replacement items.");
