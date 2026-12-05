@@ -345,7 +345,7 @@ test("duplicate IMEI values are rejected by the database", () => {
   db.close();
 });
 
-test("database migrations reach version 17 and app data survives reopening", () => {
+test("database migrations reach version 18 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
   assert.equal(opened.schemaVersion, 18);
@@ -430,7 +430,7 @@ test("all privileged IPC handlers reject frames outside the trusted local applic
 });
 
 
-test("schema version 5 upgrades to version 15 without losing existing locations", () => {
+test("schema version 5 upgrades to version 18 without losing existing locations or invoice fields", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-v5-upgrade-"));
   const file=path.join(folder,"shekh-stock.sqlite");
   const legacy=new Database(file);
@@ -457,6 +457,12 @@ test("schema version 5 upgrades to version 15 without losing existing locations"
   assert.ok(batchColumns.includes("unit_selling_price_minor"));
   const transferColumns=upgraded.db.pragma("table_info(transfer_items)").map(column=>column.name);
   assert.ok(transferColumns.includes("batch_layers_json"));
+  const saleColumns=upgraded.db.pragma("table_info(sales)").map(column=>column.name);
+  for (const column of ["invoice_type","seller_gstin_snapshot","seller_state_code","customer_state_code","payment_method","payment_reference"]) {
+    assert.ok(saleColumns.includes(column), "Expected schema v18 sales column: " + column);
+  }
+  const saleItemColumns=upgraded.db.pragma("table_info(sale_items)").map(column=>column.name);
+  assert.ok(saleItemColumns.includes("cost_status"));
   upgraded.close();
   fs.rmSync(folder,{recursive:true,force:true});
 });
