@@ -62,7 +62,7 @@
 - [x] Add normalized SQLite customer-return form tied to the original completed invoice, remaining-quantity checks and exact IMEI matching; original sales remain immutable. Good-vs-damaged condition workflow and active-screen cutover remain pending.
 - [x] Add normalized SQLite purchase-return form tied to original purchase/batch/IMEI, supplier payment form, supplier master auto-create/reuse, and transactional accessory stock adjustments with FIFO/manual batch removal. Replacement-item workflow and active-screen cutover remain pending.
 - [x] Add normalized SQLite damage-record form with accessory quantity or exact mobile IMEI, location, purchase-cost ledger and separate damage history. Damage-loss dashboard cutover remains pending.
-- [ ] Finish transfer workflow: accessory request/dispatch/partial receipt is connected to SQLite UI with reopen-from-history and audit records. Add owner notifications/approval policy and complete Windows workflow verification.
+- [x] Add owner approval/rejection for staff transfer requests; dispatch is blocked until approved. Owner-created transfers are immediately approved, and approval/rejection/dispatch are audited. The normalized UI exposes owner approve/reject controls; owner notifications and real Windows workflow verification remain pending.
 - [x] Implement normalized IMEI-level mobile transfer requests, dispatch, partial receipt, and batch/device identity preservation; covered by a focused automated regression test.
 - [x] Normalized SQLite sale/purchase services store per-batch selling prices; selected batch/device price is the default unless the seller explicitly overrides it.
 - [x] Normalized SQLite transfer service preserves individual cost and selling-price layers across partial dispatch/receipt.
@@ -99,7 +99,7 @@
 ## Phase 6 — Backup, resilience, testing and release
 - [x] Automated Node tests cover authentication, lockout, staff transfer lifecycle/partial receipt, owner-only adjustments, staff scoping, purchase/FIFO sale, IMEI purchase/sale/return, damage accounting, immutable history, trusted-frame IPC enforcement, schema-v5-to-v8 upgrade, SQLite backup/restore integrity, full legacy backup preview validation, duplicate IMEI, whole-unit quantity validation, and normalized dashboard summary scope/aggregates.
 - [ ] New owner-only staff listing/deactivation test is added; verify it in the next CI run before treating it as passed.
-- [x] Latest verified Windows CI run: 22 tests passed, 0 failed; Windows x64 NSIS installer built and uploaded successfully.
+- [ ] Verify the latest transfer-approval and IMEI stock-out changes in the next Windows CI run; the previous verified build passed before the transfer-approval changes.
 - [x] Dependency audit now reports 0 vulnerabilities; CI blocks builds if any npm vulnerability is reported.
 - [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales barcode auto-add to invoice cart, Stock Out barcode scanning, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
 - [x] Add focused tests for automatic backup concurrency, daily cadence, retention pruning, same-day restart behavior, and retry after backup failure (awaiting CI verification).
