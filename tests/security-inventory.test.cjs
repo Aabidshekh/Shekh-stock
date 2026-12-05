@@ -740,7 +740,7 @@ test("normalized SQLite purchase history and details are owner-only and read-onl
   db.close();
 });
 
-test("normalized operational history returns all seven ledgers with date and owner controls", async () => {
+test("normalized operational history returns all eight ledgers with date and owner controls", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
   const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
@@ -771,6 +771,7 @@ test("normalized operational history returns all seven ledgers with date and own
   assert.equal(history.purchaseReturns[0].credit_minor,200);
   assert.equal(history.damages.length,1);
   assert.equal(history.damages[0].loss_minor,200);
+  assert.deepEqual(history.replacements,[],"replacement receipts are returned as their own ledger");
   assert.equal(history.transfers.length,1);
   assert.equal(history.transfers[0].id,transfer.transferId);
   assert.equal(history.stockAdjustments.length,1);
