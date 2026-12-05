@@ -93,3 +93,7 @@ The application is in a deliberate transition state:
 ## 7. Release boundary
 
 The current target is an offline-first Windows desktop application. Central-server synchronization, remote multi-shop connectivity, Android and iPhone are later phases. The current CI installer is a development artifact and is not yet approved for live business records.
+
+
+### IMEI stock-out (schema v19)
+Mobile stock-out writes exact device IDs, IMEI snapshots, source location and verified purchase cost into immutable `stock_out_device_items` rows linked to stock-out items. The transaction reduces the location balance and corresponding batch layer quantities. Availability queries exclude any device present in this ledger, so a removed phone cannot be sold, damaged, or transferred again. The renderer's normalized Stock Out form selects exact IMEIs for mobile products and retains FIFO/manual batch selection for accessories.
