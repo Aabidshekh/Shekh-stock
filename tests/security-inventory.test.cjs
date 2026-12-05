@@ -404,7 +404,7 @@ test("duplicate IMEI values are rejected by the database", () => {
   db.close();
 });
 
-test("database migrations reach version 19 and app data survives reopening", () => {
+test("database migrations reach version 20 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
   assert.equal(opened.schemaVersion, 19);
@@ -489,7 +489,7 @@ test("all privileged IPC handlers reject frames outside the trusted local applic
 });
 
 
-test("schema version 5 upgrades to version 19 without losing existing locations or invoice fields", () => {
+test("schema version 5 upgrades to version 20 without losing existing locations or invoice fields", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-v5-upgrade-"));
   const file=path.join(folder,"shekh-stock.sqlite");
   const legacy=new Database(file);
