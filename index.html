@@ -1268,17 +1268,16 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
       });
       byId("swRequestProduct").addEventListener("change",()=>{
         const product=products.find(item=>item.id===byId("swRequestProduct").value),mobile=product?.product_type==="mobile";
-        byId("swRequestQtyWrap").classList.toggle("sw-hidden",mobile);
-        byId("swRequestSubmit").disabled=mobile;
-        byId("swRequestHint").textContent=mobile?"Mobile transfers require exact IMEIs from the sending location. Ask the owner to create this transfer.":"The owner must approve this request before stock can move.";
+        byId("swRequestQtyWrap").classList.remove("sw-hidden");
+        byId("swRequestHint").textContent=mobile?"Enter the number of phones needed. The owner will select and verify each IMEI before approval.":"The owner must approve this request before stock can move.";
       });
       byId("swRequestForm").addEventListener("submit",async event=>{
         event.preventDefault();const product=products.find(item=>item.id===byId("swRequestProduct").value),quantity=Number(byId("swRequestQty").value),button=byId("swRequestSubmit"),status=byId("swRequestStatus");
-        if(!product||product.product_type==="mobile"||!Number.isInteger(quantity)||quantity<1){status.textContent="Choose a valid accessory and quantity. Mobile transfers are handled by the owner.";return;}
+        if(!product||!Number.isInteger(quantity)||quantity<1){status.textContent="Choose a product and a valid quantity.";return;}
         button.disabled=true;status.textContent="Sending request…";
         try{
           const result=await window.shekhDesktop.createTransfer({token:staffToken,transfer:{fromLocationId:byId("swSource").value,toLocationId:locationId,items:[{productId:product.id,quantity}],idempotencyKey:crypto.randomUUID()}});
-          status.textContent="Request "+result.transferNumber+" sent to owner for approval.";
+          status.textContent="Request "+result.transferNumber+" sent to owner for approval. "+(product.product_type==="mobile"?"Owner must assign the exact IMEIs before approval.":"");
           byId("swRequestForm").reset();
         }catch(error){status.textContent=error.message||"Stock request could not be sent.";}
         finally{button.disabled=false;}
@@ -1675,7 +1674,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
 <label>Note</label><input id="transferNote" placeholder="Optional">
 <button type="submit">Complete Transfer</button>
 </form></div>
-<div class="panel" id="sqliteTransferPanel"><h3>Normalized SQLite Stock Transfer</h3><p class="muted">Role-controlled transfer request, dispatch and receipt. Accessories move by quantity; mobile phones move by individually selected IMEI. Stock leaves the source at dispatch and enters the destination only when received.</p><form id="sqliteTransferForm"><label>From Location</label><select id="sqliteTransferFrom" required></select><label>To Location</label><select id="sqliteTransferTo" required></select><label>Product</label><select id="sqliteTransferProduct" required></select><div id="sqliteTransferQtyWrap"><label>Quantity</label><input id="sqliteTransferQty" type="number" min="1" step="1" value="1" required></div><div id="sqliteTransferImeiWrap" style="display:none"><label>Select IMEI(s) to transfer</label><select id="sqliteTransferImeis" multiple size="6" style="min-height:130px"></select><p class="muted">Select one IMEI for each mobile phone unit.</p></div><button type="submit">Create SQLite Transfer Request</button></form><p id="sqliteTransferStatus" class="muted" role="status"></p><div id="sqliteTransferActions" style="display:none"><p id="sqliteTransferDetails" class="muted"></p><button type="button" id="sqliteTransferApprove" style="display:none">Approve Request</button><button type="button" id="sqliteTransferReject" class="secondary" style="display:none">Reject Request</button><button type="button" id="sqliteTransferDispatch" style="display:none">Dispatch Transfer</button><div id="sqliteTransferReceiveWrap" style="display:none"><div id="sqliteTransferReceiveQtyWrap"><label>Quantity Received Now</label><input id="sqliteTransferReceiveQty" type="number" min="1" step="1" value="1"></div><div id="sqliteTransferReceiveImeiWrap" style="display:none"><label>IMEI(s) physically received</label><select id="sqliteTransferReceiveImeis" multiple size="6" style="min-height:130px"></select><p class="muted">Select only the IMEIs that have actually arrived.</p></div><button type="button" id="sqliteTransferReceive">Record Receipt</button></div></div></div></section>
+<div class="panel" id="sqliteTransferPanel"><h3>Normalized SQLite Stock Transfer</h3><p class="muted">Role-controlled transfer request, dispatch and receipt. Accessories move by quantity; mobile phones move by individually selected IMEI. Stock leaves the source at dispatch and enters the destination only when received.</p><form id="sqliteTransferForm"><label>From Location</label><select id="sqliteTransferFrom" required></select><label>To Location</label><select id="sqliteTransferTo" required></select><label>Product</label><select id="sqliteTransferProduct" required></select><div id="sqliteTransferQtyWrap"><label>Quantity</label><input id="sqliteTransferQty" type="number" min="1" step="1" value="1" required></div><div id="sqliteTransferImeiWrap" style="display:none"><label>Select IMEI(s) to transfer</label><select id="sqliteTransferImeis" multiple size="6" style="min-height:130px"></select><p class="muted">Select one IMEI for each mobile phone unit.</p></div><button type="submit">Create SQLite Transfer Request</button></form><p id="sqliteTransferStatus" class="muted" role="status"></p><div id="sqliteTransferActions" style="display:none"><p id="sqliteTransferDetails" class="muted"></p><div id="sqliteTransferApproveImeiWrap" style="display:none"><label>Owner: assign exact IMEIs before approval</label><select id="sqliteTransferApproveImeis" multiple size="6" style="min-height:130px"></select></div><button type="button" id="sqliteTransferApprove" style="display:none">Approve Request</button><button type="button" id="sqliteTransferReject" class="secondary" style="display:none">Reject Request</button><button type="button" id="sqliteTransferDispatch" style="display:none">Dispatch Transfer</button><div id="sqliteTransferReceiveWrap" style="display:none"><div id="sqliteTransferReceiveQtyWrap"><label>Quantity Received Now</label><input id="sqliteTransferReceiveQty" type="number" min="1" step="1" value="1"></div><div id="sqliteTransferReceiveImeiWrap" style="display:none"><label>IMEI(s) physically received</label><select id="sqliteTransferReceiveImeis" multiple size="6" style="min-height:130px"></select><p class="muted">Select only the IMEIs that have actually arrived.</p></div><button type="button" id="sqliteTransferReceive">Record Receipt</button></div></div></div></section>
 <section id="history">
 <h2>Transfer History</h2><p class="muted">Every transfer is recorded with date and time.</p>
 <div class="panel">
@@ -2299,6 +2298,7 @@ async function renderSqliteSupplierSummary(){
  }
 }
 let sqliteActiveTransferId="";
+let sqlitePendingMobileItemId="";
 let sqliteTransferProductTypes=new Map();
 function selectedValues(select){return Array.from(select?.selectedOptions||[]).map(option=>option.value).filter(Boolean);}
 async function refreshSqliteTransferImeis(){
@@ -2320,6 +2320,13 @@ async function loadSqliteTransferDetails(){
   const isOwner=window.shekhDesktopSession?.role==="owner";
   $("sqliteTransferApprove").style.display=isOwner&&t.status==="requested"?"inline-block":"none";
   $("sqliteTransferReject").style.display=isOwner&&t.status==="requested"?"inline-block":"none";
+  sqlitePendingMobileItemId=isOwner&&t.status==="requested"&&mobile?item.id:"";
+  $("sqliteTransferApproveImeiWrap").style.display=sqlitePendingMobileItemId?"block":"none";
+  if(sqlitePendingMobileItemId){
+   const assignmentList=$("sqliteTransferApproveImeis");assignmentList.innerHTML="";
+   const available=await window.shekhDesktop.getAvailableDevices({token,filters:{locationId:t.from_location_id,productId:item.product_id}});
+   assignmentList.innerHTML=available.map(device=>'<option value="'+esc(device.id)+'">'+esc(device.imei)+'</option>').join("")||'<option disabled>No available IMEIs at source</option>';
+  }else $("sqliteTransferApproveImeis").innerHTML="";
   $("sqliteTransferDispatch").style.display=t.status==="approved"?"inline-block":"none";
   const remaining=Math.max(0,Number(item?.dispatched_quantity||0)-Number(item?.received_quantity||0));
   $("sqliteTransferReceiveWrap").style.display=remaining>0?"block":"none";
@@ -2345,7 +2352,7 @@ async function bindNormalizedTransfer(){
    try{const result=await window.shekhDesktop.createTransfer({token:window.shekhDesktopSession.token,transfer:{fromLocationId,toLocationId,items:[{productId,quantity,...(mobile?{deviceIds}:{})}],idempotencyKey:(form.dataset.requestKey||(form.dataset.requestKey=crypto.randomUUID()))}});delete form.dataset.requestKey;sqliteActiveTransferId=result.transferId;if(status)status.textContent="Transfer request "+result.transferNumber+" created. Dispatch it when stock is ready.";await loadSqliteTransferDetails();await renderSqliteOperationalHistory();}
    catch(error){if(status)status.textContent=error.message||"Transfer request could not be created.";}finally{if(button)button.disabled=false;}
   });
-  $("sqliteTransferApprove").addEventListener("click",async()=>{const status=$("sqliteTransferStatus");try{await window.shekhDesktop.approveTransfer({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId});if(status)status.textContent="Transfer request approved. It can now be dispatched.";await loadSqliteTransferDetails();await renderSqliteOperationalHistory();}catch(error){if(status)status.textContent=error.message||"Transfer approval failed."; }});
+  $("sqliteTransferApprove").addEventListener("click",async()=>{const status=$("sqliteTransferStatus");try{const deviceAssignments=[];if(sqlitePendingMobileItemId){const deviceIds=selectedValues($("sqliteTransferApproveImeis"));const requested=Number((await window.shekhDesktop.getTransferDetails({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId})).items.find(item=>item.id===sqlitePendingMobileItemId)?.requested_quantity||0);if(deviceIds.length!==requested)throw new Error("Select exactly "+requested+" available IMEI(s) before approval.");deviceAssignments.push({itemId:sqlitePendingMobileItemId,deviceIds});}await window.shekhDesktop.approveTransfer({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId,deviceAssignments});if(status)status.textContent="Transfer request approved. It can now be dispatched.";await loadSqliteTransferDetails();await renderSqliteOperationalHistory();}catch(error){if(status)status.textContent=error.message||"Transfer approval failed."; }});
   $("sqliteTransferReject").addEventListener("click",async()=>{const status=$("sqliteTransferStatus");try{if(!confirm("Reject this transfer request?"))return;await window.shekhDesktop.rejectTransfer({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId,reason:"Rejected by owner"});if(status)status.textContent="Transfer request rejected. No stock was moved.";await loadSqliteTransferDetails();await renderSqliteOperationalHistory();}catch(error){if(status)status.textContent=error.message||"Transfer rejection failed."; }});
   $("sqliteTransferDispatch").addEventListener("click",async()=>{const status=$("sqliteTransferStatus");try{await window.shekhDesktop.dispatchTransfer({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId});if(status)status.textContent="Transfer dispatched. Record the actual received quantity or IMEIs at the destination.";await loadSqliteTransferDetails();await renderSqliteOperationalHistory();}catch(error){if(status)status.textContent=error.message||"Transfer could not be dispatched."; }});
   $("sqliteTransferReceive").addEventListener("click",async()=>{
