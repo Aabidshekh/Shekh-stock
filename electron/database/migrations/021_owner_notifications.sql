@@ -68,11 +68,11 @@ AFTER INSERT ON transfers
 WHEN NEW.status='requested'
 BEGIN
   INSERT OR IGNORE INTO owner_notifications(id,type,title,message,location_id,entity_type,entity_id)
-  SELECT lower(hex(randomblob(16)),'transfer_request','Stock transfer request',
+  SELECT lower(hex(randomblob(16))),'transfer_request','Stock transfer request',
     'Transfer '||NEW.transfer_number||' requested by '||COALESCE(u.display_name,'staff')||' from '||fl.name||' to '||tl.name||'.',
     NEW.to_location_id,'transfer',NEW.id
-  FROM locations fl,locations tl LEFT JOIN users u ON u.id=NEW.requested_by
-  WHERE fl.id=NEW.from_location_id AND tl.id=NEW.to_location_id;
+  FROM locations fl JOIN locations tl ON tl.id=NEW.to_location_id LEFT JOIN users u ON u.id=NEW.requested_by
+  WHERE fl.id=NEW.from_location_id;
 END;
 
 CREATE TRIGGER IF NOT EXISTS owner_notification_transfer_resolved
