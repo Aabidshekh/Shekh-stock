@@ -1139,6 +1139,9 @@ test("staff can request mobile quantities and owner must assign exact available 
   assert.equal(inventory.approveTransfer(owner,request.transferId,[{itemId:item.id,deviceIds:["dev-1","dev-2"]}]).status,"approved");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transfer_device_items WHERE transfer_item_id=?").get(item.id).n,2);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,2);
+  const competing=inventory.createTransfer(staff,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1}]});
+  const competingItem=db.prepare("SELECT id FROM transfer_items WHERE transfer_id=?").get(competing.transferId);
+  assert.throws(()=>inventory.approveTransfer(owner,competing.transferId,[{itemId:competingItem.id,deviceIds:["dev-1"]}]),/not available/);
   inventory.dispatchTransfer(owner,request.transferId);
   assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(request.transferId).status,"dispatched");
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
