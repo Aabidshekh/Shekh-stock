@@ -2,12 +2,13 @@
 
 Audit date: 2026-12-05
 Branch: `desktop-foundation`
-Audited source: transfer approval, normalized replacement receipts and persistent owner notifications are committed and verified in Windows CI run #516.
+Audited source: transfer approval, normalized replacement receipts, persistent owner notifications and IPC/preload contract tests are committed and verified in Windows CI run #519.
 
 ## Release and CI baseline
 
-- GitHub Actions run `47515793135` (run #516, commit `5a0bfb01f17f958d614c6434ed50f46ae647a4b6`) completed successfully.
-- All 105 automated tests, dependency advisory review, Windows x64 NSIS installer build, and installer artifact upload passed.
+- GitHub Actions run `47517062805` (run #519, commit `b319b5d5c47819c0c5f7cbe43ab16a718bfa6264`) completed successfully.
+- All 108 automated tests, dependency advisory review, Windows x64 NSIS installer build, and installer artifact upload passed.
+- The preload/main-process IPC contract audit found 56/56 invoke channels matched exactly one trusted handler; regression tests now enforce channel parity and the owner-only notification/staff sign-in gates.
 - This verifies the CI build, not installation or runtime behavior on a user's Windows PC.
 - `main` is not part of this audit or change set.
 
@@ -80,3 +81,10 @@ Do not delete or bypass the compatibility `db` model, do not switch Dashboard KP
 - Removed IMEIs are excluded from available-device, sale, damage and transfer workflows.
 - The normalized Stock Out form now supports multi-select IMEIs for mobiles and FIFO/manual batch removal for accessories. CI verification is pending.
 \n\n## Update — 5 December 2026: transfer approval and company replacements\n- Staff-created transfers remain requests until owner approval; rejection does not move stock. Owner decisions and dispatch are audited.\n- Schema v20 adds immutable replacement receipts linked to a damage record. Accessory receipts can be partial; mobile receipts require a new unique IMEI and create a new in-stock device without restoring the damaged device.\n- Replacement stock enters a distinct batch and stock movement, with a separately stored unit cost; it is not counted as a supplier purchase or sales profit.\n- The normalized replacement receive form and history are available in the Damage & Company Replacement section.\n- Windows CI run #501 passed all 104 tests and built/uploaded the x64 installer. Real-PC runtime verification remains pending.\n\n\n## Update — 5 December 2026: owner notifications and schema v21\n- Persistent owner notifications are stored in SQLite. Inventory-balance triggers create a low-stock alert when a product reaches its configured per-product threshold at a location, resolve it when stock recovers, and re-open a new alert on a later low-stock episode.\n- Transfer insert triggers notify the owner of staff-created requests; approval/rejection resolves and marks the request alert read. Owner-created transfers do not generate request alerts.\n- Owner-only inbox APIs list notifications, mark one read, and mark all read. The renderer has a top-bar unread badge and Notifications screen.\n- Windows CI run #516 passed all 105 automated tests and built/uploaded the Windows x64 installer. Real-PC and multi-PC runtime checks remain pending.\n
+
+## Update — 5 December 2026: IPC contract coverage and CI run #519
+- Static audit confirms 56 preload invoke channels and 56 trusted main-process handlers match exactly, with no duplicates or unmatched channels.
+- Added automated regression coverage for IPC channel parity, owner-gated notification API exposure, and keeping staff sign-in disabled until screen-level permissions are audited.
+- Extended operational-history regression coverage to explicitly assert the replacement ledger is present.
+- Run #519 passed 108/108 tests, dependency review, Windows x64 installer build, and installer artifact upload. Artifact retention is 14 days.
+- This is not a complete UI-to-service end-to-end audit and does not verify actual installation/runtime on the owner's PC or live multi-PC notifications.
