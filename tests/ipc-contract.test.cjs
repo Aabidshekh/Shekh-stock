@@ -1,0 +1,43 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+
+const read=relative=>fs.readFileSync(path.join(__dirname,"..",relative),"utf8");
+
+test("every preload invoke channel has exactly one trusted main-process handler",()=>{
+  const preload=read("electron/preload.cjs");
+  const main=read("electron/main.cjs");
+  const exposed=[...preload.matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map(match=>match[1]);
+  const handled=[...main.matchAll(/handleTrusted\("([^"]+)"/g)].map(match=>match[1]);
+  assert.ok(exposed.length>=50,"Expected the complete desktop API surface");
+  assert.equal(new Set(exposed).size,exposed.length,"Preload invoke channels must be unique");
+  assert.equal(new Set(handled).size,handled.length,"Main trusted IPC channels must be unique");
+  assert.deepEqual(exposed.filter(channel=>!handled.includes(channel)),[],"Every exposed invoke API must have a main-process handler");
+  assert.deepEqual(handled.filter(channel=>!exposed.includes(channel)),[],"No privileged handler should be unreachable from preload");
+});
+
+test("owner notification IPC methods are exposed consistently and owner-gated in the service",()=>{
+  const preload=read("electron/preload.cjs");
+  const main=read("electron/main.cjs");
+  const service=read("electron/notifications/service.cjs");
+  const renderer=read("index.html");
+  for(const [method,channel] of [
+    ["getNotifications","notifications:list"],
+    ["markNotificationRead","notifications:read"],
+    ["markAllNotificationsRead","notifications:read-all"]
+  ]){
+    assert.match(preload,new RegExp(method+"\\s*: input => ipcRenderer\\.invoke\\(\\\""+channel+"\\\""));
+    assert.ok(main.includes('handleTrusted("'+channel+'"'));
+  }
+  assert.match(service,/auth\.requireOwner\(token\)/);
+  assert.match(renderer,/id="notificationCount"/);
+  assert.match(renderer,/id="ownerNotificationRows"/);
+  assert.match(renderer,/window\.shekhDesktop\.getNotifications/);
+});
+
+test("desktop renderer keeps staff sign-in disabled until shop-level permissions are audited",()=>{
+  const renderer=read("index.html");
+  assert.match(renderer,/if\(result\.user\.role!==\\"owner\\"\)/);
+  assert.match(renderer,/Staff access is not enabled until shop-level screen permissions are connected/);
+});
