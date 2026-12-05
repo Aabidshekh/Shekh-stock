@@ -6,7 +6,7 @@ Shekh Stock is being prepared as an offline-first Windows desktop inventory appl
 
 - Electron desktop shell with context isolation, sandboxing, navigation restrictions, and a restrictive content security policy.
 - SQLite database stored in the current Windows user's application-data directory, using WAL mode and foreign-key enforcement.
-- Database schema and migrations through version 19, including a customer directory, idempotent external-import run ledger, IMEI transfer support, sale cost-confidence tracking, and immutable invoice snapshots.
+- Database schema and migrations through version 21, including a customer directory, idempotent external-import run ledger, IMEI transfers and stock-out, replacement receipts, persistent owner notifications, sale cost-confidence tracking, and immutable invoice snapshots.
 - Batch-specific selling prices, explicit current-product-price override, barcode-to-batch price selection, and cost/selling-price layer preservation through partial transfers (SQLite schema version 8).
 - First-run owner account setup and owner-only sign-in. Passwords are hashed with scrypt, repeated failed sign-ins are temporarily locked, and sessions expire.
 - Manual SQLite backup and restore, plus an optional compatibility import for genuine Shekh Stock JSON backups. The developer's old browser testing data is not required for a fresh installation.
@@ -23,7 +23,7 @@ The existing business screens and visible dashboard still primarily use the lega
 
 Staff sign-in now opens a dedicated shop workspace. Backend services enforce assigned-shop sales, inventory/device scope, read-only sales history, and no purchase-cost disclosure. Continue expanding end-to-end permission regression coverage before broad live deployment.
 
-The normalized transfer service supports accessory quantity and IMEI-level mobile dispatch/partial receipt. Staff-created requests now require owner approval before dispatch; owners can approve or reject requests, and owner-created transfers are approved immediately. Decisions are audited. Owner notification delivery and full Windows workflow verification remain pending.
+The normalized transfer service supports accessory quantity and IMEI-level mobile dispatch/partial receipt. Staff mobile requests are quantity-only; owners assign exact IMEIs before approval and dispatch. Owners can approve or reject requests, and owner-created transfers are approved immediately. Decisions are audited. Persistent SQLite owner notifications cover low stock and staff transfer requests. Physical Windows workflow verification remains pending.
 
 ## External software data import
 
@@ -35,13 +35,14 @@ Excel workbook support, polished in-app mapping controls, downloadable error rep
 
 ## Verified build baseline
 
-The latest verified Windows CI run is commit `31309fa3e47f96e056ac3b46bc9873b8ba48e884` (5 December 2026):
-- Automated test workflow: **passed**.
+The latest verified Windows CI run is **#549**, commit `5545da7bc0a403265cfbf0b701b663e9bf636431` (5 December 2026):
+- Automated tests: **112/112 passed**, with 0 failures and 0 skips.
 - Dependency security review: **passed**.
-- Windows x64 NSIS installer: built successfully and uploaded as a workflow artifact.
-- The run includes schema v21 owner notifications, mobile IMEI stock-out, and replacement receipts and all changes through the IMEI stock-out operational-history regression.
+- Windows x64 NSIS installer: built successfully and uploaded as artifact `15936703790` (14-day retention).
+- Browser smoke test for the staff workspace and recent UI changes also passed in the preceding UI workflow.
+- The installer is **unsigned** because no code-signing certificate is configured.
 
-This confirms the CI test/build workflow and packaging, not a real user-machine installation or runtime smoke test. Installing on the owner's Windows PC, first-run setup, offline operation, and restore testing are still required before live business use.
+This confirms CI tests and packaging, not installation/runtime on the owner's Windows PC. First-run setup, offline operation, persistence, backup/restore, and hardware workflows still require real-PC verification before live business use.
 
 ## Work remaining before release
 
