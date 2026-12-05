@@ -13,7 +13,7 @@
 ## Phase 1 — Windows desktop foundation
 - [x] Electron desktop shell with context isolation, sandboxing, navigation restrictions, and CSP.
 - [x] Windows NSIS installer configuration and GitHub Actions build workflow.
-- [x] Per-user app data directory, SQLite WAL mode, foreign keys, and versioned schema migrations through version 18.
+- [x] Per-user app data directory, SQLite WAL mode, foreign keys, and versioned schema migrations through version 19.
 - [x] SQLite-backed persistence for the existing app-state key.
 - [x] First-owner setup, owner sign-in, scrypt password hashing, expiring in-memory sessions, and temporary lockout after repeated failed sign-ins.
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
@@ -58,7 +58,7 @@
 - [x] Add normalized multi-item SQLite invoice entry with product barcode / IMEI scan-to-cart, manual product selection, batch selection, FIFO default, per-item GST, discount and duplicate-submit protection. Legacy sales form remains separate until source-of-truth cutover.
 - [ ] Finish normalized invoice requirements: optional GST/non-GST mode, shop GSTIN snapshot, payment mode and printed normalized invoice. Batch price, manual batch selection, FIFO, discounts and per-product GST are implemented in normalized sale entry.
 - [ ] Sales: invoice history view/print must be read-only; never reopen a completed invoice in an editable sale form.
-- [x] Add normalized SQLite accessory stock-out form with FIFO/manual batch selection, cost-layer record, location validation, idempotency and audit history. Existing legacy Stock Out still supports barcode scan/IMEI; normalized mobile stock-out remains pending.
+- [x] Add normalized SQLite accessory stock-out form with FIFO/manual batch selection, cost-layer record, location validation, idempotency and audit history. Existing legacy Stock Out still supports barcode scan/IMEI; normalized mobile stock-out now selects exact IMEIs and records them in immutable stock-out detail history.
 - [x] Add normalized SQLite customer-return form tied to the original completed invoice, remaining-quantity checks and exact IMEI matching; original sales remain immutable. Good-vs-damaged condition workflow and active-screen cutover remain pending.
 - [x] Add normalized SQLite purchase-return form tied to original purchase/batch/IMEI, supplier payment form, supplier master auto-create/reuse, and transactional accessory stock adjustments with FIFO/manual batch removal. Replacement-item workflow and active-screen cutover remain pending.
 - [x] Add normalized SQLite damage-record form with accessory quantity or exact mobile IMEI, location, purchase-cost ledger and separate damage history. Damage-loss dashboard cutover remains pending.
