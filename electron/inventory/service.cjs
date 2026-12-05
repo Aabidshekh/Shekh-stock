@@ -90,7 +90,7 @@ function createInventoryService(db, auth) {
         for(const deviceId of deviceIds){
           if(requestedDeviceIds.has(deviceId))throw new Error("A mobile IMEI can appear only once in a transfer.");
           requestedDeviceIds.add(deviceId);
-          if(!db.prepare("SELECT id FROM devices WHERE id=? AND product_id=? AND location_id=? AND status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id)").get(deviceId,item.productId,fromLocationId))throw new Error("Selected IMEI is not available at the sending location.");
+          if(!db.prepare("SELECT id FROM devices WHERE id=? AND product_id=? AND location_id=? AND status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id) AND NOT EXISTS (SELECT 1 FROM transfer_device_items tdi JOIN transfer_items ti ON ti.id=tdi.transfer_item_id JOIN transfers tr ON tr.id=ti.transfer_id WHERE tdi.device_id=devices.id AND tdi.status IN ('requested','dispatched') AND tr.status IN ('requested','approved','dispatched','partially_received'))").get(deviceId,item.productId,fromLocationId))throw new Error("Selected IMEI is not available at the sending location.");
         }
       } else if (item.deviceId || deviceIds.length) throw new Error("Device IDs can only be used for mobile phones; IMEI/device selection is only valid for mobile phones.");
       const transferItemId=randomUUID();insertItem.run(transferItemId,transferId,item.productId,item.quantity);
@@ -120,7 +120,7 @@ function createInventoryService(db, auth) {
       for(const deviceId of deviceIds){
         if(allDeviceIds.has(deviceId))throw new Error("A mobile IMEI can appear only once in a transfer.");
         allDeviceIds.add(deviceId);
-        if(!db.prepare("SELECT id FROM devices WHERE id=? AND product_id=? AND location_id=? AND status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id)").get(deviceId,item.product_id,transfer.from_location_id))throw new Error("Selected IMEI is not available at the sending location for this product.");
+        if(!db.prepare("SELECT id FROM devices WHERE id=? AND product_id=? AND location_id=? AND status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id) AND NOT EXISTS (SELECT 1 FROM transfer_device_items tdi JOIN transfer_items ti ON ti.id=tdi.transfer_item_id JOIN transfers tr ON tr.id=ti.transfer_id WHERE tdi.device_id=devices.id AND tdi.status IN ('requested','dispatched') AND tr.status IN ('requested','approved','dispatched','partially_received'))").get(deviceId,item.product_id,transfer.from_location_id))throw new Error("Selected IMEI is not available at the sending location for this product.");
       }
     }
     if(deviceAssignments.length!==mobileItems.length)throw new Error("Only pending mobile transfer items can receive IMEI assignments.");
