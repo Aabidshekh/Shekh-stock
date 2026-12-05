@@ -58,7 +58,7 @@
 - [x] Add normalized multi-item SQLite invoice entry with product barcode / IMEI scan-to-cart, manual product selection, batch selection, FIFO default, per-item GST, discount and duplicate-submit protection. Legacy sales form remains separate until source-of-truth cutover.
 - [ ] Finish normalized invoice requirements: optional GST/non-GST mode, shop GSTIN snapshot, payment mode and printed normalized invoice. Batch price, manual batch selection, FIFO, discounts and per-product GST are implemented in normalized sale entry.
 - [ ] Sales: invoice history view/print must be read-only; never reopen a completed invoice in an editable sale form.
-- [x] Add normalized SQLite accessory stock-out form with FIFO/manual batch selection, cost-layer record, location validation, idempotency and audit history. Existing legacy Stock Out still supports barcode scan/IMEI; normalized mobile stock-out now selects exact IMEIs and records them in immutable stock-out detail history.
+- [x] Add normalized SQLite stock-out form with FIFO/manual accessory batch selection and exact IMEI-based mobile removal, cost layers, idempotency, immutable IMEI history, and audit records.
 - [x] Add normalized SQLite customer-return form tied to the original completed invoice, remaining-quantity checks and exact IMEI matching; original sales remain immutable. Good-vs-damaged condition workflow and active-screen cutover remain pending.
 - [x] Add normalized SQLite purchase-return form tied to original purchase/batch/IMEI, supplier payment form, supplier master auto-create/reuse, and transactional accessory stock adjustments with FIFO/manual batch removal. Replacement-item workflow and active-screen cutover remain pending.
 - [x] Add normalized SQLite damage-record form with accessory quantity or exact mobile IMEI, location, purchase-cost ledger and separate damage history. Damage-loss dashboard cutover remains pending.
@@ -131,7 +131,7 @@ The desktop app has an owner sign-in gate and SQLite persistence bridge. Schema 
 
 
 ## Code audit findings — 5 December 2026
-- [x] Confirmed current desktop branch tree and latest Windows CI run; schema version is 18.
+- [x] Confirmed current desktop branch tree and latest Windows CI run; schema version is 19.
 - [x] Confirmed the normalized SQLite dashboard API is exposed through the preload bridge and backend IPC handler.
 - [x] Confirmed the visible compatibility dashboard still calculates from the legacy `db.sales` state; the normalized dashboard API is not yet bound to the visible dashboard.
 - [x] Confirmed normalized purchase and sale entry forms coexist with legacy compatibility workflows; source-of-truth cutover remains blocked until operational migration and reconciliation are complete.
@@ -139,3 +139,11 @@ The desktop app has an owner sign-in gate and SQLite persistence bridge. Schema 
 - [ ] Complete migration reconciliation for catalog, physical stock, batches, IMEIs, and transaction history before activating normalized screens.
 - [ ] Add end-to-end parity tests for dashboard totals, sales history, inventory valuation, and profit after source-of-truth cutover.
 - [ ] Update the remaining documentation references and verify installer behavior on a real Windows PC.
+
+
+## IMEI stock-out completion — 5 December 2026
+- [x] Schema v19 stores each removed mobile IMEI as an immutable stock-out detail snapshot with source location and purchase cost.
+- [x] Mobile stock-out validates one unique available IMEI per unit, reduces the location balance and the corresponding batch layers, and writes stock movement plus audit history transactionally.
+- [x] Removed IMEIs are excluded from available-device lists, sales, damage, transfers, and purchase batch device availability.
+- [x] Normalized stock-out UI now supports accessory FIFO/manual batches and multi-select exact IMEIs for mobiles; operational history displays removed IMEIs.
+- [ ] Verify full mobile stock-out workflow in the Windows installer on a real PC.
