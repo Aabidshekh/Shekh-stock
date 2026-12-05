@@ -97,8 +97,6 @@ function createInventoryService(db, auth) {
       for(const deviceId of deviceIds)insertDevice.run(randomUUID(),transferItemId,deviceId);
     }
     db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
-      .run(randomUUID(), user.id, "transfer_requested", "transfer", transferId, JSON.stringify({ fromLocationId, toLocationId, itemCount: items.length }));
-    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
       .run(randomUUID(), user.id, initialStatus === "approved" ? "transfer_auto_approved_by_owner" : "transfer_requested", "transfer", transferId, JSON.stringify({ fromLocationId, toLocationId, itemCount: items.length }));
     return { transferId, transferNumber, status: initialStatus };
   });
