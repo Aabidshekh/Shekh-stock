@@ -2,7 +2,7 @@
 
 Audit date: 2026-12-05
 Branch: `desktop-foundation`
-Audited source: transfer-approval changes are committed after the prior audit; rerun the full integration audit after CI verification.
+Audited source: transfer approval and normalized replacement-receipt backend changes are committed; Windows CI verification is pending.
 
 ## Release and CI baseline
 
@@ -40,9 +40,9 @@ They are not yet interchangeable. A normalized record is not automatically refle
 | Transfers | Legacy transfer state still exists | Create/dispatch/partial receive; IMEI transfer device records | Normalized UI supports owner approve/reject controls; backend blocks dispatch until owner approval for staff requests and audits decisions. Owner notifications and full workflow parity remain open |
 | Customer returns | Legacy return records may exist | `createReturn()` / normalized return form | Normalized path exists; legacy return flow remains separate until reconciliation |
 | Purchase returns / supplier payments | Legacy compatibility records may exist | Supplier ledger service and normalized forms | Normalized paths exist; full legacy parity and reporting verification remain |
-| Damage / replacement | Legacy damage records may exist | Normalized damage records; no complete replacement workflow confirmed | Partial; replacement handling and mobile IMEI damage/return cases need end-to-end tests |
+| Damage / replacement | Legacy damage records may exist | Normalized damage records plus immutable replacement receipts, replacement batches, stock movements and new-IMEI device records | Backend workflow and regression tests added; normalized replacement form and Windows runtime verification pending |
 | Barcode scan / print | Legacy barcode helpers and forms | Normalized sale barcode entry exists in separate SQLite sale UI | Partial; scan-to-cart, label sizing, direct printer behavior need Windows hardware verification |
-| GST invoices | Legacy invoice rendering and normalized sale invoice snapshots | `invoice_type`, GSTIN/state/payment snapshots in schema v19 | Backend snapshot fields exist; validate full UI tax calculation, seller GSTIN permissions, and invoice output |
+| GST invoices | Legacy invoice rendering and normalized sale invoice snapshots | `invoice_type`, GSTIN/state/payment snapshots in schema v20 | Backend snapshot fields exist; validate full UI tax calculation, seller GSTIN permissions, and invoice output |
 | External CSV import | Owner-only import wizard | Profile mapping, preview, duplicate policy, backup-before-commit | Integrated for supported profiles; expand profiles only against actual export formats |
 | Legacy backup migration | Owner-only preview and staged import buttons | Catalog, stock, transaction planners and reconciliation | Safety-gated; staging does not switch active screens. Old `main` browser data is not required for this project |
 | Backup / restore | Owner-only settings actions | Verified SQLite backup and restore | Backend and CI tests exist; verify on actual Windows machine and second-disk target |
