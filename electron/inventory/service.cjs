@@ -242,11 +242,11 @@ function createInventoryService(db, auth) {
       const product=getProduct.get(entry.productId);
       if(!product||product.product_type==="service") throw new Error("Select a valid stock product.");
       if(!Number.isInteger(entry.quantity)||entry.quantity<=0) throw new Error("Stock-out quantity must be a positive whole number.");
-      const current=getBalance.get(product.id,locationId)?.quantity||0;
-      if(current<entry.quantity) throw new Error("Insufficient stock for "+product.id+".");
       const deviceIds=Array.isArray(entry.deviceIds)?entry.deviceIds:[];
       if(product.product_type==="mobile"){
         if(deviceIds.length!==entry.quantity||deviceIds.some(id=>typeof id!=="string"||!id.trim())||new Set(deviceIds).size!==deviceIds.length) throw new Error("Mobile stock out requires one unique selected IMEI for every unit.");
+        const current=getBalance.get(product.id,locationId)?.quantity||0;
+        if(current<entry.quantity) throw new Error("Insufficient stock for "+product.id+".");
         if(entry.batchId) throw new Error("Mobile stock out is selected by IMEI; do not choose an accessory batch.");
         const devices=deviceIds.map(deviceId=>{
           const device=db.prepare("SELECT d.* FROM devices d WHERE d.id=? AND d.product_id=? AND d.location_id=? AND d.status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=d.id)").get(deviceId,product.id,locationId);
@@ -256,6 +256,8 @@ function createInventoryService(db, auth) {
         return {product,quantity:entry.quantity,current,devices,costMinor:devices.reduce((sum,d)=>sum+d.purchase_price_minor,0),layers:devices.map(d=>({batchId:d.batch_id,deviceId:d.id,imei:d.imei,quantity:1,unitCostMinor:d.purchase_price_minor}))};
       }
       if(deviceIds.length) throw new Error("IMEI selection is only valid for mobile products.");
+      const current=getBalance.get(product.id,locationId)?.quantity||0;
+      if(current<entry.quantity) throw new Error("Insufficient stock for "+product.id+".");
       if(method==="manual"&&(!entry.batchId||typeof entry.batchId!=="string")) throw new Error("Select a specific batch for manual stock removal.");
       if(method==="fifo"&&entry.batchId) throw new Error("A batch can be selected only when manual removal is chosen.");
       const batches=method==="manual"
