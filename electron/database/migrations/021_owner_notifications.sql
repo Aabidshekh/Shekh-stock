@@ -49,7 +49,7 @@ END;
 CREATE TRIGGER IF NOT EXISTS owner_notification_low_stock_limit_update
 AFTER UPDATE OF low_stock_limit ON products
 BEGIN
-  UPDATE owner_notifications SET is_active=0,resolved_at=CURRENT_TIMESTAMP
+  UPDATE owner_notifications SET is_active=0,is_read=1,read_at=COALESCE(read_at,CURRENT_TIMESTAMP),resolved_at=CURRENT_TIMESTAMP
   WHERE type='low_stock' AND product_id=NEW.id AND is_active=1
     AND (NEW.low_stock_limit=0 OR NOT EXISTS (
       SELECT 1 FROM inventory_balances b WHERE b.product_id=NEW.id AND b.location_id=owner_notifications.location_id AND b.quantity<=NEW.low_stock_limit
