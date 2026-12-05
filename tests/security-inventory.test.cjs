@@ -1125,6 +1125,7 @@ test("staff can request mobile quantities and owner must assign exact available 
   db.prepare("INSERT INTO devices(id,imei,product_id,location_id,batch_id,status,purchase_price_minor,selling_price_minor) VALUES ('dev-1','111111111111111','phone','shop-a','batch-a','in_stock',10000,15000),('dev-2','222222222222222','phone','shop-a','batch-a','in_stock',10000,15000)").run();
   await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
   const staff=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>inventory.createTransfer(staff,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1,deviceIds:["dev-1"]}]}),/quantity only/);
   const request=inventory.createTransfer(staff,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:2}]});
   assert.equal(request.status,"requested");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transfer_device_items").get().n,0);
