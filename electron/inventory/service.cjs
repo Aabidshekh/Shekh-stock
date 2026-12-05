@@ -75,8 +75,9 @@ function createInventoryService(db, auth) {
     }
     const transferId = randomUUID();
     const transferNumber = "TR-" + Date.now().toString(36).toUpperCase() + "-" + randomUUID().slice(0,6).toUpperCase();
+    const initialStatus = user.role === "owner" ? "approved" : "requested";
     db.prepare("INSERT INTO transfers(id,transfer_number,from_location_id,to_location_id,status,requested_by,legacy_metadata_json) VALUES (?,?,?,?,?,?,?)")
-      .run(transferId, transferNumber, fromLocationId, toLocationId, "requested", user.id,JSON.stringify({requestFingerprint,idempotencyKey:requestKey||null}));
+      .run(transferId, transferNumber, fromLocationId, toLocationId, initialStatus, user.id,JSON.stringify({requestFingerprint,idempotencyKey:requestKey||null}));
     const insertItem = db.prepare("INSERT INTO transfer_items(id,transfer_id,product_id,requested_quantity) VALUES (?,?,?,?)");
     const insertDevice = db.prepare("INSERT INTO transfer_device_items(id,transfer_item_id,device_id,status) VALUES (?,?,?,'requested')");
     const requestedDeviceIds = new Set();
@@ -97,13 +98,36 @@ function createInventoryService(db, auth) {
     }
     db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
       .run(randomUUID(), user.id, "transfer_requested", "transfer", transferId, JSON.stringify({ fromLocationId, toLocationId, itemCount: items.length }));
-    return { transferId, transferNumber, status: "requested" };
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+      .run(randomUUID(), user.id, initialStatus === "approved" ? "transfer_auto_approved_by_owner" : "transfer_requested", "transfer", transferId, JSON.stringify({ fromLocationId, toLocationId, itemCount: items.length }));
+    return { transferId, transferNumber, status: initialStatus };
+  });
+
+  const approveTransfer = db.transaction((token, transferId) => {
+    const owner = auth.requireOwner(token);
+    const transfer = db.prepare("SELECT * FROM transfers WHERE id=?").get(transferId);
+    if (!transfer || transfer.status !== "requested") throw new Error("Only a pending transfer request can be approved.");
+    db.prepare("UPDATE transfers SET status='approved' WHERE id=? AND status='requested'").run(transferId);
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+      .run(randomUUID(), owner.id, "transfer_approved", "transfer", transferId, JSON.stringify({ fromLocationId: transfer.from_location_id, toLocationId: transfer.to_location_id }));
+    return { success:true, status:"approved" };
+  });
+
+  const rejectTransfer = db.transaction((token, transferId, reason = "") => {
+    const owner = auth.requireOwner(token);
+    const transfer = db.prepare("SELECT * FROM transfers WHERE id=?").get(transferId);
+    if (!transfer || transfer.status !== "requested") throw new Error("Only a pending transfer request can be rejected.");
+    const note = String(reason || "").trim().slice(0,500);
+    db.prepare("UPDATE transfers SET status='rejected',note=? WHERE id=? AND status='requested'").run(note,transferId);
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+      .run(randomUUID(), owner.id, "transfer_rejected", "transfer", transferId, JSON.stringify({ reason:note, fromLocationId:transfer.from_location_id, toLocationId:transfer.to_location_id }));
+    return { success:true, status:"rejected" };
   });
 
   const dispatchTransfer = db.transaction((token, transferId) => {
     const user = auth.requireSession(token);
     const transfer = db.prepare("SELECT * FROM transfers WHERE id = ?").get(transferId);
-    if (!transfer || transfer.status !== "requested" && transfer.status !== "approved") throw new Error("Transfer is not ready for dispatch.");
+    if (!transfer || transfer.status !== "approved") throw new Error("Transfer must be approved by the owner before dispatch.");
     if (user.role !== "owner" && user.locationId !== transfer.from_location_id) throw new Error("Only the sending shop or owner can dispatch.");
     const items = db.prepare("SELECT * FROM transfer_items WHERE transfer_id = ?").all(transferId);
     for (const item of items) {
@@ -380,7 +404,7 @@ function createInventoryService(db, auth) {
       .all(productId,locationId).map(batch=>({id:batch.id,batchNumber:batch.batch_number,quantityRemaining:batch.quantity_remaining,sellingPriceMinor:batch.unit_selling_price_minor,receivedAt:batch.received_at}));
   }
 
-  return { createStockOut, createStockAdjustment, getAvailableBatches, getTransferDetails, adjustStock, createTransfer:(token,input)=>{const user=auth.requireSession(token);return createTransfer({...input,user});}, dispatchTransfer, receiveTransfer };
+  return { createStockOut, createStockAdjustment, getAvailableBatches, getTransferDetails, adjustStock, createTransfer:(token,input)=>{const user=auth.requireSession(token);return createTransfer({...input,user});}, approveTransfer, rejectTransfer, dispatchTransfer, receiveTransfer };
 }
 
 module.exports = { createInventoryService };
