@@ -169,7 +169,7 @@ function createCommerceService(db, auth) {
       if (current<item.quantity) throw new Error("Insufficient stock for product: "+product.get(item.productId).name);
       let unitCost=0;
       if (item.deviceId) {
-        const device=db.prepare("SELECT * FROM devices WHERE id=? AND product_id=? AND location_id=? AND status='in_stock'").get(item.deviceId,item.productId,locationId);
+        const device=db.prepare("SELECT * FROM devices WHERE id=? AND product_id=? AND location_id=? AND status='in_stock' AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id)").get(item.deviceId,item.productId,locationId);
         if (!device) throw new Error("Selected IMEI is not available at this shop.");
         unitCost=device.purchase_price_minor;
         db.prepare("UPDATE devices SET status='sold',location_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(device.id);
