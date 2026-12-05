@@ -1077,7 +1077,7 @@ test("mobile replacement must use a new IMEI and damaged device stays damaged", 
   commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"phone",quantity:1,unitCostMinor:100000,unitSellingPriceMinor:120000,imeis:["111111111111111"]}]});
   const original=db.prepare("SELECT id FROM devices WHERE imei='111111111111111'").get();
   const damage=commerce.createDamage(owner,{locationId:"shop-a",productId:"phone",quantity:1,deviceId:original.id,reason:"Dead on arrival"});
-  assert.throws(()=>commerce.createReplacement(owner,{damageRecordId:damage.damageId,quantity:1,imei:"111111111111111",unitCostMinor:0}),/new 15-digit IMEI/);
+  assert.throws(()=>commerce.createReplacement(owner,{damageRecordId:damage.damageId,quantity:1,imei:"111111111111111",unitCostMinor:0}),/IMEI already exists/);
   const received=commerce.createReplacement(owner,{damageRecordId:damage.damageId,quantity:1,imei:"222222222222222",unitCostMinor:0,companyName:"Brand Warranty"});
   assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(original.id).status,"damaged");
   const replacement=db.prepare("SELECT * FROM devices WHERE id=?").get(received.deviceId);
