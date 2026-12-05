@@ -86,7 +86,7 @@ function createInventoryService(db, auth) {
       if (!product || !Number.isInteger(item.quantity) || item.quantity <= 0) throw new Error("Invalid transfer item.");
       const deviceIds=Array.isArray(item.deviceIds)?item.deviceIds:[];
       if (product.product_type === "mobile") {
-        if (item.deviceId || deviceIds.length!==item.quantity || deviceIds.some(id=>typeof id!=="string"||!id.trim()) || new Set(deviceIds).size!==deviceIds.length) throw new Error("Mobile transfers require an IMEI-level device transfer workflow: select one unique IMEI device per unit.");
+        if (item.deviceId || (user.role === "owner" && deviceIds.length!==item.quantity) || (user.role !== "owner" && deviceIds.length!==0) || deviceIds.some(id=>typeof id!=="string"||!id.trim()) || new Set(deviceIds).size!==deviceIds.length) throw new Error(user.role === "owner" ? "Owner-created mobile transfers require one unique IMEI per unit." : "Staff mobile requests must specify quantity only; the owner assigns IMEIs during approval.");
         for(const deviceId of deviceIds){
           if(requestedDeviceIds.has(deviceId))throw new Error("A mobile IMEI can appear only once in a transfer.");
           requestedDeviceIds.add(deviceId);
@@ -101,13 +101,34 @@ function createInventoryService(db, auth) {
     return { transferId, transferNumber, status: initialStatus };
   });
 
-  const approveTransfer = db.transaction((token, transferId) => {
+  const approveTransfer = db.transaction((token, transferId, deviceAssignments = []) => {
     const owner = auth.requireOwner(token);
     const transfer = db.prepare("SELECT * FROM transfers WHERE id=?").get(transferId);
     if (!transfer || transfer.status !== "requested") throw new Error("Only a pending transfer request can be approved.");
+    if (!Array.isArray(deviceAssignments)) throw new Error("Mobile IMEI assignments must be provided as a list.");
+    const items=db.prepare("SELECT ti.*,p.product_type FROM transfer_items ti JOIN products p ON p.id=ti.product_id WHERE ti.transfer_id=?").all(transferId);
+    const mobileItems=items.filter(item=>item.product_type==="mobile");
+    const assignmentMap=new Map();
+    for(const assignment of deviceAssignments){
+      if(!assignment||typeof assignment.itemId!=="string"||assignmentMap.has(assignment.itemId)||!mobileItems.some(item=>item.id===assignment.itemId))throw new Error("IMEI assignment contains an invalid or duplicate transfer item.");
+      assignmentMap.set(assignment.itemId,assignment.deviceIds);
+    }
+    const allDeviceIds=new Set();
+    for(const item of mobileItems){
+      const deviceIds=assignmentMap.get(item.id);
+      if(!Array.isArray(deviceIds)||deviceIds.length!==item.requested_quantity||new Set(deviceIds).size!==deviceIds.length||deviceIds.some(id=>typeof id!=="string"||!id.trim()))throw new Error("Owner must assign exactly one unique available IMEI for every requested mobile unit.");
+      for(const deviceId of deviceIds){
+        if(allDeviceIds.has(deviceId))throw new Error("A mobile IMEI can appear only once in a transfer.");
+        allDeviceIds.add(deviceId);
+        if(!db.prepare("SELECT id FROM devices WHERE id=? AND product_id=? AND location_id=? AND status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id)").get(deviceId,item.product_id,transfer.from_location_id))throw new Error("Selected IMEI is not available at the sending location for this product.");
+      }
+    }
+    if(deviceAssignments.length!==mobileItems.length)throw new Error("Only pending mobile transfer items can receive IMEI assignments.");
+    const insertDevice=db.prepare("INSERT INTO transfer_device_items(id,transfer_item_id,device_id,status) VALUES (?,?,?,'requested')");
+    for(const item of mobileItems)for(const deviceId of assignmentMap.get(item.id))insertDevice.run(randomUUID(),item.id,deviceId);
     db.prepare("UPDATE transfers SET status='approved' WHERE id=? AND status='requested'").run(transferId);
     db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
-      .run(randomUUID(), owner.id, "transfer_approved", "transfer", transferId, JSON.stringify({ fromLocationId: transfer.from_location_id, toLocationId: transfer.to_location_id }));
+      .run(randomUUID(), owner.id, "transfer_approved", "transfer", transferId, JSON.stringify({ fromLocationId: transfer.from_location_id, toLocationId: transfer.to_location_id, mobileImeisAssigned:allDeviceIds.size }));
     return { success:true, status:"approved" };
   });
 
