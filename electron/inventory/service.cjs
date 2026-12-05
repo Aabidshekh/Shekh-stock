@@ -227,7 +227,7 @@ function createInventoryService(db, auth) {
     const reason=String(input.reason||"").trim();
     if(!reason) throw new Error("Enter a reason for stock out.");
     const method=input.removalMethod==="manual"?"manual":"fifo";
-    const requestFingerprint=JSON.stringify({requestedBy:user.id,locationId,reason,note:String(input.note||""),method,items:input.items.map(x=>({productId:x.productId,quantity:x.quantity,batchId:x.batchId||null}))});
+    const requestFingerprint=JSON.stringify({requestedBy:user.id,locationId,reason,note:String(input.note||""),method,items:input.items.map(x=>({productId:x.productId,quantity:x.quantity,batchId:x.batchId||null,deviceIds:Array.isArray(x.deviceIds)?[...x.deviceIds].sort():[]}))});
     const idempotencyKey=input.idempotencyKey==null?"":String(input.idempotencyKey).trim();
     if(idempotencyKey){
       if(idempotencyKey.length>160) throw new Error("Stock-out request key is too long.");
@@ -241,8 +241,19 @@ function createInventoryService(db, auth) {
     const prepared=input.items.map(entry=>{
       const product=getProduct.get(entry.productId);
       if(!product||product.product_type==="service") throw new Error("Select a valid stock product.");
-      if(product.product_type==="mobile") throw new Error("Mobile stock out requires the IMEI-specific device workflow and is not enabled for this operation yet.");
       if(!Number.isInteger(entry.quantity)||entry.quantity<=0) throw new Error("Stock-out quantity must be a positive whole number.");
+      const deviceIds=Array.isArray(entry.deviceIds)?entry.deviceIds:[];
+      if(product.product_type==="mobile"){
+        if(deviceIds.length!==entry.quantity||deviceIds.some(id=>typeof id!=="string"||!id.trim())||new Set(deviceIds).size!==deviceIds.length) throw new Error("Mobile stock out requires one unique selected IMEI for every unit.");
+        if(entry.batchId) throw new Error("Mobile stock out is selected by IMEI; do not choose an accessory batch.");
+        const devices=deviceIds.map(deviceId=>{
+          const device=db.prepare("SELECT d.* FROM devices d WHERE d.id=? AND d.product_id=? AND d.location_id=? AND d.status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=d.id)").get(deviceId,product.id,locationId);
+          if(!device) throw new Error("One or more selected IMEIs are not available at this location.");
+          return device;
+        });
+        return {product,quantity:entry.quantity,current,devices,costMinor:devices.reduce((sum,d)=>sum+d.purchase_price_minor,0),layers:devices.map(d=>({batchId:d.batch_id,deviceId:d.id,imei:d.imei,quantity:1,unitCostMinor:d.purchase_price_minor}))};
+      }
+      if(deviceIds.length) throw new Error("IMEI selection is only valid for mobile products.");
       if(method==="manual"&&(!entry.batchId||typeof entry.batchId!=="string")) throw new Error("Select a specific batch for manual stock removal.");
       if(method==="fifo"&&entry.batchId) throw new Error("A batch can be selected only when manual removal is chosen.");
       const current=getBalance.get(product.id,locationId)?.quantity||0;
@@ -260,17 +271,28 @@ function createInventoryService(db, auth) {
         remaining-=take;
       }
       if(remaining>0) throw new Error(method==="manual"?"Selected batch does not contain enough stock.":"Stock batches are missing. Reconcile stock before recording stock out.");
-      return {product,quantity:entry.quantity,current,costMinor,layers};
+      return {product,quantity:entry.quantity,current,costMinor,layers,devices:[]};
     });
     if(new Set(prepared.map(item=>item.product.id)).size!==prepared.length) throw new Error("Add each product only once to a stock-out record.");
     const stockOutId=randomUUID();
     db.prepare("INSERT INTO stock_outs(id,location_id,reason,note,removal_method,created_by,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?)")
       .run(stockOutId,locationId,reason,String(input.note||""),method,user.id,idempotencyKey||null,JSON.stringify({requestFingerprint}));
     for(const item of prepared){
-      for(const layer of item.layers) db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(layer.quantity,layer.batchId);
+      const stockOutItemId=randomUUID();
+      if(item.product.product_type==="mobile"){
+        const batchCounts=new Map();
+        for(const device of item.devices) if(device.batch_id) batchCounts.set(device.batch_id,(batchCounts.get(device.batch_id)||0)+1);
+        for(const [batchId,quantity] of batchCounts) db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=? AND quantity_remaining>=?").run(quantity,batchId,quantity);
+      } else {
+        for(const layer of item.layers) db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(layer.quantity,layer.batchId);
+      }
       setBalance.run(item.product.id,locationId,item.current-item.quantity);
       db.prepare("INSERT INTO stock_out_items(id,stock_out_id,product_id,quantity,cost_layers_json) VALUES (?,?,?,?,?)")
-        .run(randomUUID(),stockOutId,item.product.id,item.quantity,JSON.stringify(item.layers));
+        .run(stockOutItemId,stockOutId,item.product.id,item.quantity,JSON.stringify(item.layers));
+      if(item.product.product_type==="mobile"){
+        const insertDevice=db.prepare("INSERT INTO stock_out_device_items(id,stock_out_item_id,device_id,location_id,imei_snapshot,purchase_cost_minor) VALUES (?,?,?,?,?,?)");
+        for(const device of item.devices) insertDevice.run(randomUUID(),stockOutItemId,device.id,locationId,device.imei,device.purchase_price_minor);
+      }
       insertMovement.run(randomUUID(),item.product.id,locationId,null,item.quantity,"adjustment","stock_out",stockOutId,user.id,reason);
     }
     db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
