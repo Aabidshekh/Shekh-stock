@@ -23,7 +23,7 @@ The existing business screens and visible dashboard still primarily use the lega
 
 Staff sign-in remains disabled intentionally. It must stay disabled until shop-specific permissions are enforced in every screen and backend operation. Staff must only see their assigned shop and must never see purchase cost or other shops' stock.
 
-The normalized transfer service now supports IMEI-level mobile dispatch and partial receipt, preserving device and batch identity. Owner approval/notification policy and full Windows workflow verification remain pending.
+The normalized transfer service supports accessory quantity and IMEI-level mobile dispatch/partial receipt. Staff-created requests now require owner approval before dispatch; owners can approve or reject requests, and owner-created transfers are approved immediately. Decisions are audited. Owner notification delivery and full Windows workflow verification remain pending.
 
 ## External software data import
 
@@ -35,11 +35,11 @@ Excel workbook support, polished in-app mapping controls, downloadable error rep
 
 ## Verified build baseline
 
-The latest verified Windows CI run is commit `517b62ae8cad7bebcf879ecb6b77ea31aa88212a` (5 December 2026):
+The latest verified Windows CI run is commit `31309fa3e47f96e056ac3b46bc9873b8ba48e884` (5 December 2026):
 - Automated test workflow: **passed**.
 - Dependency security review: **passed**.
 - Windows x64 NSIS installer: built successfully and uploaded as a workflow artifact.
-- The run includes the latest owner-managed shop GSTIN permission assertion and normalized GST invoice/payment work.
+- The run includes schema v19 mobile IMEI stock-out and all changes through the IMEI stock-out operational-history regression.
 
 This confirms the CI test/build workflow and packaging, not a real user-machine installation or runtime smoke test. Installing on the owner's Windows PC, first-run setup, offline operation, and restore testing are still required before live business use.
 
@@ -49,7 +49,7 @@ This confirms the CI test/build workflow and packaging, not a real user-machine 
 2. Connect purchase and stock-in screens to SQLite transactions, including supplier/reference details, per-product GST, IMEI validation, and idempotent submission.
 3. Connect sales and barcode scan/cart flow to SQLite transactions. Preserve invoice immutability, discounts, GST, FIFO costing, manual batch selection, IMEI capture, and duplicate-submit protection.
 4. Connect customer returns, supplier/purchase returns, damage, replacement, stock adjustment, and stock-out workflows. Keep damage loss separately reported and never rewrite completed invoices.
-5. Connect accessory transfers with dispatch/receive status and dated audit history. Implement mobile transfers by IMEI before enabling them.
+5. Complete transfer workflow parity: staff requests now wait for owner approval, owners can approve/reject, dispatch requires approval, and partial receipts are recorded. Add owner notifications and verify the full workflow on Windows.
 6. Complete owner/staff account management and enforce shop-level authorization in both UI and backend. Keep purchase costs owner-only.
 7. Connect location-scoped inventory overview, low-stock alerts, stock valuation, profit, sales reports, and dashboard date filters to normalized SQLite data. Keep the approved dashboard design unchanged.
 8. Complete barcode generation, scan-to-cart behavior, label-size options, and direct printer integration; verify with actual supported printers.
