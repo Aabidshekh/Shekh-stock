@@ -290,6 +290,8 @@ test("mobile IMEI transfer supports dispatch and partial receipt without losing 
   const transfer=inventory.createTransfer(staffB,input),replay=inventory.createTransfer(staffB,{...input,items:[{...input.items[0],deviceIds:[...input.items[0].deviceIds].reverse()}]});
   assert.equal(replay.replayed,true);
   assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1,deviceIds:[devices[0].id]}]}),/UNIQUE constraint failed/);
+  assert.throws(()=>inventory.dispatchTransfer(staffB,transfer.transferId),/approved by the owner/);
+  assert.equal(inventory.approveTransfer(owner,transfer.transferId).status,"approved");
   assert.throws(()=>inventory.dispatchTransfer(staffB,transfer.transferId),/sending shop or owner/);
   inventory.dispatchTransfer(owner,transfer.transferId);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
