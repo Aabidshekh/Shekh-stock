@@ -211,10 +211,10 @@ function reconcileLegacyTransactions(db,data){
   supplierPaymentAmountMinor:sumBySource("supplier_payments","amount_minor","supplierPayments")
  };
  for(const key of Object.keys(actual))if(actual[key]!==counts[key])blockers.push((["purchaseQuantity","saleQuantity","customerReturnQuantity","damageQuantity","transferQuantity","stockOutQuantity","adjustmentNetQuantity","purchaseReturnQuantity","supplierPaymentAmountMinor"].includes(key)?"Imported "+key+" total mismatch: expected ":"Imported "+key+" count mismatch: expected ")+counts[key]+", found "+actual[key]+".");
- const saleLineValueMinor=db.prepare("SELECT COALESCE(SUM(quantity*unit_price_minor),0) AS n FROM sale_items WHERE legacy_source_id IS NOT NULL").get().n;
- const salesTotalMinor=db.prepare("SELECT COALESCE(SUM(total_minor),0) AS n FROM sales WHERE legacy_source_id IS NOT NULL").get().n;
- const purchaseTotalMinor=db.prepare("SELECT COALESCE(SUM(total_minor),0) AS n FROM purchases WHERE legacy_source_id IS NOT NULL").get().n;
- const purchaseLineValueMinor=db.prepare("SELECT COALESCE(SUM(line_total_minor),0) AS n FROM purchase_items WHERE legacy_source_id IS NOT NULL").get().n;
+ const saleLineValueMinor=sumBySource("sale_items","quantity*unit_price_minor","saleItems");
+ const salesTotalMinor=sumBySource("sales","total_minor","sales");
+ const purchaseTotalMinor=sumBySource("purchases","total_minor","purchases");
+ const purchaseLineValueMinor=sumBySource("purchase_items","line_total_minor","purchaseItems");
  if(saleLineValueMinor!==counts.saleLineValueMinor)blockers.push("Imported sale line-value total does not match the legacy source.");
  if(salesTotalMinor!==counts.salesTotalMinor)blockers.push("Imported sales invoice total does not match the staged source total.");
  if(purchaseTotalMinor!==counts.purchaseTotalMinor)blockers.push("Imported purchase invoice total does not match the staged source total.");
