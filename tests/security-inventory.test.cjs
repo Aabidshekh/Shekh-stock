@@ -32,6 +32,7 @@ function fixture() {
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/016_imei_transfers.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/017_sale_cost_confidence.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/018_sale_invoice_snapshots.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/019_imei_stock_out.sql"),"utf8"));
   const auth = createAuthService(db);
   const inventory = createInventoryService(db,auth);
   return {db,auth,inventory};
@@ -217,6 +218,34 @@ test("mobile stock cannot enter an accessory-only transfer request", async () =>
   assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1}]}),/IMEI-level device transfer workflow/);
   assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:1,deviceId:"device-1"}]}),/Device IDs can only be used/);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transfers").get().n,0);
+  db.close();
+});
+
+test("mobile stock out removes exact IMEIs from balances, batches and all available-device workflows", async () => {
+  const {db,auth,inventory}=fixture(),commerce=createCommerceService(db,auth);
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('phone','Test Phone','mobile',150000)").run();
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:2,unitCostMinor:100000,unitSellingPriceMinor:150000,imeis:["223456789012345","223456789012346"]}]});
+  const devices=db.prepare("SELECT id,imei,batch_id FROM devices WHERE product_id='phone' ORDER BY imei").all();
+  const input={locationId:"shop-a",reason:"Internal demo unit",idempotencyKey:"mobile-stockout-once",items:[{productId:"phone",quantity:1,deviceIds:[devices[0].id]}]};
+  const first=inventory.createStockOut(owner,input);
+  const replay=inventory.createStockOut(owner,input);
+  assert.equal(replay.stockOutId,first.stockOutId);
+  assert.equal(replay.replayed,true);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,1);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(devices[0].batch_id).quantity_remaining,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_out_device_items WHERE device_id=?").get(devices[0].id).n,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_out_device_items").get().n,1);
+  assert.throws(()=>commerce.getAvailableDevices(owner,{locationId:"shop-a",productId:"phone"}).find(d=>d.id===devices[0].id),()=>false);
+  const available=commerce.getAvailableDevices(owner,{locationId:"shop-a",productId:"phone"});
+  assert.deepEqual(available.map(d=>d.id),[devices[1].id]);
+  assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1,deviceIds:[devices[0].id]}]}),/IMEI-level|available/i);
+  assert.throws(()=>commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:1,deviceId:devices[0].id,unitPriceMinor:150000}]}),/IMEI is not available/i);
+  assert.throws(()=>commerce.createDamage(owner,{locationId:"shop-a",productId:"phone",quantity:1,deviceId:devices[0].id,reason:"not available"}),/IMEI is not available/i);
+  assert.throws(()=>inventory.createStockOut(owner,{...input,idempotencyKey:"mobile-stockout-invalid",items:[{productId:"phone",quantity:2,deviceIds:[devices[1].id]}]}),/one unique selected IMEI/i);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_outs").get().n,1);
   db.close();
 });
 
