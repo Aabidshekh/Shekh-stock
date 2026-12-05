@@ -948,7 +948,7 @@ test("GST and non-GST invoices save immutable shop and payment snapshots", async
   await auth.createStaff(owner,{username:"gst-staff",displayName:"GST Shop Staff",password:"Staff-Password-42!",locationId:"shop-gst"});
   const staff=(await auth.login({username:"gst-staff",password:"Staff-Password-42!"})).token;
   assert.equal(commerce.getLocations(staff)[0].gstin,"08ABCDE1234F1Z5");
-  assert.throws(()=>commerce.updateLocationGstin(staff,"shop-gst","09ABCDE1234F1Z5"),/owner/);
+  assert.throws(()=>commerce.updateLocationGstin(staff,"shop-gst","09ABCDE1234F1Z5"),/Owner permission/);
   const addedShop=commerce.createLocation(owner,{name:"Second GST Shop",type:"shop",gstin:"09ABCDE1234F1Z5"});
   assert.equal(commerce.getLocations(owner).find(x=>x.id===addedShop.id).gstin,"09ABCDE1234F1Z5");
   commerce.updateLocationGstin(owner,addedShop.id,"10ABCDE1234F1Z5");
