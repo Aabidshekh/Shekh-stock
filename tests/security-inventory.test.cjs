@@ -238,6 +238,8 @@ test("mobile stock out removes exact IMEIs from balances, batches and all availa
   assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(devices[0].batch_id).quantity_remaining,1);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_out_device_items WHERE device_id=?").get(devices[0].id).n,1);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_out_device_items").get().n,1);
+  assert.throws(()=>db.prepare("UPDATE stock_out_device_items SET imei_snapshot='000000000000000' WHERE device_id=?").run(devices[0].id),/immutable/);
+  assert.throws(()=>db.prepare("DELETE FROM stock_out_device_items WHERE device_id=?").run(devices[0].id),/immutable/);
   const available=commerce.getAvailableDevices(owner,{locationId:"shop-a",productId:"phone"});
   assert.deepEqual(available.map(d=>d.id),[devices[1].id]);
   assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1,deviceIds:[devices[0].id]}]}),/IMEI-level|available/i);
