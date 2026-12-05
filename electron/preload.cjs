@@ -48,6 +48,7 @@ contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
   createSale: input => ipcRenderer.invoke("sale:create", input),
   createReturn: input => ipcRenderer.invoke("return:create", input),
   createDamage: input => ipcRenderer.invoke("damage:create", input),
+  createReplacement: input => ipcRenderer.invoke("replacement:create", input),
   getSalesHistory: input => ipcRenderer.invoke("sales:history", input),
   getSaleDetails: input => ipcRenderer.invoke("sales:details", input),
   getPurchaseHistory: input => ipcRenderer.invoke("purchase:history", input),
