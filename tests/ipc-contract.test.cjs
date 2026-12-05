@@ -45,6 +45,16 @@ test("desktop renderer routes staff sign-in into the shop-scoped staff workspace
   assert.match(renderer,/Purchase costs and quantities at other locations are private/);
 });
 
+test("staff sales workspace supports multi-item invoices and automatic barcode cart adds",()=>{
+  const renderer=read("index.html");
+  assert.match(renderer,/id="swAddItem"/);
+  assert.match(renderer,/id="swCartRows"/);
+  assert.match(renderer,/cart\.push\(/);
+  assert.match(renderer,/await syncSaleProduct\(\);await addCurrentItem\(\)/);
+  assert.match(renderer,/items:cart\.map\(/);
+  assert.match(renderer,/data-remove-cart/);
+});
+
 test("renderer only calls bridge methods that preload exposes",()=>{
   const preload=read("electron/preload.cjs");
   const renderer=read("index.html");
