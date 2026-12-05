@@ -1112,3 +1112,34 @@ test("staff cannot receive a replacement for another shop damage record", async 
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM replacement_receipts").get().n,0);
   db.close();
 });
+
+
+test("staff can request mobile quantities and owner must assign exact available IMEIs before approval", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Test Phone','mobile')").run();
+  db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor) VALUES ('batch-a','phone','shop-a','B1',2,2,10000)").run();
+  db.prepare("INSERT INTO inventory_balances(product_id,location_id,quantity) VALUES ('phone','shop-a',2)").run();
+  db.prepare("INSERT INTO devices(id,imei,product_id,location_id,batch_id,status,purchase_price_minor,selling_price_minor) VALUES ('dev-1','111111111111111','phone','shop-a','batch-a','in_stock',10000,15000),('dev-2','222222222222222','phone','shop-a','batch-a','in_stock',10000,15000)").run();
+  await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
+  const staff=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
+  const request=inventory.createTransfer(staff,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:2}]});
+  assert.equal(request.status,"requested");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transfer_device_items").get().n,0);
+  assert.throws(()=>inventory.approveTransfer(owner,request.transferId),/exactly one unique available IMEI/);
+  assert.throws(()=>inventory.approveTransfer(owner,request.transferId,[{itemId:"wrong-item",deviceIds:["dev-1","dev-2"]}]),/invalid or duplicate/);
+  const item=db.prepare("SELECT id FROM transfer_items WHERE transfer_id=?").get(request.transferId);
+  assert.throws(()=>inventory.approveTransfer(owner,request.transferId,[{itemId:item.id,deviceIds:["dev-1","dev-1"]}]),/exactly one unique available IMEI/);
+  assert.throws(()=>inventory.approveTransfer(owner,request.transferId,[{itemId:item.id,deviceIds:["dev-1","not-at-source"]}]),/not available/);
+  assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(request.transferId).status,"requested");
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,2);
+  assert.equal(inventory.approveTransfer(owner,request.transferId,[{itemId:item.id,deviceIds:["dev-1","dev-2"]}]).status,"approved");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transfer_device_items WHERE transfer_item_id=?").get(item.id).n,2);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,2);
+  inventory.dispatchTransfer(owner,request.transferId);
+  assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(request.transferId).status,"dispatched");
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
+  db.close();
+});
