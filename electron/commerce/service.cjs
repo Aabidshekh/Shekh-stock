@@ -412,7 +412,9 @@ function createCommerceService(db, auth) {
   function getLocations(token){
     const user=auth.requireSession(token);
     if(user.role==="owner") return db.prepare("SELECT id,name,type,is_active,gstin FROM locations ORDER BY type,name").all();
-    return db.prepare("SELECT id,name,type,is_active,gstin FROM locations WHERE id=? AND is_active=1").all(user.locationId);
+    // Staff need source-location names to submit a request to their assigned shop.
+    // Do not expose GSTINs or any other shop's inventory or valuation.
+    return db.prepare("SELECT id,name,type,is_active FROM locations WHERE is_active=1 ORDER BY type,name").all();
   }
   function getAvailableDevices(token,filters={}){
     const user=auth.requireSession(token),locationId=String(filters.locationId||""),productId=filters.productId?String(filters.productId):null;
