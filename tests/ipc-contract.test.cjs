@@ -67,3 +67,16 @@ test("renderer only calls bridge methods that preload exposes",()=>{
   assert.deepEqual(called.filter(method=>!exposed.includes(method)),[],
     "Renderer must not call a method missing from the preload bridge");
 });
+
+
+test("staff mobile transfer requests defer IMEI assignment to owner approval",()=>{
+  const renderer=read("index.html");
+  const inventory=read("electron/inventory/service.cjs");
+  const main=read("electron/main.cjs");
+  assert.match(renderer,/sqliteTransferApproveImeis/);
+  assert.match(renderer,/Owner must assign the exact IMEIs before approval/);
+  assert.match(renderer,/Enter the number of phones needed/);
+  assert.match(inventory,/staff mobile requests must specify quantity only/i);
+  assert.match(inventory,/Owner must assign exactly one unique available IMEI/);
+  assert.match(main,/approveTransfer\(input\.token,input\.transferId,input\.deviceAssignments\)/);
+});
