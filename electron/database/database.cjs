@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const Database = require("better-sqlite3");
 
-const SCHEMA_VERSION = 20;
+const SCHEMA_VERSION = 21;
 
 function openDatabase(userDataPath) {
   fs.mkdirSync(userDataPath, { recursive: true });
@@ -218,6 +218,16 @@ function openDatabase(userDataPath) {
     });
     applyTwentiethMigration();
     current = 20;
+  }
+
+  if (current < 21) {
+    const migration = fs.readFileSync(path.join(__dirname, "migrations", "021_owner_notifications.sql"), "utf8");
+    const applyTwentyFirstMigration = db.transaction(() => {
+      db.exec(migration);
+      db.prepare("INSERT INTO schema_migrations(version) VALUES (21)").run();
+    });
+    applyTwentyFirstMigration();
+    current = 21;
   }
 
   if (current > SCHEMA_VERSION) {
