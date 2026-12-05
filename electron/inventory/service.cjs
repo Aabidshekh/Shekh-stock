@@ -242,6 +242,8 @@ function createInventoryService(db, auth) {
       const product=getProduct.get(entry.productId);
       if(!product||product.product_type==="service") throw new Error("Select a valid stock product.");
       if(!Number.isInteger(entry.quantity)||entry.quantity<=0) throw new Error("Stock-out quantity must be a positive whole number.");
+      const current=getBalance.get(product.id,locationId)?.quantity||0;
+      if(current<entry.quantity) throw new Error("Insufficient stock for "+product.id+".");
       const deviceIds=Array.isArray(entry.deviceIds)?entry.deviceIds:[];
       if(product.product_type==="mobile"){
         if(deviceIds.length!==entry.quantity||deviceIds.some(id=>typeof id!=="string"||!id.trim())||new Set(deviceIds).size!==deviceIds.length) throw new Error("Mobile stock out requires one unique selected IMEI for every unit.");
@@ -256,8 +258,6 @@ function createInventoryService(db, auth) {
       if(deviceIds.length) throw new Error("IMEI selection is only valid for mobile products.");
       if(method==="manual"&&(!entry.batchId||typeof entry.batchId!=="string")) throw new Error("Select a specific batch for manual stock removal.");
       if(method==="fifo"&&entry.batchId) throw new Error("A batch can be selected only when manual removal is chosen.");
-      const current=getBalance.get(product.id,locationId)?.quantity||0;
-      if(current<entry.quantity) throw new Error("Insufficient stock for "+product.id+".");
       const batches=method==="manual"
         ? db.prepare("SELECT * FROM batches WHERE id=? AND product_id=? AND location_id=? AND quantity_remaining>0").all(entry.batchId,product.id,locationId)
         : db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(product.id,locationId);
