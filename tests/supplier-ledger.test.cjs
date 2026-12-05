@@ -16,7 +16,7 @@ function setup() {
     "005_transfer_batch_cost.sql","006_purchase_idempotency.sql","007_batch_selling_price.sql",
     "008_transfer_batch_price_layers.sql","009_legacy_import_archive.sql","010_legacy_commerce_ledgers.sql",
     "011_legacy_catalog_mapping.sql","012_legacy_transaction_staging.sql","013_legacy_operational_history.sql",
-    "016_imei_transfers.sql","017_sale_cost_confidence.sql","018_sale_invoice_snapshots.sql"
+    "016_imei_transfers.sql","017_sale_cost_confidence.sql","018_sale_invoice_snapshots.sql","019_imei_stock_out.sql"
   ]) db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations",file),"utf8"));
   const auth=createAuthService(db);
   return {db,auth};
@@ -106,6 +106,26 @@ test("supplier return can send a customer-returned mobile IMEI back to the origi
   db.close();
 });
 
+
+test("supplier purchase return rejects a mobile IMEI already removed through stock out", async () => {
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Phone','mobile')").run();
+  db.prepare("INSERT INTO suppliers(id,name) VALUES ('sup-a','Supplier A')").run();
+  const commerce=createCommerceService(db,auth),ledger=createSupplierLedgerService(db,auth);
+  const {createInventoryService}=require("../electron/inventory/service.cjs");
+  const inventory=createInventoryService(db,auth);
+  const purchase=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"phone",quantity:1,unitCostMinor:100000,imeis:["323456789012345"]}]});
+  const item=db.prepare("SELECT id FROM purchase_items WHERE purchase_id=?").get(purchase.purchaseId);
+  const device=db.prepare("SELECT id FROM devices WHERE imei='323456789012345'").get();
+  inventory.createStockOut(owner,{locationId:"shop-a",reason:"Internal sample",idempotencyKey:"supplier-return-stockout",items:[{productId:"phone",quantity:1,deviceIds:[device.id]}]});
+  assert.throws(()=>ledger.createPurchaseReturn(owner,{purchaseId:purchase.purchaseId,supplierId:"sup-a",items:[{purchaseItemId:item.id,deviceId:device.id,quantity:1}]}),/batch does not have enough remaining stock/i);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchase_returns").get().n,0);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
+  db.close();
+});
 
 test("normalized purchase automatically creates and reuses a case-insensitive supplier master", async () => {
   const {db,auth}=setup();
