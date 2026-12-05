@@ -89,7 +89,7 @@ function createInventoryService(db, auth) {
         for(const deviceId of deviceIds){
           if(requestedDeviceIds.has(deviceId))throw new Error("A mobile IMEI can appear only once in a transfer.");
           requestedDeviceIds.add(deviceId);
-          if(!db.prepare("SELECT id FROM devices WHERE id=? AND product_id=? AND location_id=? AND status IN ('in_stock','returned')").get(deviceId,item.productId,fromLocationId))throw new Error("Selected IMEI is not available at the sending location.");
+          if(!db.prepare("SELECT id FROM devices WHERE id=? AND product_id=? AND location_id=? AND status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id)").get(deviceId,item.productId,fromLocationId))throw new Error("Selected IMEI is not available at the sending location.");
         }
       } else if (item.deviceId || deviceIds.length) throw new Error("Device IDs can only be used for mobile phones; IMEI/device selection is only valid for mobile phones.");
       const transferItemId=randomUUID();insertItem.run(transferItemId,transferId,item.productId,item.quantity);
@@ -111,7 +111,7 @@ function createInventoryService(db, auth) {
       if (current < item.requested_quantity) throw new Error("Insufficient stock to dispatch all transfer items.");
       const p=getProduct.get(item.product_id);
       if (p.product_type==="mobile") {
-        const devices=db.prepare("SELECT tdi.device_id,d.batch_id FROM transfer_device_items tdi JOIN devices d ON d.id=tdi.device_id WHERE tdi.transfer_item_id=? AND tdi.status='requested' AND d.product_id=? AND d.location_id=? AND d.status IN ('in_stock','returned')").all(item.id,item.product_id,transfer.from_location_id);
+        const devices=db.prepare("SELECT tdi.device_id,d.batch_id FROM transfer_device_items tdi JOIN devices d ON d.id=tdi.device_id WHERE tdi.transfer_item_id=? AND tdi.status='requested' AND d.product_id=? AND d.location_id=? AND d.status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=d.id)").all(item.id,item.product_id,transfer.from_location_id);
         if(devices.length!==item.requested_quantity)throw new Error("Mobile transfer IMEI list does not match its requested quantity.");
         for(const device of devices){
           if(!device.batch_id)throw new Error("Mobile IMEI is missing its stock batch; reconcile this device before transfer.");
