@@ -8,8 +8,8 @@ const read=relative=>fs.readFileSync(path.join(__dirname,"..",relative),"utf8");
 test("every preload invoke channel has exactly one trusted main-process handler",()=>{
   const preload=read("electron/preload.cjs");
   const main=read("electron/main.cjs");
-  const exposed=[...preload.matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map(match=>match[1]);
-  const handled=[...main.matchAll(/handleTrusted\("([^"]+)"/g)].map(match=>match[1]);
+  const exposed=[...preload.matchAll(/ipcRenderer\\.invoke\\("([^"]+)"/g)].map(match=>match[1]);
+  const handled=[...main.matchAll(/handleTrusted\\("([^"]+)"/g)].map(match=>match[1]);
   assert.ok(exposed.length>=50,"Expected the complete desktop API surface");
   assert.equal(new Set(exposed).size,exposed.length,"Preload invoke channels must be unique");
   assert.equal(new Set(handled).size,handled.length,"Main trusted IPC channels must be unique");
@@ -27,27 +27,28 @@ test("owner notification IPC methods are exposed consistently and owner-gated in
     ["markNotificationRead","notifications:read"],
     ["markAllNotificationsRead","notifications:read-all"]
   ]){
-    assert.match(preload,new RegExp(method+"\\s*: input => ipcRenderer\\.invoke\\(\\\""+channel+"\\\""));
+    assert.match(preload,new RegExp(method+"\\\\s*: input => ipcRenderer\\\\.invoke\\\\(\\\\\\""+channel+"\\\\\\""));
     assert.ok(main.includes('handleTrusted("'+channel+'"'));
   }
-  assert.match(service,/auth\.requireOwner\(token\)/);
+  assert.match(service,/auth\\.requireOwner\\(token\\)/);
   assert.match(renderer,/id="notificationCount"/);
   assert.match(renderer,/id="ownerNotificationRows"/);
-  assert.match(renderer,/window\.shekhDesktop\.getNotifications/);
+  assert.match(renderer,/window\\.shekhDesktop\\.getNotifications/);
 });
 
 test("desktop renderer keeps staff sign-in disabled until shop-level permissions are audited",()=>{
   const renderer=read("index.html");
-  assert.match(renderer,/if\(result\.user\.role!==["\']owner["\']\)/);
+  assert.match(renderer,/if\\(result\\.user\\.role!==["\\']owner["\\']\\)/);
   assert.match(renderer,/Staff access is not enabled until shop-level screen permissions are connected/);
 });
 
 test("renderer only calls bridge methods that preload exposes",()=>{
   const preload=read("electron/preload.cjs");
   const renderer=read("index.html");
-  const exposed=[...preload.matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map(match=>match[1]);
-  const called=[...new Set([...renderer.matchAll(/window\.shekhDesktop\.([A-Za-z_$][\w$]*)/g)].map(match=>match[1]))];
-  const nonInvoke=["storage"];
-  assert.deepEqual(called.filter(method=>!exposed.includes(method)&&!nonInvoke.includes(method)),[],
+  const bridge=preload.slice(preload.indexOf('contextBridge.exposeInMainWorld("shekhDesktop"'));
+  const exposed=[...bridge.matchAll(/^\\s{2}([A-Za-z_$][\\w$]*)\\s*:/gm)].map(match=>match[1]);
+  const called=[...new Set([...renderer.matchAll(/window\\.shekhDesktop\\.([A-Za-z_$][\\w$]*)/g)].map(match=>match[1]))];
+  assert.ok(exposed.length>=50,"Expected the complete exposed desktop bridge");
+  assert.deepEqual(called.filter(method=>!exposed.includes(method)),[],
     "Renderer must not call a method missing from the preload bridge");
 });
