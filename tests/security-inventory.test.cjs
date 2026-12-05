@@ -1,0 +1,1107 @@
+// Covers normalized inventory, batch pricing, partial transfer layers, and restore safety.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+const { openDatabase } = require("../electron/database/database.cjs");
+const { validateLegacyBackup } = require("../electron/import/validate-backup.cjs");
+const Database = require("better-sqlite3");
+const { createAuthService } = require("../electron/security/auth.cjs");
+const { createInventoryService } = require("../electron/inventory/service.cjs");
+const { createCommerceService } = require("../electron/commerce/service.cjs");
+const { planLegacyCatalog, migrateLegacyCatalog } = require("../electron/import/migrate-legacy-catalog.cjs");
+const { planLegacyStock } = require("../electron/import/plan-legacy-stock.cjs");
+
+function fixture() {
+  const db = new Database(":memory:");
+  db.pragma("foreign_keys = ON");
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/schema.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/003_persistent_app_storage.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/004_returns_and_damage.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/005_transfer_batch_cost.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/006_purchase_idempotency.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/007_batch_selling_price.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/008_transfer_batch_price_layers.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/009_legacy_import_archive.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/010_legacy_commerce_ledgers.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/011_legacy_catalog_mapping.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/012_legacy_transaction_staging.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/013_legacy_operational_history.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/016_imei_transfers.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/017_sale_cost_confidence.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/018_sale_invoice_snapshots.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/019_imei_stock_out.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/020_replacement_receipts.sql"),"utf8"));
+  const auth = createAuthService(db);
+  const inventory = createInventoryService(db,auth);
+  return {db,auth,inventory};
+}
+
+test("owner setup is one-time and password is not stored as plaintext", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const stored=db.prepare("SELECT password_hash FROM users WHERE username='owner'").get().password_hash;
+  assert.notEqual(stored,"Correct-Horse-42!");
+  await assert.rejects(auth.setupFirstOwner({username:"second",displayName:"Second",password:"Correct-Horse-42!"}));
+  const login=await auth.login({username:"owner",password:"Correct-Horse-42!"});
+  assert.equal(auth.requireOwner(login.token).role,"owner");
+  await assert.rejects(auth.login({username:"owner",password:"wrong-password"}));
+  db.close();
+});
+
+test("changing owner password invalidates all existing sessions", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const first=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const second=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  await auth.changePassword(first,"Correct-Horse-42!","New-Correct-Horse-43!");
+  assert.throws(()=>auth.requireOwner(first),/Session expired/);
+  assert.throws(()=>auth.requireOwner(second),/Session expired/);
+  const fresh=await auth.login({username:"owner",password:"New-Correct-Horse-43!"});
+  assert.equal(auth.requireOwner(fresh.token).role,"owner");
+  db.close();
+});
+
+test("repeated failed sign-ins temporarily lock the username", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  for (let i=0;i<5;i++) await assert.rejects(auth.login({username:"owner",password:"Wrong-Password-42!"}),/incorrect/);
+  await assert.rejects(auth.login({username:"owner",password:"Correct-Horse-42!"}),/Too many failed/);
+  db.close();
+});
+
+test("shop staff can request, dispatch and partially receive only their transfer", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('p1','Test Accessory','accessory',2000)").run();
+  await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
+  const staffB=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
+  inventory.adjustStock(owner,{productId:"p1",toLocationId:"shop-a",quantity:2,movementType:"opening"});
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",idempotencyKey:"transfer-price-purchase",items:[{productId:"p1",quantity:3,unitCostMinor:1000,unitSellingPriceMinor:3000}]});
+  const transferInput={fromLocationId:"shop-a",toLocationId:"shop-b",idempotencyKey:"transfer-request-once",items:[{productId:"p1",quantity:4}]};
+  const transfer=inventory.createTransfer(staffB,transferInput);
+  const transferReplay=inventory.createTransfer(staffB,transferInput);
+  assert.equal(transferReplay.transferId,transfer.transferId);
+  assert.equal(transferReplay.replayed,true);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transfers").get().n,1);
+  const transferDetails=inventory.getTransferDetails(staffB,transfer.transferId);
+  assert.equal(transferDetails.transfer.to_location_id,"shop-b");
+  assert.equal(transferDetails.items[0].requested_quantity,4);
+  assert.throws(()=>inventory.getTransferDetails(staffB,"missing-transfer"),/permitted locations/);
+  const item=db.prepare("SELECT id FROM transfer_items WHERE transfer_id=?").get(transfer.transferId);
+  assert.throws(()=>inventory.approveTransfer(staffB,transfer.transferId),/Owner permission/);
+  assert.throws(()=>inventory.dispatchTransfer(owner,transfer.transferId),/approved by the owner/);
+  assert.equal(inventory.approveTransfer(owner,transfer.transferId).status,"approved");
+  assert.throws(()=>inventory.approveTransfer(owner,transfer.transferId),/pending transfer request/);
+  inventory.dispatchTransfer(owner,transfer.transferId);
+  assert.throws(()=>inventory.receiveTransfer(staffB,transfer.transferId,[{itemId:"not-an-item",quantity:1}]),/does not belong/);
+  inventory.receiveTransfer(staffB,transfer.transferId,[{itemId:item.id,quantity:2}]);
+  assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(transfer.transferId).status,"partially_received");
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-b'").get().quantity,2);
+  inventory.receiveTransfer(staffB,transfer.transferId,[{itemId:item.id,quantity:2}]);
+  assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(transfer.transferId).status,"received");
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,1);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-b'").get().quantity,4);
+  assert.equal(db.prepare("SELECT SUM(quantity_remaining) AS q FROM batches WHERE product_id='p1' AND location_id='shop-a'").get().q,1);
+  assert.equal(db.prepare("SELECT SUM(quantity_remaining) AS q FROM batches WHERE product_id='p1' AND location_id='shop-b'").get().q,4);
+  const destinationPriceLayers=db.prepare("SELECT unit_selling_price_minor, SUM(quantity_remaining) AS quantity FROM batches WHERE product_id='p1' AND location_id='shop-b' GROUP BY unit_selling_price_minor ORDER BY unit_selling_price_minor").all();
+  assert.deepEqual(destinationPriceLayers.map(row=>({price:row.unit_selling_price_minor,quantity:row.quantity})),[{price:2000,quantity:2},{price:3000,quantity:2}]);
+  db.close();
+});
+
+test("staff transfer requests require owner approval and can be rejected without moving stock", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Test Accessory','accessory')").run();
+  await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
+  const staff=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
+  const request=inventory.createTransfer(staff,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:1}]});
+  assert.equal(request.status,"requested");
+  assert.throws(()=>inventory.dispatchTransfer(owner,request.transferId),/approved by the owner/);
+  assert.equal(inventory.rejectTransfer(owner,request.transferId,"Not available").status,"rejected");
+  assert.throws(()=>inventory.approveTransfer(owner,request.transferId),/pending transfer request/);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get(),undefined);
+  const ownerTransfer=inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:1}]});
+  assert.equal(ownerTransfer.status,"approved");
+  assert.equal(inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:1}],idempotencyKey:"owner-transfer-replay"}).status,"approved");
+  db.close();
+});
+
+test("staff cannot perform owner-only stock adjustments", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Test Accessory','accessory')").run();
+  await auth.createStaff(owner,{username:"staff",displayName:"Shop Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>inventory.adjustStock(staff,{productId:"p1",toLocationId:"shop-a",quantity:2,movementType:"opening"}),/owner/);
+  inventory.adjustStock(owner,{productId:"p1",toLocationId:"shop-a",quantity:5,movementType:"opening"});
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,5);
+  db.close();
+});
+
+test("owner controls product and location setup while staff cannot see purchase costs or other shops", async () => {
+  const {db,auth}=fixture();
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const commerce=createCommerceService(db,auth);
+  const shopA=commerce.createLocation(owner,{name:"Shop A",type:"shop"});
+  commerce.createLocation(owner,{name:"Main Godown",type:"godown"});
+  const product=commerce.createProduct(owner,{name:"USB Cable",productType:"accessory",purchasePriceMinor:100,sellingPriceMinor:200,gstPercent:18,lowStockLimit:5});
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:shopA.id});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.equal(commerce.getLocations(staff).length,1);
+  assert.equal(commerce.getLocations(staff)[0].id,shopA.id);
+  assert.equal(commerce.getProducts(staff)[0].id,product.id);
+  assert.equal("purchase_price_minor" in commerce.getProducts(staff)[0],false);
+  const ownerOverview=commerce.getInventoryOverview(owner);
+  assert.equal(ownerOverview.length,2);
+  assert.ok(ownerOverview.every(row=>row.quantity===0));
+  const staffOverview=commerce.getInventoryOverview(staff);
+  assert.equal(staffOverview.length,1);
+  assert.equal(staffOverview[0].location_id,shopA.id);
+  assert.equal(staffOverview[0].quantity,0);
+  assert.equal("purchase_price_minor" in staffOverview[0],false);
+  assert.throws(()=>commerce.createLocation(staff,{name:"Shop C",type:"shop"}),/Owner permission/);
+  assert.throws(()=>commerce.createProduct(staff,{name:"Secret",productType:"other"}),/Owner permission/);
+  db.close();
+});
+
+
+test("owner inventory overview values remaining batch layers separately by location and hides cost from staff", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('p1','USB Cable','accessory',999,1999)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"p1",quantity:4,unitCostMinor:1000,unitSellingPriceMinor:1500}]});
+  const overview=commerce.getInventoryOverview(owner);
+  const shopA=overview.find(row=>row.location_id==="shop-a");
+  const shopB=overview.find(row=>row.location_id==="shop-b");
+  assert.equal(shopA.quantity,4);
+  assert.equal(shopA.purchase_value_minor,4000);
+  assert.equal(shopA.selling_value_minor,6000);
+  assert.equal(shopB.quantity,0);
+  assert.equal(shopB.purchase_value_minor,0);
+  assert.equal(shopB.selling_value_minor,0);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staffRows=commerce.getInventoryOverview(staff);
+  assert.equal(staffRows.length,1);
+  assert.equal(staffRows[0].location_id,"shop-a");
+  assert.equal("purchase_value_minor" in staffRows[0],false);
+  assert.equal("selling_value_minor" in staffRows[0],false);
+  db.close();
+});
+
+test("purchase receipt creates a batch and sale consumes FIFO cost with immutable invoice", async () => {
+  const {db,auth}=fixture();
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('p1','Charger','accessory',18)").run();
+  const commerce=createCommerceService(db,auth);
+  const purchaseInput={locationId:"shop-a",supplierName:"Supplier",idempotencyKey:"purchase-request-001",items:[{productId:"p1",quantity:5,unitCostMinor:1000}]};
+  const purchase=commerce.createPurchase(owner,purchaseInput);
+  assert.equal(purchase.totalMinor,5900);
+  const purchaseReplay=commerce.createPurchase(owner,purchaseInput);
+  assert.equal(purchaseReplay.purchaseId,purchase.purchaseId);
+  assert.equal(purchaseReplay.replayed,true);
+  assert.throws(()=>commerce.createPurchase(owner,{...purchaseInput,items:[{productId:"p1",quantity:4,unitCostMinor:1000}]}),/different purchase/);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,5);
+  const saleInput={locationId:"shop-a",idempotencyKey:"sale-request-001",items:[{productId:"p1",quantity:2,unitPriceMinor:1500}]};
+  const sale=commerce.createSale(owner,saleInput);
+  assert.equal(sale.totalMinor,3540);
+  const replay=commerce.createSale(owner,saleInput);
+  assert.equal(replay.saleId,sale.saleId);
+  assert.equal(replay.replayed,true);
+  assert.throws(()=>commerce.createSale(owner,{...saleInput,items:[{productId:"p1",quantity:1,unitPriceMinor:1500}]}),/different sale/);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,3);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE product_id='p1'").get().quantity_remaining,3);
+  assert.equal(db.prepare("SELECT unit_cost_minor FROM sale_items WHERE sale_id=?").get(sale.saleId).unit_cost_minor,1000);
+  assert.throws(()=>db.prepare("UPDATE sales SET total_minor=1 WHERE id=?").run(sale.saleId),/read-only/);
+  db.close();
+});
+
+test("mobile stock cannot enter an accessory-only transfer request", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Test Phone','mobile'),('p1','Test Accessory','accessory')").run();
+  assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1}]}),/IMEI-level device transfer workflow/);
+  assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:1,deviceId:"device-1"}]}),/Device IDs can only be used/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transfers").get().n,0);
+  db.close();
+});
+
+test("mobile stock out removes exact IMEIs from balances, batches and all available-device workflows", async () => {
+  const {db,auth,inventory}=fixture(),commerce=createCommerceService(db,auth);
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('phone','Test Phone','mobile',150000)").run();
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:2,unitCostMinor:100000,unitSellingPriceMinor:150000,imeis:["223456789012345","223456789012346"]}]});
+  const devices=db.prepare("SELECT id,imei,batch_id FROM devices WHERE product_id='phone' ORDER BY imei").all();
+  const input={locationId:"shop-a",reason:"Internal demo unit",idempotencyKey:"mobile-stockout-once",items:[{productId:"phone",quantity:1,deviceIds:[devices[0].id]}]};
+  const first=inventory.createStockOut(owner,input);
+  const replay=inventory.createStockOut(owner,input);
+  assert.equal(replay.stockOutId,first.stockOutId);
+  assert.equal(replay.replayed,true);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,1);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(devices[0].batch_id).quantity_remaining,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_out_device_items WHERE device_id=?").get(devices[0].id).n,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_out_device_items").get().n,1);
+  const operational=commerce.getOperationalHistory(owner);
+  assert.equal(operational.stockOuts.find(row=>row.id===first.stockOutId).imeis,devices[0].imei);
+  assert.throws(()=>db.prepare("UPDATE stock_out_device_items SET imei_snapshot='000000000000000' WHERE device_id=?").run(devices[0].id),/immutable/);
+  assert.throws(()=>db.prepare("DELETE FROM stock_out_device_items WHERE device_id=?").run(devices[0].id),/immutable/);
+  const available=commerce.getAvailableDevices(owner,{locationId:"shop-a",productId:"phone"});
+  assert.deepEqual(available.map(d=>d.id),[devices[1].id]);
+  assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1,deviceIds:[devices[0].id]}]}),/IMEI-level|available/i);
+  assert.throws(()=>commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:1,deviceId:devices[0].id,unitPriceMinor:150000}]}),/IMEI is not available/i);
+  assert.throws(()=>commerce.createDamage(owner,{locationId:"shop-a",productId:"phone",quantity:1,deviceId:devices[0].id,reason:"not available"}),/IMEI is not available/i);
+  assert.throws(()=>inventory.createStockOut(owner,{...input,idempotencyKey:"mobile-stockout-invalid",items:[{productId:"phone",quantity:2,deviceIds:[devices[1].id]}]}),/one unique selected IMEI/i);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_outs").get().n,1);
+  db.close();
+});
+
+test("mobile IMEI transfer supports dispatch and partial receipt without losing device or batch identity", async () => {
+  const {db,auth,inventory}=fixture(),commerce=createCommerceService(db,auth);
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('phone','Test Phone','mobile',150000)").run();
+  await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
+  const staffB=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:2,unitCostMinor:100000,unitSellingPriceMinor:150000,imeis:["123456789012345","123456789012346"]}]});
+  const devices=db.prepare("SELECT id,imei,batch_id FROM devices WHERE product_id='phone' ORDER BY imei").all();
+  const input={fromLocationId:"shop-a",toLocationId:"shop-b",idempotencyKey:"mobile-transfer-once",items:[{productId:"phone",quantity:2,deviceIds:devices.map(x=>x.id)}]};
+  const transfer=inventory.createTransfer(staffB,input),replay=inventory.createTransfer(staffB,{...input,items:[{...input.items[0],deviceIds:[...input.items[0].deviceIds].reverse()}]});
+  assert.equal(replay.replayed,true);
+  assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1,deviceIds:[devices[0].id]}]}),/UNIQUE constraint failed/);
+  assert.throws(()=>inventory.dispatchTransfer(staffB,transfer.transferId),/approved by the owner/);
+  assert.equal(inventory.approveTransfer(owner,transfer.transferId).status,"approved");
+  assert.throws(()=>inventory.dispatchTransfer(staffB,transfer.transferId),/sending shop or owner/);
+  inventory.dispatchTransfer(owner,transfer.transferId);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices WHERE product_id='phone' AND status='transferred' AND location_id IS NULL").get().n,2);
+  const detail=inventory.getTransferDetails(staffB,transfer.transferId),itemId=detail.items[0].id;
+  assert.deepEqual(detail.items[0].devices.map(x=>x.imei).sort(),["123456789012345","123456789012346"]);
+  assert.throws(()=>inventory.receiveTransfer(staffB,transfer.transferId,[{itemId,quantity:1}]),/exact IMEIs/);
+  inventory.receiveTransfer(staffB,transfer.transferId,[{itemId,quantity:1,deviceIds:[devices[0].id]}]);
+  assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(transfer.transferId).status,"partially_received");
+  const received=db.prepare("SELECT * FROM devices WHERE id=?").get(devices[0].id);
+  assert.equal(received.location_id,"shop-b");assert.equal(received.status,"in_stock");assert.notEqual(received.batch_id,devices[0].batch_id);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-b'").get().quantity,1);
+  inventory.receiveTransfer(staffB,transfer.transferId,[{itemId,quantity:1,deviceIds:[devices[1].id]}]);
+  assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(transfer.transferId).status,"received");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM batches WHERE product_id='phone' AND location_id='shop-b' AND quantity_remaining=1").get().n,2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices WHERE imei IN ('123456789012345','123456789012346')").get().n,2);
+  const returnTransfer=inventory.createTransfer(owner,{fromLocationId:"shop-b",toLocationId:"shop-a",items:[{productId:"phone",quantity:1,deviceIds:[devices[0].id]}]});
+  inventory.dispatchTransfer(staffB,returnTransfer.transferId);
+  const returnItem=inventory.getTransferDetails(owner,returnTransfer.transferId).items[0];
+  inventory.receiveTransfer(owner,returnTransfer.transferId,[{itemId:returnItem.id,quantity:1,deviceIds:[devices[0].id]}]);
+  assert.equal(db.prepare("SELECT location_id FROM devices WHERE id=?").get(devices[0].id).location_id,"shop-a");
+  db.close();
+});
+
+test("mobile purchase requires unique IMEIs and sale consumes the matching device", async () => {
+  const {db,auth}=fixture();
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Phone','mobile')").run();
+  const commerce=createCommerceService(db,auth);
+  assert.throws(()=>commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:1,unitCostMinor:100000}]}),/IMEI/);
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:1,unitCostMinor:100000,imeis:["123456789012345"]}]});
+  const device=db.prepare("SELECT id FROM devices WHERE imei='123456789012345'").get();
+  const available=commerce.getAvailableDevices(owner,{locationId:"shop-a",productId:"phone"});
+  assert.equal(available.length,1);
+  assert.equal(available[0].id,device.id);
+  assert.equal("purchase_price_minor" in available[0],false);
+  const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"phone",deviceId:device.id,quantity:1,unitPriceMinor:120000}]});
+  assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(device.id).status,"sold");
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
+  assert.equal(db.prepare("SELECT unit_cost_minor FROM sale_items WHERE sale_id=?").get(sale.saleId).unit_cost_minor,100000);
+  db.close();
+});
+
+test("customer return must match original sold IMEI and does not edit the sale", async () => {
+  const {db,auth}=fixture();
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/004_returns_and_damage.sql"),"utf8"));
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Phone','mobile')").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:1,unitCostMinor:100000,imeis:["123456789012345"]}]});
+  const device=db.prepare("SELECT id FROM devices WHERE imei='123456789012345'").get();
+  const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"phone",deviceId:device.id,quantity:1,unitPriceMinor:120000}]});
+  const saleItem=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(sale.saleId);
+  assert.equal(commerce.getSaleDetails(owner,sale.saleId).items[0].returnable_quantity,1);
+  assert.throws(()=>commerce.createReturn(owner,{saleId:sale.saleId,items:[{saleItemId:saleItem.id,deviceId:"wrong",quantity:1}]}),/original sold IMEI/);
+  const returnInput={saleId:sale.saleId,idempotencyKey:"customer-return-once",items:[{saleItemId:saleItem.id,deviceId:device.id,quantity:1}]};
+  const returned=commerce.createReturn(owner,returnInput);
+  const replay=commerce.createReturn(owner,returnInput);
+  assert.equal(replay.returnId,returned.returnId);
+  assert.equal(replay.replayed,true);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_returns").get().n,1);
+  assert.equal(commerce.getSaleDetails(owner,sale.saleId).items[0].returnable_quantity,0);
+  assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(device.id).status,"returned");
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,1);
+  assert.equal(db.prepare("SELECT status FROM sales WHERE id=?").get(sale.saleId).status,"completed");
+  db.close();
+});
+
+test("damage write-off is separately recorded and reduces FIFO stock", async () => {
+  const {db,auth}=fixture();
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/004_returns_and_damage.sql"),"utf8"));
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case','Phone Case','accessory')").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"case",quantity:4,unitCostMinor:250}]});
+  const damage=commerce.createDamage(owner,{locationId:"shop-a",productId:"case",quantity:1,reason:"Broken"});
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,3);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE product_id='case'").get().quantity_remaining,3);
+  assert.equal(db.prepare("SELECT unit_cost_minor FROM damage_records WHERE id=?").get(damage.damageId).unit_cost_minor,250);
+  assert.equal(db.prepare("SELECT movement_type FROM stock_movements WHERE reference_id=?").get(damage.damageId).movement_type,"damage");
+  db.close();
+});
+
+test("migration 002 protects completed sales and append-only audit history", () => {
+  const {db}=fixture();
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO sales(id,invoice_number,location_id,status) VALUES ('s1','INV-1','shop-a','completed')").run();
+  assert.throws(()=>db.prepare("UPDATE sales SET total_minor=100 WHERE id='s1'").run(),/read-only/);
+  db.prepare("INSERT INTO audit_logs(id,action,entity_type) VALUES ('a1','test','sale')").run();
+  assert.throws(()=>db.prepare("DELETE FROM audit_logs WHERE id='a1'").run(),/immutable/);
+  db.close();
+});
+
+test("duplicate IMEI values are rejected by the database", () => {
+  const {db}=fixture();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Phone','mobile')").run();
+  db.prepare("INSERT INTO devices(id,imei,product_id,status) VALUES ('d1','123456789012345','p1','in_stock')").run();
+  assert.throws(()=>db.prepare("INSERT INTO devices(id,imei,product_id,status) VALUES ('d2','123456789012345','p1','in_stock')").run(),/UNIQUE/);
+  db.close();
+});
+
+test("database migrations reach version 19 and app data survives reopening", () => {
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
+  let opened=openDatabase(folder);
+  assert.equal(opened.schemaVersion, 19);
+  opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
+  opened.close();
+  opened=openDatabase(folder);
+  assert.equal(opened.schemaVersion, 19);
+  assert.deepEqual(JSON.parse(opened.db.prepare("SELECT value FROM app_kv WHERE key=?").get("shekh-stock-v3").value),{products:[{id:"p1"}]});
+  opened.close();
+  fs.rmSync(folder,{recursive:true,force:true});
+});
+
+test("legacy JSON import preview rejects duplicate IMEIs", () => {
+  const result=validateLegacyBackup({
+    app:"Shekh Stock",
+    version:1,
+    data:{
+      products:[{id:"phone-1"}],
+      devices:[
+        {imei:"123456789012345",productId:"phone-1"},
+        {imei:"123456789012345",productId:"phone-1"}
+      ]
+    }
+  });
+  assert.equal(result.valid,false);
+  assert.ok(result.errors.some(message=>message.includes("duplicate IMEI")));
+});
+
+test("commerce rejects fractional quantities for unit-count inventory", async () => {
+  const {db,auth}=fixture();
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/004_returns_and_damage.sql"),"utf8"));
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case','Phone Case','accessory')").run();
+  const commerce=createCommerceService(db,auth);
+  assert.throws(()=>commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"case",quantity:1.5,unitCostMinor:250}]}),/invalid product, quantity or purchase price/);
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"case",quantity:2,unitCostMinor:250}]});
+  assert.throws(()=>commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"case",quantity:0.5,unitPriceMinor:500}]}),/invalid product, quantity or price/);
+  assert.throws(()=>commerce.createDamage(owner,{locationId:"shop-a",productId:"case",quantity:0.5,reason:"Invalid fractional damage"}),/Invalid damaged product or quantity/);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,2);
+  db.close();
+});
+
+
+test("product creation and opening stock are atomic, with IMEIs validated before commit", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  const commerce=createCommerceService(db,auth);
+
+  assert.throws(()=>commerce.createProductWithOpeningStock(owner,{
+    locationId:"shop-a",
+    product:{name:"Invalid Phone",productType:"mobile",purchasePriceMinor:100000,sellingPriceMinor:120000},
+    openingStock:{quantity:1,imeis:[]}
+  }),/unique 15-digit IMEI/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM products").get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchases").get().n,0);
+
+  const result=commerce.createProductWithOpeningStock(owner,{
+    locationId:"shop-a",
+    product:{name:"Verified Phone",productType:"mobile",purchasePriceMinor:100000,sellingPriceMinor:120000,gstPercent:18},
+    openingStock:{quantity:2,imeis:["356789012345671","356789012345672"]}
+  });
+  assert.equal(result.purchase.itemCount,1);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id='shop-a'").get(result.product.id).quantity,2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices WHERE product_id=? AND status='in_stock'").get(result.product.id).n,2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM batches WHERE product_id=? AND quantity_remaining=2 AND unit_cost_minor=100000").get(result.product.id).n,1);
+  db.close();
+});
+
+
+test("all privileged IPC handlers reject frames outside the trusted local application", () => {
+  const mainSource=fs.readFileSync(path.join(__dirname,"../electron/main.cjs"),"utf8");
+  assert.match(mainSource,/const isTrustedAppFrame\s*=\s*event\s*=>/);
+  assert.match(mainSource,/const handleTrusted\s*=\s*\(channel, handler\)\s*=>\s*ipcMain\.handle\(channel,\s*\(event,\s*\.\.\.args\)\s*=>\s*\{\s*if\s*\(!isTrustedAppFrame\(event\)\)/);
+  const rawHandlers=mainSource.match(/ipcMain\.handle\(/g)||[];
+  assert.equal(rawHandlers.length,1,"Only the trusted IPC wrapper may call ipcMain.handle directly");
+  const privilegedCalls=mainSource.match(/^\s*handleTrusted\(/gm)||[];
+  assert.ok(privilegedCalls.length>=15,"Expected all privileged IPC endpoints to use the trusted wrapper");
+});
+
+
+test("schema version 5 upgrades to version 19 without losing existing locations or invoice fields", () => {
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-v5-upgrade-"));
+  const file=path.join(folder,"shekh-stock.sqlite");
+  const legacy=new Database(file);
+  legacy.pragma("foreign_keys = ON");
+  legacy.exec("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  legacy.exec(fs.readFileSync(path.join(__dirname,"../electron/database/schema.sql"),"utf8"));
+  legacy.prepare("INSERT INTO schema_migrations(version) VALUES (1)").run();
+  const migrationNames={2:"batches_and_immutability",3:"persistent_app_storage",4:"returns_and_damage",5:"transfer_batch_cost"};
+  for (const version of [2,3,4,5]) {
+    const migration=fs.readFileSync(path.join(__dirname,"../electron/database/migrations/00"+version+"_"+migrationNames[version]+".sql"),"utf8");
+    legacy.exec(migration);
+    legacy.prepare("INSERT INTO schema_migrations(version) VALUES (?)").run(version);
+  }
+  legacy.prepare("INSERT INTO locations(id,name,type) VALUES ('legacy-shop','Legacy Shop','shop')").run();
+  legacy.close();
+
+  const upgraded=openDatabase(folder);
+  assert.equal(upgraded.schemaVersion, 19);
+  assert.equal(upgraded.db.prepare("SELECT name FROM locations WHERE id='legacy-shop'").get().name,"Legacy Shop");
+  const purchaseColumns=upgraded.db.pragma("table_info(purchases)").map(column=>column.name);
+  assert.ok(purchaseColumns.includes("idempotency_key"));
+  assert.ok(purchaseColumns.includes("request_fingerprint"));
+  const batchColumns=upgraded.db.pragma("table_info(batches)").map(column=>column.name);
+  assert.ok(batchColumns.includes("unit_selling_price_minor"));
+  const transferColumns=upgraded.db.pragma("table_info(transfer_items)").map(column=>column.name);
+  assert.ok(transferColumns.includes("batch_layers_json"));
+  const saleColumns=upgraded.db.pragma("table_info(sales)").map(column=>column.name);
+  for (const column of ["invoice_type","seller_gstin_snapshot","seller_state_code","customer_state_code","payment_method","payment_reference"]) {
+    assert.ok(saleColumns.includes(column), "Expected schema v18 sales column: " + column);
+  }
+  const saleItemColumns=upgraded.db.pragma("table_info(sale_items)").map(column=>column.name);
+  assert.ok(saleItemColumns.includes("cost_status"));
+  const stockOutDeviceColumns=upgraded.db.pragma("table_info(stock_out_device_items)").map(column=>column.name);
+  for (const column of ["stock_out_item_id","device_id","location_id","imei_snapshot","purchase_cost_minor"]) assert.ok(stockOutDeviceColumns.includes(column));
+  upgraded.close();
+  fs.rmSync(folder,{recursive:true,force:true});
+});
+
+test("SQLite backup restores application data and passes integrity check", async () => {
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-backup-"));
+  const backupPath=path.join(folder,"restored.sqlite");
+  const opened=openDatabase(folder);
+  opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"backup-product"}]}));
+  await opened.backup(backupPath);
+  opened.close();
+
+  const restored=new Database(backupPath);
+  const stored=restored.prepare("SELECT value FROM app_kv WHERE key=?").get("shekh-stock-v3");
+  assert.deepEqual(JSON.parse(stored.value),{products:[{id:"backup-product"}]});
+  assert.equal(restored.pragma("quick_check")[0].quick_check,"ok");
+  restored.close();
+  fs.rmSync(folder,{recursive:true,force:true});
+});
+
+
+test("legacy backup preview counts all business ledgers and rejects orphan stock", () => {
+  const payload={
+    app:"Shekh Stock",
+    version:1,
+    data:{
+      locations:["Shop 1"],
+      products:[{id:"p1"}],
+      devices:[{id:"d1",productId:"p1",imei:"123456789012345",location:"Shop 1"}],
+      accessories:[{productId:"p1",location:"Shop 1",qty:2}],
+      batches:[{id:"b1",productId:"p1",location:"Shop 1",qty:2}],
+      transfers:[{productId:"p1",qty:1}],
+      stockOuts:[{productId:"p1",qty:1}],
+      sales:[{id:"s1",location:"Shop 1"}],
+      returns:[{productId:"p1",qty:1}],
+      damages:[{productId:"p1",qty:1}],
+      adjustments:[{productId:"p1",qty:1}],
+      suppliers:[{id:"sup1"}],
+      supplierPayments:[{supplierId:"sup1",amount:100}],
+      purchases:[{productId:"p1",qty:2}],
+      purchaseReturns:[{productId:"p1",qty:1}],
+      categories:["Mobile"]
+    }
+  };
+  const valid=validateLegacyBackup(payload);
+  assert.equal(valid.valid,true);
+  assert.equal(valid.counts.supplierPayments,1);
+  assert.equal(valid.counts.purchaseReturns,1);
+  assert.equal(valid.counts.damages,1);
+  assert.equal(valid.counts.orphanProductReferences,0);
+
+  const orphan=validateLegacyBackup({...payload,data:{...payload.data,accessories:[{productId:"missing",location:"Shop 1",qty:1}]}});
+  assert.equal(orphan.valid,false);
+  assert.ok(orphan.errors.some(message=>message.includes("accessories record(s) refer to missing products")));
+
+  const fractional=validateLegacyBackup({...payload,data:{...payload.data,accessories:[{productId:"p1",location:"Shop 1",qty:1.5}]}});
+  assert.equal(fractional.valid,false);
+  assert.ok(fractional.errors.some(message=>message.includes("fractional unit quantity")));
+});
+
+
+test("sales consume FIFO batches by default and honor an explicit batch choice", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('p1','Charger','accessory',0)").run();
+  const commerce=createCommerceService(db,auth);
+  const first=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",idempotencyKey:"fifo-purchase-1",items:[{productId:"p1",quantity:2,unitCostMinor:1000}]});
+  const second=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier B",idempotencyKey:"fifo-purchase-2",items:[{productId:"p1",quantity:3,unitCostMinor:2000}]});
+  const firstBatch=db.prepare("SELECT batch_id FROM purchase_items WHERE purchase_id=?").get(first.purchaseId).batch_id;
+  const secondBatch=db.prepare("SELECT batch_id FROM purchase_items WHERE purchase_id=?").get(second.purchaseId).batch_id;
+
+  const fifoSale=commerce.createSale(owner,{locationId:"shop-a",idempotencyKey:"fifo-sale-1",items:[{productId:"p1",quantity:1,unitPriceMinor:3000}]});
+  assert.equal(db.prepare("SELECT unit_cost_minor FROM sale_items WHERE sale_id=?").get(fifoSale.saleId).unit_cost_minor,1000);
+
+  const manualSale=commerce.createSale(owner,{locationId:"shop-a",idempotencyKey:"manual-batch-sale-1",items:[{productId:"p1",quantity:1,unitPriceMinor:3000,batchId:secondBatch}]});
+  assert.equal(db.prepare("SELECT unit_cost_minor FROM sale_items WHERE sale_id=?").get(manualSale.saleId).unit_cost_minor,2000);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(firstBatch).quantity_remaining,1);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(secondBatch).quantity_remaining,2);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,3);
+  db.close();
+});
+
+
+test("SQLite sales use stored batch selling prices unless the caller explicitly overrides", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','Charger','accessory',0,30000)").run();
+  const commerce=createCommerceService(db,auth);
+  const first=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",idempotencyKey:"price-purchase-1",items:[{productId:"p1",quantity:2,unitCostMinor:10000,unitSellingPriceMinor:20000}]});
+  const second=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier B",idempotencyKey:"price-purchase-2",items:[{productId:"p1",quantity:2,unitCostMinor:15000,unitSellingPriceMinor:25000}]});
+  const firstBatch=db.prepare("SELECT batch_id FROM purchase_items WHERE purchase_id=?").get(first.purchaseId).batch_id;
+  const secondBatch=db.prepare("SELECT batch_id FROM purchase_items WHERE purchase_id=?").get(second.purchaseId).batch_id;
+  assert.equal(db.prepare("SELECT unit_selling_price_minor FROM batches WHERE id=?").get(firstBatch).unit_selling_price_minor,20000);
+  assert.equal(db.prepare("SELECT unit_selling_price_minor FROM batches WHERE id=?").get(secondBatch).unit_selling_price_minor,25000);
+
+  const oldPriceSale=commerce.createSale(owner,{locationId:"shop-a",idempotencyKey:"price-sale-old",items:[{productId:"p1",quantity:1,batchId:firstBatch}]});
+  const newPriceSale=commerce.createSale(owner,{locationId:"shop-a",idempotencyKey:"price-sale-new",items:[{productId:"p1",quantity:1,batchId:secondBatch}]});
+  const overrideSale=commerce.createSale(owner,{locationId:"shop-a",idempotencyKey:"price-sale-override",items:[{productId:"p1",quantity:1,batchId:firstBatch,unitPriceMinor:30000}]});
+  assert.equal(db.prepare("SELECT unit_price_minor FROM sale_items WHERE sale_id=?").get(oldPriceSale.saleId).unit_price_minor,20000);
+  assert.equal(db.prepare("SELECT unit_price_minor FROM sale_items WHERE sale_id=?").get(newPriceSale.saleId).unit_price_minor,25000);
+  assert.equal(db.prepare("SELECT unit_price_minor FROM sale_items WHERE sale_id=?").get(overrideSale.saleId).unit_price_minor,30000);
+  db.close();
+});
+
+
+test("schema version 15 compatibility migration remains idempotent legacy commerce ledgers and immutable history", () => {
+  const {db}=fixture();
+  const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>row.name);
+  for(const name of ["suppliers","supplier_payments","purchase_returns","purchase_return_items","stock_adjustments","stock_adjustment_items","stock_outs","stock_out_items","product_location_catalog","legacy_normalization_phases"]) {
+    assert.ok(tables.includes(name), "missing "+name);
+  }
+  db.prepare("INSERT INTO suppliers(id,name,legacy_source_id) VALUES ('s1','Supplier A','legacy-supplier-1')").run();
+  assert.throws(()=>db.prepare("INSERT INTO suppliers(id,name,legacy_source_id) VALUES ('s2','Supplier B','legacy-supplier-1')").run(),/UNIQUE/);
+  db.prepare("INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor) VALUES ('pay1','s1','Supplier A',5000)").run();
+  assert.throws(()=>db.prepare("UPDATE supplier_payments SET amount_minor=6000 WHERE id='pay1'").run(),/immutable/);
+  assert.throws(()=>db.prepare("DELETE FROM supplier_payments WHERE id='pay1'").run(),/immutable/);
+  db.close();
+});
+
+
+test("legacy catalog migration imports locations products suppliers atomically and is idempotent", () => {
+  const {db}=fixture();
+  const data={
+    locations:["Main Godown","Shop 1"],
+    locationTypes:{"Main Godown":"godown","Shop 1":"shop"},
+    locationGstins:{"Shop 1":"08ABCDE1234F1Z5"},
+    products:[{id:"legacy-p1",type:"accessory",name:"USB Cable",brand:"ABC",model:"C1",category:"Cables",barcode:"LEGACY-CABLE-1",salePrice:150,purchasePrice:80,gstRate:18,minStock:5,createdLocation:"Shop 1",catalogLocations:["Shop 1","Main Godown"]}],
+    suppliers:[{id:"legacy-s1",name:"ABC Distributors",phone:"9999999999",gstin:"08ABCDE1234F1Z5",address:"Jaipur",note:"Main supplier"}]
+  };
+  const plan=planLegacyCatalog(db,data);
+  assert.equal(plan.ready,true);
+  const first=migrateLegacyCatalog(db,data);
+  assert.equal(first.success,true);
+  assert.equal(first.replayed,false);
+  assert.deepEqual(first.counts,{locations:2,products:1,suppliers:1});
+  assert.equal(db.prepare("SELECT type FROM locations WHERE name='Main Godown'").get().type,"godown");
+  assert.equal(db.prepare("SELECT gstin FROM locations WHERE name='Shop 1'").get().gstin,"08ABCDE1234F1Z5");
+  assert.equal(db.prepare("SELECT purchase_price_minor FROM products WHERE id='legacy-p1'").get().purchase_price_minor,8000);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM product_location_catalog WHERE product_id='legacy-p1'").get().n,2);
+  assert.equal(db.prepare("SELECT legacy_source_id FROM suppliers WHERE id='legacy-s1'").get().legacy_source_id,"legacy-s1");
+  const replay=migrateLegacyCatalog(db,data);
+  assert.equal(replay.replayed,true);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM products WHERE id='legacy-p1'").get().n,1);
+  db.close();
+});
+
+test("legacy catalog migration refuses unknown locations and leaves SQLite unchanged", () => {
+  const {db}=fixture();
+  const data={
+    locations:["Shop 1"],locationTypes:{"Shop 1":"shop"},
+    products:[{id:"legacy-p1",type:"mobile",name:"Phone",salePrice:10000,purchasePrice:8000,createdLocation:"Missing Shop",catalogLocations:["Missing Shop"]}]
+  };
+  const plan=planLegacyCatalog(db,data);
+  assert.equal(plan.ready,false);
+  assert.ok(plan.blockers.some(message=>message.includes("unknown catalog location")));
+  assert.throws(()=>migrateLegacyCatalog(db,data),/blocked/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM products").get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM locations").get().n,0);
+  db.close();
+});
+
+
+test("legacy stock planner reconciles IMEI and accessory on-hand against cost batches without double counting", () => {
+  const data={
+    locations:["Shop 1"],
+    products:[{id:"m1",type:"mobile"},{id:"a1",type:"accessory"}],
+    devices:[{id:"d1",productId:"m1",imei:"123456789012345",location:"Shop 1",batchId:"bm1"}],
+    accessories:[{productId:"a1",location:"Shop 1",qty:3,batchIds:["ba1"]}],
+    batches:[
+      {id:"bm1",productId:"m1",location:"Shop 1",qty:1,unitCost:10000,sellingPrice:12000,costVerified:true},
+      {id:"ba1",productId:"a1",location:"Shop 1",qty:3,unitCost:100,sellingPrice:200,costVerified:true}
+    ]
+  };
+  const report=planLegacyStock(data);
+  assert.equal(report.ready,true);
+  assert.equal(report.summary.onHandUnits,4);
+  assert.equal(report.summary.batchUnits,4);
+  assert.equal(report.summary.unverifiedCostUnits,0);
+  const mismatch=planLegacyStock({...data,batches:data.batches.map(b=>b.id==="ba1"?{...b,qty:2}:b)});
+  assert.equal(mismatch.ready,false);
+  assert.ok(mismatch.blockers.some(message=>message.includes("Batch/on-hand mismatch")));
+  assert.equal(mismatch.summary.onHandUnits,4);
+  assert.equal(mismatch.summary.batchUnits,3);
+});
+
+
+test("normalized SQLite purchase history and details are owner-only and read-only", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',18,500)").run();
+  const commerce=createCommerceService(db,auth);
+  const purchase=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"p1",quantity:3,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  const history=commerce.getPurchaseHistory(owner);
+  assert.equal(history.length,1);
+  assert.equal(history[0].id,purchase.purchaseId);
+  assert.equal(history[0].total_units,3);
+  const details=commerce.getPurchaseDetails(owner,purchase.purchaseId);
+  assert.equal(details.purchase.purchase_number,purchase.purchaseNumber);
+  assert.equal(details.items.length,1);
+  assert.equal(details.items[0].product_name,"USB Cable");
+  assert.equal(details.items[0].unit_cost_minor,200);
+  assert.equal(details.items[0].imeis,null);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>commerce.getPurchaseHistory(staff),/owner only/);
+  assert.throws(()=>commerce.getPurchaseDetails(staff,purchase.purchaseId),/owner only/);
+  db.close();
+});
+
+test("normalized operational history returns all seven ledgers with date and owner controls", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',18,500)").run();
+  db.prepare("INSERT INTO suppliers(id,name) VALUES ('sup-a','Supplier A')").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"p1",quantity:5,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  const sale=commerce.createSale(owner,{locationId:"shop-a",customerName:"Customer",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]});
+  const saleItem=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(sale.saleId);
+  commerce.createReturn(owner,{saleId:sale.saleId,reason:"Customer changed mind",items:[{saleItemId:saleItem.id,quantity:1}]});
+  commerce.createDamage(owner,{locationId:"shop-a",productId:"p1",quantity:1,reason:"Broken"});
+  const purchase=db.prepare("SELECT id FROM purchases WHERE supplier_name='Supplier A'").get();
+  const purchaseItem=db.prepare("SELECT id,batch_id FROM purchase_items WHERE purchase_id=?").get(purchase.id);
+  db.prepare("INSERT INTO purchase_returns(id,return_number,purchase_id,supplier_id,supplier_name_snapshot,location_id,reason,reference) VALUES ('pr1','PR-1',?,'sup-a','Supplier A','shop-a','Defective','DN-1')").run(purchase.id);
+  db.prepare("INSERT INTO purchase_return_items(id,purchase_return_id,purchase_item_id,batch_id,product_id,quantity,unit_cost_minor) VALUES ('pri1','pr1',?,?,'p1',1,200)").run(purchaseItem.id,purchaseItem.batch_id);
+  db.prepare("INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor,payment_mode,reference) VALUES ('sp1','sup-a','Supplier A',100,'UPI','TXN-1')").run();
+  db.prepare("INSERT INTO stock_adjustments(id,location_id,reason,note) VALUES ('adj1','shop-a','Count correction','Cycle count')").run();
+  db.prepare("INSERT INTO stock_adjustment_items(id,adjustment_id,product_id,quantity_before,quantity_after,quantity_delta) VALUES ('adji1','adj1','p1',3,4,1)").run();
+  db.prepare("INSERT INTO stock_outs(id,location_id,reason,note,removal_method) VALUES ('out1','shop-a','Internal use','Shop use','FIFO')").run();
+  db.prepare("INSERT INTO stock_out_items(id,stock_out_id,product_id,quantity) VALUES ('outi1','out1','p1',1)").run();
+  const transfer=inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:1}]});
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustments").get().n,1,"fixture adjustment header should exist");
+  const history=commerce.getOperationalHistory(owner);
+  assert.equal(history.customerReturns.length,1);
+  assert.equal(history.customerReturns[0].return_number.startsWith("RET-"),true);
+  assert.equal(history.purchaseReturns.length,1);
+  assert.equal(history.purchaseReturns[0].credit_minor,200);
+  assert.equal(history.damages.length,1);
+  assert.equal(history.damages[0].loss_minor,200);
+  assert.equal(history.transfers.length,1);
+  assert.equal(history.transfers[0].id,transfer.transferId);
+  assert.equal(history.stockAdjustments.length,1);
+  assert.equal(history.stockAdjustments[0].changed_units,1);
+  assert.equal(history.stockOuts.length,1);
+  assert.equal(history.stockOuts[0].total_units,1);
+  assert.equal(history.supplierPayments.length,1);
+  assert.equal(history.supplierPayments[0].amount_minor,100);
+  const filtered=commerce.getOperationalHistory(owner,{locationId:"shop-b"});
+  assert.equal(filtered.customerReturns.length,0);
+  assert.equal(filtered.damages.length,0);
+  assert.equal(filtered.transfers.length,1);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>commerce.getOperationalHistory(staff),/owner only/);
+  db.close();
+});
+
+test("normalized SQLite supplier account summary reconciles purchases, returns and payments for owner only", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',18,500)").run();
+  db.prepare("INSERT INTO suppliers(id,name) VALUES ('sup-a','Supplier A'),('sup-b','Supplier B')").run();
+  const commerce=createCommerceService(db,auth);
+  const first=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"supplier a",items:[{productId:"p1",quantity:3,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"p1",quantity:2,unitCostMinor:300,unitSellingPriceMinor:500}]});
+  const purchaseItem=db.prepare("SELECT id,batch_id FROM purchase_items WHERE purchase_id=?").get(first.purchaseId);
+  db.prepare("INSERT INTO purchase_returns(id,return_number,purchase_id,supplier_id,supplier_name_snapshot,location_id,reason) VALUES ('ret-a','PR-1',?,'sup-a','Supplier A','shop-a','Defective')").run(first.purchaseId);
+  db.prepare("INSERT INTO purchase_return_items(id,purchase_return_id,purchase_item_id,batch_id,product_id,quantity,unit_cost_minor) VALUES ('ret-item-a','ret-a',?,?,'p1',1,200)").run(purchaseItem.id,purchaseItem.batch_id);
+  db.prepare("INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor,payment_mode) VALUES ('pay-a','sup-a','Supplier A',100,'UPI')").run();
+  const rows=commerce.getSupplierAccountSummary(owner);
+  const supplier=rows.find(row=>row.id==="sup-a");
+  assert.equal(rows.length,2);
+  assert.equal(supplier.purchases_minor,1200);
+  assert.equal(supplier.returns_minor,200);
+  assert.equal(supplier.payments_minor,100);
+  assert.equal(supplier.purchase_count,2);
+  assert.equal(supplier.return_count,1);
+  assert.equal(supplier.payment_count,1);
+  assert.equal(supplier.purchases_minor-supplier.returns_minor-supplier.payments_minor,900);
+  const empty=rows.find(row=>row.id==="sup-b");
+  assert.equal(empty.purchases_minor,0);
+  assert.equal(empty.returns_minor,0);
+  assert.equal(empty.payments_minor,0);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>commerce.getSupplierAccountSummary(staff),/owner only/);
+  db.close();
+});
+
+test("normalized SQLite sales history and invoice details are read-only and shop-scoped", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',18,500)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"p1",quantity:2,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  commerce.createPurchase(owner,{locationId:"shop-b",supplierName:"Supplier",items:[{productId:"p1",quantity:1,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  const saleA=commerce.createSale(owner,{locationId:"shop-a",customerName:"Customer A",customerPhone:"9999999999",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]});
+  const saleB=commerce.createSale(owner,{locationId:"shop-b",customerName:"Customer B",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]});
+  db.prepare("INSERT INTO sales(id,invoice_number,location_id,status) VALUES ('draft-sale','DRAFT-1','shop-a','draft')").run();
+  const ownerRows=commerce.getSalesHistory(owner);
+  assert.equal(ownerRows.length,2);
+  const detail=commerce.getSaleDetails(owner,saleA.saleId);
+  assert.equal(detail.sale.invoice_number, saleA.invoiceNumber);
+  assert.equal(detail.items.length,1);
+  assert.equal(detail.items[0].product_name,"USB Cable");
+  assert.equal(detail.items[0].unit_cost_minor,200);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.equal(commerce.getSalesHistory(staff).length,1);
+  assert.equal(commerce.getSalesHistory(staff)[0].id,saleA.saleId);
+  const staffDetail=commerce.getSaleDetails(staff,saleA.saleId);
+  assert.equal(staffDetail.items.length,1);
+  assert.equal("unit_cost_minor" in staffDetail.items[0],false);
+  assert.throws(()=>commerce.getSaleDetails(staff,saleB.saleId),/not found/);
+  assert.throws(()=>db.prepare("UPDATE sales SET total_minor=1 WHERE id=?").run(saleA.saleId),/read-only/);
+  db.close();
+});
+
+
+test("normalized stock out consumes FIFO or selected batch, is replay-safe and shop-scoped", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case','Phone Case','accessory')").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",idempotencyKey:"stock-out-purchase-a",items:[{productId:"case",quantity:2,unitCostMinor:100}]});
+  const second=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier B",idempotencyKey:"stock-out-purchase-b",items:[{productId:"case",quantity:3,unitCostMinor:200}]});
+  const secondBatch=db.prepare("SELECT batch_id FROM purchase_items WHERE purchase_id=?").get(second.purchaseId).batch_id;
+  const visibleBatches=inventory.getAvailableBatches(owner,{locationId:"shop-a",productId:"case"});
+  assert.equal(visibleBatches.length,2);
+  assert.equal("unit_cost_minor" in visibleBatches[0],false);
+  const manual=inventory.createStockOut(owner,{locationId:"shop-a",reason:"Internal shop use",removalMethod:"manual",items:[{productId:"case",quantity:2,batchId:secondBatch}],idempotencyKey:"stock-out-manual-1"});
+  assert.equal(manual.totalUnits,2);
+  assert.equal(manual.costMinor,400);
+  const replay=inventory.createStockOut(owner,{locationId:"shop-a",reason:"Internal shop use",removalMethod:"manual",items:[{productId:"case",quantity:2,batchId:secondBatch}],idempotencyKey:"stock-out-manual-1"});
+  assert.equal(replay.stockOutId,manual.stockOutId);
+  assert.equal(replay.replayed,true);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,3);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(secondBatch).quantity_remaining,1);
+  const fifo=inventory.createStockOut(owner,{locationId:"shop-a",reason:"Demo sample",items:[{productId:"case",quantity:1}],idempotencyKey:"stock-out-fifo-1"});
+  assert.equal(fifo.costMinor,100);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_outs").get().n,2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_type='stock_out'").get().n,2);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>inventory.createStockOut(staff,{locationId:"shop-b",reason:"Wrong shop",items:[{productId:"case",quantity:1}]}),/assigned shop/);
+  assert.throws(()=>inventory.getAvailableBatches(staff,{locationId:"shop-b",productId:"case"}),/assigned shop/);
+  assert.equal(inventory.getAvailableBatches(staff,{locationId:"shop-a",productId:"case"}).length,2);
+  assert.throws(()=>inventory.createStockOut(owner,{locationId:"shop-a",reason:"Wrong key",removalMethod:"manual",items:[{productId:"case",quantity:1,batchId:secondBatch}],idempotencyKey:"stock-out-manual-1"}),/different request/);
+  db.close();
+});
+
+
+test("normalized stock adjustment records before/after quantities, cost layers and replay protection", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('case','Phone Case','accessory',250,500)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",idempotencyKey:"adjustment-purchase",items:[{productId:"case",quantity:5,unitCostMinor:200}]});
+  const reduction=inventory.createStockAdjustment(owner,{locationId:"shop-a",reason:"Physical count correction",idempotencyKey:"adjustment-negative",items:[{productId:"case",quantityDelta:-2}]});
+  assert.equal(reduction.totalDelta,-2);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,3);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE product_id='case'").get().quantity_remaining,3);
+  const replay=inventory.createStockAdjustment(owner,{locationId:"shop-a",reason:"Physical count correction",idempotencyKey:"adjustment-negative",items:[{productId:"case",quantityDelta:-2}]});
+  assert.equal(replay.adjustmentId,reduction.adjustmentId);
+  assert.equal(replay.replayed,true);
+  const increase=inventory.createStockAdjustment(owner,{locationId:"shop-a",reason:"Opening correction",idempotencyKey:"adjustment-positive",items:[{productId:"case",quantityDelta:4,unitCostMinor:250}]});
+  assert.equal(increase.totalDelta,4);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,7);
+  assert.equal(db.prepare("SELECT SUM(quantity_remaining) AS q FROM batches WHERE product_id='case'").get().q,7);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustments").get().n,2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustment_items").get().n,2);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>inventory.createStockAdjustment(staff,{locationId:"shop-a",reason:"Not allowed",items:[{productId:"case",quantityDelta:1}]}),/owner/);
+  db.close();
+});
+
+test("SQLite dashboard summary aggregates normalized sales and inventory with strict shop scoping", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',0,500)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",idempotencyKey:"dashboard-purchase-a",items:[{productId:"p1",quantity:4,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  commerce.createPurchase(owner,{locationId:"shop-b",supplierName:"Supplier B",idempotencyKey:"dashboard-purchase-b",items:[{productId:"p1",quantity:3,unitCostMinor:250,unitSellingPriceMinor:600}]});
+  commerce.createSale(owner,{locationId:"shop-a",customerName:"A Customer",items:[{productId:"p1",quantity:1,unitPriceMinor:500}],idempotencyKey:"dashboard-sale-a"});
+  commerce.createSale(owner,{locationId:"shop-b",customerName:"B Customer",items:[{productId:"p1",quantity:2,unitPriceMinor:600}],idempotencyKey:"dashboard-sale-b"});
+
+  const all=commerce.getDashboardSummary(owner);
+  assert.equal(all.totals.invoice_count,2);
+  assert.equal(all.totals.sales_minor,1700);
+  assert.equal(all.totals.units_sold,3);
+  assert.equal(all.inventory.units,4);
+  assert.equal(all.inventory.purchase_value_minor,850);
+  assert.equal(all.inventory.selling_value_minor,2100);
+  assert.equal(all.topProducts[0].units_sold,3);
+  assert.equal(all.recentSales.length,2);
+  assert.equal(all.profit.gross_profit_minor,1000);
+  assert.equal(all.profit.cost_data_complete,true);
+
+  const shopA=commerce.getDashboardSummary(owner,{locationId:"shop-a"});
+  assert.equal(shopA.totals.invoice_count,1);
+  assert.equal(shopA.totals.sales_minor,500);
+  assert.equal(shopA.inventory.units,3);
+  assert.equal(shopA.inventory.purchase_value_minor,600);
+  assert.throws(()=>commerce.getDashboardSummary(owner,{locationId:"missing-shop"}),/valid active dashboard location/);
+  assert.throws(()=>commerce.getDashboardSummary(owner,{from:"2026-12-10",to:"2026-12-01"}),/cannot be after/);
+  assert.throws(()=>commerce.getDashboardSummary(owner,{from:"10-12-2026"}),/YYYY-MM-DD/);
+  assert.throws(()=>commerce.getDashboardSummary(owner,{from:"2026-02-31"}),/YYYY-MM-DD/);
+  assert.throws(()=>commerce.getDashboardSummary(owner,{from:"2026-13-01"}),/YYYY-MM-DD/);
+
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staffSummary=commerce.getDashboardSummary(staff,{locationId:"shop-b"});
+  assert.equal(staffSummary.locationId,"shop-a");
+  assert.equal(staffSummary.totals.invoice_count,1);
+  assert.equal(staffSummary.totals.sales_minor,500);
+  assert.equal(staffSummary.inventory.units,3);
+  assert.equal("purchase_value_minor" in staffSummary.inventory,false);
+  assert.equal("selling_value_minor" in staffSummary.inventory,false);
+  db.close();
+});
+
+
+test("owner profit summary uses verified purchase costs, reverses customer returns, and keeps damage separate", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',0,500)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"p1",quantity:5,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"p1",quantity:2,unitPriceMinor:500}],discountMinor:100});
+  const details=commerce.getSaleDetails(owner,sale.saleId);
+  commerce.createReturn(owner,{saleId:sale.saleId,reason:"Customer return",items:[{saleItemId:details.items[0].id,quantity:1}]});
+  commerce.createDamage(owner,{locationId:"shop-a",productId:"p1",quantity:1,reason:"Screen damaged"});
+  const summary=commerce.getProfitSummary(owner);
+  assert.equal(summary.sales_revenue_minor,900);
+  assert.equal(summary.customer_return_revenue_minor,450);
+  assert.equal(summary.net_revenue_minor,450);
+  assert.equal(summary.verified_cogs_minor,400);
+  assert.equal(summary.returned_cost_credit_minor,200);
+  assert.equal(summary.net_cogs_minor,200);
+  assert.equal(summary.gross_profit_minor,250);
+  assert.equal(summary.damage_loss_minor,200);
+  assert.equal(summary.damage_is_separate,true);
+  assert.equal(summary.cost_data_complete,true);
+  db.prepare("INSERT INTO sales(id,invoice_number,location_id,subtotal_minor,discount_minor,tax_minor,total_minor,status,created_by,legacy_source_id,legacy_metadata_json) VALUES ('legacy-sale','LEGACY-UNKNOWN','shop-a',1000,0,0,1000,'draft',(SELECT id FROM users WHERE username='owner'),'legacy-sale-source','{}')").run();
+  db.prepare("INSERT INTO sale_items(id,sale_id,product_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,cost_status,legacy_source_id,legacy_metadata_json) VALUES ('legacy-line','legacy-sale','p1',1,1000,0,0,1000,'unverified','legacy-line-source','{\\\"costVerified\\\":false}')").run();
+  db.prepare("UPDATE sales SET status='completed' WHERE id='legacy-sale'").run();
+  const incomplete=commerce.getProfitSummary(owner);
+  assert.equal(incomplete.cost_data_complete,false);
+  assert.equal(incomplete.unverified_sale_item_count,1);
+  assert.equal(incomplete.gross_profit_minor,null);
+  assert.throws(()=>commerce.getProfitSummary(owner,{locationId:"missing-shop"}),/valid active profit location/);
+  assert.throws(()=>commerce.getProfitSummary(owner,{from:"2026-02-31"}),/YYYY-MM-DD/);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>commerce.getProfitSummary(staff),/owner/i);
+  db.close();
+});
+
+
+test("GST and non-GST invoices save immutable shop and payment snapshots", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type,gstin) VALUES ('shop-gst','GST Shop','shop','08ABCDE1234F1Z5')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('gst-item','GST Item','accessory',18,100000)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-gst",items:[{productId:"gst-item",quantity:3,unitCostMinor:50000}]});
+  const gstSale=commerce.createSale(owner,{locationId:"shop-gst",invoiceType:"gst",customerName:"Buyer",customerStateCode:"08",paymentMethod:"UPI",paymentReference:"UPI-REF-1",items:[{productId:"gst-item",quantity:1,unitPriceMinor:100000}]});
+  await auth.createStaff(owner,{username:"gst-staff",displayName:"GST Shop Staff",password:"Staff-Password-42!",locationId:"shop-gst"});
+  const staff=(await auth.login({username:"gst-staff",password:"Staff-Password-42!"})).token;
+  assert.equal(commerce.getLocations(staff)[0].gstin,"08ABCDE1234F1Z5");
+  assert.throws(()=>commerce.updateLocationGstin(staff,"shop-gst","09ABCDE1234F1Z5"),/Owner permission/);
+  const addedShop=commerce.createLocation(owner,{name:"Second GST Shop",type:"shop",gstin:"09ABCDE1234F1Z5"});
+  assert.equal(commerce.getLocations(owner).find(x=>x.id===addedShop.id).gstin,"09ABCDE1234F1Z5");
+  commerce.updateLocationGstin(owner,addedShop.id,"10ABCDE1234F1Z5");
+  assert.equal(commerce.getLocations(owner).find(x=>x.id===addedShop.id).gstin,"10ABCDE1234F1Z5");
+  assert.equal(gstSale.taxMinor,18000);
+  assert.equal(gstSale.totalMinor,118000);
+  let detail=commerce.getSaleDetails(owner,gstSale.saleId);
+  assert.equal(detail.sale.invoice_type,"gst");
+  assert.equal(detail.sale.seller_gstin_snapshot,"08ABCDE1234F1Z5");
+  assert.equal(detail.sale.seller_state_code,"08");
+  assert.equal(detail.sale.customer_state_code,"08");
+  assert.equal(detail.sale.payment_method,"UPI");
+  assert.equal(detail.sale.payment_reference,"UPI-REF-1");
+  db.prepare("UPDATE locations SET gstin='09ABCDE1234F1Z5' WHERE id='shop-gst'").run();
+  detail=commerce.getSaleDetails(owner,gstSale.saleId);
+  assert.equal(detail.sale.seller_gstin_snapshot,"08ABCDE1234F1Z5");
+  const nonGst=commerce.createSale(owner,{locationId:"shop-gst",invoiceType:"non_gst",items:[{productId:"gst-item",quantity:1,unitPriceMinor:100000}]});
+  assert.equal(nonGst.taxMinor,0);
+  assert.equal(commerce.getSaleDetails(owner,nonGst.saleId).sale.invoice_type,"non_gst");
+  db.prepare("UPDATE locations SET gstin='INVALID' WHERE id='shop-gst'").run();
+  assert.throws(()=>commerce.createSale(owner,{locationId:"shop-gst",invoiceType:"gst",items:[{productId:"gst-item",quantity:1,unitPriceMinor:100000}]}),/valid GSTIN/);
+  assert.throws(()=>commerce.createSale(owner,{locationId:"shop-gst",invoiceType:"non_gst",customerStateCode:"RJ",items:[{productId:"gst-item",quantity:1,unitPriceMinor:100000}]}),/exactly two digits/);
+  db.close();
+});
+
+
+test("company accessory replacements restore only received quantity and are idempotent", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('case','Phone Case','accessory',500,1000)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"case",quantity:5,unitCostMinor:500,unitSellingPriceMinor:1000}]});
+  const damage=commerce.createDamage(owner,{locationId:"shop-a",productId:"case",quantity:3,reason:"Factory defect"});
+  const first=commerce.createReplacement(owner,{damageRecordId:damage.damageId,quantity:2,unitCostMinor:0,companyName:"Warranty Company",idempotencyKey:"case-replacement-1"});
+  const replay=commerce.createReplacement(owner,{damageRecordId:damage.damageId,quantity:2,unitCostMinor:0,companyName:"Warranty Company",idempotencyKey:"case-replacement-1"});
+  assert.equal(replay.replayed,true);
+  assert.equal(replay.replacementId,first.replacementId);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,4);
+  assert.equal(db.prepare("SELECT SUM(quantity_remaining) AS quantity FROM batches WHERE product_id='case' AND location_id='shop-a'").get().quantity,4);
+  assert.throws(()=>commerce.createReplacement(owner,{damageRecordId:damage.damageId,quantity:2,unitCostMinor:0}),/cannot exceed/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchases").get().n,1,"replacement must not be counted as a supplier purchase");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM replacement_receipts WHERE damage_record_id=?").get(damage.damageId).n,1);
+  assert.throws(()=>db.prepare("UPDATE replacement_receipts SET note='changed' WHERE id=?").run(first.replacementId),/immutable/);
+  const history=commerce.getOperationalHistory(owner,{});
+  assert.equal(history.replacements.length,1);
+  assert.equal(history.replacements[0].replacement_number,first.replacementNumber);
+  db.close();
+});
+
+test("mobile replacement must use a new IMEI and damaged device stays damaged", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('phone','Test Phone','mobile',100000,120000)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"phone",quantity:1,unitCostMinor:100000,unitSellingPriceMinor:120000,imeis:["111111111111111"]}]});
+  const original=db.prepare("SELECT id FROM devices WHERE imei='111111111111111'").get();
+  const damage=commerce.createDamage(owner,{locationId:"shop-a",productId:"phone",quantity:1,deviceId:original.id,reason:"Dead on arrival"});
+  assert.throws(()=>commerce.createReplacement(owner,{damageRecordId:damage.damageId,quantity:1,imei:"111111111111111",unitCostMinor:0}),/new 15-digit IMEI/);
+  const received=commerce.createReplacement(owner,{damageRecordId:damage.damageId,quantity:1,imei:"222222222222222",unitCostMinor:0,companyName:"Brand Warranty"});
+  assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(original.id).status,"damaged");
+  const replacement=db.prepare("SELECT * FROM devices WHERE id=?").get(received.deviceId);
+  assert.equal(replacement.imei,"222222222222222");
+  assert.equal(replacement.status,"in_stock");
+  assert.equal(replacement.purchase_price_minor,0);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM batches WHERE reference_id=?").get(received.replacementId).n,1);
+  assert.throws(()=>commerce.createReplacement(owner,{damageRecordId:damage.damageId,quantity:1,imei:"333333333333333",unitCostMinor:0}),/cannot exceed/);
+  db.close();
+});
+
+test("staff cannot receive a replacement for another shop damage record", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case','Phone Case','accessory')").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"case",quantity:1,unitCostMinor:100}]});
+  const damage=commerce.createDamage(owner,{locationId:"shop-a",productId:"case",quantity:1,reason:"Damaged"});
+  await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
+  const staff=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>commerce.createReplacement(staff,{damageRecordId:damage.damageId,quantity:1,unitCostMinor:100}),/same active location/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM replacement_receipts").get().n,0);
+  db.close();
+});
