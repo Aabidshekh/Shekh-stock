@@ -59,6 +59,9 @@
     "app-builder-lib": {
       "minimatch": "^11.0.10"
     },
-    "@electron/asar": "^4.3.4"
+    "@electron/asar": "^4.3.4",
+    "temp": {
+      "rimraf": "^6.1.4"
+    }
   }
 }
