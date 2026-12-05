@@ -21,7 +21,7 @@ The desktop shell, owner sign-in, SQLite persistence bridge, location creation, 
 
 The existing business screens and visible dashboard still primarily use the legacy application-state JSON record stored in SQLite's compatibility key. A normalized dashboard summary API is now available to the trusted desktop renderer, including daily sales, top products, recent invoices and location-scoped inventory; it deliberately is not activated in the visible dashboard until operational screen cutover is reconciled. The normalized purchase, sale, return, damage, transfer, inventory, and sales-history services exist, but must not be treated as the live source of truth until the corresponding screens are connected and tested. A fresh desktop installation does not need the old browser testing dataset.
 
-Staff sign-in remains disabled intentionally. It must stay disabled until shop-specific permissions are enforced in every screen and backend operation. Staff must only see their assigned shop and must never see purchase cost or other shops' stock.
+Staff sign-in now opens a dedicated shop workspace. Backend services enforce assigned-shop sales, inventory/device scope, read-only sales history, and no purchase-cost disclosure. Continue expanding end-to-end permission regression coverage before broad live deployment.
 
 The normalized transfer service supports accessory quantity and IMEI-level mobile dispatch/partial receipt. Staff-created requests now require owner approval before dispatch; owners can approve or reject requests, and owner-created transfers are approved immediately. Decisions are audited. Owner notification delivery and full Windows workflow verification remain pending.
 
@@ -39,7 +39,7 @@ The latest verified Windows CI run is commit `31309fa3e47f96e056ac3b46bc9873b8ba
 - Automated test workflow: **passed**.
 - Dependency security review: **passed**.
 - Windows x64 NSIS installer: built successfully and uploaded as a workflow artifact.
-- The run includes schema v19 mobile IMEI stock-out and all changes through the IMEI stock-out operational-history regression.
+- The run includes schema v21 owner notifications, mobile IMEI stock-out, and replacement receipts and all changes through the IMEI stock-out operational-history regression.
 
 This confirms the CI test/build workflow and packaging, not a real user-machine installation or runtime smoke test. Installing on the owner's Windows PC, first-run setup, offline operation, and restore testing are still required before live business use.
 
