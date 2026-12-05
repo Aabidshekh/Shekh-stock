@@ -113,6 +113,26 @@ test("shop staff can request, dispatch and partially receive only their transfer
   db.close();
 });
 
+test("staff transfer requests require owner approval and can be rejected without moving stock", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Test Accessory','accessory')").run();
+  await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
+  const staff=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
+  const request=inventory.createTransfer(staff,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:1}]});
+  assert.equal(request.status,"requested");
+  assert.throws(()=>inventory.dispatchTransfer(owner,request.transferId),/approved by the owner/);
+  assert.equal(inventory.rejectTransfer(owner,request.transferId,"Not available").status,"rejected");
+  assert.throws(()=>inventory.approveTransfer(owner,request.transferId),/pending transfer request/);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get(),undefined);
+  const ownerTransfer=inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:1}]});
+  assert.equal(ownerTransfer.status,"approved");
+  assert.equal(inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:1}],idempotencyKey:"owner-transfer-replay"}).status,"approved");
+  db.close();
+});
+
 test("staff cannot perform owner-only stock adjustments", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
