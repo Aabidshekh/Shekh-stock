@@ -108,6 +108,7 @@ test("legacy transaction staging imports immutable sale and purchase history wit
  assert.equal(changedDamageQuantity.ready,false);
  assert.match(changedDamageQuantity.blockers.join(" "),/damageQuantity total mismatch/);
  db.prepare("UPDATE damage_records SET quantity=1 WHERE legacy_source_id='damage-old-1'").run();
+ db.exec("CREATE TRIGGER completed_sale_items_readonly_update BEFORE UPDATE ON sale_items WHEN (SELECT status FROM sales WHERE id=OLD.sale_id)='completed' BEGIN SELECT RAISE(ABORT,'Completed sale items are read-only'); END; CREATE TRIGGER immutable_legacy_damage_update BEFORE UPDATE ON damage_records WHEN OLD.legacy_source_id IS NOT NULL BEGIN SELECT RAISE(ABORT,'Imported damage history is immutable'); END;");
  assert.equal(reconcileLegacyTransactions(db,data).ready,true);
  assert.equal(migrateLegacyTransactions(db,data).replayed,true);
  assert.throws(()=>db.prepare("UPDATE sales SET total_minor=0 WHERE invoice_number='INV-OLD-1'").run(),/read-only/);
