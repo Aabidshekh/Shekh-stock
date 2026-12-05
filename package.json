@@ -58,6 +58,7 @@
     },
     "app-builder-lib": {
       "minimatch": "^11.0.10"
-    }
+    },
+    "@electron/asar": "^4.3.4"
   }
 }
