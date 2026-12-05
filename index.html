@@ -1563,7 +1563,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
 <button type="submit">Confirm Stock Out</button>
 </form>
 </div>
-<div class="panel" id="sqliteStockOutPanel"><h3>Normalized SQLite Stock Out</h3><p class="muted">Owner-only while staff access is being finalized. Records FIFO or selected-batch accessory stock removal directly in SQLite with cost layers and an audit entry. Mobile IMEI write-off remains in the existing device workflow.</p><form id="sqliteStockOutForm"><label>Location</label><select id="sqliteOutLocation" required></select><label>Accessory Product</label><select id="sqliteOutProduct" required></select><label>Removal Method</label><select id="sqliteOutMethod"><option value="fifo">Automatic FIFO</option><option value="manual">Select specific batch</option></select><div id="sqliteOutBatchWrap" style="display:none"><label>Available Batch</label><select id="sqliteOutBatch"></select></div><label>Quantity</label><input id="sqliteOutQty" type="number" min="1" step="1" value="1" required><label>Reason</label><input id="sqliteOutReason" required maxlength="160" placeholder="Internal use / sample / write-off"><label>Note (optional)</label><input id="sqliteOutNote" maxlength="200"><button type="submit">Save SQLite Stock Out</button></form><p id="sqliteStockOutStatus" class="muted" role="status"></p></div></section>
+<div class="panel" id="sqliteStockOutPanel"><h3>Normalized SQLite Stock Out</h3><p class="muted">Owner-only while staff access is being finalized. Accessories use FIFO or a selected batch. Mobile phones must be selected by exact IMEI. Every removal updates stock, batch cost layers and immutable operational history.</p><form id="sqliteStockOutForm"><label>Location</label><select id="sqliteOutLocation" required></select><label>Product</label><select id="sqliteOutProduct" required></select><div id="sqliteOutMethodWrap"><label>Removal Method</label><select id="sqliteOutMethod"><option value="fifo">Automatic FIFO</option><option value="manual">Select specific batch</option></select></div><div id="sqliteOutBatchWrap" style="display:none"><label>Available Batch</label><select id="sqliteOutBatch"></select></div><div id="sqliteOutImeiWrap" style="display:none"><label>Select exact IMEI(s)</label><select id="sqliteOutImeis" multiple size="5" style="min-height:110px"></select><small class="muted">Use Ctrl-click to select multiple IMEIs.</small></div><label>Quantity</label><input id="sqliteOutQty" type="number" min="1" step="1" value="1" required><label>Reason</label><input id="sqliteOutReason" required maxlength="160" placeholder="Internal use / sample / write-off"><label>Note (optional)</label><input id="sqliteOutNote" maxlength="200"><button type="submit">Save SQLite Stock Out</button></form><p id="sqliteStockOutStatus" class="muted" role="status"></p></div></section>
 <section id="returns">
 <h2>Stock Returns</h2>
 <p class="muted">Customer returns can be added back to stock after checking condition. Shop returns move existing stock back to Main Godown.</p>
@@ -3008,11 +3008,24 @@ async function bindNormalizedStockAdjustment(){
  catch(error){const status=$("sqliteStockAdjustmentStatus");if(status)status.textContent=error.message||"Normalized adjustment setup could not be loaded.";}
 }
 async function loadSqliteStockOutBatches(){
- const productId=$("sqliteOutProduct")?.value,locationId=$("sqliteOutLocation")?.value,method=$("sqliteOutMethod")?.value,wrap=$("sqliteOutBatchWrap"),select=$("sqliteOutBatch");
- if(!select||!wrap)return;wrap.style.display=method==="manual"?"block":"none";if(method!=="manual")return;
- select.innerHTML='<option value="">Loading batches…</option>';
- try{const rows=await window.shekhDesktop.getAvailableBatches({token:window.shekhDesktopSession.token,filters:{productId,locationId}});select.innerHTML=rows.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.batchNumber||"Batch")+' · '+Number(b.quantityRemaining)+' units</option>').join("")||'<option value="">No available batches</option>';}
- catch(error){select.innerHTML='<option value="">Could not load batches</option>';const status=$("sqliteStockOutStatus");if(status)status.textContent=error.message||"Batch list could not be loaded.";}
+ const productId=$("sqliteOutProduct")?.value,locationId=$("sqliteOutLocation")?.value,method=$("sqliteOutMethod")?.value,wrap=$("sqliteOutBatchWrap"),batchSelect=$("sqliteOutBatch"),imeiWrap=$("sqliteOutImeiWrap"),imeiSelect=$("sqliteOutImeis"),methodWrap=$("sqliteOutMethodWrap");
+ if(!batchSelect||!wrap)return;
+ const selected=$("sqliteOutProduct")?.selectedOptions?.[0],type=selected?.dataset?.type||"",isMobile=type==="mobile";
+ if(methodWrap)methodWrap.style.display=isMobile?"none":"block";
+ wrap.style.display=!isMobile&&method==="manual"?"block":"none";
+ if(imeiWrap)imeiWrap.style.display=isMobile?"block":"none";
+ if(isMobile){
+  batchSelect.innerHTML="";
+  if(!imeiSelect)return;
+  imeiSelect.innerHTML='<option>Loading IMEIs…</option>';
+  try{const rows=await window.shekhDesktop.getAvailableDevices({token:window.shekhDesktopSession.token,filters:{productId,locationId}});imeiSelect.innerHTML=rows.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.imei)+' · '+esc(d.product_name)+'</option>').join("")||'<option value="">No available IMEIs at this location</option>';}
+  catch(error){imeiSelect.innerHTML='<option value="">Could not load IMEIs</option>';const status=$("sqliteStockOutStatus");if(status)status.textContent=error.message||"IMEI list could not be loaded.";}
+  return;
+ }
+ if(method!=="manual")return;
+ batchSelect.innerHTML='<option value="">Loading batches…</option>';
+ try{const rows=await window.shekhDesktop.getAvailableBatches({token:window.shekhDesktopSession.token,filters:{productId,locationId}});batchSelect.innerHTML=rows.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.batchNumber||"Batch")+' · '+Number(b.quantityRemaining)+' units</option>').join("")||'<option value="">No available batches</option>';}
+ catch(error){batchSelect.innerHTML='<option value="">Could not load batches</option>';const status=$("sqliteStockOutStatus");if(status)status.textContent=error.message||"Batch list could not be loaded.";}
 }
 async function bindNormalizedStockOut(){
  const form=$("sqliteStockOutForm");if(!form||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
@@ -3021,16 +3034,17 @@ async function bindNormalizedStockOut(){
   $("sqliteOutLocation").addEventListener("change",loadSqliteStockOutBatches);
   $("sqliteOutProduct").addEventListener("change",loadSqliteStockOutBatches);
   $("sqliteOutMethod").addEventListener("change",loadSqliteStockOutBatches);
+  $("sqliteOutImeis").addEventListener("change",()=>{const selected=$("sqliteOutImeis").selectedOptions.length;$("sqliteOutQty").value=String(Math.max(1,selected));});
   form.addEventListener("submit",async e=>{
-   e.preventDefault();const status=$("sqliteStockOutStatus"),qty=Number($("sqliteOutQty").value),method=$("sqliteOutMethod").value,productId=$("sqliteOutProduct").value,locationId=$("sqliteOutLocation").value;
-   if(!Number.isInteger(qty)||qty<1||!productId||!locationId||(method==="manual"&&!$("sqliteOutBatch").value)){if(status)status.textContent="Select a location, product, valid quantity and batch if using manual removal.";return;}
+   e.preventDefault();const status=$("sqliteStockOutStatus"),qty=Number($("sqliteOutQty").value),method=$("sqliteOutMethod").value,productId=$("sqliteOutProduct").value,locationId=$("sqliteOutLocation").value,isMobile=$("sqliteOutProduct").selectedOptions[0]?.dataset?.type==="mobile",deviceIds=isMobile?[...$("sqliteOutImeis").selectedOptions].map(x=>x.value):[];
+   if(!Number.isInteger(qty)||qty<1||!productId||!locationId||(isMobile?deviceIds.length!==qty:method==="manual"&&!$("sqliteOutBatch").value)){if(status)status.textContent=isMobile?"Select exactly one IMEI for each quantity unit.":"Select a location, product, valid quantity and batch if using manual removal.";return;}
    const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;
-   try{const stockOut={locationId,reason:$("sqliteOutReason").value.trim(),note:$("sqliteOutNote").value.trim(),removalMethod:method,idempotencyKey:(form.dataset.requestKey||(form.dataset.requestKey=crypto.randomUUID())),items:[{productId,quantity:qty,...(method==="manual"?{batchId:$("sqliteOutBatch").value}:{})}]};const result=await window.shekhDesktop.createStockOut({token:window.shekhDesktopSession.token,stockOut});delete form.dataset.requestKey;if(status)status.textContent="SQLite stock out saved. "+result.totalUnits+" unit(s); recorded cost ₹"+(result.costMinor/100).toFixed(2)+".";form.reset();$("sqliteOutQty").value="1";await loadSqliteStockOutBatches();await renderSqliteOperationalHistory();await renderSqliteInventoryOverview();}
+   try{const stockOut={locationId,reason:$("sqliteOutReason").value.trim(),note:$("sqliteOutNote").value.trim(),removalMethod:method,idempotencyKey:(form.dataset.requestKey||(form.dataset.requestKey=crypto.randomUUID())),items:[{productId,quantity:qty,...(isMobile?{deviceIds}:method==="manual"?{batchId:$("sqliteOutBatch").value}:{})}]};const result=await window.shekhDesktop.createStockOut({token:window.shekhDesktopSession.token,stockOut});delete form.dataset.requestKey;if(status)status.textContent="SQLite stock out saved. "+result.totalUnits+" unit(s); recorded cost ₹"+(result.costMinor/100).toFixed(2)+".";form.reset();$("sqliteOutQty").value="1";await loadSqliteStockOutBatches();await renderSqliteOperationalHistory();await renderSqliteInventoryOverview();}
    catch(error){if(status)status.textContent=error.message||"Stock out could not be saved.";}
    finally{if(button)button.disabled=false;}
   });
  }
- try{const token=window.shekhDesktopSession.token,[locations,products]=await Promise.all([window.shekhDesktop.getLocations({token}),window.shekhDesktop.getProducts({token})]);const loc=$("sqliteOutLocation"),prod=$("sqliteOutProduct"),oldLoc=loc.value,oldProd=prod.value;loc.innerHTML=locations.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");prod.innerHTML=products.filter(x=>x.product_type==="accessory"||x.product_type==="other").map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");if(locations.some(x=>x.id===oldLoc))loc.value=oldLoc;if(products.some(x=>x.id===oldProd))prod.value=oldProd;if(!locations.length||!prod.options.length){const status=$("sqliteStockOutStatus");if(status)status.textContent="Normalized active locations and accessory products are required. Complete catalog staging first.";return;}await loadSqliteStockOutBatches();}
+ try{const token=window.shekhDesktopSession.token,[locations,products]=await Promise.all([window.shekhDesktop.getLocations({token}),window.shekhDesktop.getProducts({token})]);const loc=$("sqliteOutLocation"),prod=$("sqliteOutProduct"),oldLoc=loc.value,oldProd=prod.value;loc.innerHTML=locations.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");prod.innerHTML=products.filter(x=>["mobile","accessory","other"].includes(x.product_type)).map(x=>'<option data-type="'+esc(x.product_type)+'" value="'+esc(x.id)+'">'+esc(x.name)+(x.product_type==="mobile"?" · IMEI":"")+'</option>').join("");if(locations.some(x=>x.id===oldLoc))loc.value=oldLoc;if(products.some(x=>x.id===oldProd))prod.value=oldProd;if(!locations.length||!prod.options.length){const status=$("sqliteStockOutStatus");if(status)status.textContent="Normalized active locations and stock products are required. Complete catalog staging first.";return;}await loadSqliteStockOutBatches();}
  catch(error){const status=$("sqliteStockOutStatus");if(status)status.textContent=error.message||"Normalized stock-out setup could not be loaded.";}
 }
 function renderOutHistory(){
