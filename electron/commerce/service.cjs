@@ -283,11 +283,25 @@ function createCommerceService(db, auth) {
     const user=auth.requireOwner(token);
     const name=String(input.name||"").trim();
     const type=input.type;
+    const gstin=String(input.gstin||"").trim().toUpperCase();
+    const gstinPattern=/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
     if(name.length<2||name.length>80||!["shop","godown"].includes(type)) throw new Error("Enter a valid location name and type.");
+    if(gstin&&(type!=="shop"||!gstinPattern.test(gstin))) throw new Error("Enter a valid 15-character GSTIN for a shop.");
     const id=randomUUID();
-    db.prepare("INSERT INTO locations(id,name,type) VALUES (?,?,?)").run(id,name,type);
-    audit.run(randomUUID(),user.id,"location_created","location",id,JSON.stringify({name,type}));
-    return {id,name,type};
+    db.prepare("INSERT INTO locations(id,name,type,gstin) VALUES (?,?,?,?)").run(id,name,type,gstin||null);
+    audit.run(randomUUID(),user.id,"location_created","location",id,JSON.stringify({name,type,gstin:gstin||null}));
+    return {id,name,type,gstin:gstin||null};
+  }
+  function updateLocationGstin(token,locationId,value){
+    const user=auth.requireOwner(token);
+    const target=db.prepare("SELECT id,type FROM locations WHERE id=? AND is_active=1").get(locationId);
+    if(!target||target.type!=="shop") throw new Error("Select a valid active shop.");
+    const gstin=String(value||"").trim().toUpperCase();
+    const gstinPattern=/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+    if(gstin&&!gstinPattern.test(gstin)) throw new Error("Enter a valid 15-character GSTIN.");
+    db.prepare("UPDATE locations SET gstin=? WHERE id=?").run(gstin||null,locationId);
+    audit.run(randomUUID(),user.id,"location_gstin_updated","location",locationId,JSON.stringify({gstin:gstin||null}));
+    return {locationId,gstin:gstin||null};
   }
   function createProduct(token,input){
     const user=auth.requireOwner(token);
@@ -327,7 +341,7 @@ function createCommerceService(db, auth) {
 
   function getLocations(token){
     const user=auth.requireSession(token);
-    if(user.role==="owner") return db.prepare("SELECT id,name,type,is_active FROM locations ORDER BY type,name").all();
+    if(user.role==="owner") return db.prepare("SELECT id,name,type,is_active,gstin FROM locations ORDER BY type,name").all();
     return db.prepare("SELECT id,name,type,is_active FROM locations WHERE id=? AND is_active=1").all(user.locationId);
   }
   function getAvailableDevices(token,filters={}){
@@ -626,6 +640,6 @@ function createCommerceService(db, auth) {
         WHERE sp.supplier_id=s.id OR (sp.supplier_id IS NULL AND lower(trim(sp.supplier_name_snapshot))=lower(trim(s.name)))) AS payment_count
       FROM suppliers s WHERE s.is_active=1 ORDER BY lower(s.name),s.id`).all();
   }
-  return {createLocation,createProduct,createProductWithOpeningStock,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
+  return {createLocation,updateLocationGstin,createProduct,createProductWithOpeningStock,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
 }
 module.exports={createCommerceService};
