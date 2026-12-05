@@ -126,6 +126,20 @@ function createCommerceService(db, auth) {
     const discount=input.discountMinor===undefined?0:input.discountMinor;
     if (!Number.isSafeInteger(discount)||discount<0||discount>subtotal) throw new Error("Discount must be a valid amount not greater than the subtotal.");
     const taxable=subtotal-discount;
+    const invoiceType=input.invoiceType===undefined||input.invoiceType===null||input.invoiceType===""?"legacy":String(input.invoiceType);
+    if(!["gst","non_gst","legacy"].includes(invoiceType)) throw new Error("Choose a valid GST or non-GST invoice type.");
+    const locationDetails=db.prepare("SELECT gstin FROM locations WHERE id=? AND is_active=1").get(locationId);
+    const sellerGstin=String(locationDetails?.gstin||"").trim().toUpperCase();
+    const gstinPattern=/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+    if(invoiceType==="gst"&&!gstinPattern.test(sellerGstin)) throw new Error("A valid GSTIN must be saved for this shop before creating a GST invoice.");
+    const sellerStateCode=gstinPattern.test(sellerGstin)?sellerGstin.slice(0,2):"";
+    const customerStateCode=String(input.customerStateCode||sellerStateCode).trim();
+    if(customerStateCode&&!/^[0-9]{2}$/.test(customerStateCode)) throw new Error("Customer state code must contain exactly two digits.");
+    const paymentMethod=String(input.paymentMethod||"").trim();
+    if(paymentMethod&&!["Cash","UPI","Card","Bank Transfer","Credit / Due"].includes(paymentMethod)) throw new Error("Choose a valid payment method.");
+    const paymentReference=String(input.paymentReference||"").trim();
+    if(paymentReference.length>120) throw new Error("Payment reference is too long.");
+    if(invoiceType==="non_gst") for(const item of prepared)item.gst=0;
     const tax=prepared.reduce((sum,item)=>sum+Math.round((item.line-(subtotal?discount*item.line/subtotal:0))*item.gst/100),0);
     const total=taxable+tax;
     const idempotencyKey=input.idempotencyKey===undefined||input.idempotencyKey===null?"":String(input.idempotencyKey).trim();
@@ -136,7 +150,9 @@ function createCommerceService(db, auth) {
         const sameHeader=existing.location_id===locationId && existing.created_by===user.id &&
           existing.customer_name===String(input.customerName||"") && existing.customer_phone===String(input.customerPhone||"") &&
           existing.subtotal_minor===subtotal && existing.discount_minor===discount && existing.tax_minor===tax && existing.total_minor===total &&
-          existing.status==="completed";
+          existing.invoice_type===invoiceType && existing.seller_gstin_snapshot===(invoiceType==="gst"?sellerGstin:null) &&
+          existing.customer_state_code===(customerStateCode||null) && existing.payment_method===(paymentMethod||null) &&
+          existing.payment_reference===(paymentReference||null) && existing.status==="completed";
         const priorItems=db.prepare("SELECT product_id,device_id,quantity,unit_price_minor,gst_percent FROM sale_items WHERE sale_id=? ORDER BY product_id,COALESCE(device_id,''),unit_price_minor,quantity,gst_percent").all(existing.id);
         const requestedItems=prepared.map(item=>({product_id:item.productId,device_id:item.deviceId||null,quantity:item.quantity,unit_price_minor:item.unitPriceMinor,gst_percent:item.gst})).sort((a,b)=>a.product_id.localeCompare(b.product_id)||(a.device_id||"").localeCompare(b.device_id||"")||a.unit_price_minor-b.unit_price_minor||a.quantity-b.quantity||a.gst_percent-b.gst_percent);
         if(!sameHeader||priorItems.length!==requestedItems.length||priorItems.some((item,index)=>item.product_id!==requestedItems[index].product_id||item.device_id!==requestedItems[index].device_id||item.quantity!==requestedItems[index].quantity||item.unit_price_minor!==requestedItems[index].unit_price_minor||item.gst_percent!==requestedItems[index].gst_percent)){
@@ -145,9 +161,9 @@ function createCommerceService(db, auth) {
         return {saleId:existing.id,invoiceNumber:existing.invoice_number,subtotalMinor:existing.subtotal_minor,discountMinor:existing.discount_minor,taxMinor:existing.tax_minor,totalMinor:existing.total_minor,replayed:true};
       }
     }
-    db.prepare(`INSERT INTO sales(id,invoice_number,location_id,customer_name,customer_phone,subtotal_minor,discount_minor,tax_minor,total_minor,status,created_by,idempotency_key,completed_at)
-      VALUES (?,?,?,?,?,?,?,?,?,'draft',?,?,CURRENT_TIMESTAMP)`)
-      .run(saleId,invoiceNumber,locationId,String(input.customerName||""),String(input.customerPhone||""),subtotal,discount,tax,total,user.id,idempotencyKey||null);
+    db.prepare(`INSERT INTO sales(id,invoice_number,location_id,customer_name,customer_phone,subtotal_minor,discount_minor,tax_minor,total_minor,status,created_by,idempotency_key,completed_at,invoice_type,seller_gstin_snapshot,seller_state_code,customer_state_code,payment_method,payment_reference)
+      VALUES (?,?,?,?,?,?,?,?,?,'draft',?,?,CURRENT_TIMESTAMP,?,?,?,?,?,?)`)
+      .run(saleId,invoiceNumber,locationId,String(input.customerName||""),String(input.customerPhone||""),subtotal,discount,tax,total,user.id,idempotencyKey||null,invoiceType,invoiceType==="gst"?sellerGstin:null,sellerStateCode||null,customerStateCode||null,paymentMethod||null,paymentReference||null);
     for (const item of prepared) {
       const current=balance.get(item.productId,locationId)?.quantity||0;
       if (current<item.quantity) throw new Error("Insufficient stock for product: "+product.get(item.productId).name);
@@ -337,7 +353,7 @@ function createCommerceService(db, auth) {
     const user=auth.requireSession(token);
     const locationId=user.role==="owner"?(filters.locationId||null):user.locationId;
     const from=filters.from||null,to=filters.to||null;
-    const rows=db.prepare(`SELECT s.id,s.invoice_number,s.location_id,s.customer_name,s.customer_phone,s.subtotal_minor,s.discount_minor,s.tax_minor,s.total_minor,s.status,s.created_at,l.name AS location_name
+    const rows=db.prepare(`SELECT s.id,s.invoice_number,s.location_id,s.customer_name,s.customer_phone,s.subtotal_minor,s.discount_minor,s.tax_minor,s.total_minor,s.invoice_type,s.payment_method,s.status,s.created_at,l.name AS location_name
       FROM sales s JOIN locations l ON l.id=s.location_id
       WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))
       ORDER BY s.created_at DESC LIMIT 500`).all(locationId,locationId,from,from,to,to);
@@ -482,6 +498,7 @@ function createCommerceService(db, auth) {
     if(typeof saleId!=="string"||!saleId.trim()) throw new Error("Select a valid invoice.");
     const sale=db.prepare(`SELECT s.id,s.invoice_number,s.location_id,l.name AS location_name,
       s.customer_name,s.customer_phone,s.subtotal_minor,s.discount_minor,s.tax_minor,s.total_minor,
+      s.invoice_type,s.seller_gstin_snapshot,s.seller_state_code,s.customer_state_code,s.payment_method,s.payment_reference,
       s.status,s.created_at,s.completed_at
       FROM sales s JOIN locations l ON l.id=s.location_id
       WHERE s.id=? AND s.status='completed' AND (?='owner' OR s.location_id=?)`)

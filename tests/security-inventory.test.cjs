@@ -31,6 +31,7 @@ function fixture() {
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/013_legacy_operational_history.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/016_imei_transfers.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/017_sale_cost_confidence.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/018_sale_invoice_snapshots.sql"),"utf8"));
   const auth = createAuthService(db);
   const inventory = createInventoryService(db,auth);
   return {db,auth,inventory};
@@ -931,5 +932,35 @@ test("owner profit summary uses verified purchase costs, reverses customer retur
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
   const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
   assert.throws(()=>commerce.getProfitSummary(staff),/owner/i);
+  db.close();
+});
+
+
+test("GST and non-GST invoices save immutable shop and payment snapshots", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type,gstin) VALUES ('shop-gst','GST Shop','shop','08ABCDE1234F1Z5')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('gst-item','GST Item','accessory',18,100000)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-gst",items:[{productId:"gst-item",quantity:2,unitCostMinor:50000}]});
+  const gstSale=commerce.createSale(owner,{locationId:"shop-gst",invoiceType:"gst",customerName:"Buyer",customerStateCode:"08",paymentMethod:"UPI",paymentReference:"UPI-REF-1",items:[{productId:"gst-item",quantity:1,unitPriceMinor:100000}]});
+  assert.equal(gstSale.taxMinor,18000);
+  assert.equal(gstSale.totalMinor,118000);
+  let detail=commerce.getSaleDetails(owner,gstSale.saleId);
+  assert.equal(detail.sale.invoice_type,"gst");
+  assert.equal(detail.sale.seller_gstin_snapshot,"08ABCDE1234F1Z5");
+  assert.equal(detail.sale.seller_state_code,"08");
+  assert.equal(detail.sale.customer_state_code,"08");
+  assert.equal(detail.sale.payment_method,"UPI");
+  assert.equal(detail.sale.payment_reference,"UPI-REF-1");
+  db.prepare("UPDATE locations SET gstin='09ABCDE1234F1Z5' WHERE id='shop-gst'").run();
+  detail=commerce.getSaleDetails(owner,gstSale.saleId);
+  assert.equal(detail.sale.seller_gstin_snapshot,"08ABCDE1234F1Z5");
+  const nonGst=commerce.createSale(owner,{locationId:"shop-gst",invoiceType:"non_gst",items:[{productId:"gst-item",quantity:1,unitPriceMinor:100000}]});
+  assert.equal(nonGst.taxMinor,0);
+  assert.equal(commerce.getSaleDetails(owner,nonGst.saleId).sale.invoice_type,"non_gst");
+  assert.throws(()=>commerce.createSale(owner,{locationId:"shop-gst",invoiceType:"gst",items:[{productId:"gst-item",quantity:1,unitPriceMinor:100000}]}),/valid GSTIN/);
+  assert.throws(()=>commerce.createSale(owner,{locationId:"shop-gst",invoiceType:"non_gst",customerStateCode:"RJ",items:[{productId:"gst-item",quantity:1,unitPriceMinor:100000}]}),/exactly two digits/);
   db.close();
 });
