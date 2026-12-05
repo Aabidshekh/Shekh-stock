@@ -2329,7 +2329,7 @@ async function renderSqliteOperationalHistory(){
   rows("sqliteStockOutRows",data.stockOuts||[],r=>"<td>"+date(r.created_at)+"</td><td>"+esc(r.location_name)+"</td><td>"+esc(r.reason||"—")+"</td><td>"+esc(r.removal_method||"—")+"</td><td>"+Number(r.item_count)+"</td><td>"+Number(r.total_units)+"</td><td>"+esc(r.imeis||"—")+"</td><td>"+esc(r.note||"—")+"</td>",8);
   $("sqliteTransferRows")?.querySelectorAll("button[data-sqlite-transfer-id]").forEach(button=>button.addEventListener("click",()=>{sqliteActiveTransferId=button.dataset.sqliteTransferId;show("transfer");loadSqliteTransferDetails();}));
   rows("sqliteSupplierPaymentRows",data.supplierPayments||[],r=>"<td>"+date(r.created_at)+"</td><td>"+esc(r.supplier_name||r.supplier_name_snapshot||"—")+"</td><td>"+formatMoney(r.amount_minor/100)+"</td><td>"+esc(r.payment_mode||"—")+"</td><td>"+esc(r.reference||"—")+"</td><td>"+esc(r.note||"—")+"</td>",6);
-  status.textContent="Loaded "+Object.values(data).reduce((n,list)=>n+(Array.isArray(list)?list.length:0),0)+" normalized records across 7 ledgers. Read-only owner view.";
+  status.textContent="Loaded "+Object.values(data).reduce((n,list)=>n+(Array.isArray(list)?list.length:0),0)+" normalized records across 8 ledgers. Read-only owner view.";
  }catch(error){status.textContent=error.message||"Could not load normalized operational history.";}
 }
 function bindSqliteOperationalHistory(){
