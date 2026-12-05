@@ -36,10 +36,13 @@ test("owner notification IPC methods are exposed consistently and owner-gated in
   assert.match(renderer,/window\.shekhDesktop\.getNotifications/);
 });
 
-test("desktop renderer keeps staff sign-in disabled until shop-level permissions are audited",()=>{
+test("desktop renderer routes staff sign-in into the shop-scoped staff workspace",()=>{
   const renderer=read("index.html");
-  assert.match(renderer,/if\(result\.user\.role!==["']owner["']\)/);
-  assert.match(renderer,/Staff access is not enabled until shop-level screen permissions are connected/);
+  assert.match(renderer,/createStaffWorkspace\(result\.token,result\.user\)/);
+  assert.match(renderer,/function createStaffWorkspace\(/);
+  assert.match(renderer,/getInventoryOverview/);
+  assert.match(renderer,/getSalesHistory/);
+  assert.match(renderer,/Purchase cost is hidden/);
 });
 
 test("renderer only calls bridge methods that preload exposes",()=>{
