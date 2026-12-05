@@ -24,7 +24,7 @@ AFTER INSERT ON inventory_balances
 BEGIN
   INSERT OR IGNORE INTO owner_notifications(id,type,title,message,location_id,product_id,entity_type,entity_id)
   SELECT lower(hex(randomblob(16))),'low_stock','Low stock: '||p.name,
-    'Only '||CAST(NEW.quantity AS TEXT)||' left at '||l.name||' (limit '||CAST(p.low_stock_limit AS TEXT)||').',
+    'Only '||printf('%g',NEW.quantity)||' left at '||l.name||' (limit '||printf('%g',p.low_stock_limit)||').',
     NEW.location_id,NEW.product_id,'product',NEW.product_id
   FROM products p JOIN locations l ON l.id=NEW.location_id
   WHERE p.id=NEW.product_id AND p.low_stock_limit>0 AND NEW.quantity<=p.low_stock_limit
@@ -39,7 +39,7 @@ BEGIN
     AND NEW.quantity>(SELECT low_stock_limit FROM products WHERE id=NEW.product_id);
   INSERT OR IGNORE INTO owner_notifications(id,type,title,message,location_id,product_id,entity_type,entity_id)
   SELECT lower(hex(randomblob(16))),'low_stock','Low stock: '||p.name,
-    'Only '||CAST(NEW.quantity AS TEXT)||' left at '||l.name||' (limit '||CAST(p.low_stock_limit AS TEXT)||').',
+    'Only '||printf('%g',NEW.quantity)||' left at '||l.name||' (limit '||printf('%g',p.low_stock_limit)||').',
     NEW.location_id,NEW.product_id,'product',NEW.product_id
   FROM products p JOIN locations l ON l.id=NEW.location_id
   WHERE p.id=NEW.product_id AND p.low_stock_limit>0 AND NEW.quantity<=p.low_stock_limit
@@ -56,7 +56,7 @@ BEGIN
     ));
   INSERT OR IGNORE INTO owner_notifications(id,type,title,message,location_id,product_id,entity_type,entity_id)
   SELECT lower(hex(randomblob(16))),'low_stock','Low stock: '||NEW.name,
-    'Only '||CAST(b.quantity AS TEXT)||' left at '||l.name||' (limit '||CAST(NEW.low_stock_limit AS TEXT)||').',
+    'Only '||printf('%g',b.quantity)||' left at '||l.name||' (limit '||printf('%g',NEW.low_stock_limit)||').',
     b.location_id,NEW.id,'product',NEW.id
   FROM inventory_balances b JOIN locations l ON l.id=b.location_id
   WHERE b.product_id=NEW.id AND NEW.low_stock_limit>0 AND b.quantity<=NEW.low_stock_limit
