@@ -119,7 +119,7 @@ function reconcileLegacyStock(db,data){
   const locationId=locations.get(norm(item.location));
   const balance=db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id=?").get(item.productId,locationId)?.quantity||0;
   const actual=db.prepare("SELECT COALESCE(SUM(quantity_remaining),0) AS quantity,COALESCE(SUM(quantity_remaining*unit_cost_minor),0) AS purchase_value_minor,COALESCE(SUM(quantity_remaining*COALESCE(unit_selling_price_minor,0)),0) AS selling_value_minor FROM batches WHERE product_id=? AND location_id=?").get(item.productId,locationId);
-  const devices=db.prepare("SELECT COUNT(*) AS n FROM devices WHERE product_id=? AND location_id=? AND status IN ('in_stock','returned')").get(item.productId,locationId).n;
+  const devices=db.prepare("SELECT COUNT(*) AS n FROM devices WHERE product_id=? AND location_id=? AND status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id)").get(item.productId,locationId).n;
   const product=sourceProducts.get(String(item.productId))||{};
   const pairBatches=sourceBatches.filter(batch=>String(batch.productId)===String(item.productId)&&norm(batch.location)===norm(item.location));
   let expectedPurchaseValueMinor=0,expectedSellingValueMinor=0;
