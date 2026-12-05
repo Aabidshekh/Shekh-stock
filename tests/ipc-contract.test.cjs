@@ -47,6 +47,8 @@ test("renderer only calls bridge methods that preload exposes",()=>{
   const renderer=read("index.html");
   const bridge=preload.slice(preload.indexOf('contextBridge.exposeInMainWorld("shekhDesktop"'));
   const exposed=[...bridge.matchAll(/^\s{2}([A-Za-z_$][\w$]*)\s*:/gm)].map(match=>match[1]);
+  // The bridge intentionally exposes the frozen storage object by shorthand property.
+  if(/^\s{2}storage\s*,/m.test(bridge))exposed.push("storage");
   const called=[...new Set([...renderer.matchAll(/window\.shekhDesktop\.([A-Za-z_$][\w$]*)/g)].map(match=>match[1]))];
   assert.ok(exposed.length>=50,"Expected the complete exposed desktop bridge");
   assert.deepEqual(called.filter(method=>!exposed.includes(method)),[],
