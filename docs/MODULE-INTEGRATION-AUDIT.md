@@ -2,12 +2,12 @@
 
 Audit date: 2026-12-05
 Branch: `desktop-foundation`
-Audited source: transfer approval and normalized replacement-receipt backend changes are committed; Windows CI verification is pending.
+Audited source: transfer approval and normalized replacement-receipt backend/UI changes are committed and verified in Windows CI run #501.
 
 ## Release and CI baseline
 
-- GitHub Actions run `47507761348` completed successfully.
-- Automated tests, dependency advisory review, and Windows x64 NSIS installer build all passed.
+- GitHub Actions run `47514919659` (run #501, commit `71d539d14b1e30fbed0b12bef11ceb2f1a715936`) completed successfully.
+- All 104 automated tests, dependency advisory review, Windows x64 NSIS installer build, and installer artifact upload passed.
 - This verifies the CI build, not installation or runtime behavior on a user's Windows PC.
 - `main` is not part of this audit or change set.
 
@@ -35,12 +35,12 @@ They are not yet interchangeable. A normalized record is not automatically refle
 | Sales history / invoice view | Legacy history renders `db.sales`; separate SQLite history panel exists | `getSalesHistory`, `getSaleDetails` | Partial / dual view; avoid editing finalized invoices; normalized history is read-only |
 | Inventory overview / valuation | Legacy location stock and valuation remain in renderer | `getInventoryOverview()` and normalized dashboard summaries | Separate SQLite overview panel; legacy and normalized quantities are not merged |
 | Accessories stock out | Legacy stock-out history plus new SQLite stock-out form | `createStockOut()`, FIFO/manual batch layers | Normalized accessory path exists; visible legacy stock-out path is still separate |
-| Mobile stock out | Legacy device operations exist | Normalized stock-out explicitly rejects mobile products | **Missing**; needs IMEI-selecting stock-out transaction and tests before UI cutover |
+| Mobile stock out | Legacy device operations exist | `createStockOut()` selects exact IMEIs, snapshots identity/cost, updates balance and batch, and excludes removed devices from other workflows | Normalized IMEI workflow and tests integrated; legacy screen cutover and Windows hardware verification remain |
 | Stock adjustment | Legacy compatibility workflow exists | Owner-only normalized adjustment, batch layers | Normalized accessory adjustment exists; mobile adjustment is explicitly blocked pending IMEI handling |
 | Transfers | Legacy transfer state still exists | Create/dispatch/partial receive; IMEI transfer device records | Normalized UI supports owner approve/reject controls; backend blocks dispatch until owner approval for staff requests and audits decisions. Owner notifications and full workflow parity remain open |
 | Customer returns | Legacy return records may exist | `createReturn()` / normalized return form | Normalized path exists; legacy return flow remains separate until reconciliation |
 | Purchase returns / supplier payments | Legacy compatibility records may exist | Supplier ledger service and normalized forms | Normalized paths exist; full legacy parity and reporting verification remain |
-| Damage / replacement | Legacy damage records may exist | Normalized damage records plus immutable replacement receipts, replacement batches, stock movements and new-IMEI device records | Backend workflow and regression tests added; normalized replacement form and Windows runtime verification pending |
+| Damage / replacement | Legacy damage records may exist | Normalized damage records plus immutable replacement receipts, replacement batches, stock movements and new-IMEI device records | Backend, normalized receive form, history and regression tests integrated; legacy cutover and Windows runtime verification remain |
 | Barcode scan / print | Legacy barcode helpers and forms | Normalized sale barcode entry exists in separate SQLite sale UI | Partial; scan-to-cart, label sizing, direct printer behavior need Windows hardware verification |
 | GST invoices | Legacy invoice rendering and normalized sale invoice snapshots | `invoice_type`, GSTIN/state/payment snapshots in schema v20 | Backend snapshot fields exist; validate full UI tax calculation, seller GSTIN permissions, and invoice output |
 | External CSV import | Owner-only import wizard | Profile mapping, preview, duplicate policy, backup-before-commit | Integrated for supported profiles; expand profiles only against actual export formats |
@@ -55,18 +55,17 @@ They are not yet interchangeable. A normalized record is not automatically refle
 - Migration stages create and integrity-check a SQLite backup before writes.
 - Catalog, stock, and transaction migration are separate stages with read-only preflight and reconciliation.
 - Stock planner counts IMEI devices and accessory quantities as physical on-hand; batches are cost/price layers and are reconciled rather than added, preventing double-counting.
-- Normalized mobile stock-out and mobile adjustment are deliberately rejected until IMEI-specific flows exist.
+- Normalized mobile stock-out is IMEI-specific and integrated; mobile stock adjustment remains blocked until its own IMEI-aware adjustment flow exists.
 - Completed sales and imported historical records have immutability protections in the normalized layer.
 
 ## Next safe implementation sequence
 
-1. Add automated integration tests for every exposed IPC API and its preload mapping; ensure the UI calls the intended API with the correct token and scope.
-2. Complete normalized mobile stock-out / IMEI removal, with audit history and tests.
-3. Finish replacement and damage/return lifecycle (IMEI-aware for mobiles).
-4. Complete owner transfer notification delivery and verify approval/rejection/partial receipt on Windows.
-5. Build a module-by-module parity test suite for purchase, sale, returns, damage, transfers, stock adjustments, and barcode-to-cart.
-6. Only after parity tests, make Dashboard consume normalized summary data while preserving the approved layout and Today default.
-7. Run the Windows installer on a real Windows PC; verify first-run setup, database location, backup/restore, barcode printer, and offline behavior.
+1. Complete owner transfer-request and low-stock notification delivery.
+2. Add IPC/preload/UI integration tests for every visible normalized workflow, including replacement receipt and shop scoping.
+3. Build a module-by-module parity test suite for purchase, sale, returns, damage/replacement, transfers, stock adjustments, and barcode-to-cart.
+4. Verify the latest installer on a real Windows PC: first-run setup, offline launch, database location, backup/restore and second-disk backup.
+5. Verify barcode scanner/printer hardware and both label sizes on Windows.
+6. Only after parity tests and data reconciliation, make Dashboard consume normalized summary data while preserving the approved layout and Today default.
 
 ## Cutover prohibition
 
@@ -78,3 +77,4 @@ Do not delete or bypass the compatibility `db` model, do not switch Dashboard KP
 - Mobile stock-out validates one available IMEI per unit and updates location balance, batch quantities, stock movement and audit history in one transaction.
 - Removed IMEIs are excluded from available-device, sale, damage and transfer workflows.
 - The normalized Stock Out form now supports multi-select IMEIs for mobiles and FIFO/manual batch removal for accessories. CI verification is pending.
+\n\n## Update — 5 December 2026: transfer approval and company replacements\n- Staff-created transfers remain requests until owner approval; rejection does not move stock. Owner decisions and dispatch are audited.\n- Schema v20 adds immutable replacement receipts linked to a damage record. Accessory receipts can be partial; mobile receipts require a new unique IMEI and create a new in-stock device without restoring the damaged device.\n- Replacement stock enters a distinct batch and stock movement, with a separately stored unit cost; it is not counted as a supplier purchase or sales profit.\n- The normalized replacement receive form and history are available in the Damage & Company Replacement section.\n- Windows CI run #501 passed all 104 tests and built/uploaded the x64 installer. Real-PC runtime verification remains pending.\n
