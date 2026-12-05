@@ -1608,7 +1608,8 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
 </form>
 </div>
 <div class="panel"><h3>Damage & Replacement Register</h3><input id="damageSearch" placeholder="Search product, IMEI, company or status" oninput="renderDamages()"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Product</th><th>IMEI / Qty</th><th>Company</th><th>Received</th><th>Pending</th><th>Total Loss</th><th>Status / Action</th></tr></thead><tbody id="damageRows"></tbody></table></div></div>
-<div class="panel" id="sqliteDamagePanel"><h3>Normalized SQLite Damage Record</h3><p class="muted">Owner-only damage write-off. Accessories are removed by quantity; mobile phones require the exact IMEI. Damage cost is kept separate from sales profit.</p><form id="sqliteDamageForm"><label>Location</label><select id="sqliteDamageLocation" required></select><label>Product</label><select id="sqliteDamageProduct" required></select><div id="sqliteDamageImeiWrap" style="display:none"><label>Damaged IMEI</label><select id="sqliteDamageImei" required></select></div><div id="sqliteDamageQtyWrap"><label>Damaged Quantity</label><input id="sqliteDamageQty" type="number" min="1" step="1" value="1" required></div><label>Damage Reason</label><input id="sqliteDamageReason" required maxlength="200" placeholder="Physical damage / not working"><button type="submit">Save SQLite Damage Record</button></form><p id="sqliteDamageStatus" class="muted" role="status"></p></div></section>
+<div class="panel" id="sqliteDamagePanel"><h3>Normalized SQLite Damage Record</h3><p class="muted">Owner-only damage write-off. Accessories are removed by quantity; mobile phones require the exact IMEI. Damage cost is kept separate from sales profit.</p><form id="sqliteDamageForm"><label>Location</label><select id="sqliteDamageLocation" required></select><label>Product</label><select id="sqliteDamageProduct" required></select><div id="sqliteDamageImeiWrap" style="display:none"><label>Damaged IMEI</label><select id="sqliteDamageImei" required></select></div><div id="sqliteDamageQtyWrap"><label>Damaged Quantity</label><input id="sqliteDamageQty" type="number" min="1" step="1" value="1" required></div><label>Damage Reason</label><input id="sqliteDamageReason" required maxlength="200" placeholder="Physical damage / not working"><button type="submit">Save SQLite Damage Record</button></form><p id="sqliteDamageStatus" class="muted" role="status"></p></div>
+<div class="panel" id="sqliteReplacementPanel"><h3>Receive Company Replacement (SQLite)</h3><p class="muted">Select an existing damage record. Only the quantity actually received is added to stock. A mobile replacement must have its own new IMEI; the damaged phone remains in damage history.</p><form id="sqliteReplacementForm"><label>Damage Record</label><select id="sqliteReplacementDamage" required></select><div id="sqliteReplacementMobileWrap" style="display:none"><label>New Replacement IMEI</label><input id="sqliteReplacementImei" inputmode="numeric" maxlength="15" pattern="[0-9]{15}" placeholder="Enter the new 15-digit IMEI"></div><div id="sqliteReplacementQtyWrap"><label>Replacement Quantity Received</label><input id="sqliteReplacementQty" type="number" min="1" step="1" value="1" required></div><label>Replacement Unit Cost (₹)</label><input id="sqliteReplacementCost" type="number" min="0" step="0.01" value="0" required><label>Replacement Selling Price (₹, optional)</label><input id="sqliteReplacementPrice" type="number" min="0" step="0.01" placeholder="Use product selling price if blank"><label>Company / Supplier (optional)</label><input id="sqliteReplacementCompany" maxlength="120" placeholder="Warranty company / supplier"><label>Note (optional)</label><input id="sqliteReplacementNote" maxlength="200" placeholder="Replacement received / RMA reference"><button type="submit">Receive Replacement into Stock</button></form><p id="sqliteReplacementStatus" class="muted" role="status"></p><h4>Normalized Replacement History</h4><div class="tablewrap"><table><thead><tr><th>Replacement No.</th><th>Date</th><th>Damage Ref.</th><th>Product / IMEI</th><th>Location</th><th>Qty</th><th>Unit Cost</th><th>Company</th></tr></thead><tbody id="sqliteReplacementRows"><tr><td colspan="8">Loading…</td></tr></tbody></table></div></div></section>
 <section id="sales" class="sales-workspace">
 <h2>Sale & Invoice</h2>
 <p class="muted">Create invoices easily. Add products, let the system calculate GST automatically, and complete the invoice.</p>
@@ -2322,6 +2323,7 @@ async function renderSqliteOperationalHistory(){
   rows("sqliteCustomerReturnRows",data.customerReturns||[],r=>"<td>"+esc(r.return_number)+"</td><td>"+date(r.created_at)+"</td><td>"+esc(r.invoice_number)+"</td><td>"+esc(r.location_name)+"</td><td>"+Number(r.item_count)+"</td><td>"+Number(r.total_units)+"</td><td>"+formatMoney(r.cost_credit_minor/100)+"</td><td>"+esc(r.reason||"—")+"</td>",8);
   rows("sqlitePurchaseReturnRows",data.purchaseReturns||[],r=>"<td>"+esc(r.return_number)+"</td><td>"+date(r.created_at)+"</td><td>"+esc(r.supplier_name_snapshot||"—")+"</td><td>"+esc(r.location_name)+"</td><td>"+Number(r.item_count)+"</td><td>"+Number(r.total_units)+"</td><td>"+formatMoney(r.credit_minor/100)+"</td><td>"+esc(r.reference||"—")+"</td>",8);
   rows("sqliteDamageRows",data.damages||[],r=>"<td>"+esc(r.damage_number)+"</td><td>"+date(r.created_at)+"</td><td>"+esc(r.product_name)+"</td><td>"+esc(r.imei||"—")+"</td><td>"+esc(r.location_name)+"</td><td>"+Number(r.quantity)+"</td><td>"+formatMoney(r.loss_minor/100)+"</td><td>"+esc(r.reason||"—")+"</td>",8);
+  rows("sqliteReplacementRows",data.replacements||[],r=>"<td>"+esc(r.replacement_number)+"</td><td>"+date(r.created_at)+"</td><td>"+esc(r.damage_number)+"</td><td>"+esc(r.product_name)+"<br>"+esc(r.imei||"—")+"</td><td>"+esc(r.location_name)+"</td><td>"+Number(r.quantity)+"</td><td>"+formatMoney(r.unit_cost_minor/100)+"</td><td>"+esc(r.company_name||"—")+"</td>",8);
   rows("sqliteTransferRows",data.transfers||[],r=>"<td>"+esc(r.transfer_number)+"</td><td>"+date(r.created_at)+"</td><td>"+esc(r.from_location_name)+"</td><td>"+esc(r.to_location_name)+"</td><td>"+esc(r.status)+"</td><td>"+Number(r.item_count)+"</td><td>"+Number(r.requested_units)+"</td><td>"+Number(r.dispatched_units)+"</td><td>"+Number(r.received_units)+"</td><td><button type='button' class='secondary' data-sqlite-transfer-id='"+esc(r.id)+"'>Open</button></td>",10);
   rows("sqliteAdjustmentRows",data.stockAdjustments||[],r=>"<td>"+date(r.created_at)+"</td><td>"+esc(r.location_name)+"</td><td>"+esc(r.reason||"—")+"</td><td>"+Number(r.item_count)+"</td><td>"+Number(r.changed_units)+"</td><td>"+esc(r.note||"—")+"</td>",6);
   rows("sqliteStockOutRows",data.stockOuts||[],r=>"<td>"+date(r.created_at)+"</td><td>"+esc(r.location_name)+"</td><td>"+esc(r.reason||"—")+"</td><td>"+esc(r.removal_method||"—")+"</td><td>"+Number(r.item_count)+"</td><td>"+Number(r.total_units)+"</td><td>"+esc(r.imeis||"—")+"</td><td>"+esc(r.note||"—")+"</td>",8);
@@ -2996,6 +2998,64 @@ async function bindNormalizedDamage(){
  try{const token=window.shekhDesktopSession.token,[locations,products]=await Promise.all([window.shekhDesktop.getLocations({token}),window.shekhDesktop.getProducts({token})]);const loc=$("sqliteDamageLocation"),prod=$("sqliteDamageProduct"),oldLoc=loc.value,oldProd=prod.value;loc.innerHTML=locations.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");prod.innerHTML=products.filter(x=>x.product_type==="mobile"||x.product_type==="accessory"||x.product_type==="other").map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");if(locations.some(x=>x.id===oldLoc))loc.value=oldLoc;if(products.some(x=>x.id===oldProd))prod.value=oldProd;if(locations.length&&prod.options.length)await syncSqliteDamageDevices();else{const status=$("sqliteDamageStatus");if(status)status.textContent="Normalized locations and stock products are required. Complete catalog staging first.";}}
  catch(error){const status=$("sqliteDamageStatus");if(status)status.textContent=error.message||"Damage setup could not be loaded.";}
 }
+async function syncSqliteReplacementFields(){
+ const damage=(window.sqliteReplacementDamages||[]).find(x=>x.id===$("sqliteReplacementDamage")?.value);
+ const product=(window.sqliteReplacementProducts||[]).find(x=>x.id===damage?.product_id);
+ const mobile=product?.product_type==="mobile";
+ $("sqliteReplacementMobileWrap").style.display=mobile?"block":"none";
+ $("sqliteReplacementQtyWrap").style.display=mobile?"none":"block";
+ $("sqliteReplacementImei").required=mobile;
+}
+async function bindNormalizedReplacement(){
+ const form=$("sqliteReplacementForm");
+ if(!form||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
+ if(!form.dataset.bound){
+  form.dataset.bound="1";
+  $("sqliteReplacementDamage").addEventListener("change",syncSqliteReplacementFields);
+  form.addEventListener("submit",async e=>{
+   e.preventDefault();
+   const status=$("sqliteReplacementStatus"),damage=(window.sqliteReplacementDamages||[]).find(x=>x.id===$("sqliteReplacementDamage").value);
+   const product=(window.sqliteReplacementProducts||[]).find(x=>x.id===damage?.product_id),mobile=product?.product_type==="mobile";
+   const quantity=mobile?1:Number($("sqliteReplacementQty").value);
+   const cost=Number($("sqliteReplacementCost").value),priceRaw=$("sqliteReplacementPrice").value.trim(),price=priceRaw===""?null:Number(priceRaw),imei=$("sqliteReplacementImei").value.trim();
+   if(!damage||!product||!Number.isInteger(quantity)||quantity<1||!Number.isFinite(cost)||cost<0||(price!==null&&(!Number.isFinite(price)||price<0))||(mobile&&!/^[0-9]{15}$/.test(imei))){
+    if(status)status.textContent="Select a pending damage record and enter valid replacement details. Mobile replacements need a new 15-digit IMEI.";return;
+   }
+   const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;
+   try{
+    const result=await window.shekhDesktop.createReplacement({token:window.shekhDesktopSession.token,replacement:{
+     damageRecordId:damage.id,locationId:damage.location_id,quantity,unitCostMinor:Math.round(cost*100),
+     ...(price===null?{}:{unitSellingPriceMinor:Math.round(price*100)}),...(mobile?{imei}:{}),
+     companyName:$("sqliteReplacementCompany").value.trim(),note:$("sqliteReplacementNote").value.trim(),
+     idempotencyKey:(form.dataset.requestKey||(form.dataset.requestKey=crypto.randomUUID()))
+    }});
+    delete form.dataset.requestKey;
+    if(status)status.textContent="Replacement "+result.replacementNumber+" received. "+quantity+" unit(s) added to "+damage.location_name+" stock.";
+    form.reset();await loadSqliteReplacementOptions();await renderSqliteOperationalHistory();await renderSqliteInventoryOverview();
+   }catch(error){if(status)status.textContent=error.message||"Replacement could not be received.";}
+   finally{if(button)button.disabled=false;}
+  });
+ }
+ await loadSqliteReplacementOptions();
+}
+async function loadSqliteReplacementOptions(){
+ const status=$("sqliteReplacementStatus");if(!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
+ try{
+  const token=window.shekhDesktopSession.token;
+  const [history,products]=await Promise.all([window.shekhDesktop.getOperationalHistory({token,filters:{}}),window.shekhDesktop.getProducts({token})]);
+  window.sqliteReplacementProducts=products||[];
+  const received={};(history.replacements||[]).forEach(r=>{received[r.damage_record_id]=(received[r.damage_record_id]||0)+Number(r.quantity||0);});
+  window.sqliteReplacementDamages=(history.damages||[]).filter(d=>Number(d.quantity)-Number(received[d.id]||0)>0);
+  const select=$("sqliteReplacementDamage"),previous=select.value;
+  select.innerHTML=window.sqliteReplacementDamages.map(d=>{
+   const pending=Number(d.quantity)-Number(received[d.id]||0);
+   return '<option value="'+esc(d.id)+'">'+esc(d.damage_number)+' · '+esc(d.product_name)+' · '+esc(d.imei||pending+" units")+' · Pending '+pending+' · '+esc(d.location_name)+'</option>';
+  }).join("")||'<option value="">No pending damage record</option>';
+  if(window.sqliteReplacementDamages.some(d=>d.id===previous))select.value=previous;
+  await syncSqliteReplacementFields();
+  if(status&&!window.sqliteReplacementDamages.length)status.textContent="No pending damage records are available for replacement.";
+ }catch(error){if(status)status.textContent=error.message||"Pending damage records could not be loaded.";}
+}
 async function loadSqliteAdjustmentBatches(){
  const method=$("sqliteAdjustMethod")?.value,wrap=$("sqliteAdjustBatchWrap"),select=$("sqliteAdjustBatch");if(!select||!wrap)return;wrap.style.display=method==="manual"?"block":"none";if(method!=="manual")return;
  try{const rows=await window.shekhDesktop.getAvailableBatches({token:window.shekhDesktopSession.token,filters:{locationId:$("sqliteAdjustLocation").value,productId:$("sqliteAdjustProduct").value}});select.innerHTML=rows.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.batchNumber||"Batch")+' · '+Number(b.quantityRemaining)+' units</option>').join("")||'<option value="">No available batches</option>';}
@@ -3334,7 +3394,7 @@ $("saleProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${e
 $("customerReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");syncReturnForms();
 $("shopReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
 $("damageProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
-syncSale();renderSaleCart();renderSalesHistory();bindSqliteSalesHistory();bindSqliteInventoryOverview();bindSqlitePurchaseHistory();bindNormalizedTransfer();bindNormalizedSaleEntry();bindNormalizedPurchase();bindSqliteSupplierSummary();bindSqlitePurchaseReturn();bindNormalizedCustomerReturn();bindSqliteOperationalHistory();bindNormalizedStockOut();bindNormalizedStockAdjustment();bindNormalizedDamage();
+syncSale();renderSaleCart();renderSalesHistory();bindSqliteSalesHistory();bindSqliteInventoryOverview();bindSqlitePurchaseHistory();bindNormalizedTransfer();bindNormalizedSaleEntry();bindNormalizedPurchase();bindSqliteSupplierSummary();bindSqlitePurchaseReturn();bindNormalizedCustomerReturn();bindSqliteOperationalHistory();bindNormalizedStockOut();bindNormalizedStockAdjustment();bindNormalizedDamage();bindNormalizedReplacement();
 if($("outProduct")){$("outProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");syncOut();}
 let loc=activeLocation,scope=[activeLocation];
 let devices=db.devices.filter(d=>d.location===activeLocation),accessories=db.accessories.filter(a=>a.location===activeLocation);
