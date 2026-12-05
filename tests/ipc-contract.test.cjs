@@ -8,7 +8,7 @@ const read=relative=>fs.readFileSync(path.join(__dirname,"..",relative),"utf8");
 test("every preload invoke channel has exactly one trusted main-process handler",()=>{
   const preload=read("electron/preload.cjs");
   const main=read("electron/main.cjs");
-  const exposed=[...preload.matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map(match=>match[1]);
+  const exposed=[...preload.matchAll(/^\s{2}([A-Za-z_$][\w$]*)\s*:\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*ipcRenderer\.invoke\(/gm)].map(match=>match[1]);
   const handled=[...main.matchAll(/handleTrusted\("([^"]+)"/g)].map(match=>match[1]);
   assert.ok(exposed.length>=50,"Expected the complete desktop API surface");
   assert.equal(new Set(exposed).size,exposed.length,"Preload invoke channels must be unique");
@@ -45,8 +45,8 @@ test("desktop renderer keeps staff sign-in disabled until shop-level permissions
 test("renderer only calls bridge methods that preload exposes",()=>{
   const preload=read("electron/preload.cjs");
   const renderer=read("index.html");
-  const exposed=[...preload.matchAll(/^\\s{2}([A-Za-z_$][\\w$]*)\\s*:\\s*(?:\\([^)]*\\)|[A-Za-z_$][\\w$]*)\\s*=>\\s*ipcRenderer\\.invoke\\(/gm)].map(match=>match[1]);
-  const called=[...new Set([...renderer.matchAll(/window\\.shekhDesktop\\.([A-Za-z_$][\\w$]*)/g)].map(match=>match[1]))];
+  const exposed=[...preload.matchAll(/^\s{2}([A-Za-z_$][\w$]*)\s*:\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*ipcRenderer\.invoke\(/gm)].map(match=>match[1]);
+  const called=[...new Set([...renderer.matchAll(/window\.shekhDesktop\.([A-Za-z_$][\w$]*)/g)].map(match=>match[1]))];
   const nonInvoke=["storage"];
   assert.deepEqual(called.filter(method=>!exposed.includes(method)&&!nonInvoke.includes(method)),[],
     "Renderer must not call a method missing from the preload bridge");
