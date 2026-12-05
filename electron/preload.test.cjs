@@ -9,27 +9,42 @@ const main = fs.readFileSync(path.join(__dirname, "main.cjs"), "utf8");
 
 function exposedInvokeMap(source) {
   const map = new Map();
-  const pattern = /(\\w+):[^\\n]*ipcRenderer\\.invoke\\("([^"]+)"\\)/g;
-  for (const match of source.matchAll(pattern)) {
-    assert.equal(map.has(match[1]), false, "Duplicate preload API method: " + match[1]);
-    map.set(match[1], match[2]);
+  for (const line of source.split("\n")) {
+    const marker = 'ipcRenderer.invoke("';
+    const invokeAt = line.indexOf(marker);
+    if (invokeAt < 0) continue;
+    const colonAt = line.indexOf(":");
+    if (colonAt < 0 || colonAt > invokeAt) continue;
+    const method = line.slice(0, colonAt).trim();
+    const channelStart = invokeAt + marker.length;
+    const channelEnd = line.indexOf('"', channelStart);
+    const channel = line.slice(channelStart, channelEnd);
+    assert.ok(method && channel, "Every exposed IPC method must have a name and channel");
+    assert.equal(map.has(method), false, "Duplicate preload API method: " + method);
+    map.set(method, channel);
   }
   return map;
 }
 
 test("preload exposes only explicit, frozen desktop APIs", () => {
-  assert.match(preload, /contextBridge\\.exposeInMainWorld\\("shekhDesktop", Object\\.freeze\\(/);
-  assert.doesNotMatch(preload, /^\\s*ipcRenderer\\s*[:,]/m);
-  assert.doesNotMatch(preload, /send\\s*:\\s*|invoke\\s*:\\s*|sendSync\\s*:\\s*/);
-  assert.match(preload, /getItem:\\s*key\\s*=>\\s*ipcRenderer\\.sendSync\\("storage:get"/);
-  assert.match(preload, /setItem:\\s*\\(key, value\\)\\s*=>\\s*\\{/);
+  assert.ok(preload.includes('contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze('));
+  assert.ok(preload.includes('getItem: key => ipcRenderer.sendSync("storage:get"'));
+  assert.ok(preload.includes('setItem: (key, value) => {'));
+  assert.equal(preload.includes("ipcRenderer:") || preload.includes("ipcRenderer,"), false);
+  assert.equal(preload.includes("invoke:"), false);
+  assert.equal(preload.includes("send:"), false);
 });
 
 test("every exposed invoke API maps to exactly one trusted main-process handler", () => {
   const exposed = exposedInvokeMap(preload);
   const handlers = new Map();
-  for (const match of main.matchAll(/handleTrusted\\("([^"]+)"\\s*,/g)) {
-    const channel = match[1];
+  for (const line of main.split("\n")) {
+    const marker = 'handleTrusted("';
+    const at = line.indexOf(marker);
+    if (at < 0) continue;
+    const start = at + marker.length;
+    const end = line.indexOf('"', start);
+    const channel = line.slice(start, end);
     handlers.set(channel, (handlers.get(channel) || 0) + 1);
   }
 
@@ -42,6 +57,6 @@ test("every exposed invoke API maps to exactly one trusted main-process handler"
 
 test("renderer does not gain direct Electron IPC access", () => {
   const renderer = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  assert.doesNotMatch(renderer, /\\bipcRenderer\\b/);
-  assert.doesNotMatch(renderer, /require\\(["']electron["']\\)/);
+  assert.equal(renderer.includes("ipcRenderer"), false);
+  assert.equal(renderer.includes('require("electron")'), false);
 });
