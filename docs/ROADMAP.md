@@ -19,7 +19,7 @@
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
-- [x] Windows x64 installer built successfully in GitHub Actions on 2 December 2026.
+- [x] Windows x64 installer built successfully in GitHub Actions on 5 December 2026 (run #519).
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
 
 ## Phase 2 — Data migration and source-of-truth transition (internal compatibility work, not a fresh-install requirement)
@@ -101,11 +101,11 @@
 ## Phase 6 — Backup, resilience, testing and release
 - [x] Automated Node tests cover authentication, lockout, staff transfer lifecycle/partial receipt, owner-only adjustments, staff scoping, purchase/FIFO sale, IMEI purchase/sale/return, damage accounting, immutable history, trusted-frame IPC enforcement, schema-v5-to-v21 upgrade, SQLite backup/restore integrity, full legacy backup preview validation, duplicate IMEI, whole-unit quantity validation, and normalized dashboard summary scope/aggregates.
 - [ ] New owner-only staff listing/deactivation test is added; verify it in the next CI run before treating it as passed.
-- [x] Verify transfer approval, IMEI stock-out, replacement receipts and owner notifications in Windows CI run #516: 105 automated tests passed and the Windows x64 installer was built and uploaded.
+- [x] Verify transfer approval, IMEI stock-out, replacement receipts, owner notifications and IPC/preload contract coverage in Windows CI run #519: 108 automated tests passed and the Windows x64 installer was built and uploaded.
 - [x] Dependency audit now reports 0 vulnerabilities; CI blocks builds if any npm vulnerability is reported.
 - [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales barcode auto-add to invoice cart, Stock Out barcode scanning, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
 - [x] Add focused tests for automatic backup concurrency, daily cadence, retention pruning, same-day restart behavior, and retry after backup failure (awaiting CI verification).
-- [x] Latest combined branch CI verified on commit `fa018e29d2d28c77be50cfb3c5c9e56058d71a2f`: 62/62 automated tests pass, dependency audit passes, Windows installer builds and uploads successfully; browser smoke checks pass on the normalized UI commits. Continue adding coverage for full migration cutover, dashboard reconciliation, external imports, barcode hardware and Android.
+- [x] Latest branch CI verified on commit `b319b5d5c47819c0c5f7cbe43ab16a718bfa6264` (run #519): 108/108 automated tests pass, dependency review passes, Windows x64 installer builds and uploads successfully. IPC contract tests verify all 56 preload invoke channels have exactly one trusted main-process handler. Browser smoke checks remain as recorded in the relevant workflow commits. Continue adding coverage for full migration cutover, dashboard reconciliation, external imports, barcode hardware and Android.
 - [x] Add automatic daily local SQLite backup on app startup and while running (six-hour checks), atomic temporary-file promotion, same-day restart protection, and 30-day retention.
 - [x] Wait for an in-progress automatic backup to finish before closing SQLite during app shutdown; add a focused regression test (awaiting full CI).
 - [ ] Add configurable backup destination/retention and visible last-backup status; verify automatic backup/restore on Windows and second HDD / external drive.
@@ -127,13 +127,13 @@
 - [ ] iPhone support after the Windows and Android workflows are stable.
 
 ## Verified current status
-The latest GitHub Actions run for commit `517b62ae8cad7bebcf879ecb6b77ea31aa88212a` (5 December 2026) completed successfully: automated test workflow, dependency review, Windows x64 NSIS installer build, and artifact upload all passed. This supersedes the older 2 December 2026 / 22-test baseline. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
+The latest GitHub Actions run #519 for commit `b319b5d5c47819c0c5f7cbe43ab16a718bfa6264` (5 December 2026) completed successfully: 108/108 automated tests passed, dependency review passed, and the Windows x64 NSIS installer was built and uploaded. The installer artifact is available from the run page for 14 days. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
 
 The desktop app has an owner sign-in gate and SQLite persistence bridge. Schema v9–v13 add the immutable legacy JSON archive, normalized catalog and ledger staging tables, and historical transaction staging. The original full JSON snapshot remains in the compatibility key, and pre-migration SQLite backups are verified before staging. This prevents unconverted legacy records from being discarded while normalized migration is implemented. Location and product/opening-stock creation are wired to normalized SQLite. An owner-only read-only legacy migration preview is now available through the desktop preload bridge; it reports conflicts and validation blockers but deliberately does not activate or change legacy stock. Catalog, physical stock, and historical transaction staging now have owner-only actions in SQLite, with verified pre-migration backups and idempotent phase records. Purchases, completed sales, supplier payments, customer returns, damage, transfers, stock-outs, adjustments and purchase returns now have normalized historical rows plus immutable source payloads. These imports do not replay stock movements. A permission-scoped normalized SQLite dashboard summary API is now available through the trusted preload bridge, but the visible dashboard remains on the compatibility source until cutover can be reconciled safely. The active commerce screens still primarily read/write the legacy JSON compatibility state; normalized purchase, sale, return, damage, stock-out, transfer, inventory, and sales-history forms/APIs coexist but are not yet the sole active source of truth. Staff sign-in remains disabled intentionally. Do not use the unfinished migration as the only record system for live business transactions.
 
 
 ## Code audit findings — 5 December 2026
-- [x] Confirmed current desktop branch tree and latest Windows CI run; schema version is 19.
+- [x] Confirmed current desktop branch tree and latest Windows CI run; schema version is 21.
 - [x] Confirmed the normalized SQLite dashboard API is exposed through the preload bridge and backend IPC handler.
 - [x] Confirmed the visible compatibility dashboard still calculates from the legacy `db.sales` state; the normalized dashboard API is not yet bound to the visible dashboard.
 - [x] Confirmed normalized purchase and sale entry forms coexist with legacy compatibility workflows; source-of-truth cutover remains blocked until operational migration and reconciliation are complete.
@@ -149,3 +149,10 @@ The desktop app has an owner sign-in gate and SQLite persistence bridge. Schema 
 - [x] Removed IMEIs are excluded from available-device lists, sales, damage, transfers, and purchase batch device availability.
 - [x] Normalized stock-out UI now supports accessory FIFO/manual batches and multi-select exact IMEIs for mobiles; operational history displays removed IMEIs.
 - [ ] Verify full mobile stock-out workflow in the Windows installer on a real PC.
+
+
+## IPC integration contract — 5 December 2026
+- [x] Static contract audit confirms all 56 `ipcRenderer.invoke` channels exposed by `electron/preload.cjs` have exactly one matching trusted `handleTrusted` handler in `electron/main.cjs`; no duplicates, missing handlers, or unexpected handlers were found.
+- [x] Regression tests cover preload/handler parity, owner-gated notification API exposure, and the deliberate staff sign-in gate.
+- [x] CI run #519 on commit `b319b5d5c47819c0c5f7cbe43ab16a718bfa6264` passed 108/108 automated tests, dependency review, Windows x64 installer build, and artifact upload.
+- [ ] Continue UI-to-IPC integration and role/scope auditing for every visible workflow; static channel parity alone does not prove each screen sends correct data or enforces intended business permissions.
