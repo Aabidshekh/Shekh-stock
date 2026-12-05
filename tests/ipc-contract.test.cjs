@@ -42,7 +42,7 @@ test("desktop renderer routes staff sign-in into the shop-scoped staff workspace
   assert.match(renderer,/function createStaffWorkspace\(/);
   assert.match(renderer,/getInventoryOverview/);
   assert.match(renderer,/getSalesHistory/);
-  assert.match(renderer,/Purchase cost is hidden/);
+  assert.match(renderer,/Purchase costs and quantities at other locations are private/);
 });
 
 test("renderer only calls bridge methods that preload exposes",()=>{
