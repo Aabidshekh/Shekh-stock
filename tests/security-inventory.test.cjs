@@ -960,6 +960,7 @@ test("GST and non-GST invoices save immutable shop and payment snapshots", async
   const nonGst=commerce.createSale(owner,{locationId:"shop-gst",invoiceType:"non_gst",items:[{productId:"gst-item",quantity:1,unitPriceMinor:100000}]});
   assert.equal(nonGst.taxMinor,0);
   assert.equal(commerce.getSaleDetails(owner,nonGst.saleId).sale.invoice_type,"non_gst");
+  db.prepare("UPDATE locations SET gstin='INVALID' WHERE id='shop-gst'").run();
   assert.throws(()=>commerce.createSale(owner,{locationId:"shop-gst",invoiceType:"gst",items:[{productId:"gst-item",quantity:1,unitPriceMinor:100000}]}),/valid GSTIN/);
   assert.throws(()=>commerce.createSale(owner,{locationId:"shop-gst",invoiceType:"non_gst",customerStateCode:"RJ",items:[{productId:"gst-item",quantity:1,unitPriceMinor:100000}]}),/exactly two digits/);
   db.close();
