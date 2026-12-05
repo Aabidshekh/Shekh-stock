@@ -19,7 +19,7 @@
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
-- [x] Windows x64 installer built successfully in GitHub Actions on 5 December 2026 (run #526); 109/109 automated tests passed and the installer artifact was uploaded.
+- [x] Windows x64 installer built successfully in GitHub Actions on 5 December 2026 (run #549); 112/112 automated tests passed and the installer artifact was uploaded.
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
 
 ## Phase 2 — Data migration and source-of-truth transition (internal compatibility work, not a fresh-install requirement)
@@ -100,12 +100,12 @@
 
 ## Phase 6 — Backup, resilience, testing and release
 - [x] Automated Node tests cover authentication, lockout, staff transfer lifecycle/partial receipt, owner-only adjustments, staff scoping, purchase/FIFO sale, IMEI purchase/sale/return, damage accounting, immutable history, trusted-frame IPC enforcement, schema-v5-to-v21 upgrade, SQLite backup/restore integrity, full legacy backup preview validation, duplicate IMEI, whole-unit quantity validation, and normalized dashboard summary scope/aggregates.
-- [ ] New owner-only staff listing/deactivation test is added; verify it in the next CI run before treating it as passed.
-- [x] Verify transfer approval, IMEI stock-out, replacement receipts, owner notifications and IPC/preload contract coverage in Windows CI run #526: 109 automated tests passed and the Windows x64 installer was built and uploaded.
+- [x] Owner-only staff listing/deactivation, password reset, session revocation, and audit coverage is included in the auth test suite and passed in Windows CI run #549.
+- [x] Verify transfer approval, IMEI stock-out, replacement receipts, owner notifications, staff mobile IMEI assignment, and IPC/preload contract coverage in Windows CI run #549: 112 automated tests passed and the Windows x64 installer was built and uploaded.
 - [x] Dependency audit now reports 0 vulnerabilities; CI blocks builds if any npm vulnerability is reported.
 - [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales barcode auto-add to invoice cart, Stock Out barcode scanning, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
 - [x] Add focused tests for automatic backup concurrency, daily cadence, retention pruning, same-day restart behavior, and retry after backup failure (awaiting CI verification).
-- [x] Latest branch CI verified on commit `c31fc8bce44176a6dd71fff8712a0644e5a62d2b` (run #526): 109/109 automated tests pass, dependency review reports 0 vulnerabilities, Windows x64 NSIS installer builds and uploads successfully. IPC contract tests verify all 56 preload invoke channels have exactly one trusted main-process handler, and renderer bridge calls are checked against methods exposed by preload. Browser smoke checks remain as recorded in the relevant workflow commits. Continue adding coverage for full migration cutover, dashboard reconciliation, external imports, barcode hardware and Android.
+- [x] Latest branch CI verified on commit `5545da7bc0a403265cfbf0b701b663e9bf636431` (run #549): 112/112 automated tests pass, dependency review succeeds, and the Windows x64 NSIS installer builds and uploads successfully (artifact `15936703790`, 14-day retention). IPC contract tests verify all 56 preload invoke channels have exactly one trusted main-process handler, and renderer bridge calls are checked against methods exposed by preload. Continue adding coverage for full migration cutover, dashboard reconciliation, external imports, barcode hardware and Android.
 - [x] Add automatic daily local SQLite backup on app startup and while running (six-hour checks), atomic temporary-file promotion, same-day restart protection, and 30-day retention.
 - [x] Wait for an in-progress automatic backup to finish before closing SQLite during app shutdown; add a focused regression test (awaiting full CI).
 - [ ] Add configurable backup destination/retention and visible last-backup status; verify automatic backup/restore on Windows and second HDD / external drive.
@@ -164,3 +164,10 @@ The desktop app has an owner sign-in gate and SQLite persistence bridge. Schema 
 - [x] Windows x64 NSIS installer built successfully and uploaded as `Shekh-Stock-Windows-Installer` (artifact ID `15933356748`, 14-day retention).
 - [x] IPC channel parity and renderer-to-preload bridge contract tests passed.
 - [ ] Install and exercise this build on the owner's Windows PC; CI packaging alone does not prove first-run or runtime behavior.
+
+
+## Verification update — 5 December 2026 (run #549)
+- Commit `5545da7bc0a403265cfbf0b701b663e9bf636431` passed all 112 automated tests (0 failures, 0 skips).
+- Dependency advisory review and Windows x64 NSIS installer packaging passed; installer artifact `15936703790` uploaded with 14-day retention.
+- Installer is unsigned because no code-signing certificate is configured.
+- The build does not replace real-PC acceptance: install/launch, offline persistence, backup/restore, second-disk recovery and barcode/printer hardware still need owner-side Windows verification.
