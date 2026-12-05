@@ -665,7 +665,7 @@ function createCommerceService(db, auth) {
       LEFT JOIN devices dev ON dev.id=d.device_id
       WHERE (? IS NULL OR d.location_id=?) AND ${dateWhere("d")}
       ORDER BY d.created_at DESC LIMIT 500`).all(...args(true));
-    const transfers=db.prepare(`SELECT t.id,t.transfer_number,t.from_location_id,fl.name AS from_location_name,
+    const replacements=db.prepare(`SELECT r.id,r.replacement_number,r.damage_record_id,d.damage_number,r.location_id,l.name AS location_name,\n      r.product_id,p.name AS product_name,r.device_id,dev.imei,r.quantity,r.unit_cost_minor,r.company_name,r.note,r.created_at,\n      CAST(ROUND(r.quantity*r.unit_cost_minor) AS INTEGER) AS replacement_cost_minor\n      FROM replacement_receipts r JOIN damage_records d ON d.id=r.damage_record_id\n      JOIN locations l ON l.id=r.location_id JOIN products p ON p.id=r.product_id\n      LEFT JOIN devices dev ON dev.id=r.device_id\n      WHERE (? IS NULL OR r.location_id=?) AND ${dateWhere("r")}\n      ORDER BY r.created_at DESC LIMIT 500`).all(...args(true));\n    const transfers=db.prepare(`SELECT t.id,t.transfer_number,t.from_location_id,fl.name AS from_location_name,
       t.to_location_id,tl.name AS to_location_name,t.status,t.created_at,t.dispatched_at,t.received_at,
       COUNT(ti.id) AS item_count,COALESCE(SUM(ti.requested_quantity),0) AS requested_units,
       COALESCE(SUM(ti.dispatched_quantity),0) AS dispatched_units,COALESCE(SUM(ti.received_quantity),0) AS received_units
@@ -690,7 +690,7 @@ function createCommerceService(db, auth) {
       sp.payment_mode,sp.reference,sp.note,sp.created_at,s.name AS supplier_name
       FROM supplier_payments sp LEFT JOIN suppliers s ON s.id=sp.supplier_id
       WHERE ${dateWhere("sp")} ORDER BY sp.created_at DESC LIMIT 500`).all(from,from,to,to);
-    return {customerReturns,purchaseReturns,damages,transfers,stockAdjustments,stockOuts,supplierPayments};
+    return {customerReturns,purchaseReturns,damages,replacements,transfers,stockAdjustments,stockOuts,supplierPayments};
   }
   function getSupplierAccountSummary(token) {
     const user=auth.requireSession(token);
@@ -711,6 +711,6 @@ function createCommerceService(db, auth) {
         WHERE sp.supplier_id=s.id OR (sp.supplier_id IS NULL AND lower(trim(sp.supplier_name_snapshot))=lower(trim(s.name)))) AS payment_count
       FROM suppliers s WHERE s.is_active=1 ORDER BY lower(s.name),s.id`).all();
   }
-  return {createLocation,updateLocationGstin,createProduct,createProductWithOpeningStock,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,getSalesHistory,getInventoryOverview,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
+  return {createLocation,updateLocationGstin,createProduct,createProductWithOpeningStock,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,createReplacement,getSalesHistory,getInventoryOverview,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
 }
 module.exports={createCommerceService};
