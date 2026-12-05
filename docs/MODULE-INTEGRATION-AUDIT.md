@@ -42,7 +42,7 @@ They are not yet interchangeable. A normalized record is not automatically refle
 | Purchase returns / supplier payments | Legacy compatibility records may exist | Supplier ledger service and normalized forms | Normalized paths exist; full legacy parity and reporting verification remain |
 | Damage / replacement | Legacy damage records may exist | Normalized damage records; no complete replacement workflow confirmed | Partial; replacement handling and mobile IMEI damage/return cases need end-to-end tests |
 | Barcode scan / print | Legacy barcode helpers and forms | Normalized sale barcode entry exists in separate SQLite sale UI | Partial; scan-to-cart, label sizing, direct printer behavior need Windows hardware verification |
-| GST invoices | Legacy invoice rendering and normalized sale invoice snapshots | `invoice_type`, GSTIN/state/payment snapshots in schema v18 | Backend snapshot fields exist; validate full UI tax calculation, seller GSTIN permissions, and invoice output |
+| GST invoices | Legacy invoice rendering and normalized sale invoice snapshots | `invoice_type`, GSTIN/state/payment snapshots in schema v19 | Backend snapshot fields exist; validate full UI tax calculation, seller GSTIN permissions, and invoice output |
 | External CSV import | Owner-only import wizard | Profile mapping, preview, duplicate policy, backup-before-commit | Integrated for supported profiles; expand profiles only against actual export formats |
 | Legacy backup migration | Owner-only preview and staged import buttons | Catalog, stock, transaction planners and reconciliation | Safety-gated; staging does not switch active screens. Old `main` browser data is not required for this project |
 | Backup / restore | Owner-only settings actions | Verified SQLite backup and restore | Backend and CI tests exist; verify on actual Windows machine and second-disk target |
@@ -71,3 +71,10 @@ They are not yet interchangeable. A normalized record is not automatically refle
 ## Cutover prohibition
 
 Do not delete or bypass the compatibility `db` model, do not switch Dashboard KPIs to normalized SQLite yet, and do not merge normalized and legacy totals by simply adding them. First prove each source's record coverage and reconcile quantities, invoice totals, costs, returns, and dates.
+
+
+## Update — 5 December 2026: IMEI mobile stock-out
+- Schema v19 adds immutable `stock_out_device_items` snapshots for exact IMEIs, source location and purchase cost.
+- Mobile stock-out validates one available IMEI per unit and updates location balance, batch quantities, stock movement and audit history in one transaction.
+- Removed IMEIs are excluded from available-device, sale, damage and transfer workflows.
+- The normalized Stock Out form now supports multi-select IMEIs for mobiles and FIFO/manual batch removal for accessories. CI verification is pending.
