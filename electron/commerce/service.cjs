@@ -423,7 +423,7 @@ function createCommerceService(db, auth) {
     if(!db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(locationId))throw new Error("Select a valid active location.");
     const args=[locationId];let productWhere="";
     if(productId){if(!product.get(productId))throw new Error("Select a valid active product.");productWhere=" AND d.product_id=?";args.push(productId);}
-    return db.prepare("SELECT d.id,d.imei,d.product_id,p.name AS product_name,d.status FROM devices d JOIN products p ON p.id=d.product_id WHERE d.location_id=? AND d.status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=d.id)"+productWhere+" ORDER BY p.name,d.imei").all(...args);
+    return db.prepare("SELECT d.id,d.imei,d.product_id,p.name AS product_name,d.status FROM devices d JOIN products p ON p.id=d.product_id WHERE d.location_id=? AND d.status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=d.id) AND NOT EXISTS (SELECT 1 FROM transfer_device_items tdi JOIN transfer_items ti ON ti.id=tdi.transfer_item_id JOIN transfers tr ON tr.id=ti.transfer_id WHERE tdi.device_id=d.id AND tdi.status IN ('requested','dispatched') AND tr.status IN ('requested','approved','dispatched','partially_received'))"+productWhere+" ORDER BY p.name,d.imei").all(...args);
   }
   function getProducts(token){
     const user=auth.requireSession(token);
