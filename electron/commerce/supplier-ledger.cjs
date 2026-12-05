@@ -34,7 +34,7 @@ function createSupplierLedgerService(db, auth) {
       let device = null;
       if (purchaseItem.product_type === "mobile") {
         if (entry.quantity !== 1 || typeof entry.deviceId !== "string") throw new Error("Mobile purchase returns must select the original IMEI.");
-        device = db.prepare("SELECT * FROM devices WHERE id=? AND product_id=? AND batch_id=? AND location_id=? AND status IN ('in_stock','returned')").get(entry.deviceId, purchaseItem.product_id, batch.id, purchase.location_id);
+        device = db.prepare("SELECT * FROM devices WHERE id=? AND product_id=? AND batch_id=? AND location_id=? AND status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id)").get(entry.deviceId, purchaseItem.product_id, batch.id, purchase.location_id);
         if (!device) throw new Error("The selected IMEI is not available in the original purchase batch.");
       } else if (entry.deviceId) {
         throw new Error("IMEI selection is only valid for mobile products.");
