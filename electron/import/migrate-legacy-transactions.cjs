@@ -178,7 +178,38 @@ function reconcileLegacyTransactions(db,data){
  const importId=createLegacyImportId(data),phase=db.prepare("SELECT details_json FROM legacy_normalization_phases WHERE import_id=? AND phase='transactions'").get(importId);
  if(!phase)return {ready:false,imported:false,blockers:["Legacy transactions have not been staged."],counts:null};
  const counts=JSON.parse(phase.details_json||"{}"),blockers=[];
- const actual={purchases:db.prepare("SELECT COUNT(*) AS n FROM purchases WHERE legacy_source_id IS NOT NULL").get().n,purchaseItems:db.prepare("SELECT COUNT(*) AS n FROM purchase_items WHERE legacy_source_id IS NOT NULL").get().n,sales:db.prepare("SELECT COUNT(*) AS n FROM sales WHERE legacy_source_id IS NOT NULL").get().n,saleItems:db.prepare("SELECT COUNT(*) AS n FROM sale_items WHERE legacy_source_id IS NOT NULL").get().n,supplierPayments:db.prepare("SELECT COUNT(*) AS n FROM supplier_payments WHERE legacy_source_id IS NOT NULL").get().n,customerReturns:db.prepare("SELECT COUNT(*) AS n FROM sale_returns WHERE legacy_source_id IS NOT NULL").get().n,customerReturnItems:db.prepare("SELECT COUNT(*) AS n FROM sale_return_items WHERE legacy_source_id IS NOT NULL").get().n,damages:db.prepare("SELECT COUNT(*) AS n FROM damage_records WHERE legacy_source_id IS NOT NULL").get().n,transfers:db.prepare("SELECT COUNT(*) AS n FROM transfers WHERE legacy_source_id IS NOT NULL").get().n,transferItems:db.prepare("SELECT COUNT(*) AS n FROM transfer_items WHERE legacy_source_id IS NOT NULL").get().n,stockOuts:db.prepare("SELECT COUNT(*) AS n FROM stock_outs WHERE legacy_source_id IS NOT NULL").get().n,stockOutItems:db.prepare("SELECT COUNT(*) AS n FROM stock_out_items WHERE legacy_source_id IS NOT NULL").get().n,adjustments:db.prepare("SELECT COUNT(*) AS n FROM stock_adjustments WHERE legacy_source_id IS NOT NULL").get().n,adjustmentItems:db.prepare("SELECT COUNT(*) AS n FROM stock_adjustment_items WHERE legacy_source_id IS NOT NULL").get().n,purchaseReturns:db.prepare("SELECT COUNT(*) AS n FROM purchase_returns WHERE legacy_source_id IS NOT NULL").get().n,purchaseReturnItems:db.prepare("SELECT COUNT(*) AS n FROM purchase_return_items WHERE legacy_source_id IS NOT NULL").get().n,archivedRecords:db.prepare("SELECT COUNT(*) AS n FROM legacy_transaction_records WHERE import_id=?").get(importId).n,purchaseQuantity:db.prepare("SELECT COALESCE(SUM(quantity),0) AS n FROM purchase_items WHERE legacy_source_id IS NOT NULL").get().n,saleQuantity:db.prepare("SELECT COALESCE(SUM(quantity),0) AS n FROM sale_items WHERE legacy_source_id IS NOT NULL").get().n,customerReturnQuantity:db.prepare("SELECT COALESCE(SUM(quantity),0) AS n FROM sale_return_items WHERE legacy_source_id IS NOT NULL").get().n,damageQuantity:db.prepare("SELECT COALESCE(SUM(quantity),0) AS n FROM damage_records WHERE legacy_source_id IS NOT NULL").get().n,transferQuantity:db.prepare("SELECT COALESCE(SUM(requested_quantity),0) AS n FROM transfer_items WHERE legacy_source_id IS NOT NULL").get().n,stockOutQuantity:db.prepare("SELECT COALESCE(SUM(quantity),0) AS n FROM stock_out_items WHERE legacy_source_id IS NOT NULL").get().n,adjustmentNetQuantity:db.prepare("SELECT COALESCE(SUM(quantity_delta),0) AS n FROM stock_adjustment_items WHERE legacy_source_id IS NOT NULL").get().n,purchaseReturnQuantity:db.prepare("SELECT COALESCE(SUM(quantity),0) AS n FROM purchase_return_items WHERE legacy_source_id IS NOT NULL").get().n,supplierPaymentAmountMinor:db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS n FROM supplier_payments WHERE legacy_source_id IS NOT NULL").get().n};
+ const sourceIds={
+  purchases:rows(data.purchases).map(x=>String(x.id)),purchaseItems:rows(data.purchases).map(x=>String(x.id)),
+  sales:rows(data.sales).map(x=>String(x.id)),
+  saleItems:rows(data.sales).flatMap(x=>rows(x.items).map((_,i)=>String(x.id)+":"+i)),
+  supplierPayments:rows(data.supplierPayments).map(x=>String(x.id)),
+  customerReturns:rows(data.returns).filter(x=>x?.type==="customer").map(x=>String(x.id)),
+  customerReturnItems:rows(data.returns).filter(x=>x?.type==="customer").map(x=>String(x.id)),
+  damages:rows(data.damages).map(x=>String(x.id)),transfers:rows(data.transfers).map(x=>String(x.id)),
+  transferItems:rows(data.transfers).map(x=>String(x.id)),stockOuts:rows(data.stockOuts).map(x=>String(x.id)),
+  stockOutItems:rows(data.stockOuts).map(x=>String(x.id)),adjustments:rows(data.adjustments).map(x=>String(x.id)),
+  adjustmentItems:rows(data.adjustments).map(x=>String(x.id)),purchaseReturns:rows(data.purchaseReturns).map(x=>String(x.id)),
+  purchaseReturnItems:rows(data.purchaseReturns).map(x=>String(x.id))
+ };
+ const countBySource=(table,key)=>{const ids=sourceIds[key];if(!ids.length)return 0;return db.prepare("SELECT COUNT(*) AS n FROM "+table+" WHERE legacy_source_id IN ("+ids.map(()=>"?").join(",")+")").get(...ids).n;};
+ const sumBySource=(table,column,key)=>{const ids=sourceIds[key];if(!ids.length)return 0;return db.prepare("SELECT COALESCE(SUM("+column+"),0) AS n FROM "+table+" WHERE legacy_source_id IN ("+ids.map(()=>"?").join(",")+")").get(...ids).n;};
+ const actual={
+  purchases:countBySource("purchases","purchases"),purchaseItems:countBySource("purchase_items","purchaseItems"),
+  sales:countBySource("sales","sales"),saleItems:countBySource("sale_items","saleItems"),
+  supplierPayments:countBySource("supplier_payments","supplierPayments"),
+  customerReturns:countBySource("sale_returns","customerReturns"),customerReturnItems:countBySource("sale_return_items","customerReturnItems"),
+  damages:countBySource("damage_records","damages"),transfers:countBySource("transfers","transfers"),transferItems:countBySource("transfer_items","transferItems"),
+  stockOuts:countBySource("stock_outs","stockOuts"),stockOutItems:countBySource("stock_out_items","stockOutItems"),
+  adjustments:countBySource("stock_adjustments","adjustments"),adjustmentItems:countBySource("stock_adjustment_items","adjustmentItems"),
+  purchaseReturns:countBySource("purchase_returns","purchaseReturns"),purchaseReturnItems:countBySource("purchase_return_items","purchaseReturnItems"),
+  archivedRecords:db.prepare("SELECT COUNT(*) AS n FROM legacy_transaction_records WHERE import_id=?").get(importId).n,
+  purchaseQuantity:sumBySource("purchase_items","quantity","purchaseItems"),saleQuantity:sumBySource("sale_items","quantity","saleItems"),
+  customerReturnQuantity:sumBySource("sale_return_items","quantity","customerReturnItems"),damageQuantity:sumBySource("damage_records","quantity","damages"),
+  transferQuantity:sumBySource("transfer_items","requested_quantity","transferItems"),stockOutQuantity:sumBySource("stock_out_items","quantity","stockOutItems"),
+  adjustmentNetQuantity:sumBySource("stock_adjustment_items","quantity_delta","adjustmentItems"),
+  purchaseReturnQuantity:sumBySource("purchase_return_items","quantity","purchaseReturnItems"),
+  supplierPaymentAmountMinor:sumBySource("supplier_payments","amount_minor","supplierPayments")
+ };
  for(const key of Object.keys(actual))if(actual[key]!==counts[key])blockers.push((["purchaseQuantity","saleQuantity","customerReturnQuantity","damageQuantity","transferQuantity","stockOutQuantity","adjustmentNetQuantity","purchaseReturnQuantity","supplierPaymentAmountMinor"].includes(key)?"Imported "+key+" total mismatch: expected ":"Imported "+key+" count mismatch: expected ")+counts[key]+", found "+actual[key]+".");
  const saleLineValueMinor=db.prepare("SELECT COALESCE(SUM(quantity*unit_price_minor),0) AS n FROM sale_items WHERE legacy_source_id IS NOT NULL").get().n;
  const salesTotalMinor=db.prepare("SELECT COALESCE(SUM(total_minor),0) AS n FROM sales WHERE legacy_source_id IS NOT NULL").get().n;
