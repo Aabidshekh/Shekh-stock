@@ -13,7 +13,7 @@
 ## Phase 1 — Windows desktop foundation
 - [x] Electron desktop shell with context isolation, sandboxing, navigation restrictions, and CSP.
 - [x] Windows NSIS installer configuration and GitHub Actions build workflow.
-- [x] Per-user app data directory, SQLite WAL mode, foreign keys, and versioned schema migrations through version 15.
+- [x] Per-user app data directory, SQLite WAL mode, foreign keys, and versioned schema migrations through version 18.
 - [x] SQLite-backed persistence for the existing app-state key.
 - [x] First-owner setup, owner sign-in, scrypt password hashing, expiring in-memory sessions, and temporary lockout after repeated failed sign-ins.
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
@@ -124,6 +124,17 @@
 - [ ] iPhone support after the Windows and Android workflows are stable.
 
 ## Verified current status
-The latest previously verified Windows build (2 December 2026) passed 22/22 automated tests, passed the zero-vulnerability npm audit gate, and built the Windows x64 NSIS installer. Owner-only staff management (create/list/shop assignment/password reset/deactivation), focused regression tests, owner settings UI, and automatic daily backup service/tests have since been committed on `desktop-foundation`. The automatic backup unit tests passed in an isolated local Node test harness (3/3); the complete repository CI run is still required to verify all new code together. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
+The latest GitHub Actions run for commit `517b62ae8cad7bebcf879ecb6b77ea31aa88212a` (5 December 2026) completed successfully: automated test workflow, dependency review, Windows x64 NSIS installer build, and artifact upload all passed. This supersedes the older 2 December 2026 / 22-test baseline. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
 
 The desktop app has an owner sign-in gate and SQLite persistence bridge. Schema v9–v13 add the immutable legacy JSON archive, normalized catalog and ledger staging tables, and historical transaction staging. The original full JSON snapshot remains in the compatibility key, and pre-migration SQLite backups are verified before staging. This prevents unconverted legacy records from being discarded while normalized migration is implemented. Location and product/opening-stock creation are wired to normalized SQLite. An owner-only read-only legacy migration preview is now available through the desktop preload bridge; it reports conflicts and validation blockers but deliberately does not activate or change legacy stock. Catalog, physical stock, and historical transaction staging now have owner-only actions in SQLite, with verified pre-migration backups and idempotent phase records. Purchases, completed sales, supplier payments, customer returns, damage, transfers, stock-outs, adjustments and purchase returns now have normalized historical rows plus immutable source payloads. These imports do not replay stock movements. A permission-scoped normalized SQLite dashboard summary API is now available through the trusted preload bridge, but the visible dashboard remains on the compatibility source until cutover can be reconciled safely. The active commerce screens still primarily read/write the legacy JSON compatibility state; the normalized purchase, sale, return, damage, transfer, inventory, and sales-history APIs are not yet the active screen data path. Staff sign-in remains disabled intentionally. Do not use the unfinished migration as the only record system for live business transactions.
+
+
+## Code audit findings — 5 December 2026
+- [x] Confirmed current desktop branch tree and latest Windows CI run; schema version is 18.
+- [x] Confirmed the normalized SQLite dashboard API is exposed through the preload bridge and backend IPC handler.
+- [x] Confirmed the visible compatibility dashboard still calculates from the legacy `db.sales` state; the normalized dashboard API is not yet bound to the visible dashboard.
+- [x] Confirmed normalized purchase and sale entry forms coexist with legacy compatibility workflows; source-of-truth cutover remains blocked until operational migration and reconciliation are complete.
+- [ ] Audit every visible screen and mutation path against the normalized service APIs, including authorization and location scope.
+- [ ] Complete migration reconciliation for catalog, physical stock, batches, IMEIs, and transaction history before activating normalized screens.
+- [ ] Add end-to-end parity tests for dashboard totals, sales history, inventory valuation, and profit after source-of-truth cutover.
+- [ ] Update the remaining documentation references and verify installer behavior on a real Windows PC.
