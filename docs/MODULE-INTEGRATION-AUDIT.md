@@ -97,3 +97,13 @@ Do not delete or bypass the compatibility `db` model, do not switch Dashboard KP
 - Windows x64 NSIS installer build and artifact upload succeeded (artifact ID `15933356748`, 14-day retention).
 - Static IPC channel parity and renderer/preload bridge contract tests passed.
 - Actual installation, offline launch, database persistence, backup/restore, and hardware workflows still require testing on the owner's Windows PC.
+
+
+## CI verification update — 5 December 2026 (run #549)
+
+- Commit `5545da7bc0a403265cfbf0b701b663e9bf636431` completed Windows workflow run #549 successfully.
+- All **112/112 automated tests passed**, with zero failures and zero skips.
+- Dependency advisory review completed successfully; Windows x64 NSIS installer built and uploaded as artifact `15936703790` (14-day retention).
+- The installer is unsigned because no code-signing certificate is configured.
+- The run verifies compilation, automated behavior, and packaging only. Actual install/launch, first-owner setup, offline persistence, restore, second-disk backup, barcode scanner and printer testing remain physical-PC acceptance tasks.
+- Staff mobile stock requests are quantity-only; owner approval assigns the exact IMEIs before dispatch. Regression tests now cover duplicate/reserved IMEI protection and the full request/dispatch/receipt path.
