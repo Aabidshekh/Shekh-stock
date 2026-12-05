@@ -2,7 +2,7 @@
 
 Audit date: 2026-12-05
 Branch: `desktop-foundation`
-Audited source: current branch head `e72084d2baff4a42b2a5e0de352239e8160b9e7c`
+Audited source: transfer-approval changes are committed after the prior audit; rerun the full integration audit after CI verification.
 
 ## Release and CI baseline
 
@@ -37,7 +37,7 @@ They are not yet interchangeable. A normalized record is not automatically refle
 | Accessories stock out | Legacy stock-out history plus new SQLite stock-out form | `createStockOut()`, FIFO/manual batch layers | Normalized accessory path exists; visible legacy stock-out path is still separate |
 | Mobile stock out | Legacy device operations exist | Normalized stock-out explicitly rejects mobile products | **Missing**; needs IMEI-selecting stock-out transaction and tests before UI cutover |
 | Stock adjustment | Legacy compatibility workflow exists | Owner-only normalized adjustment, batch layers | Normalized accessory adjustment exists; mobile adjustment is explicitly blocked pending IMEI handling |
-| Transfers | Legacy transfer state still exists | Create/dispatch/partial receive; IMEI transfer device records | Backend supports IMEI transfer and partial receipt; UI is a separate normalized panel. Owner notification/approval policy remains open |
+| Transfers | Legacy transfer state still exists | Create/dispatch/partial receive; IMEI transfer device records | Normalized UI supports owner approve/reject controls; backend blocks dispatch until owner approval for staff requests and audits decisions. Owner notifications and full workflow parity remain open |
 | Customer returns | Legacy return records may exist | `createReturn()` / normalized return form | Normalized path exists; legacy return flow remains separate until reconciliation |
 | Purchase returns / supplier payments | Legacy compatibility records may exist | Supplier ledger service and normalized forms | Normalized paths exist; full legacy parity and reporting verification remain |
 | Damage / replacement | Legacy damage records may exist | Normalized damage records; no complete replacement workflow confirmed | Partial; replacement handling and mobile IMEI damage/return cases need end-to-end tests |
@@ -63,7 +63,7 @@ They are not yet interchangeable. A normalized record is not automatically refle
 1. Add automated integration tests for every exposed IPC API and its preload mapping; ensure the UI calls the intended API with the correct token and scope.
 2. Complete normalized mobile stock-out / IMEI removal, with audit history and tests.
 3. Finish replacement and damage/return lifecycle (IMEI-aware for mobiles).
-4. Complete owner transfer notification/approval policy and verify partial receipts.
+4. Complete owner transfer notification delivery and verify approval/rejection/partial receipt on Windows.
 5. Build a module-by-module parity test suite for purchase, sale, returns, damage, transfers, stock adjustments, and barcode-to-cart.
 6. Only after parity tests, make Dashboard consume normalized summary data while preserving the approved layout and Today default.
 7. Run the Windows installer on a real Windows PC; verify first-run setup, database location, backup/restore, barcode printer, and offline behavior.
