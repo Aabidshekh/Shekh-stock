@@ -41,3 +41,13 @@ test("desktop renderer keeps staff sign-in disabled until shop-level permissions
   assert.match(renderer,/if\(result\.user\.role!==["\']owner["\']\)/);
   assert.match(renderer,/Staff access is not enabled until shop-level screen permissions are connected/);
 });
+
+test("renderer only calls bridge methods that preload exposes",()=>{
+  const preload=read("electron/preload.cjs");
+  const renderer=read("index.html");
+  const exposed=[...preload.matchAll(/^\\s{2}([A-Za-z_$][\\w$]*)\\s*:\\s*(?:\\([^)]*\\)|[A-Za-z_$][\\w$]*)\\s*=>\\s*ipcRenderer\\.invoke\\(/gm)].map(match=>match[1]);
+  const called=[...new Set([...renderer.matchAll(/window\\.shekhDesktop\\.([A-Za-z_$][\\w$]*)/g)].map(match=>match[1]))];
+  const nonInvoke=["storage"];
+  assert.deepEqual(called.filter(method=>!exposed.includes(method)&&!nonInvoke.includes(method)),[],
+    "Renderer must not call a method missing from the preload bridge");
+});
