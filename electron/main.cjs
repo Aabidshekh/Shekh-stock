@@ -6,6 +6,7 @@ const { createAuthService } = require("./security/auth.cjs");
 const { createInventoryService } = require("./inventory/service.cjs");
 const { createCommerceService } = require("./commerce/service.cjs");
 const { createSupplierLedgerService } = require("./commerce/supplier-ledger.cjs");
+const { createOwnerNotificationService } = require("./notifications/service.cjs");
 const { createAutomaticBackupService, verifySQLiteBackup } = require("./backup/automatic.cjs");
 const { restoreDatabaseFromBackup } = require("./backup/restore.cjs");
 const { validateLegacyBackup } = require("./import/validate-backup.cjs");
@@ -29,6 +30,7 @@ let auth;
 let inventory;
 let commerce;
 let supplierLedger;
+let ownerNotifications;
 let externalImport;
 let pendingImport = null;
 let pendingExternalImport = null;
@@ -141,6 +143,9 @@ function registerHandlers() {
   handleTrusted("return:create", (_event, input) => commerce.createReturn(input.token,input.return));
   handleTrusted("damage:create", (_event, input) => commerce.createDamage(input.token,input.damage));
   handleTrusted("replacement:create", (_event, input) => commerce.createReplacement(input.token,input.replacement));
+  handleTrusted("notifications:list", (_event, input) => ownerNotifications.getNotifications(input.token));
+  handleTrusted("notifications:read", (_event, input) => ownerNotifications.markNotificationRead(input.token,input.notificationId));
+  handleTrusted("notifications:read-all", (_event, input) => ownerNotifications.markAllNotificationsRead(input.token));
   handleTrusted("sales:history", (_event, input) => commerce.getSalesHistory(input.token,input.filters));
   handleTrusted("sales:details", (_event, input) => commerce.getSaleDetails(input.token,input.saleId));
   handleTrusted("purchase:history", (_event, input) => commerce.getPurchaseHistory(input.token,input.filters));
@@ -484,6 +489,7 @@ app.whenReady().then(() => {
     commerce = createCommerceService(database.db, auth);
     externalImport = createExternalImportService(database.db);
   supplierLedger = createSupplierLedgerService(database.db, auth);
+    ownerNotifications = createOwnerNotificationService(database.db, auth);
     registerHandlers();
     automaticBackups = createAutomaticBackupService({
       database,
