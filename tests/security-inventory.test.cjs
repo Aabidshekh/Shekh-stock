@@ -348,11 +348,11 @@ test("duplicate IMEI values are rejected by the database", () => {
 test("database migrations reach version 17 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion, 17);
+  assert.equal(opened.schemaVersion, 18);
   opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
   opened.close();
   opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion, 17);
+  assert.equal(opened.schemaVersion, 18);
   assert.deepEqual(JSON.parse(opened.db.prepare("SELECT value FROM app_kv WHERE key=?").get("shekh-stock-v3").value),{products:[{id:"p1"}]});
   opened.close();
   fs.rmSync(folder,{recursive:true,force:true});
@@ -448,7 +448,7 @@ test("schema version 5 upgrades to version 15 without losing existing locations"
   legacy.close();
 
   const upgraded=openDatabase(folder);
-  assert.equal(upgraded.schemaVersion, 17);
+  assert.equal(upgraded.schemaVersion, 18);
   assert.equal(upgraded.db.prepare("SELECT name FROM locations WHERE id='legacy-shop'").get().name,"Legacy Shop");
   const purchaseColumns=upgraded.db.pragma("table_info(purchases)").map(column=>column.name);
   assert.ok(purchaseColumns.includes("idempotency_key"));
@@ -943,7 +943,7 @@ test("GST and non-GST invoices save immutable shop and payment snapshots", async
   db.prepare("INSERT INTO locations(id,name,type,gstin) VALUES ('shop-gst','GST Shop','shop','08ABCDE1234F1Z5')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('gst-item','GST Item','accessory',18,100000)").run();
   const commerce=createCommerceService(db,auth);
-  commerce.createPurchase(owner,{locationId:"shop-gst",items:[{productId:"gst-item",quantity:2,unitCostMinor:50000}]});
+  commerce.createPurchase(owner,{locationId:"shop-gst",items:[{productId:"gst-item",quantity:3,unitCostMinor:50000}]});
   const gstSale=commerce.createSale(owner,{locationId:"shop-gst",invoiceType:"gst",customerName:"Buyer",customerStateCode:"08",paymentMethod:"UPI",paymentReference:"UPI-REF-1",items:[{productId:"gst-item",quantity:1,unitPriceMinor:100000}]});
   assert.equal(gstSale.taxMinor,18000);
   assert.equal(gstSale.totalMinor,118000);

@@ -15,7 +15,8 @@ function setup() {
     "002_batches_and_immutability.sql","003_persistent_app_storage.sql","004_returns_and_damage.sql",
     "005_transfer_batch_cost.sql","006_purchase_idempotency.sql","007_batch_selling_price.sql",
     "008_transfer_batch_price_layers.sql","009_legacy_import_archive.sql","010_legacy_commerce_ledgers.sql",
-    "011_legacy_catalog_mapping.sql","012_legacy_transaction_staging.sql","013_legacy_operational_history.sql"
+    "011_legacy_catalog_mapping.sql","012_legacy_transaction_staging.sql","013_legacy_operational_history.sql",
+    "016_imei_transfers.sql","017_sale_cost_confidence.sql","018_sale_invoice_snapshots.sql"
   ]) db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations",file),"utf8"));
   const auth=createAuthService(db);
   return {db,auth};
