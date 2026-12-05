@@ -160,8 +160,11 @@ test("owner controls product and location setup while staff cannot see purchase 
   const product=commerce.createProduct(owner,{name:"USB Cable",productType:"accessory",purchasePriceMinor:100,sellingPriceMinor:200,gstPercent:18,lowStockLimit:5});
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:shopA.id});
   const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
-  assert.equal(commerce.getLocations(staff).length,1);
-  assert.equal(commerce.getLocations(staff)[0].id,shopA.id);
+  const staffLocations=commerce.getLocations(staff);
+  assert.equal(staffLocations.length,2);
+  assert.ok(staffLocations.some(row=>row.id===shopA.id));
+  assert.ok(staffLocations.some(row=>row.name==="Main Godown"));
+  assert.equal("gstin" in staffLocations[0],false);
   assert.equal(commerce.getProducts(staff)[0].id,product.id);
   assert.equal("purchase_price_minor" in commerce.getProducts(staff)[0],false);
   const ownerOverview=commerce.getInventoryOverview(owner);
