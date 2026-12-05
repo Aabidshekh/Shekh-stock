@@ -80,3 +80,12 @@ test("staff mobile transfer requests defer IMEI assignment to owner approval",()
   assert.match(inventory,/Owner must assign exactly one unique available IMEI/);
   assert.match(main,/approveTransfer\(input\.token,input\.transferId,input\.deviceAssignments\)/);
 });
+
+
+test("staff GST invoices require and send the customer's state for correct IGST versus CGST/SGST",()=>{
+  const renderer=read("index.html");
+  assert.match(renderer,/id="swCustomerState"/);
+  assert.match(renderer,/Object\.entries\(GST_STATE_CODES\)/);
+  assert.match(renderer,/Select the customer state for a GST invoice/);
+  assert.match(renderer,/customerStateCode,paymentMethod:byId\("swPayment"\)/);
+});
