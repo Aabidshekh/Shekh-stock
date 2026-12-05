@@ -279,6 +279,76 @@ function createCommerceService(db, auth) {
     return {damageId,damageNumber,quantity:input.quantity};
   });
 
+  const createReplacementTx = db.transaction((user,input) => {
+    if (!input || typeof input.damageRecordId !== "string" || !input.damageRecordId.trim()) {
+      throw new Error("Select the damage record being replaced.");
+    }
+    const damage=db.prepare("SELECT * FROM damage_records WHERE id=?").get(input.damageRecordId);
+    if(!damage) throw new Error("Damage record was not found.");
+    const locationId=user.role==="owner"?(input.locationId||damage.location_id):user.locationId;
+    if(!locationId||locationId!==damage.location_id||!location.get(locationId)) {
+      throw new Error("Replacement must be received at the same active location as its damage record.");
+    }
+    const p=product.get(damage.product_id);
+    if(!p) throw new Error("The damaged product is no longer active.");
+    const quantity=input.quantity;
+    if(!Number.isInteger(quantity)||quantity<=0) throw new Error("Enter a valid replacement quantity.");
+    const imei=input.imei===undefined||input.imei===null?"":String(input.imei).trim();
+    if(p.product_type==="mobile"&&(quantity!==1||!/^\\d{15}$/.test(imei))) {
+      throw new Error("A mobile replacement must have quantity 1 and a new 15-digit IMEI.");
+    }
+    if(p.product_type!=="mobile"&&imei) throw new Error("IMEI is only accepted for mobile replacement items.");
+    const unitCostMinor=input.unitCostMinor;
+    if(!Number.isSafeInteger(unitCostMinor)||unitCostMinor<0) throw new Error("Enter a valid replacement cost.");
+    const sellingPriceMinor=input.unitSellingPriceMinor===undefined||input.unitSellingPriceMinor===null
+      ? p.selling_price_minor : input.unitSellingPriceMinor;
+    if(!Number.isSafeInteger(sellingPriceMinor)||sellingPriceMinor<0) throw new Error("Replacement selling price is invalid.");
+    const companyName=String(input.companyName||"").trim();
+    const note=String(input.note||"").trim();
+    if(companyName.length>120||note.length>200) throw new Error("Company name or note is too long.");
+    const idempotencyKey=String(input.idempotencyKey||"").trim();
+    if(idempotencyKey.length>160) throw new Error("Replacement request key is too long.");
+    const fingerprint=JSON.stringify({damageRecordId:damage.id,locationId,quantity,imei,unitCostMinor,sellingPriceMinor,companyName,note,createdBy:user.id});
+    if(idempotencyKey){
+      const existing=db.prepare("SELECT * FROM replacement_receipts WHERE idempotency_key=?").get(idempotencyKey);
+      if(existing){
+        if(existing.request_fingerprint!==fingerprint) throw new Error("This replacement request key was already used for a different receipt.");
+        return {replacementId:existing.id,replacementNumber:existing.replacement_number,quantity:existing.quantity,replayed:true};
+      }
+    }
+    const alreadyReceived=db.prepare("SELECT COALESCE(SUM(quantity),0) AS quantity FROM replacement_receipts WHERE damage_record_id=?").get(damage.id).quantity;
+    if(alreadyReceived+quantity>damage.quantity) throw new Error("Replacement quantity cannot exceed the damaged quantity still pending.");
+    if(p.product_type==="mobile"&&db.prepare("SELECT id FROM devices WHERE imei=?").get(imei)) {
+      throw new Error("This IMEI already exists. Enter the new replacement phone's unique IMEI.");
+    }
+    const replacementId=randomUUID();
+    const replacementNumber="REP-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
+    const batchId=randomUUID();
+    db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,supplier_name,reference_id)
+      VALUES (?,?,?,?,?,?,?,?,?,?)`).run(batchId,p.id,locationId,replacementNumber,quantity,quantity,unitCostMinor,sellingPriceMinor,companyName,replacementId);
+    let deviceId=null;
+    if(p.product_type==="mobile"){
+      deviceId=randomUUID();
+      db.prepare(`INSERT INTO devices(id,imei,product_id,location_id,batch_id,status,purchase_price_minor,selling_price_minor)
+        VALUES (?,?,?,?,?,'in_stock',?,?)`).run(deviceId,imei,p.id,locationId,batchId,unitCostMinor,sellingPriceMinor);
+    }
+    db.prepare(`INSERT INTO replacement_receipts(id,replacement_number,damage_record_id,location_id,product_id,device_id,quantity,unit_cost_minor,company_name,note,idempotency_key,request_fingerprint,created_by)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .run(replacementId,replacementNumber,damage.id,locationId,p.id,deviceId,quantity,unitCostMinor,companyName,note,idempotencyKey||null,idempotencyKey?fingerprint:null,user.id);
+    const current=balance.get(p.id,locationId)?.quantity||0;
+    setBalance.run(p.id,locationId,current+quantity);
+    movement.run(randomUUID(),p.id,null,locationId,quantity,"replacement","replacement",replacementId,user.id,note||"Company replacement received");
+    audit.run(randomUUID(),user.id,"replacement_received","replacement",replacementId,JSON.stringify({
+      damageRecordId:damage.id,productId:p.id,quantity,unitCostMinor,deviceId,imei:imei||null,companyName
+    }));
+    return {replacementId,replacementNumber,quantity,deviceId,replayed:false};
+  });
+
+  function createReplacement(token,input) {
+    const user=auth.requireSession(token);
+    return createReplacementTx(user,input||{});
+  }
+
   function createLocation(token,input){
     const user=auth.requireOwner(token);
     const name=String(input.name||"").trim();
