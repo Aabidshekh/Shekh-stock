@@ -108,7 +108,7 @@ function createCommerceService(db, auth) {
       let unitPriceMinor=item.unitPriceMinor;
       if(unitPriceMinor===undefined||unitPriceMinor===null){
         if(item.deviceId){
-          const device=db.prepare("SELECT selling_price_minor FROM devices WHERE id=? AND product_id=? AND location_id=? AND status='in_stock'").get(item.deviceId,item.productId,locationId);
+          const device=db.prepare("SELECT selling_price_minor FROM devices WHERE id=? AND product_id=? AND location_id=? AND status='in_stock' AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id)").get(item.deviceId,item.productId,locationId);
           unitPriceMinor=device?.selling_price_minor??p.selling_price_minor;
         }else{
           const batch=item.batchId
@@ -258,7 +258,7 @@ function createCommerceService(db, auth) {
     let unitCost=0;
     if(p.product_type==="mobile"){
       if(input.quantity!==1||!input.deviceId) throw new Error("Damaged mobile phones must be selected by IMEI.");
-      const device=db.prepare("SELECT * FROM devices WHERE id=? AND product_id=? AND location_id=? AND status IN ('in_stock','returned')").get(input.deviceId,p.id,locationId);
+      const device=db.prepare("SELECT * FROM devices WHERE id=? AND product_id=? AND location_id=? AND status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id)").get(input.deviceId,p.id,locationId);
       if(!device) throw new Error("Selected IMEI is not available at this location.");
       unitCost=device.purchase_price_minor;
       db.prepare("UPDATE devices SET status='damaged',location_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(device.id);
@@ -351,7 +351,7 @@ function createCommerceService(db, auth) {
     if(!db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(locationId))throw new Error("Select a valid active location.");
     const args=[locationId];let productWhere="";
     if(productId){if(!product.get(productId))throw new Error("Select a valid active product.");productWhere=" AND d.product_id=?";args.push(productId);}
-    return db.prepare("SELECT d.id,d.imei,d.product_id,p.name AS product_name,d.status FROM devices d JOIN products p ON p.id=d.product_id WHERE d.location_id=? AND d.status IN ('in_stock','returned')"+productWhere+" ORDER BY p.name,d.imei").all(...args);
+    return db.prepare("SELECT d.id,d.imei,d.product_id,p.name AS product_name,d.status FROM devices d JOIN products p ON p.id=d.product_id WHERE d.location_id=? AND d.status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=d.id)"+productWhere+" ORDER BY p.name,d.imei").all(...args);
   }
   function getProducts(token){
     const user=auth.requireSession(token);
@@ -560,7 +560,7 @@ function createCommerceService(db, auth) {
       (pi.quantity-COALESCE((SELECT SUM(pri.quantity) FROM purchase_return_items pri WHERE pri.purchase_item_id=pi.id),0)) AS returnable_quantity,
       b.batch_number,b.unit_selling_price_minor,
       (SELECT GROUP_CONCAT(d.imei, ', ') FROM devices d WHERE d.batch_id=pi.batch_id) AS imeis,
-      (SELECT GROUP_CONCAT(d.id || '|' || d.imei, ',') FROM devices d WHERE d.batch_id=pi.batch_id AND d.status IN ('in_stock','returned')) AS device_refs
+      (SELECT GROUP_CONCAT(d.id || '|' || d.imei, ',') FROM devices d WHERE d.batch_id=pi.batch_id AND d.status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=d.id)) AS device_refs
       FROM purchase_items pi JOIN products pr ON pr.id=pi.product_id
       LEFT JOIN batches b ON b.id=pi.batch_id
       WHERE pi.purchase_id=? ORDER BY pi.rowid`).all(purchaseId);
