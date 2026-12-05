@@ -2,13 +2,13 @@
 
 Audit date: 2026-12-05
 Branch: `desktop-foundation`
-Audited source: transfer approval, normalized replacement receipts, persistent owner notifications and IPC/preload contract tests are committed and verified in Windows CI run #519.
+Audited source: transfer approval, normalized replacement receipts, persistent owner notifications and IPC/preload contract tests are committed and verified in Windows CI run #526.
 
 ## Release and CI baseline
 
-- GitHub Actions run `47517062805` (run #519, commit `b319b5d5c47819c0c5f7cbe43ab16a718bfa6264`) completed successfully.
-- All 108 automated tests, dependency advisory review, Windows x64 NSIS installer build, and installer artifact upload passed.
-- The preload/main-process IPC contract audit found 56/56 invoke channels matched exactly one trusted handler; regression tests now enforce channel parity and the owner-only notification/staff sign-in gates.
+- GitHub Actions run `47521089903` (run #526, commit `c31fc8bce44176a6dd71fff8712a0644e5a62d2b`) completed successfully.
+- All 109 automated tests, dependency advisory review (0 vulnerabilities), Windows x64 NSIS installer build, and installer artifact upload passed.
+- The preload/main-process IPC contract audit found 56/56 invoke channels matched exactly one trusted handler; regression tests enforce channel parity, renderer-to-preload method exposure, and the owner-only notification/staff sign-in gates.
 - This verifies the CI build, not installation or runtime behavior on a user's Windows PC.
 - `main` is not part of this audit or change set.
 
@@ -88,3 +88,12 @@ Do not delete or bypass the compatibility `db` model, do not switch Dashboard KP
 - Extended operational-history regression coverage to explicitly assert the replacement ledger is present.
 - Run #519 passed 108/108 tests, dependency review, Windows x64 installer build, and installer artifact upload. Artifact retention is 14 days.
 - This is not a complete UI-to-service end-to-end audit and does not verify actual installation/runtime on the owner's PC or live multi-PC notifications.
+
+
+## CI verification update — 5 December 2026 (run #526)
+
+- 109/109 automated tests passed; no failures or skips.
+- Dependency advisory review reported 0 vulnerabilities.
+- Windows x64 NSIS installer build and artifact upload succeeded (artifact ID `15933356748`, 14-day retention).
+- Static IPC channel parity and renderer/preload bridge contract tests passed.
+- Actual installation, offline launch, database persistence, backup/restore, and hardware workflows still require testing on the owner's Windows PC.
