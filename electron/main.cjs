@@ -140,6 +140,7 @@ function registerHandlers() {
   handleTrusted("sale:create", (_event, input) => commerce.createSale(input.token,input.sale));
   handleTrusted("return:create", (_event, input) => commerce.createReturn(input.token,input.return));
   handleTrusted("damage:create", (_event, input) => commerce.createDamage(input.token,input.damage));
+  handleTrusted("replacement:create", (_event, input) => commerce.createReplacement(input.token,input.replacement));
   handleTrusted("sales:history", (_event, input) => commerce.getSalesHistory(input.token,input.filters));
   handleTrusted("sales:details", (_event, input) => commerce.getSaleDetails(input.token,input.saleId));
   handleTrusted("purchase:history", (_event, input) => commerce.getPurchaseHistory(input.token,input.filters));
