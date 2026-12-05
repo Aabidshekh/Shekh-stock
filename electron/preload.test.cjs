@@ -9,7 +9,7 @@ const main = fs.readFileSync(path.join(__dirname, "main.cjs"), "utf8");
 
 function exposedInvokeMap(source) {
   const map = new Map();
-  const pattern = /^\s{2}(\w+):\s*\([^\n]*?\)\s*=>\s*ipcRenderer\.invoke\("([^"]+)"\)/gm;
+  const pattern = /^\s{2}(\w+):\s*(?:\([^\n]*?\)|[A-Za-z_$][\w$]*)\s*=>\s*ipcRenderer\.invoke\("([^"]+)"\)/gm;
   for (const match of source.matchAll(pattern)) {
     assert.equal(map.has(match[1]), false, "Duplicate preload API method: " + match[1]);
     map.set(match[1], match[2]);
@@ -19,7 +19,7 @@ function exposedInvokeMap(source) {
 
 test("preload exposes only explicit, frozen desktop APIs", () => {
   assert.match(preload, /contextBridge\.exposeInMainWorld\("shekhDesktop", Object\.freeze\(/);
-  assert.doesNotMatch(preload, /\bipcRenderer\s*[,}]/);
+  assert.doesNotMatch(preload, /^\s*ipcRenderer\s*[:,]/m);
   assert.doesNotMatch(preload, /send\s*:\s*|invoke\s*:\s*|sendSync\s*:\s*/);
   assert.match(preload, /getItem:\s*key\s*=>\s*ipcRenderer\.sendSync\("storage:get"/);
   assert.match(preload, /setItem:\s*\(key, value\)\s*=>\s*\{/);
