@@ -27,7 +27,7 @@ test("owner notification IPC methods are exposed consistently and owner-gated in
     ["markNotificationRead","notifications:read"],
     ["markAllNotificationsRead","notifications:read-all"]
   ]){
-    assert.match(preload,new RegExp(method+"\\\\s*: input => ipcRenderer\\\\.invoke\\\\(\\\\\\""+channel+"\\\\\\""));
+    assert.ok(preload.includes(`${method}: input => ipcRenderer.invoke("${channel}"`),`${method} must map to ${channel}`);
     assert.ok(main.includes('handleTrusted("'+channel+'"'));
   }
   assert.match(service,/auth\\.requireOwner\\(token\\)/);
