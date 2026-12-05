@@ -93,6 +93,10 @@ test("shop staff can request, dispatch and partially receive only their transfer
   assert.equal(transferDetails.items[0].requested_quantity,4);
   assert.throws(()=>inventory.getTransferDetails(staffB,"missing-transfer"),/permitted locations/);
   const item=db.prepare("SELECT id FROM transfer_items WHERE transfer_id=?").get(transfer.transferId);
+  assert.throws(()=>inventory.approveTransfer(staffB,transfer.transferId),/Owner permission/);
+  assert.throws(()=>inventory.dispatchTransfer(owner,transfer.transferId),/approved by the owner/);
+  assert.equal(inventory.approveTransfer(owner,transfer.transferId).status,"approved");
+  assert.throws(()=>inventory.approveTransfer(owner,transfer.transferId),/pending transfer request/);
   inventory.dispatchTransfer(owner,transfer.transferId);
   assert.throws(()=>inventory.receiveTransfer(staffB,transfer.transferId,[{itemId:"not-an-item",quantity:1}]),/does not belong/);
   inventory.receiveTransfer(staffB,transfer.transferId,[{itemId:item.id,quantity:2}]);
