@@ -23,7 +23,7 @@ The existing business screens and visible dashboard still primarily use the lega
 
 Staff sign-in remains disabled intentionally. It must stay disabled until shop-specific permissions are enforced in every screen and backend operation. Staff must only see their assigned shop and must never see purchase cost or other shops' stock.
 
-Mobile transfers remain disabled in the normalized transfer service until an IMEI-level dispatch/receive workflow is implemented.
+The normalized transfer service now supports IMEI-level mobile dispatch and partial receipt, preserving device and batch identity. Owner approval/notification policy and full Windows workflow verification remain pending.
 
 ## External software data import
 
