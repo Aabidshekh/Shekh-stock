@@ -19,7 +19,7 @@
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
-- [x] Windows x64 installer built successfully in GitHub Actions on 5 December 2026 (run #519).
+- [x] Windows x64 installer built successfully in GitHub Actions on 5 December 2026 (run #526); 109/109 automated tests passed and the installer artifact was uploaded.
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
 
 ## Phase 2 — Data migration and source-of-truth transition (internal compatibility work, not a fresh-install requirement)
@@ -101,11 +101,11 @@
 ## Phase 6 — Backup, resilience, testing and release
 - [x] Automated Node tests cover authentication, lockout, staff transfer lifecycle/partial receipt, owner-only adjustments, staff scoping, purchase/FIFO sale, IMEI purchase/sale/return, damage accounting, immutable history, trusted-frame IPC enforcement, schema-v5-to-v21 upgrade, SQLite backup/restore integrity, full legacy backup preview validation, duplicate IMEI, whole-unit quantity validation, and normalized dashboard summary scope/aggregates.
 - [ ] New owner-only staff listing/deactivation test is added; verify it in the next CI run before treating it as passed.
-- [x] Verify transfer approval, IMEI stock-out, replacement receipts, owner notifications and IPC/preload contract coverage in Windows CI run #519: 108 automated tests passed and the Windows x64 installer was built and uploaded.
+- [x] Verify transfer approval, IMEI stock-out, replacement receipts, owner notifications and IPC/preload contract coverage in Windows CI run #526: 109 automated tests passed and the Windows x64 installer was built and uploaded.
 - [x] Dependency audit now reports 0 vulnerabilities; CI blocks builds if any npm vulnerability is reported.
 - [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales barcode auto-add to invoice cart, Stock Out barcode scanning, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
 - [x] Add focused tests for automatic backup concurrency, daily cadence, retention pruning, same-day restart behavior, and retry after backup failure (awaiting CI verification).
-- [x] Latest branch CI verified on commit `b319b5d5c47819c0c5f7cbe43ab16a718bfa6264` (run #519): 108/108 automated tests pass, dependency review passes, Windows x64 installer builds and uploads successfully. IPC contract tests verify all 56 preload invoke channels have exactly one trusted main-process handler. Browser smoke checks remain as recorded in the relevant workflow commits. Continue adding coverage for full migration cutover, dashboard reconciliation, external imports, barcode hardware and Android.
+- [x] Latest branch CI verified on commit `c31fc8bce44176a6dd71fff8712a0644e5a62d2b` (run #526): 109/109 automated tests pass, dependency review reports 0 vulnerabilities, Windows x64 NSIS installer builds and uploads successfully. IPC contract tests verify all 56 preload invoke channels have exactly one trusted main-process handler, and renderer bridge calls are checked against methods exposed by preload. Browser smoke checks remain as recorded in the relevant workflow commits. Continue adding coverage for full migration cutover, dashboard reconciliation, external imports, barcode hardware and Android.
 - [x] Add automatic daily local SQLite backup on app startup and while running (six-hour checks), atomic temporary-file promotion, same-day restart protection, and 30-day retention.
 - [x] Wait for an in-progress automatic backup to finish before closing SQLite during app shutdown; add a focused regression test (awaiting full CI).
 - [ ] Add configurable backup destination/retention and visible last-backup status; verify automatic backup/restore on Windows and second HDD / external drive.
@@ -127,7 +127,7 @@
 - [ ] iPhone support after the Windows and Android workflows are stable.
 
 ## Verified current status
-The latest GitHub Actions run #519 for commit `b319b5d5c47819c0c5f7cbe43ab16a718bfa6264` (5 December 2026) completed successfully: 108/108 automated tests passed, dependency review passed, and the Windows x64 NSIS installer was built and uploaded. The installer artifact is available from the run page for 14 days. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
+The latest GitHub Actions run #526 for commit `c31fc8bce44176a6dd71fff8712a0644e5a62d2b` (5 December 2026) completed successfully: 109/109 automated tests passed, dependency review reported 0 vulnerabilities, and the Windows x64 NSIS installer was built and uploaded. The installer artifact is available from the run page for 14 days. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
 
 The desktop app has an owner sign-in gate and SQLite persistence bridge. Schema v9–v13 add the immutable legacy JSON archive, normalized catalog and ledger staging tables, and historical transaction staging. The original full JSON snapshot remains in the compatibility key, and pre-migration SQLite backups are verified before staging. This prevents unconverted legacy records from being discarded while normalized migration is implemented. Location and product/opening-stock creation are wired to normalized SQLite. An owner-only read-only legacy migration preview is now available through the desktop preload bridge; it reports conflicts and validation blockers but deliberately does not activate or change legacy stock. Catalog, physical stock, and historical transaction staging now have owner-only actions in SQLite, with verified pre-migration backups and idempotent phase records. Purchases, completed sales, supplier payments, customer returns, damage, transfers, stock-outs, adjustments and purchase returns now have normalized historical rows plus immutable source payloads. These imports do not replay stock movements. A permission-scoped normalized SQLite dashboard summary API is now available through the trusted preload bridge, but the visible dashboard remains on the compatibility source until cutover can be reconciled safely. The active commerce screens still primarily read/write the legacy JSON compatibility state; normalized purchase, sale, return, damage, stock-out, transfer, inventory, and sales-history forms/APIs coexist but are not yet the sole active source of truth. Staff sign-in remains disabled intentionally. Do not use the unfinished migration as the only record system for live business transactions.
 
@@ -156,3 +156,11 @@ The desktop app has an owner sign-in gate and SQLite persistence bridge. Schema 
 - [x] Regression tests cover preload/handler parity, owner-gated notification API exposure, and the deliberate staff sign-in gate.
 - [x] CI run #519 on commit `b319b5d5c47819c0c5f7cbe43ab16a718bfa6264` passed 108/108 automated tests, dependency review, Windows x64 installer build, and artifact upload.
 - [ ] Continue UI-to-IPC integration and role/scope auditing for every visible workflow; static channel parity alone does not prove each screen sends correct data or enforces intended business permissions.
+
+
+## CI verification update — 5 December 2026 (run #526)
+- [x] All 109 automated tests passed (0 failed, 0 skipped).
+- [x] Dependency advisory review passed with 0 reported vulnerabilities.
+- [x] Windows x64 NSIS installer built successfully and uploaded as `Shekh-Stock-Windows-Installer` (artifact ID `15933356748`, 14-day retention).
+- [x] IPC channel parity and renderer-to-preload bridge contract tests passed.
+- [ ] Install and exercise this build on the owner's Windows PC; CI packaging alone does not prove first-run or runtime behavior.
