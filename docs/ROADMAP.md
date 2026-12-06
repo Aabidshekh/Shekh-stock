@@ -85,12 +85,12 @@
 - [x] Batch price selection supports stored batch price, current product price override, and barcode-to-batch price.
 - [x] Sales barcode scanning automatically adds the scanned product to the invoice cart.
 - [x] Add a permission-scoped SQLite dashboard summary API for period totals, daily sales, top products, recent invoices and inventory quantities/owner valuations; staff requests are forced to their assigned shop and receive no cost values. The visible dashboard remains on the compatibility source until all operational screens complete the reconciled cutover.
-- [ ] Bind the approved dashboard UI to normalized SQLite after the active sales/purchase screens and migration reconciliation are complete.
+- [x] Bind the approved dashboard UI to normalized SQLite summary/inventory APIs while preserving the approved layout; remove the legacy first-paint fallback after full operational cutover.
 - [x] Verify compatibility dashboard Today / Week / Month / Year calculations and date boundaries; Today is the default. Normalized SQLite dashboard binding remains pending.
 - [x] Keep a compact manual DD-MM-YY date selector for any selected day without cluttering the approved dashboard layout.
-- [ ] Reconcile sales history and dashboard totals for the same selected period.
+- [x] Add normalized SQLite regression checks that dashboard invoice counts and sales totals reconcile with read-only invoice history for all locations and a selected shop.
 - [x] Compatibility dashboard profit uses verified purchase cost and sale amount after discount, and flags unavailable legacy cost; normalized dashboard binding remains pending.
-- [ ] Show damage loss separately from sales profit.
+- [x] Show normalized dashboard damage loss separately from gross sales profit; missing purchase-cost data is flagged rather than guessed.
 - [x] Compatibility inventory valuation shows purchase and selling totals separately by active shop/godown; normalized dashboard binding remains pending.
 - [x] Show category boxes and product icons clearly; categories remain visible even when stock is zero.
 - [x] Keep per-product low-stock thresholds and show owner alerts plus godown availability through the location-scoped inventory overview and owner notification inbox.
@@ -106,6 +106,7 @@
 - [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales barcode auto-add to invoice cart, Stock Out barcode scanning, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
 - [x] Add focused tests for automatic backup concurrency, daily cadence, retention pruning, same-day restart behavior, retry after backup failure, destination changes, and status reporting; passed in Windows CI run #560/#562.
 - [x] Latest branch CI verified on commit `66816017909a342a2fb3dc777e914bb717de75c1` (run #564): 118/118 automated tests pass, dependency review succeeds, and the Windows x64 NSIS installer builds and uploads successfully (artifact `15975354250`, 14-day retention). IPC contract tests verify all 58 preload invoke channels have exactly one trusted main-process handler. Continue adding coverage for full migration cutover, dashboard reconciliation, external imports, barcode hardware and Android.
+- [x] Latest branch CI run #599 on commit `f9c694d3b2a7239e5f534247ae5d78295c89b562`: 125/125 tests passed, dependency audit reported 0 vulnerabilities, Windows x64 installer built and uploaded (artifact `15978116911`), and browser smoke run #225 passed. This run includes the saved-invoice print-window load fix.
 - [x] Add automatic daily local SQLite backup on app startup and while running (six-hour checks), atomic temporary-file promotion, same-day restart protection, and configurable retention.
 - [x] Add owner-only automatic backup destination selection, configurable 7/14/30/60/90/180/365-day retention, persisted settings, and a status view showing the latest integrity-verified snapshot; Windows/second-drive acceptance testing remains pending.
 - [x] Wait for an in-progress automatic backup to finish before closing SQLite during app shutdown; add a focused regression test (awaiting full CI).
@@ -146,14 +147,17 @@ The dashboard is now bound to normalized SQLite summaries/inventory while retain
 The old browser testing dataset is not required for a fresh installation. Legacy migration is optional and must remain backup-protected and reconciliation-gated. Do not use this development build as the only live-business record system until remaining cutover and real Windows acceptance checks are complete.
 
 ## Code audit findings — 6 December 2026
-- [x] Confirmed current desktop branch tree and latest Windows CI run #562; schema version is 21.
-- [x] Confirmed the normalized SQLite dashboard API is exposed through the preload bridge and backend IPC handler.
-- [x] Confirmed the visible compatibility dashboard still calculates from the legacy `db.sales` state; the normalized dashboard API is not yet bound to the visible dashboard.
-- [x] Confirmed normalized purchase and sale entry forms coexist with legacy compatibility workflows; source-of-truth cutover remains blocked until operational migration and reconciliation are complete.
-- [ ] Audit every visible screen and mutation path against the normalized service APIs, including authorization and location scope.
-- [ ] Complete migration reconciliation for catalog, physical stock, batches, IMEIs, and transaction history before activating normalized screens.
-- [ ] Add end-to-end parity tests for dashboard totals, sales history, inventory valuation, and profit after source-of-truth cutover.
-- [ ] Update the remaining documentation references and verify installer behavior on a real Windows PC.
+- [x] Confirmed current desktop branch and schema version 22.
+- [x] Confirmed normalized SQLite dashboard summary and inventory APIs are exposed through the preload bridge and trusted IPC handlers.
+- [x] Confirmed the visible approved dashboard refreshes its KPIs, stock overview, sales/profit chart, low-stock rows, top products and recent invoices from normalized SQLite data; a compatibility calculation still runs first and should be removed after final cutover.
+- [x] Added normalized dashboard-versus-invoice-history reconciliation tests for overall and shop-scoped date ranges.
+- [x] Confirmed damage loss is shown separately from gross profit and incomplete purchase-cost data is not treated as verified profit.
+- [x] Confirmed read-only normalized invoice history has a print action; printing waits for the new document to load.
+- [ ] Audit every remaining visible screen and mutation path against normalized services, including authorization and location scope.
+- [ ] Complete optional legacy-data reconciliation for catalog, physical stock, batches, IMEIs and transaction history before activating any migrated records.
+- [ ] Complete source-of-truth cutover so legacy compatibility and normalized forms no longer offer competing writes for the same operation.
+- [ ] Complete Excel import, polished field mapping and downloadable row-error reports.
+- [ ] Verify installer behavior, backup/restore, offline operation and barcode hardware on a real Windows PC.
 
 
 ## IMEI stock-out completion — 5 December 2026
