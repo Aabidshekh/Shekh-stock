@@ -240,3 +240,18 @@ test("Windows invoice history respects the selected shop and godown-wide view",(
   assert.match(renderer,/getSalesHistory\(\{token,filters\}\)/);
   assert.match(renderer,/Select a valid active shop to view its invoices/);
 });
+
+
+test("staff workspace exposes only assigned-shop sales and owner-approved transfer requests",()=>{
+  const renderer=read("index.html");
+  const start=renderer.indexOf("function createStaffWorkspace(");
+  const end=renderer.indexOf("function bindSqliteBackupControls(",start);
+  assert.ok(start>=0&&end>start,"Staff workspace boundaries must remain identifiable.");
+  const workspace=renderer.slice(start,end);
+  for(const method of ["createPurchase","createReplacement","createStockOut","createStockAdjustment","recordSupplierPayment","createPurchaseReturn","createCatalogCategory","createLocation","createProductWithOpeningStock"]){
+    assert.doesNotMatch(workspace,new RegExp("window\\.shekhDesktop\\."+method+"\\s*\\("),method+" must not be exposed in the staff workspace.");
+  }
+  assert.match(workspace,/window\\.shekhDesktop\\.createSale\\(/);
+  assert.match(workspace,/window\\.shekhDesktop\\.createTransfer\\(/);
+  assert.match(workspace,/window\\.shekhDesktop\\.getInventoryOverview\\(/);
+});
