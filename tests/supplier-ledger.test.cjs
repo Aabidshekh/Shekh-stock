@@ -23,6 +23,7 @@ function setup() {
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations","024_sale_taxable_revenue.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations","025_location_categories.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations","026_purchase_supplier_links.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations","027_purchase_return_gst.sql"),"utf8"));
   if(!db.pragma("table_info(batches)").some(column=>column.name==="barcode")) throw new Error("Batch barcode migration was not applied.");
   const auth=createAuthService(db);
   return {db,auth};
