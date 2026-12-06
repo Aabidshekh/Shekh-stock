@@ -135,6 +135,7 @@ function registerHandlers() {
   handleTrusted("transfer:receive", (_event, input) => inventory.receiveTransfer(input.token,input.transferId,input.items));
 
   handleTrusted("location:create", (_event, input) => commerce.createLocation(input.token,input.location));
+  handleTrusted("location:deactivate", (_event, input) => commerce.deactivateLocation(input.token,input.locationId));
   handleTrusted("location:update-gstin", (_event, input) => commerce.updateLocationGstin(input.token,input.locationId,input.gstin));
   handleTrusted("locations:list", (_event, input) => commerce.getLocations(input.token));
   handleTrusted("product:create", (_event, input) => commerce.createProduct(input.token,input.product));
