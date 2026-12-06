@@ -2089,8 +2089,21 @@ async function refreshSqliteCatalogCache(){
     if(!hasProductInScope)addCategoryLocation(category,location);
    }
   }
-  db.categoryLocations=categoryLocations;
-  db.categories=[...new Set([...nextProducts.map(p=>p.category).filter(Boolean),...Object.keys(categoryLocations)])];
+  const categoryPairs=Object.entries(categoryLocations).flatMap(([name,scopedNames])=>scopedNames.map(locationName=>{
+   const match=sqliteLocations.find(location=>location.name===locationName);
+   return match?{locationId:match.id,name}:null;
+  }).filter(Boolean));
+  await window.shekhDesktop.syncCatalogCategories({token,categories:categoryPairs});
+  const persistedCategories=await window.shekhDesktop.listCatalogCategories({token});
+  const normalizedCategoryLocations={};
+  persistedCategories.forEach(category=>{
+   const location=locationById.get(category.location_id);
+   if(!location)return;
+   if(!Array.isArray(normalizedCategoryLocations[category.name]))normalizedCategoryLocations[category.name]=[];
+   if(!normalizedCategoryLocations[category.name].includes(location.name))normalizedCategoryLocations[category.name].push(location.name);
+  });
+  db.categoryLocations=normalizedCategoryLocations;
+  db.categories=[...new Set([...nextProducts.map(p=>p.category).filter(Boolean),...Object.keys(normalizedCategoryLocations)])];
   save();return true;
  })();
  try{return await sqliteCatalogRefreshPromise;}finally{sqliteCatalogRefreshPromise=null;}
@@ -3440,32 +3453,63 @@ $("categoryManagerSave").textContent="Add Category";
 $("categoryManagerCancel").style.display="none";
 }
 function startCategoryEdit(category){
-const linked=db.products.filter(p=>productCategory(p)===category);
-if(linked.length)return appNotify('This category is linked to '+linked.length+' product(s). Change their categories in Product Edit. The category can be renamed once no products are linked to it.');
-editingCategoryName=category;
-$("categoryManagerName").value=category;
-$("categoryManagerSave").textContent="Save Changes";
-$("categoryManagerCancel").style.display="inline-block";
-$("categoryManagerName").focus();
+ const linked=catalogProducts(activeLocation).filter(p=>productCategory(p)===category);
+ if(linked.length)return appNotify('This category is linked to '+linked.length+' product(s). Change their categories in Product Edit. The category can be renamed once no products are linked to it.');
+ editingCategoryName=category;
+ $("categoryManagerName").value=category;
+ $("categoryManagerSave").textContent="Save Changes";
+ $("categoryManagerCancel").style.display="inline-block";
+ $("categoryManagerName").focus();
 }
-function deleteCategoryByName(category){
-const assigned=catalogProducts(activeLocation).filter(p=>productCategory(p)===category);
-const inStock=assigned.filter(p=>productLocationQty(p,activeLocation)>0);
-if(assigned.length){
- const details=inStock.length?inStock.length+" product(s) still have stock.":"This category has "+assigned.length+" product(s) linked to it.";
- return appNotify("WARNING: CATEGORY CANNOT BE DELETED\n\n"+details+"\n\nChange these products to another category or remove them from this location first. Product records, stock, and history will not be deleted.");
+async function getSqliteCategoryId(category){
+ const token=window.shekhDesktopSession?.token;
+ if(!token)throw new Error("Please sign in again.");
+ const locationRows=await window.shekhDesktop.getLocations({token});
+ const location=locationRows.find(row=>row.name===activeLocation);
+ if(!location)throw new Error("The active location is not available in SQLite.");
+ const rows=await window.shekhDesktop.listCatalogCategories({token,locationId:location.id});
+ const found=rows.find(row=>row.name.toLowerCase()===String(category).toLowerCase());
+ if(!found)throw new Error("This category is not yet saved in SQLite. Refresh the product catalog and try again.");
+ return {locationId:location.id,categoryId:found.id};
 }
-const warning="WARNING: You are about to delete '"+category+"' from '"+activeLocation+"'.\n\n• The category will be removed only from this location.\n• Categories at other locations will not be affected.\n• No product, stock, or transaction history will be deleted.\n• You can create this category again if needed.\n\nAre you sure you want to continue?";
-if(!confirm(warning))return;
-if(!confirm("FINAL CONFIRMATION\n\nDelete '"+category+"' from '"+activeLocation+"'?"))return;
-if(Array.isArray(db.categoryLocations?.[category])){
- db.categoryLocations[category]=db.categoryLocations[category].filter(loc=>loc!==activeLocation);
- if(!db.categoryLocations[category].length)delete db.categoryLocations[category];
-}
-db.categories=(db.categories||[]).filter(c=>c!==category);
-if(editingCategoryName===category)cancelCategoryEdit();
-save();render();
-appNotify("'"+category+"' category at '"+activeLocation+"' has been deleted. Product and stock data remain safe.");
+$("categoryManagerForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const name=$("categoryManagerName").value.trim();
+ if(!name)return appNotify("Enter a category name.");
+ const button=$("categoryManagerSave");button.disabled=true;
+ try{
+  const token=window.shekhDesktopSession?.token;
+  const locationRows=await window.shekhDesktop.getLocations({token});
+  const location=locationRows.find(row=>row.name===activeLocation);
+  if(!location)throw new Error("The active location is not available in SQLite.");
+  if(editingCategoryName){
+   const current=await getSqliteCategoryId(editingCategoryName);
+   await window.shekhDesktop.renameCatalogCategory({token,category:{...current,name}});
+   appNotify("Category renamed successfully.");
+  }else{
+   await window.shekhDesktop.createCatalogCategory({token,category:{locationId:location.id,name}});
+   appNotify("Category added successfully.");
+  }
+  await refreshSqliteCatalogCache();cancelCategoryEdit();render();
+ }catch(error){appNotify(error.message||"Category could not be saved.");}
+ finally{button.disabled=false;}
+});
+async function deleteCategoryByName(category){
+ const assigned=catalogProducts(activeLocation).filter(p=>productCategory(p)===category);
+ if(assigned.length){
+  const inStock=assigned.filter(p=>productLocationQty(p,activeLocation)>0);
+  const details=inStock.length?inStock.length+" product(s) still have stock.":"This category has "+assigned.length+" product(s) linked to it.";
+  return appNotify("WARNING: CATEGORY CANNOT BE DELETED\n\n"+details+"\n\nChange these products to another category first. Product records, stock, and history will not be deleted.");
+ }
+ const warning="WARNING: You are about to delete '"+category+"' from '"+activeLocation+"'.\n\n• The category will be removed only from this location.\n• Categories at other locations will not be affected.\n• No product, stock, or transaction history will be deleted.\n\nAre you sure you want to continue?";
+ if(!confirm(warning)||!confirm("FINAL CONFIRMATION\n\nDelete '"+category+"' from '"+activeLocation+"'?"))return;
+ try{
+  const token=window.shekhDesktopSession?.token,current=await getSqliteCategoryId(category);
+  await window.shekhDesktop.deleteCatalogCategory({token,category:current});
+  if(editingCategoryName===category)cancelCategoryEdit();
+  await refreshSqliteCatalogCache();render();
+  appNotify("'"+category+"' category at '"+activeLocation+"' has been deleted. Product and stock data remain safe.");
+ }catch(error){appNotify(error.message||"Category could not be deleted.");}
 }
 function deleteUnusedCategory(){
 const currentCategories=catalogCategories(activeLocation);
