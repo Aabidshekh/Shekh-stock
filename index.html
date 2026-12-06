@@ -2536,23 +2536,68 @@ function supplierPurchases(s){return db.purchases.filter(x=>x.supplierId===s.id|
 function supplierReturns(s){return db.purchaseReturns.filter(x=>x.supplierId===s.id||(!x.supplierId&&String(x.supplier||"").toLowerCase()===s.name.toLowerCase()));}
 function supplierPayments(s){return db.supplierPayments.filter(x=>x.supplierId===s.id);}
 function supplierTotals(s){const purchases=supplierPurchases(s).reduce((n,x)=>n+Number(x.unitPrice||0)*Number(x.qty||((x.imeis||[]).length)||0),0);const returns=supplierReturns(s).reduce((n,x)=>n+(x.costVerified&&x.unitCost!=null?Number(x.unitCost)*Number(x.qty||1):0),0);const payments=supplierPayments(s).reduce((n,x)=>n+Number(x.amount||0),0);const unknownReturns=supplierReturns(s).filter(x=>!x.costVerified||x.unitCost==null).length;return {purchases,returns,payments,balance:purchases-returns-payments,unknownReturns};}
-function renderSupplierLedger(){const id=$("supplierLedgerSelect").value,s=db.suppliers.find(x=>x.id===id);if(!s){$("supplierLedgerRows").innerHTML='<tr><td colspan="6">Select a supplier</td></tr>';return;}const t=supplierTotals(s);$("supplierLedgerPurchases").textContent=formatMoney(t.purchases);$("supplierLedgerReturns").textContent=formatMoney(t.returns);$("supplierLedgerPayments").textContent=formatMoney(t.payments);$("supplierLedgerBalance").textContent=formatMoney(t.balance)+(t.balance<0?" (Advance)":" (Due)");const entries=[];supplierPurchases(s).forEach(x=>entries.push({at:x.at,type:"Purchase",details:pname(product(x.productId)||{})+" · "+(x.reference||x.imei||x.qty+" units"),location:x.location,debit:Number(x.unitPrice||0)*Number(x.qty||((x.imeis||[]).length)||0),credit:0}));supplierReturns(s).forEach(x=>entries.push({at:x.at,type:"Purchase Return",details:pname(product(x.productId)||{})+" · "+(x.reference||x.imei||x.qty+" units"),location:x.location,debit:0,credit:x.costVerified&&x.unitCost!=null?Number(x.unitCost)*Number(x.qty||1):0,unknown:!x.costVerified||x.unitCost==null}));supplierPayments(s).forEach(x=>entries.push({at:x.at,type:"Payment",details:formatMoney(x.amount)+" · "+x.mode+" · "+(x.reference||""),location:"All Locations",debit:0,credit:Number(x.amount||0)}));entries.sort((a,b)=>String(a.at||"").localeCompare(String(b.at||"")));let balance=0;$("supplierLedgerRows").innerHTML=entries.map(x=>{balance+=x.debit-x.credit;return '<tr><td>'+date(x.at)+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.details)+(x.unknown?' · Cost unknown':'')+'</td><td>'+esc(x.location||"-")+'</td><td>'+formatMoney(x.debit||x.credit)+'</td><td>'+formatMoney(balance)+'</td></tr>';}).join("")||'<tr><td colspan="6">No supplier transactions yet</td></tr>';if(t.unknownReturns)$("supplierLedgerRows").innerHTML+='<tr><td colspan="6">Note: '+t.unknownReturns+' purchase return(s) have unverified cost and are excluded from return credit.</td></tr>';}
-function renderSupplierAccounts(){$("supplierAccountRows").innerHTML=db.suppliers.map(s=>{const t=supplierTotals(s);return '<tr><td>'+esc(s.name)+'</td><td>'+formatMoney(t.purchases)+'</td><td>'+formatMoney(t.returns)+(t.unknownReturns?" *":"")+'</td><td>'+formatMoney(t.payments)+'</td><td><strong>'+formatMoney(t.balance)+(t.balance<0?" Advance":" Due")+'</strong></td></tr>';}).join("")||'<tr><td colspan="5">No suppliers added</td></tr>';}
-function renderSuppliers(){
-const q=($("supplierSearch")?.value||"").toLowerCase(),rows=db.suppliers.filter(s=>(s.name+" "+(s.phone||"")+" "+(s.gstin||"")+" "+(s.address||"")).toLowerCase().includes(q));
-$("supplierRows").innerHTML=rows.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+esc(s.phone||"-")+'</td><td>'+esc(s.gstin||"-")+'</td><td>'+esc(s.address||"-")+'</td><td><button type="button" class="secondary" onclick="editSupplier(\''+s.id+'\')">Edit</button></td></tr>').join("")||'<tr><td colspan="5">No suppliers added</td></tr>';
-$("supplierOptions").innerHTML=db.suppliers.map(s=>'<option value="'+esc(s.name)+'"></option>').join("");
-$("purchaseReturnSupplier").innerHTML=db.suppliers.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("")||'<option value="">Add supplier first</option>';
-$("supplierPaymentSupplier").innerHTML=db.suppliers.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("");$("supplierLedgerSelect").innerHTML=db.suppliers.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("");renderSupplierAccounts();renderSupplierLedger();
+let sqliteSuppliersLoaded=false,sqliteSupplierSummary=[];
+async function refreshSqliteSuppliers(){
+ const token=window.shekhDesktopSession?.token;
+ if(!token||window.shekhDesktopSession?.role!=="owner")return false;
+ const [suppliers,summary]=await Promise.all([window.shekhDesktop.listSuppliers({token}),window.shekhDesktop.getSupplierAccountSummary({token})]);
+ db.suppliers=suppliers.map(row=>({id:row.id,name:row.name,phone:row.phone||"",gstin:row.gstin||"",address:row.address||"",note:row.note||"",createdAt:row.created_at}));
+ sqliteSupplierSummary=summary||[];sqliteSuppliersLoaded=true;return true;
 }
-function editSupplier(id){
-const s=db.suppliers.find(x=>x.id===id);if(!s)return;
-const name=prompt("Supplier name:",s.name);if(name===null)return;if(!name.trim())return appNotify("Supplier name required");
-const phone=prompt("Mobile number:",s.phone||"");if(phone===null)return;
-const gstin=prompt("GSTIN (optional):",s.gstin||"");if(gstin===null)return;
-if(gstin.trim()&&!/^[0-9A-Z]{15}$/i.test(gstin.trim()))return appNotify("GSTIN must be 15 alphanumeric characters");
-const address=prompt("Address:",s.address||"");if(address===null)return;
-s.name=name.trim();s.phone=phone.trim();s.gstin=gstin.trim().toUpperCase();s.address=address.trim();save();renderSuppliers();renderPurchases();
+async function renderSqliteSupplierLedger(){
+ const token=window.shekhDesktopSession?.token,supplierId=$("supplierLedgerSelect").value;
+ if(!token||!supplierId){$("supplierLedgerRows").innerHTML='<tr><td colspan="6">Select a supplier</td></tr>';return;}
+ try{
+  const entries=await window.shekhDesktop.getSupplierLedger({token,supplierId});
+  let balance=0;
+  $("supplierLedgerRows").innerHTML=entries.map(row=>{
+   balance+=Number(row.debit_minor||0)-Number(row.credit_minor||0);
+   return '<tr><td>'+date(row.at)+'</td><td>'+esc(row.type)+'</td><td>'+esc(row.reference||"-")+'</td><td>'+esc(row.location||"-")+'</td><td>'+formatMoney(Number(row.debit_minor||row.credit_minor||0)/100)+'</td><td>'+formatMoney(balance/100)+'</td></tr>';
+  }).join("")||'<tr><td colspan="6">No supplier transactions yet</td></tr>';
+ }catch(error){$("supplierLedgerRows").innerHTML='<tr><td colspan="6">'+esc(error.message||"Supplier ledger could not be loaded")+'</td></tr>';}
+}
+function renderSupplierLedger(){
+ if(document.body.classList.contains("ss-desktop-mode")&&window.shekhDesktopSession?.role==="owner"){void renderSqliteSupplierLedger();return;}
+ const id=$("supplierLedgerSelect").value,s=db.suppliers.find(x=>x.id===id);if(!s){$("supplierLedgerRows").innerHTML='<tr><td colspan="6">Select a supplier</td></tr>';return;}const t=supplierTotals(s);$("supplierLedgerPurchases").textContent=formatMoney(t.purchases);$("supplierLedgerReturns").textContent=formatMoney(t.returns);$("supplierLedgerPayments").textContent=formatMoney(t.payments);$("supplierLedgerBalance").textContent=formatMoney(t.balance)+(t.balance<0?" (Advance)":" (Due)");const entries=[];supplierPurchases(s).forEach(x=>entries.push({at:x.at,type:"Purchase",details:pname(product(x.productId)||{})+" · "+(x.reference||x.imei||x.qty+" units"),location:x.location,debit:Number(x.unitPrice||0)*Number(x.qty||((x.imeis||[]).length)||0),credit:0}));supplierReturns(s).forEach(x=>entries.push({at:x.at,type:"Purchase Return",details:pname(product(x.productId)||{})+" · "+(x.reference||x.imei||x.qty+" units"),location:x.location,debit:0,credit:x.costVerified&&x.unitCost!=null?Number(x.unitCost)*Number(x.qty||1):0,unknown:!x.costVerified||x.unitCost==null}));supplierPayments(s).forEach(x=>entries.push({at:x.at,type:"Payment",details:formatMoney(x.amount)+" · "+x.mode+" · "+(x.reference||""),location:"All Locations",debit:0,credit:Number(x.amount||0)}));entries.sort((a,b)=>String(a.at||"").localeCompare(String(b.at||"")));let balance=0;$("supplierLedgerRows").innerHTML=entries.map(x=>{balance+=x.debit-x.credit;return '<tr><td>'+date(x.at)+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.details)+(x.unknown?' · Cost unknown':'')+'</td><td>'+esc(x.location||"-")+'</td><td>'+formatMoney(x.debit||x.credit)+'</td><td>'+formatMoney(balance)+'</td></tr>';}).join("")||'<tr><td colspan="6">No supplier transactions yet</td></tr>';if(t.unknownReturns)$("supplierLedgerRows").innerHTML+='<tr><td colspan="6">Note: '+t.unknownReturns+' purchase return(s) have unverified cost and are excluded from return credit.</td></tr>';
+}
+function renderSupplierAccounts(){
+ if(document.body.classList.contains("ss-desktop-mode")&&window.shekhDesktopSession?.role==="owner"){
+  $("supplierAccountRows").innerHTML=sqliteSupplierSummary.map(s=>{
+   const balance=Number(s.purchases_minor||0)-Number(s.returns_minor||0)-Number(s.payments_minor||0);
+   return '<tr><td>'+esc(s.name)+'</td><td>'+formatMoney(Number(s.purchases_minor||0)/100)+'</td><td>'+formatMoney(Number(s.returns_minor||0)/100)+'</td><td>'+formatMoney(Number(s.payments_minor||0)/100)+'</td><td><strong>'+formatMoney(balance/100)+(balance<0?" Advance":" Due")+'</strong></td></tr>';
+  }).join("")||'<tr><td colspan="5">No suppliers added</td></tr>';
+  return;
+ }
+ $("supplierAccountRows").innerHTML=db.suppliers.map(s=>{const t=supplierTotals(s);return '<tr><td>'+esc(s.name)+'</td><td>'+formatMoney(t.purchases)+'</td><td>'+formatMoney(t.returns)+(t.unknownReturns?" *":"")+'</td><td>'+formatMoney(t.payments)+'</td><td><strong>'+formatMoney(t.balance)+(t.balance<0?" Advance":" Due")+'</strong></td></tr>';}).join("")||'<tr><td colspan="5">No suppliers added</td></tr>';
+}
+function renderSuppliers(){
+ if(document.body.classList.contains("ss-desktop-mode")&&window.shekhDesktopSession?.role==="owner"&&!sqliteSuppliersLoaded){
+  sqliteSuppliersLoaded=true;
+  void refreshSqliteSuppliers().then(()=>renderSuppliers()).catch(error=>{sqliteSuppliersLoaded=false;appNotify(error.message||"SQLite supplier list could not be loaded.");});
+  return;
+ }
+ const q=($("supplierSearch")?.value||"").toLowerCase(),rows=db.suppliers.filter(s=>(s.name+" "+(s.phone||"")+" "+(s.gstin||"")+" "+(s.address||"")).toLowerCase().includes(q));
+ $("supplierRows").innerHTML=rows.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+esc(s.phone||"-")+'</td><td>'+esc(s.gstin||"-")+'</td><td>'+esc(s.address||"-")+'</td><td><button type="button" class="secondary" onclick="editSupplier(\''+s.id+'\')">Edit</button></td></tr>').join("")||'<tr><td colspan="5">No suppliers added</td></tr>';
+ $("supplierOptions").innerHTML=db.suppliers.map(s=>'<option value="'+esc(s.name)+'"></option>').join("");
+ $("purchaseReturnSupplier").innerHTML=db.suppliers.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("")||'<option value="">Add supplier first</option>';
+ $("supplierPaymentSupplier").innerHTML=db.suppliers.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("");
+ $("supplierLedgerSelect").innerHTML=db.suppliers.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("");
+ renderSupplierAccounts();renderSupplierLedger();
+}
+async function editSupplier(id){
+ const s=db.suppliers.find(x=>x.id===id);if(!s)return;
+ const name=prompt("Supplier name:",s.name);if(name===null)return;if(!name.trim())return appNotify("Supplier name required");
+ const phone=prompt("Mobile number:",s.phone||"");if(phone===null)return;
+ const gstin=prompt("GSTIN (optional):",s.gstin||"");if(gstin===null)return;
+ if(gstin.trim()&&!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/i.test(gstin.trim()))return appNotify("Enter a valid 15-character GSTIN");
+ const address=prompt("Address:",s.address||"");if(address===null)return;
+ if(document.body.classList.contains("ss-desktop-mode")&&window.shekhDesktopSession?.role==="owner"){
+  try{await window.shekhDesktop.updateSupplier({token:window.shekhDesktopSession.token,supplier:{supplierId:id,name:name.trim(),phone:phone.trim(),gstin:gstin.trim().toUpperCase(),address:address.trim(),note:s.note||""}});sqliteSuppliersLoaded=false;await refreshSqliteSuppliers();renderSuppliers();appNotify("Supplier details updated in SQLite.");}
+  catch(error){appNotify(error.message||"Supplier could not be updated.");}
+  return;
+ }
+ const note=prompt("Note:",s.note||"");if(note===null)return;
+ s.name=name.trim();s.phone=phone.trim();s.gstin=gstin.trim().toUpperCase();s.address=address.trim();s.note=note.trim();save();renderSuppliers();renderPurchases();
 }
 function syncPurchaseReturn(){
 const supplierId=$("purchaseReturnSupplier").value,loc=$("purchaseReturnLocation").value,productSelect=$("purchaseReturnProduct"),previousProduct=productSelect.value,availableProducts=catalogProducts(loc);productSelect.innerHTML=availableProducts.map(p=>'<option value="'+p.id+'">'+esc(pname(p))+'</option>').join("");if(availableProducts.some(p=>p.id===previousProduct))productSelect.value=previousProduct;const p=product(productSelect.value),select=$("purchaseReturnBatch");
