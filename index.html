@@ -1465,7 +1465,7 @@ body.ss-desktop-mode #suppliers .panel:has(#supplierPaymentForm){display:none!im
                 for(const row of (preview.referenceErrors||[]))errorRows.push([row.line,"Database reference",row.message]);
                 for(const message of (preview.blockers||[]))errorRows.push(["","Import blocker",message]);
                 for(const issue of (chosen.issues||[]))errorRows.push([issue.line,"File issue",issue.message]);
-                const csv="\\uFEFF"+errorRows.map(row=>row.map(csvCell).join(",")).join("\\r\\n");
+                const csv="\uFEFF"+errorRows.map(row=>row.map(csvCell).join(",")).join("\r\n");
                 const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
                 const link=document.createElement("a");link.href=url;link.download=(chosen.fileName||"import").replace(/\\.[^.]+$/,"")+"_errors.csv";document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
               }
