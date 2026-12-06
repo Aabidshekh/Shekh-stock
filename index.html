@@ -3101,6 +3101,7 @@ async function renderSqliteInventoryOverview(){
  if(!body||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
  body.innerHTML="<tr><td colspan='6'>Loading normalized stock…</td></tr>";
  try{
+  await refreshSqliteCatalogCache();
   const all=await window.shekhDesktop.getInventoryOverview({token:window.shekhDesktopSession.token});
   const rows=all.filter(row=>isGodownView()||row.location_name===activeLocation);
   body.innerHTML=rows.map(row=>"<tr><td>"+esc(row.name)+"</td><td>"+esc(row.category||"Uncategorized")+"</td><td>"+esc(row.product_type)+"</td><td>"+esc(row.location_name)+"</td><td><strong>"+Number(row.quantity||0)+"</strong></td><td>"+(row.is_low_stock?"<span style='color:#b77908;font-weight:750'>Low</span>":"<span style='color:#16813a'>OK</span>")+"</td></tr>").join("")||"<tr><td colspan='6'>No normalized products or active locations found.</td></tr>";
