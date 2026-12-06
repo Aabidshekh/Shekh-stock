@@ -34,5 +34,11 @@ SET taxable_total_minor = CASE
   WHEN json_valid(legacy_metadata_json)
     AND json_extract(legacy_metadata_json,'$.source.taxableTotal') IS NOT NULL
   THEN MAX(0,CAST(ROUND(CAST(json_extract(legacy_metadata_json,'$.source.taxableTotal') AS REAL)*100) AS INTEGER))
+  WHEN EXISTS(
+    SELECT 1 FROM sale_items si
+    WHERE si.sale_id=sales.id AND json_valid(si.legacy_metadata_json)
+      AND lower(COALESCE(json_extract(si.legacy_metadata_json,'$.source.taxType'),'exclusive'))='inclusive'
+  )
+  THEN COALESCE((SELECT SUM(si.taxable_line_minor) FROM sale_items si WHERE si.sale_id=sales.id),0)
   ELSE MAX(0,subtotal_minor-discount_minor)
 END;
