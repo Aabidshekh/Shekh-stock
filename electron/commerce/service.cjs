@@ -229,7 +229,7 @@ function createCommerceService(db, auth) {
     }
     db.prepare("UPDATE sales SET status='completed' WHERE id=?").run(saleId);
     audit.run(randomUUID(),user.id,"sale_completed","sale",saleId,JSON.stringify({invoiceNumber,itemCount:prepared.length,totalMinor:total}));
-    return {saleId,invoiceNumber,subtotalMinor:subtotal,discountMinor:discount,taxMinor:tax,totalMinor:total};
+    return {saleId,invoiceNumber,subtotalMinor:subtotal,discountMinor:discount,taxableTotalMinor:taxable,taxMinor:tax,totalMinor:total};
   });
 
   const createReturnTx = db.transaction((user,input) => {
