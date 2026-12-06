@@ -2961,12 +2961,12 @@ if(!locations.includes(name))return;
 const type=db.locationTypes[name];
 if(locations.filter(x=>db.locationTypes[x]===type).length<=1)return appNotify("At least one "+(type==="shop"?"shop":"godown")+" must remain.");
 if(locationInUse(name))return appNotify("This location contains stock or transaction history and cannot be removed to protect your data.");
-if(!confirm("Are you sure you want to deactivate "+name+"? It will be hidden from active locations; historical records will remain محفوظ."))return;
+if(!confirm("Are you sure you want to deactivate "+name+"? It will be hidden from active locations; historical records will be preserved."))return;
 try{
  const token=window.shekhDesktopSession?.token,rows=await window.shekhDesktop.getLocations({token}),location=rows.find(row=>row.name===name);
  if(!location)throw new Error("Location was not found in SQLite.");
  await window.shekhDesktop.deactivateLocation({token,locationId:location.id});
- locations=locations.filter(x=>x!==name);delete db.locationTypes[name];delete db.locationGstins?.[name];db.locations=locations;
+ locations=locations.filter(x=>x!==name);delete db.locationTypes[name];if(db.locationGstins)delete db.locationGstins[name];db.locations=locations;
  if(activeLocation===name){activeLocation=locations.find(x=>db.locationTypes[x]==="shop")||locations[0];localStorage.setItem(ACTIVE_LOCATION_KEY,activeLocation);}
  save();await refreshSqliteCatalogCache();render();appNotify(name+" has been deactivated. Historical records remain preserved.");
 }catch(error){appNotify(error.message||"Location could not be deactivated.");}
