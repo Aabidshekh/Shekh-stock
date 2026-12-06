@@ -7,6 +7,14 @@ const { openDatabase } = require("../electron/database/database.cjs");
 const { createAuthService } = require("../electron/security/auth.cjs");
 const { createCommerceService } = require("../electron/commerce/service.cjs");
 
+async function loginStaff(auth,username,password){
+  const first=await auth.login({username,password});
+  if(!first.user.mustChangePassword)return first.token;
+  const changedPassword=password+"-Changed!";
+  await auth.changePassword(first.token,password,changedPassword);
+  return (await auth.login({username,password:changedPassword})).token;
+}
+
 test("location-scoped categories persist in SQLite and enforce owner-only safe edits", async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "shekh-categories-"));
   const opened = openDatabase(directory);
@@ -49,7 +57,7 @@ test("location-scoped categories persist in SQLite and enforce owner-only safe e
     ]).created, 0);
 
     await auth.createStaff(owner, { username: "staff", displayName: "Staff", password: "Staff-Password-42!", locationId: "shop-a" });
-    const staff = (await auth.login({ username: "staff", password: "Staff-Password-42!" })).token;
+    const staff = await loginStaff(auth,"staff","Staff-Password-42!");
     assert.throws(() => commerce.listCatalogCategories(staff, "shop-a"), /Owner permission/);
     assert.throws(() => commerce.createCatalogCategory(staff, { locationId: "shop-a", name: "Nope" }), /Owner permission/);
 
