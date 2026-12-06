@@ -596,7 +596,7 @@ function createCommerceService(db, auth) {
       .run(barcode,name,brand,model,category,purchase,selling,gst,low,icon,hsnCode,saleTaxType,productId);
     const scopes=db.prepare("SELECT location_id FROM product_location_catalog WHERE product_id=?").all(productId);
     for(const scope of scopes)ensureCatalogCategory(user,scope.location_id,category||"Uncategorized");
-    audit.run(randomUUID(),user.id,"product_updated","product",productId,JSON.stringify({name,barcode,category,purchasePriceMinor:purchase,sellingPriceMinor:selling,gstPercent:gst,lowStockLimit:low}));
+    audit.run(randomUUID(),user.id,"product_updated","product",productId,JSON.stringify({name,barcode,category,purchasePriceMinor:purchase,sellingPriceMinor:selling,gstPercent:gst,lowStockLimit:low,icon,hsnCode,saleTaxType}));
     return {id:productId,name,productType:current.product_type};
   }
   function deactivateProduct(token,productId) {
