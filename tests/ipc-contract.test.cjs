@@ -249,9 +249,9 @@ test("staff workspace exposes only assigned-shop sales and owner-approved transf
   assert.ok(start>=0&&end>start,"Staff workspace boundaries must remain identifiable.");
   const workspace=renderer.slice(start,end);
   for(const method of ["createPurchase","createReplacement","createStockOut","createStockAdjustment","recordSupplierPayment","createPurchaseReturn","createCatalogCategory","createLocation","createProductWithOpeningStock"]){
-    assert.doesNotMatch(workspace,new RegExp("window\\.shekhDesktop\\."+method+"\\s*\\("),method+" must not be exposed in the staff workspace.");
+    assert.equal(workspace.includes("window.shekhDesktop."+method+"("),false,method+" must not be exposed in the staff workspace.");
   }
-  assert.match(workspace,/window\\.shekhDesktop\\.createSale\\(/);
-  assert.match(workspace,/window\\.shekhDesktop\\.createTransfer\\(/);
-  assert.match(workspace,/window\\.shekhDesktop\\.getInventoryOverview\\(/);
+  assert.equal(workspace.includes("window.shekhDesktop.createSale("),true);
+  assert.equal(workspace.includes("window.shekhDesktop.createTransfer("),true);
+  assert.equal(workspace.includes("window.shekhDesktop.getInventoryOverview("),true);
 });
