@@ -1304,7 +1304,7 @@ body.ss-desktop-mode #suppliers .panel:has(#supplierPaymentForm){display:none!im
           if(sale.seller_state_code&&sale.customer_state_code&&sale.seller_state_code!==sale.customer_state_code)taxSummary="IGST: "+formatMoney(taxMinor/100);
           else{const cgst=Math.round(taxMinor/2);taxSummary="CGST: "+formatMoney(cgst/100)+" · SGST: "+formatMoney((taxMinor-cgst)/100);}
         }
-        target.textContent=sale.invoice_number+" · "+items.map(item=>item.product_name+" × "+item.quantity+(item.imei?" · IMEI "+item.imei:"")).join(" | ")+" · Total "+money(sale.total_minor);
+        target.textContent=sale.invoice_number+" · "+items.map(item=>item.product_name+" × "+item.quantity+(item.imei?" · IMEI "+item.imei:"")).join(" | ")+" · Taxable "+money(sale.taxable_total_minor)+" · Total "+money(sale.total_minor);
         const printButton=document.createElement("button");printButton.type="button";printButton.textContent="Print Invoice";
         printButton.addEventListener("click",()=>printSqliteInvoice(sale,items,taxSummary));
         target.appendChild(printButton);
