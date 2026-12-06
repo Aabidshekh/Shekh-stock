@@ -1561,3 +1561,23 @@ test("staff sales, invoices, returns and inventory remain restricted to the assi
   assert.equal(commerce.getInventoryOverview(staff).every(row=>row.location_id==="shop-a"),true);
   db.close();
 });
+
+
+test("staff damage write-offs can affect only their assigned shop", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner-damage-scope",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner-damage-scope",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','USB Cable','accessory')").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"p1",quantity:2,unitCostMinor:200}]});
+  commerce.createPurchase(owner,{locationId:"shop-b",supplierName:"Supplier",items:[{productId:"p1",quantity:2,unitCostMinor:200}]});
+  await auth.createStaff(owner,{username:"damage-staff",displayName:"Shop A Staff",password:"Temporary-Password-42!",locationId:"shop-a"});
+  const staff=await loginStaff(auth,"damage-staff","Temporary-Password-42!");
+  assert.throws(()=>commerce.createDamage(staff,{locationId:"shop-b",productId:"p1",quantity:1,reason:"Wrong shop"}),/assigned shop/);
+  const damage=commerce.createDamage(staff,{locationId:"shop-a",productId:"p1",quantity:1,reason:"Damaged accessory"});
+  assert.ok(damage.damageId);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,1);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-b'").get().quantity,2);
+  db.close();
+});
