@@ -4,7 +4,7 @@ The desktop app keeps its database under Electron's per-user application data di
 
 ## Current schema
 
-The current schema is version **22**. The initial schema creates locations, users, products, inventory balances, stock movements, IMEI devices, sales, sale items, transfers, transfer items, audit logs, and app settings.
+The current schema is version **27**. The initial schema creates locations, users, products, inventory balances, stock movements, IMEI devices, sales, sale items, transfers, transfer items, audit logs, and app settings.
 
 Numbered migrations add:
 - FIFO cost batches and immutable stock movement, audit, and completed-sale protections.
@@ -21,18 +21,22 @@ Numbered migrations add:
 - Persistent owner notifications (schema v21).
 - Good/damaged customer return condition and links from damaged return items to damage-register entries, preventing damaged goods from re-entering usable stock (schema v22).
 - Unique Code 39 barcode on every stock batch, with lookup, owner relabeling, duplicate prevention across product/batch barcodes, and batch inventory overview (schema v23).
+- GST-exclusive taxable revenue snapshots for sales and immutable invoice history (schema v24).
+- Location-scoped normalized category catalog and product-location category scopes (schema v25).
+- Stable supplier IDs linked to normalized purchases (schema v26).
+- GST snapshots and cumulative paise allocation on supplier purchase returns, so returned tax credits reconcile to the original purchase line even across partial returns (schema v27).
 
 Quantities are stored as numeric values with application-level whole-unit validation for the current phone/accessory inventory workflows. Currency values are stored as integer minor units (paise) to avoid floating-point currency errors.
 
 ## Current data-path status
 
-The desktop shell, owner authentication, SQLite persistence bridge, and location/product/opening-stock creation are connected to SQLite.
+The installed desktop application uses the normalized SQLite database for owner/staff authentication, locations, products, location-scoped categories, purchases, sales, customer returns, supplier records/payments/purchase returns, stock out and adjustments, transfers, damage/replacement, inventory, dashboard summaries, reports, notifications, and backup/restore APIs.
 
-The existing business screens still primarily use the legacy `shekh-stock-v3` JSON app-state record, persisted in the `app_kv` compatibility table. Normalized purchase, sale, good/damaged return, damage, transfer, inventory overview, and sales-history services/forms are connected in dedicated SQLite panels. The legacy compatibility screens still coexist and the full owner workflow source-of-truth cutover and dashboard reconciliation remain pending.
+The renderer still keeps a compatibility cache in the `app_kv` table for older screens and browser compatibility. Windows desktop mode has already moved the approved dashboard, invoice history, supplier directory/ledger, and several operational forms to normalized SQLite, and hides legacy transaction panels where the normalized workflow is active. This remains a staged source-of-truth cutover: each remaining compatibility screen must pass parity, permission, location-scope, and reconciliation tests before its legacy write path is removed.
 
-External CSV/TSV/TXT imports currently support products, suppliers, customers, locations and opening stock. Each import is owner-only, preflighted, backed up and transactional; opening stock writes batches, balances, movements and IMEI device records. Excel and historical invoice imports are not yet supported.
+External CSV/TSV/TXT/XLSX imports support products, suppliers, customers, locations and opening stock. The owner-only flow includes workbook sheet selection, in-app field mapping, sample templates, row-error CSV export, backup, preflight and transactional commit. Legacy transaction history has a separate read-only preview/staging/reconciliation path; it is not silently mixed into fresh-install data.
 
-Do not use this unfinished migration as the only source of live business records.
+Do not use this development branch as the only source of live business records until the remaining source-of-truth cutover and real Windows acceptance checks are complete.
 
 ## Migration rules
 
