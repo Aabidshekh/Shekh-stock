@@ -970,6 +970,8 @@ test("SQLite dashboard summary aggregates normalized sales and inventory with st
   assert.equal(staffSummary.totals.invoice_count,1);
   assert.equal(staffSummary.totals.sales_minor,500);
   assert.equal(staffSummary.inventory.units,3);
+  assert.equal("dailyProfit" in staffSummary,false);
+  assert.equal("profit" in staffSummary,false);
   assert.equal("purchase_value_minor" in staffSummary.inventory,false);
   assert.equal("selling_value_minor" in staffSummary.inventory,false);
   db.close();
