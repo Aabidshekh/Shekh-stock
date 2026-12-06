@@ -948,6 +948,9 @@ test("SQLite dashboard summary aggregates normalized sales and inventory with st
   assert.equal(all.recentSales.length,2);
   assert.equal(all.profit.gross_profit_minor,1000);
   assert.equal(all.profit.cost_data_complete,true);
+  assert.equal(all.dailyProfit.length,1);
+  assert.equal(all.dailyProfit[0].profit_minor,1000);
+  assert.equal(all.dailyProfit[0].unverified_units,0);
 
   const shopA=commerce.getDashboardSummary(owner,{locationId:"shop-a"});
   assert.equal(shopA.totals.invoice_count,1);
