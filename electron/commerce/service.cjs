@@ -527,7 +527,7 @@ function createCommerceService(db, auth) {
       (SELECT COUNT(*) FROM stock_movements WHERE from_location_id=? OR to_location_id=?) AS movements,
       (SELECT COUNT(*) FROM stock_adjustments WHERE location_id=?) AS adjustments,
       (SELECT COUNT(*) FROM stock_outs WHERE location_id=?) AS stock_outs`)
-      .get(locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId);
+      .get(locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId);
     const activeStaff=db.prepare("SELECT COUNT(*) AS count FROM users WHERE assigned_location_id=? AND is_active=1 AND role='staff'").get(locationId).count;
     if(Number(activeStaff)>0)throw new Error("This location still has active staff assigned. Reassign or deactivate those staff accounts first.");
     if(Object.values(usage).some(value=>Number(value)>0))throw new Error("This location has stock or transaction history and cannot be deactivated. Transfer or resolve its records first.");
