@@ -16,8 +16,10 @@ function setup() {
     "005_transfer_batch_cost.sql","006_purchase_idempotency.sql","007_batch_selling_price.sql",
     "008_transfer_batch_price_layers.sql","009_legacy_import_archive.sql","010_legacy_commerce_ledgers.sql",
     "011_legacy_catalog_mapping.sql","012_legacy_transaction_staging.sql","013_legacy_operational_history.sql",
-    "016_imei_transfers.sql","017_sale_cost_confidence.sql","018_sale_invoice_snapshots.sql","019_imei_stock_out.sql","020_replacement_receipts.sql","021_owner_notifications.sql","022_damaged_customer_returns.sql","023_batch_barcodes.sql"
+    "016_imei_transfers.sql","017_sale_cost_confidence.sql","018_sale_invoice_snapshots.sql","019_imei_stock_out.sql","020_replacement_receipts.sql","021_owner_notifications.sql","022_damaged_customer_returns.sql"
   ]) db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations",file),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations","023_batch_barcodes.sql"),"utf8"));
+  if(!db.pragma("table_info(batches)").some(column=>column.name==="barcode")) throw new Error("Batch barcode migration was not applied.");
   const auth=createAuthService(db);
   return {db,auth};
 }
