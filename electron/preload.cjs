@@ -72,6 +72,7 @@ contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
   commitLegacyStock: token => ipcRenderer.invoke("migration:commit-stock", token),
   commitLegacyTransactions: token => ipcRenderer.invoke("migration:commit-transactions", token),
   previewExternalImport: token => ipcRenderer.invoke("import:preview-external", token),
+  selectExternalImportSheet: input => ipcRenderer.invoke("import:select-external-sheet", input),
   mapExternalImport: input => ipcRenderer.invoke("import:map-external", input),
   commitExternalImport: input => ipcRenderer.invoke("import:commit-external", input),
   validateJsonBackup: () => ipcRenderer.invoke("import:validate-json"),
