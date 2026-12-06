@@ -1403,3 +1403,41 @@ test("supplier ledger purchase returns and payments are idempotent, reconcile st
   assert.throws(()=>ledger.recordSupplierPayment(staff,paymentInput),/owner/);
   db.close();
 });
+
+test("supplier mobile purchase return requires the original IMEI and retires that device from usable stock", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('phone','Android Phone','mobile',18,120000)").run();
+  db.prepare("INSERT INTO suppliers(id,name) VALUES ('sup-a','Supplier A')").run();
+  const commerce=createCommerceService(db,auth);
+  const ledger=createSupplierLedgerService(db,auth);
+  const purchase=commerce.createPurchase(owner,{
+    locationId:"shop-a",
+    supplierName:"Supplier A",
+    items:[{productId:"phone",quantity:1,unitCostMinor:100000,unitSellingPriceMinor:120000,imeis:["356789012345678"]}]
+  });
+  const purchaseItem=db.prepare("SELECT id,batch_id FROM purchase_items WHERE purchase_id=?").get(purchase.purchaseId);
+  const device=db.prepare("SELECT id FROM devices WHERE imei='356789012345678'").get();
+  const input={
+    purchaseId:purchase.purchaseId,
+    supplierId:"sup-a",
+    reason:"Supplier warranty return",
+    reference:"RMA-IMEI-1",
+    idempotencyKey:"supplier-mobile-return-once",
+    items:[{purchaseItemId:purchaseItem.id,quantity:1,deviceId:"not-the-purchased-imei"}]
+  };
+  assert.throws(()=>ledger.createPurchaseReturn(owner,input),/original purchase batch/);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,1);
+  const returned=ledger.createPurchaseReturn(owner,{...input,items:[{purchaseItemId:purchaseItem.id,quantity:1,deviceId:device.id}]});
+  const replay=ledger.createPurchaseReturn(owner,{...input,items:[{purchaseItemId:purchaseItem.id,quantity:1,deviceId:device.id}]});
+  assert.equal(returned.creditMinor,100000);
+  assert.equal(replay.replayed,true);
+  assert.equal(replay.returnId,returned.returnId);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(purchaseItem.batch_id).quantity_remaining,0);
+  assert.deepEqual(db.prepare("SELECT status,location_id FROM devices WHERE id=?").get(device.id),{status:"transferred",location_id:null});
+  assert.equal(db.prepare("SELECT device_id FROM purchase_return_items WHERE purchase_return_id=?").get(returned.returnId).device_id,device.id);
+  db.close();
+});
