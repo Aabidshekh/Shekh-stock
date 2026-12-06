@@ -287,6 +287,7 @@ function createInventoryService(db, auth) {
 
 
   const createStockOutTx = db.transaction((user,input) => {
+    if(user.role!=="owner") throw new Error("Only the owner can record manual stock out. Use the sale, return or damage workflow for shop operations.");
     const locationId=user.role==="owner"?input.locationId:user.locationId;
     if(!locationId||!getLocation.get(locationId)) throw new Error("Select a valid active stock location.");
     if(user.role!=="owner"&&input.locationId&&input.locationId!==user.locationId) throw new Error("Staff can record stock out only for their assigned shop.");
