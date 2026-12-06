@@ -19,7 +19,7 @@
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
-- [x] Windows x64 installer built successfully in GitHub Actions on 6 December 2026 (run #562); 117/117 automated tests passed and installer artifact `15975368193` was uploaded, including owner-configurable automatic backup destination/retention, latest verified backup status, and normalized invoice printing.
+- [x] Windows x64 installer built successfully in GitHub Actions on 6 December 2026 (run #564); 118/118 automated tests passed and installer artifact `15975354250` was uploaded, including owner-configurable automatic backup destination/retention, latest verified backup status, normalized invoice printing, and product type label correction.
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
 
 ## Phase 2 — Data migration and source-of-truth transition (internal compatibility work, not a fresh-install requirement)
@@ -92,10 +92,10 @@
 - [x] Compatibility dashboard profit uses verified purchase cost and sale amount after discount, and flags unavailable legacy cost; normalized dashboard binding remains pending.
 - [ ] Show damage loss separately from sales profit.
 - [x] Compatibility inventory valuation shows purchase and selling totals separately by active shop/godown; normalized dashboard binding remains pending.
-- [ ] Show category boxes and product icons clearly; categories must remain visible even when stock is zero.
-- [ ] Keep per-product low-stock thresholds and show owner alerts plus godown availability.
-- [ ] Complete barcode generation for missing codes, avoid duplicate/conflicting product and batch barcodes, and keep barcode scan-to-cart behavior consistent.
-- [ ] Support both agreed label sizes, copy counts, and direct printing from the software without requiring a PDF download.
+- [x] Show category boxes and product icons clearly; categories remain visible even when stock is zero.
+- [x] Keep per-product low-stock thresholds and show owner alerts plus godown availability through the location-scoped inventory overview and owner notification inbox.
+- [x] Complete barcode generation for missing codes, reject duplicate/conflicting product and batch barcodes, and keep barcode scan-to-cart behavior consistent.
+- [x] Support both agreed label sizes, copy counts, and direct printing from the software without requiring a PDF download; physical scanner/printer testing remains pending.
 - [ ] Test barcode scanner and printer hardware on Windows.
 
 ## Phase 6 — Backup, resilience, testing and release
@@ -105,7 +105,7 @@
 - [x] Dependency audit now reports 0 vulnerabilities; CI blocks builds if any npm vulnerability is reported.
 - [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales barcode auto-add to invoice cart, Stock Out barcode scanning, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
 - [x] Add focused tests for automatic backup concurrency, daily cadence, retention pruning, same-day restart behavior, retry after backup failure, destination changes, and status reporting; passed in Windows CI run #560/#562.
-- [x] Latest branch CI verified on commit `3d8f29bb768b7c142e60f20d6e2ef8200578e53f` (run #562): 117/117 automated tests pass, dependency review succeeds, and the Windows x64 NSIS installer builds and uploads successfully (artifact `15975368193`, 14-day retention). IPC contract tests verify all 58 preload invoke channels have exactly one trusted main-process handler. Continue adding coverage for full migration cutover, dashboard reconciliation, external imports, barcode hardware and Android.
+- [x] Latest branch CI verified on commit `66816017909a342a2fb3dc777e914bb717de75c1` (run #564): 118/118 automated tests pass, dependency review succeeds, and the Windows x64 NSIS installer builds and uploads successfully (artifact `15975354250`, 14-day retention). IPC contract tests verify all 58 preload invoke channels have exactly one trusted main-process handler. Continue adding coverage for full migration cutover, dashboard reconciliation, external imports, barcode hardware and Android.
 - [x] Add automatic daily local SQLite backup on app startup and while running (six-hour checks), atomic temporary-file promotion, same-day restart protection, and configurable retention.
 - [x] Add owner-only automatic backup destination selection, configurable 7/14/30/60/90/180/365-day retention, persisted settings, and a status view showing the latest integrity-verified snapshot; Windows/second-drive acceptance testing remains pending.
 - [x] Wait for an in-progress automatic backup to finish before closing SQLite during app shutdown; add a focused regression test (awaiting full CI).
