@@ -72,7 +72,10 @@ function createExternalImportService(db) {
           matches.push(found[0]);
         }
         const ids=[...new Set(matches.map(item=>item.id))];
-        if(ids.length!==1){referenceErrors.push({line:record.line,message:"Provided product identifiers do not all match the same active product."});continue;}
+        if(ids.length!==1){
+          if(ids.length>1||matches.length===0&&referenceErrors.length===0)referenceErrors.push({line:record.line,message:"Provided product identifiers do not all match the same active product."});
+          continue;
+        }
         const product=matches.find(item=>item.id===ids[0]);
         const locationMatches=db.prepare("SELECT id FROM locations WHERE is_active=1 AND lower(trim(name))=lower(trim(?)) ORDER BY id LIMIT 2").all(row.locationName);
         if(locationMatches.length!==1) {
