@@ -2,7 +2,7 @@
 
 Last reviewed: 6 December 2026  
 Branch: desktop-foundation  
-Current database schema: 22
+Current database schema: 22; latest verified Windows build #579 (122/122 tests)
 
 ## 1. Runtime architecture
 
