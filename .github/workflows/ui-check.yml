@@ -62,7 +62,23 @@ jobs:
             // is covered separately by the Node integration tests.
             window.shekhDesktopSession = { token: 'browser-smoke-test' };
             window.__catalogCategories = [];
+            window.__suppliers = [];
             window.shekhDesktop = {
+              listSuppliers: async () => window.__suppliers.map(row => ({ ...row, is_active: 1 })),
+              getSupplierAccountSummary: async () => window.__suppliers.map(row => ({ id: row.id, name: row.name, purchases_minor: 0, returns_minor: 0, payments_minor: 0, purchase_count: 0, return_count: 0, payment_count: 0 })),
+              getSupplierLedger: async () => [],
+              createSupplier: async ({ supplier }) => {
+                if (window.__suppliers.some(row => row.name.toLowerCase() === supplier.name.toLowerCase())) throw new Error('A supplier with this name already exists.');
+                const row = { id: 'supplier-' + crypto.randomUUID(), ...supplier };
+                window.__suppliers.push(row);
+                return row;
+              },
+              updateSupplier: async ({ supplier }) => {
+                const row = window.__suppliers.find(item => item.id === supplier.supplierId);
+                if (!row) throw new Error('Supplier not found');
+                Object.assign(row, supplier);
+                return row;
+              },
               syncCatalogCategories: async ({ categories = [] }) => {
                 let created = 0;
                 for (const item of categories) {
@@ -416,6 +432,14 @@ jobs:
           await page.evaluate(() => deleteCategoryByName('CI Renamed Category'));
           await page.waitForFunction(() => !catalogCategories('Shop 1').includes('CI Renamed Category'));
           console.log('SQLITE CATEGORY CRUD TEST PASSED: Add, rename and delete location-scoped empty categories.');
+
+          await page.evaluate(() => show('suppliers'));
+          await page.locator('#supplierName').fill('CI Supplier Master');
+          await page.locator('#supplierPhone').fill('9876543210');
+          await page.locator('#supplierForm button[type="submit"]').click();
+          await page.waitForFunction(() => document.querySelector('#supplierRows')?.innerText.includes('CI Supplier Master'));
+          if (!(await page.locator('#sqliteSupplierSummaryPanel').isVisible())) throw new Error('Normalized supplier summary is not visible.');
+          console.log('SQLITE SUPPLIER DIRECTORY TEST PASSED: Supplier creation and account summary use normalized SQLite APIs.');
 
           // The barcode page must print the batch barcode recovered from SQLite, not a stale browser-only record.
           await page.evaluate(() => show('barcodes'));
