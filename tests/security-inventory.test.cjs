@@ -46,6 +46,14 @@ function fixture() {
   return {db,auth,inventory};
 }
 
+async function loginStaff(auth,username,password){
+  const first=await auth.login({username,password});
+  if(!first.user.mustChangePassword)return first.token;
+  const changedPassword=password+"-Changed!";
+  await auth.changePassword(first.token,password,changedPassword);
+  return (await auth.login({username,password:changedPassword})).token;
+}
+
 test("owner setup is one-time and password is not stored as plaintext", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
@@ -61,8 +69,8 @@ test("owner setup is one-time and password is not stored as plaintext", async ()
 test("changing owner password invalidates all existing sessions", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const first=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
-  const second=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const first=await loginStaff(auth,"owner","Correct-Horse-42!");
+  const second=await loginStaff(auth,"owner","Correct-Horse-42!");
   await auth.changePassword(first,"Correct-Horse-42!","New-Correct-Horse-43!");
   assert.throws(()=>auth.requireOwner(first),/Session expired/);
   assert.throws(()=>auth.requireOwner(second),/Session expired/);
@@ -82,11 +90,11 @@ test("repeated failed sign-ins temporarily lock the username", async () => {
 test("shop staff can request, dispatch and partially receive only their transfer", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('p1','Test Accessory','accessory',2000)").run();
   await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
-  const staffB=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
+  const staffB=await loginStaff(auth,"staff-b","Staff-Password-42!");
   inventory.adjustStock(owner,{productId:"p1",toLocationId:"shop-a",quantity:2,movementType:"opening"});
   const commerce=createCommerceService(db,auth);
   commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",idempotencyKey:"transfer-price-purchase",items:[{productId:"p1",quantity:3,unitCostMinor:1000,unitSellingPriceMinor:3000}]});
@@ -126,11 +134,11 @@ test("shop staff can request, dispatch and partially receive only their transfer
 test("staff transfer requests require owner approval and can be rejected without moving stock", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Test Accessory','accessory')").run();
   await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
-  const staff=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-b","Staff-Password-42!");
   const request=inventory.createTransfer(staff,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"p1",quantity:1}]});
   assert.equal(request.status,"requested");
   assert.throws(()=>inventory.dispatchTransfer(owner,request.transferId),/approved by the owner/);
@@ -146,11 +154,11 @@ test("staff transfer requests require owner approval and can be rejected without
 test("staff cannot perform owner-only stock adjustments", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Test Accessory','accessory')").run();
   await auth.createStaff(owner,{username:"staff",displayName:"Shop Staff",password:"Staff-Password-42!",locationId:"shop-a"});
-  const staff=(await auth.login({username:"staff",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff","Staff-Password-42!");
   assert.throws(()=>inventory.adjustStock(staff,{productId:"p1",toLocationId:"shop-a",quantity:2,movementType:"opening"}),/owner/);
   inventory.adjustStock(owner,{productId:"p1",toLocationId:"shop-a",quantity:5,movementType:"opening"});
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,5);
@@ -161,13 +169,13 @@ test("owner controls product and location setup while staff cannot see purchase 
   const {db,auth}=fixture();
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   const commerce=createCommerceService(db,auth);
   const shopA=commerce.createLocation(owner,{name:"Shop A",type:"shop"});
   commerce.createLocation(owner,{name:"Main Godown",type:"godown"});
   const product=commerce.createProduct(owner,{name:"USB Cable",productType:"accessory",purchasePriceMinor:100,sellingPriceMinor:200,gstPercent:18,lowStockLimit:5});
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:shopA.id});
-  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-a","Staff-Password-42!");
   const staffLocations=commerce.getLocations(staff);
   assert.equal(staffLocations.length,2);
   assert.ok(staffLocations.some(row=>row.id===shopA.id));
@@ -192,7 +200,7 @@ test("owner controls product and location setup while staff cannot see purchase 
 test("owner inventory overview values remaining batch layers separately by location and hides cost from staff", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('p1','USB Cable','accessory',999,1999)").run();
   const commerce=createCommerceService(db,auth);
@@ -207,7 +215,7 @@ test("owner inventory overview values remaining batch layers separately by locat
   assert.equal(shopB.purchase_value_minor,0);
   assert.equal(shopB.selling_value_minor,0);
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
-  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-a","Staff-Password-42!");
   const staffRows=commerce.getInventoryOverview(staff);
   assert.equal(staffRows.length,1);
   assert.equal(staffRows[0].location_id,"shop-a");
@@ -220,7 +228,7 @@ test("purchase receipt creates a batch and sale consumes FIFO cost with immutabl
   const {db,auth}=fixture();
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('p1','Charger','accessory',18)").run();
   const commerce=createCommerceService(db,auth);
@@ -249,7 +257,7 @@ test("purchase receipt creates a batch and sale consumes FIFO cost with immutabl
 test("mobile stock cannot enter an accessory-only transfer request", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Test Phone','mobile'),('p1','Test Accessory','accessory')").run();
   assert.throws(()=>inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1}]}),/Owner-created mobile transfers require one unique IMEI per unit/);
@@ -261,7 +269,7 @@ test("mobile stock cannot enter an accessory-only transfer request", async () =>
 test("mobile stock out removes exact IMEIs from balances, batches and all available-device workflows", async () => {
   const {db,auth,inventory}=fixture(),commerce=createCommerceService(db,auth);
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('phone','Test Phone','mobile',150000)").run();
   commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:2,unitCostMinor:100000,unitSellingPriceMinor:150000,imeis:["223456789012345","223456789012346"]}]});
@@ -292,11 +300,11 @@ test("mobile stock out removes exact IMEIs from balances, batches and all availa
 test("mobile IMEI transfer supports dispatch and partial receipt without losing device or batch identity", async () => {
   const {db,auth,inventory}=fixture(),commerce=createCommerceService(db,auth);
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('phone','Test Phone','mobile',150000)").run();
   await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
-  const staffB=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
+  const staffB=await loginStaff(auth,"staff-b","Staff-Password-42!");
   commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:2,unitCostMinor:100000,unitSellingPriceMinor:150000,imeis:["123456789012345","123456789012346"]}]});
   const devices=db.prepare("SELECT id,imei,batch_id FROM devices WHERE product_id='phone' ORDER BY imei").all();
   const input={fromLocationId:"shop-a",toLocationId:"shop-b",idempotencyKey:"mobile-transfer-once",items:[{productId:"phone",quantity:2}]};
@@ -334,7 +342,7 @@ test("mobile purchase requires unique IMEIs and sale consumes the matching devic
   const {db,auth}=fixture();
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Phone','mobile')").run();
   const commerce=createCommerceService(db,auth);
@@ -357,7 +365,7 @@ test("customer return must match original sold IMEI and does not edit the sale",
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/004_returns_and_damage.sql"),"utf8"));
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Phone','mobile')").run();
   const commerce=createCommerceService(db,auth);
@@ -387,7 +395,7 @@ test("damage write-off is separately recorded and reduces FIFO stock", async () 
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/002_batches_and_immutability.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/004_returns_and_damage.sql"),"utf8"));
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case','Phone Case','accessory')").run();
   const commerce=createCommerceService(db,auth);
@@ -452,7 +460,7 @@ test("commerce rejects fractional quantities for unit-count inventory", async ()
   const {db,auth}=fixture();
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/004_returns_and_damage.sql"),"utf8"));
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case','Phone Case','accessory')").run();
   const commerce=createCommerceService(db,auth);
@@ -468,7 +476,7 @@ test("commerce rejects fractional quantities for unit-count inventory", async ()
 test("product creation and opening stock are atomic, with IMEIs validated before commit", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   const commerce=createCommerceService(db,auth);
 
@@ -496,7 +504,7 @@ test("product creation and opening stock are atomic, with IMEIs validated before
 test("SQLite purchase batches receive unique Code 39 barcodes and can be looked up at the correct shop", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,barcode,selling_price_minor) VALUES ('p1','USB Cable','accessory','SKU-CABLE',200)").run();
   const commerce=createCommerceService(db,auth);
@@ -523,7 +531,7 @@ test("SQLite purchase batches receive unique Code 39 barcodes and can be looked 
   assert.equal(new Set(barcodes).size,barcodes.length);
   assert.equal(commerce.getBatchInventoryOverview(owner).batches.length,2);
   await auth.createStaff(owner,{username:"staff-a",displayName:"Staff A",password:"Staff-Password-42!",locationId:"shop-a"});
-  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-a","Staff-Password-42!");
   assert.throws(()=>inventory.setBatchBarcode(staff,{batchId:batch.id,barcode:"STAFF-001"}),/Owner permission/);
   assert.equal(inventory.getBatchByBarcode(staff,{locationId:"shop-a",barcode:"MANUAL-001"}).id,batch.id);
   assert.throws(()=>inventory.getBatchByBarcode(staff,{locationId:"shop-b",barcode:"MANUAL-001"}),/assigned shop/);
@@ -534,7 +542,7 @@ test("SQLite purchase batches receive unique Code 39 barcodes and can be looked 
 test("product edits update the normalized catalog without changing existing batch costs and unused products are archived", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   const commerce=createCommerceService(db,auth);
   const created=commerce.createProductWithOpeningStock(owner,{
@@ -557,7 +565,7 @@ test("product edits update the normalized catalog without changing existing batc
   assert.equal(db.prepare("SELECT name FROM products WHERE id=?").get(created.product.id).name,"Fast USB Cable");
   assert.equal(db.prepare("SELECT name FROM products WHERE id=?").get(conflicting.id).name,"Second Cable");
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
-  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-a","Staff-Password-42!");
   assert.throws(()=>commerce.updateProduct(staff,created.product.id,{name:"Staff Edit"}),/Owner permission/);
   assert.throws(()=>commerce.deactivateProduct(owner,created.product.id),/still has usable stock/);
   const unused=commerce.createProduct(owner,{name:"Unused Accessory",productType:"accessory",barcode:"UNUSED-001"});
@@ -683,7 +691,7 @@ test("legacy backup preview counts all business ledgers and rejects orphan stock
 test("sales consume FIFO batches by default and honor an explicit batch choice", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('p1','Charger','accessory',0)").run();
   const commerce=createCommerceService(db,auth);
@@ -707,7 +715,7 @@ test("sales consume FIFO batches by default and honor an explicit batch choice",
 test("SQLite sales use stored batch selling prices unless the caller explicitly overrides", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','Charger','accessory',0,30000)").run();
   const commerce=createCommerceService(db,auth);
@@ -812,7 +820,7 @@ test("legacy stock planner reconciles IMEI and accessory on-hand against cost ba
 test("normalized SQLite purchase history and details are owner-only and read-only", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',18,500)").run();
   const commerce=createCommerceService(db,auth);
@@ -828,7 +836,7 @@ test("normalized SQLite purchase history and details are owner-only and read-onl
   assert.equal(details.items[0].unit_cost_minor,200);
   assert.equal(details.items[0].imeis,null);
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
-  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-a","Staff-Password-42!");
   assert.throws(()=>commerce.getPurchaseHistory(staff),/owner only/);
   assert.throws(()=>commerce.getPurchaseDetails(staff,purchase.purchaseId),/owner only/);
   db.close();
@@ -837,7 +845,7 @@ test("normalized SQLite purchase history and details are owner-only and read-onl
 test("normalized operational history returns all eight ledgers with date and owner controls", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',18,500)").run();
   db.prepare("INSERT INTO suppliers(id,name) VALUES ('sup-a','Supplier A')").run();
@@ -879,7 +887,7 @@ test("normalized operational history returns all eight ledgers with date and own
   assert.equal(filtered.damages.length,0);
   assert.equal(filtered.transfers.length,1);
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
-  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-a","Staff-Password-42!");
   assert.throws(()=>commerce.getOperationalHistory(staff),/owner only/);
   db.close();
 });
@@ -887,7 +895,7 @@ test("normalized operational history returns all eight ledgers with date and own
 test("normalized SQLite supplier account summary reconciles purchases, returns and payments for owner only", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',18,500)").run();
   db.prepare("INSERT INTO suppliers(id,name) VALUES ('sup-a','Supplier A'),('sup-b','Supplier B')").run();
@@ -913,7 +921,7 @@ test("normalized SQLite supplier account summary reconciles purchases, returns a
   assert.equal(empty.returns_minor,0);
   assert.equal(empty.payments_minor,0);
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
-  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-a","Staff-Password-42!");
   assert.throws(()=>commerce.getSupplierAccountSummary(staff),/owner only/);
   db.close();
 });
@@ -921,7 +929,7 @@ test("normalized SQLite supplier account summary reconciles purchases, returns a
 test("normalized SQLite sales history and invoice details are read-only and shop-scoped", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',18,500)").run();
   const commerce=createCommerceService(db,auth);
@@ -938,7 +946,7 @@ test("normalized SQLite sales history and invoice details are read-only and shop
   assert.equal(detail.items[0].product_name,"USB Cable");
   assert.equal(detail.items[0].unit_cost_minor,200);
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
-  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-a","Staff-Password-42!");
   assert.equal(commerce.getSalesHistory(staff).length,1);
   assert.equal(commerce.getSalesHistory(staff)[0].id,saleA.saleId);
   const staffDetail=commerce.getSaleDetails(staff,saleA.saleId);
@@ -953,7 +961,7 @@ test("normalized SQLite sales history and invoice details are read-only and shop
 test("normalized stock out consumes FIFO or selected batch, is replay-safe and shop-scoped", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case','Phone Case','accessory')").run();
   const commerce=createCommerceService(db,auth);
@@ -976,7 +984,7 @@ test("normalized stock out consumes FIFO or selected batch, is replay-safe and s
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_outs").get().n,2);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_type='stock_out'").get().n,2);
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
-  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-a","Staff-Password-42!");
   assert.throws(()=>inventory.createStockOut(staff,{locationId:"shop-b",reason:"Wrong shop",items:[{productId:"case",quantity:1}]}),/assigned shop/);
   assert.throws(()=>inventory.getAvailableBatches(staff,{locationId:"shop-b",productId:"case"}),/assigned shop/);
   assert.equal(inventory.getAvailableBatches(staff,{locationId:"shop-a",productId:"case"}).length,2);
@@ -988,7 +996,7 @@ test("normalized stock out consumes FIFO or selected batch, is replay-safe and s
 test("normalized stock adjustment records before/after quantities, cost layers and replay protection", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('case','Phone Case','accessory',250,500)").run();
   const commerce=createCommerceService(db,auth);
@@ -1007,7 +1015,7 @@ test("normalized stock adjustment records before/after quantities, cost layers a
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustments").get().n,2);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustment_items").get().n,2);
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
-  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-a","Staff-Password-42!");
   assert.throws(()=>inventory.createStockAdjustment(staff,{locationId:"shop-a",reason:"Not allowed",items:[{productId:"case",quantityDelta:1}]}),/owner/);
   db.close();
 });
@@ -1015,7 +1023,7 @@ test("normalized stock adjustment records before/after quantities, cost layers a
 test("SQLite dashboard summary aggregates normalized sales and inventory with strict shop scoping", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',0,500)").run();
   const commerce=createCommerceService(db,auth);
@@ -1060,7 +1068,7 @@ test("SQLite dashboard summary aggregates normalized sales and inventory with st
   assert.throws(()=>commerce.getDashboardSummary(owner,{from:"2026-13-01"}),/YYYY-MM-DD/);
 
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
-  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-a","Staff-Password-42!");
   const staffSummary=commerce.getDashboardSummary(staff,{locationId:"shop-b"});
   assert.equal(staffSummary.locationId,"shop-a");
   assert.equal(staffSummary.totals.invoice_count,1);
@@ -1077,7 +1085,7 @@ test("SQLite dashboard summary aggregates normalized sales and inventory with st
 test("owner profit summary uses verified purchase costs, reverses customer returns, and keeps damage separate", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',0,500)").run();
   const commerce=createCommerceService(db,auth);
@@ -1108,7 +1116,7 @@ test("owner profit summary uses verified purchase costs, reverses customer retur
   assert.throws(()=>commerce.getProfitSummary(owner,{locationId:"missing-shop"}),/valid active profit location/);
   assert.throws(()=>commerce.getProfitSummary(owner,{from:"2026-02-31"}),/YYYY-MM-DD/);
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
-  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-a","Staff-Password-42!");
   assert.throws(()=>commerce.getProfitSummary(staff),/owner/i);
   db.close();
 });
@@ -1117,14 +1125,14 @@ test("owner profit summary uses verified purchase costs, reverses customer retur
 test("GST and non-GST invoices save immutable shop and payment snapshots", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type,gstin) VALUES ('shop-gst','GST Shop','shop','08ABCDE1234F1Z5')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('gst-item','GST Item','accessory',18,100000)").run();
   const commerce=createCommerceService(db,auth);
   commerce.createPurchase(owner,{locationId:"shop-gst",items:[{productId:"gst-item",quantity:3,unitCostMinor:50000}]});
   const gstSale=commerce.createSale(owner,{locationId:"shop-gst",invoiceType:"gst",customerName:"Buyer",customerStateCode:"08",paymentMethod:"UPI",paymentReference:"UPI-REF-1",items:[{productId:"gst-item",quantity:1,unitPriceMinor:100000}]});
   await auth.createStaff(owner,{username:"gst-staff",displayName:"GST Shop Staff",password:"Staff-Password-42!",locationId:"shop-gst"});
-  const staff=(await auth.login({username:"gst-staff",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"gst-staff","Staff-Password-42!");
   const staffLocations=commerce.getLocations(staff);
   assert.equal(staffLocations.find(location=>location.id==="shop-gst").gstin,undefined);
   assert.ok(staffLocations.every(location=>!Object.hasOwn(location,"gstin")));
@@ -1158,7 +1166,7 @@ test("GST and non-GST invoices save immutable shop and payment snapshots", async
 test("company accessory replacements restore only received quantity and are idempotent", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('case','Phone Case','accessory',500,1000)").run();
   const commerce=createCommerceService(db,auth);
@@ -1183,7 +1191,7 @@ test("company accessory replacements restore only received quantity and are idem
 test("mobile replacement must use a new IMEI and damaged device stays damaged", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('phone','Test Phone','mobile',100000,120000)").run();
   const commerce=createCommerceService(db,auth);
@@ -1206,14 +1214,14 @@ test("mobile replacement must use a new IMEI and damaged device stays damaged", 
 test("staff cannot receive a replacement for another shop damage record", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case','Phone Case','accessory')").run();
   const commerce=createCommerceService(db,auth);
   commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"case",quantity:1,unitCostMinor:100}]});
   const damage=commerce.createDamage(owner,{locationId:"shop-a",productId:"case",quantity:1,reason:"Damaged"});
   await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
-  const staff=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-b","Staff-Password-42!");
   assert.throws(()=>commerce.createReplacement(staff,{damageRecordId:damage.damageId,quantity:1,unitCostMinor:100}),/same active location/);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM replacement_receipts").get().n,0);
   db.close();
@@ -1223,14 +1231,14 @@ test("staff cannot receive a replacement for another shop damage record", async 
 test("staff can request mobile quantities and owner must assign exact available IMEIs before approval", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Test Phone','mobile')").run();
   db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor) VALUES ('batch-a','phone','shop-a','B1',2,2,10000)").run();
   db.prepare("INSERT INTO inventory_balances(product_id,location_id,quantity) VALUES ('phone','shop-a',2)").run();
   db.prepare("INSERT INTO devices(id,imei,product_id,location_id,batch_id,status,purchase_price_minor,selling_price_minor) VALUES ('dev-1','111111111111111','phone','shop-a','batch-a','in_stock',10000,15000),('dev-2','222222222222222','phone','shop-a','batch-a','in_stock',10000,15000)").run();
   await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
-  const staff=(await auth.login({username:"staff-b",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-b","Staff-Password-42!");
   assert.throws(()=>inventory.createTransfer(staff,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:1,deviceIds:["dev-1"]}]}),/quantity only/);
   const request=inventory.createTransfer(staff,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[{productId:"phone",quantity:2}]});
   assert.equal(request.status,"requested");
@@ -1258,7 +1266,7 @@ test("staff can request mobile quantities and owner must assign exact available 
 test("damaged accessory customer return is recorded separately and never re-enters usable stock", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case','Phone Case','accessory')").run();
   const commerce=createCommerceService(db,auth);
@@ -1291,7 +1299,7 @@ test("damaged accessory customer return is recorded separately and never re-ente
 test("damaged mobile customer return retires the sold IMEI without restoring stock", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Phone','mobile')").run();
   const commerce=createCommerceService(db,auth);
@@ -1322,7 +1330,7 @@ test("damaged mobile customer return retires the sold IMEI without restoring sto
 test("purchase idempotency treats the purchase number as part of the saved request", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('case','Phone Case','accessory',1200)").run();
   const commerce=createCommerceService(db,auth);
@@ -1350,7 +1358,7 @@ test("purchase idempotency treats the purchase number as part of the saved reque
 test("supplier ledger purchase returns and payments are idempotent, reconcile stock and enforce owner access", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('case','Phone Case','accessory',18,1200)").run();
   db.prepare("INSERT INTO suppliers(id,name) VALUES ('sup-a','Supplier A')").run();
@@ -1403,7 +1411,7 @@ test("supplier ledger purchase returns and payments are idempotent, reconcile st
   assert.equal(supplier.purchases_minor-supplier.returns_minor-supplier.payments_minor,880);
 
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
-  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-a","Staff-Password-42!");
   assert.throws(()=>ledger.createPurchaseReturn(staff,returnInput),/owner/);
   assert.throws(()=>ledger.recordSupplierPayment(staff,paymentInput),/owner/);
   db.close();
@@ -1412,7 +1420,7 @@ test("supplier ledger purchase returns and payments are idempotent, reconcile st
 test("supplier mobile purchase return requires the original IMEI and retires that device from usable stock", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('phone','Android Phone','mobile',18,120000)").run();
   db.prepare("INSERT INTO suppliers(id,name) VALUES ('sup-a','Supplier A')").run();
@@ -1451,7 +1459,7 @@ test("supplier mobile purchase return requires the original IMEI and retires tha
 test("purchase details show only units still physically available in the original batch", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('p1','USB Cable','accessory',0)").run();
   const commerce=createCommerceService(db,auth);
@@ -1468,7 +1476,7 @@ test("purchase details show only units still physically available in the origina
 test("owner inventory valuation reconciles remaining batches after sale, damage and supplier return", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent,purchase_price_minor,selling_price_minor) VALUES ('cable','USB Cable','accessory',0,999,1999)").run();
   const commerce=createCommerceService(db,auth);
@@ -1499,7 +1507,7 @@ test("owner inventory valuation reconciles remaining batches after sale, damage 
 test("staff temporary passwords must be changed before any shop API can be used", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('p1','Cable','accessory',200,500)").run();
   await auth.createStaff(owner,{username:"staff-first-login",displayName:"Shop Staff",password:"Temporary-Password-42!",locationId:"shop-a"});
@@ -1526,7 +1534,7 @@ test("staff temporary passwords must be changed before any shop API can be used"
 test("staff sales, invoices, returns and inventory remain restricted to the assigned shop", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('p1','USB Cable','accessory',200,500)").run();
   const commerce=createCommerceService(db,auth);
@@ -1535,7 +1543,7 @@ test("staff sales, invoices, returns and inventory remain restricted to the assi
   await auth.createStaff(owner,{username:"staff-scope",displayName:"Shop A Staff",password:"Temporary-Password-42!",locationId:"shop-a"});
   const first=await auth.login({username:"staff-scope",password:"Temporary-Password-42!"});
   await auth.changePassword(first.token,"Temporary-Password-42!","New-Staff-Password-42!");
-  const staff=(await auth.login({username:"staff-scope",password:"New-Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff-scope","New-Staff-Password-42!");
   const shopBSale=commerce.createSale(owner,{locationId:"shop-b",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]});
   assert.throws(()=>commerce.createSale(staff,{locationId:"shop-b",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]}),/assigned shop/);
   const shopASale=commerce.createSale(staff,{locationId:"shop-a",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]});
