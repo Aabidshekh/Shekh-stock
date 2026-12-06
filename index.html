@@ -2941,16 +2941,35 @@ function renderLocationManager(){
 const body=$("locationManageRows");if(!body)return;
 body.innerHTML=locations.map(name=>{const gst=db.locationGstins?.[name]||"";return '<tr><td>'+esc(name)+'</td><td>'+((db.locationTypes[name]==="godown")?"Godown":"Shop")+'</td><td>'+(db.locationTypes[name]==="shop"?(gst?"GSTIN: "+esc(gst):"GSTIN not added")+' <button type="button" class="secondary" onclick="editLocationGstin(\''+esc(name).replace(/'/g,"\\'")+'\')">'+(gst?"Edit GSTIN":"Add GSTIN")+'</button>':"—")+' <button type="button" class="secondary" onclick="removeLocation(\''+esc(name).replace(/'/g,"\\'")+'\')">Remove</button></td></tr>';}).join("");
 }
-function editLocationGstin(name){if(db.locationTypes[name]!=="shop")return;db.locationGstins=db.locationGstins||{};const current=db.locationGstins[name]||"",value=prompt("Enter the shop GSTIN. Leave blank to remove the GSTIN:",current);if(value===null)return;const gst=value.trim().toUpperCase();if(gst&&!/^[0-9A-Z]{15}$/.test(gst))return appNotify("GSTIN must contain exactly 15 letters/numbers");if(gst)db.locationGstins[name]=gst;else delete db.locationGstins[name];save();renderLocationManager();}
-function removeLocation(name){
+async function editLocationGstin(name){
+if(db.locationTypes[name]!=="shop")return;
+db.locationGstins=db.locationGstins||{};
+const current=db.locationGstins[name]||"",value=prompt("Enter the shop GSTIN. Leave blank to remove the GSTIN:",current);
+if(value===null)return;
+const gst=value.trim().toUpperCase();
+if(gst&&!/^[0-9A-Z]{15}$/.test(gst))return appNotify("GSTIN must contain exactly 15 letters/numbers");
+try{
+ const token=window.shekhDesktopSession?.token,rows=await window.shekhDesktop.getLocations({token}),location=rows.find(row=>row.name===name);
+ if(!location)throw new Error("Shop was not found in SQLite.");
+ await window.shekhDesktop.updateLocationGstin({token,locationId:location.id,gstin:gst});
+ if(gst)db.locationGstins[name]=gst;else delete db.locationGstins[name];
+ save();renderLocationManager();appNotify("Shop GSTIN updated in SQLite.");
+}catch(error){appNotify(error.message||"GSTIN could not be updated.");}
+}
+async function removeLocation(name){
 if(!locations.includes(name))return;
 const type=db.locationTypes[name];
 if(locations.filter(x=>db.locationTypes[x]===type).length<=1)return appNotify("At least one "+(type==="shop"?"shop":"godown")+" must remain.");
 if(locationInUse(name))return appNotify("This location contains stock or transaction history and cannot be removed to protect your data.");
-if(!confirm("Are you sure you want to remove "+name+"?"))return;
-locations=locations.filter(x=>x!==name);delete db.locationTypes[name];db.locations=locations;
-if(activeLocation===name){activeLocation=locations.find(x=>db.locationTypes[x]==="shop")||locations[0];localStorage.setItem(ACTIVE_LOCATION_KEY,activeLocation);}
-save();render();
+if(!confirm("Are you sure you want to deactivate "+name+"? It will be hidden from active locations; historical records will remain محفوظ."))return;
+try{
+ const token=window.shekhDesktopSession?.token,rows=await window.shekhDesktop.getLocations({token}),location=rows.find(row=>row.name===name);
+ if(!location)throw new Error("Location was not found in SQLite.");
+ await window.shekhDesktop.deactivateLocation({token,locationId:location.id});
+ locations=locations.filter(x=>x!==name);delete db.locationTypes[name];delete db.locationGstins?.[name];db.locations=locations;
+ if(activeLocation===name){activeLocation=locations.find(x=>db.locationTypes[x]==="shop")||locations[0];localStorage.setItem(ACTIVE_LOCATION_KEY,activeLocation);}
+ save();await refreshSqliteCatalogCache();render();appNotify(name+" has been deactivated. Historical records remain preserved.");
+}catch(error){appNotify(error.message||"Location could not be deactivated.");}
 }
 
 function toggleType(){let m=$("pType").value==="mobile";$("mobileFields").style.display=m?"block":"none";$("accessoryFields").style.display=m?"none":"block";const c=$("pCategory");if(m&&(!c.value||c.value==="Accessories"))c.value="Mobile";else if(!m&&c.value==="Mobile")c.value="";}
