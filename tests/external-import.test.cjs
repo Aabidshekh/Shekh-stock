@@ -102,6 +102,7 @@ test("XLSX workbook parser reads worksheet names, inline strings and flags formu
   assert.equal(parsed.rows[0].values["Sale Price Type"],"inclusive");
   const formulaSheet=parseXlsxSheet(parseXlsxWorkbook(makeWorkbook({formula:true})),"Products");
   assert.ok(formulaSheet.issues.some(issue=>issue.message.includes("Formula cells are not evaluated")));
+  assert.equal(previewProfileImport(formulaSheet,"products",{},{}).ready,false);
   assert.throws(()=>parseXlsxWorkbook(Buffer.from("not an xlsx")),/valid \.xlsx workbook/);
 });
 
