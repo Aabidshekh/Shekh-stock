@@ -433,6 +433,7 @@ jobs:
             throw new Error('Empty SQLite dashboard retained compatibility values: ' + JSON.stringify(emptyDashboard));
           }
           const unknownCostDashboard = await page.evaluate(async () => {
+            dashboardRange = "today";
             const today = localDateKey(new Date());
             window.shekhDesktop.getDashboardSummary = async () => ({
               totals: { invoice_count: 1, sales_minor: 11800 },
