@@ -130,8 +130,10 @@ test("legacy stock reconciliation detects unexpected stock in a source catalog l
  const godown=db.prepare("SELECT id FROM locations WHERE name='Main Godown'").get().id;
  db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor) VALUES ('unexpected-batch','case-1',?,'UNEXPECTED',1,1,10000,20000)").run(godown);
  db.prepare("INSERT INTO inventory_balances(product_id,location_id,quantity) VALUES ('case-1',?,1)").run(godown);
+ db.prepare("INSERT INTO devices(id,imei,product_id,location_id,status) VALUES ('unexpected-device','987654321098765','phone-1',?,'in_stock')").run(godown);
  const result=reconcileLegacyStock(db,data);
  assert.equal(result.ready,false);
  assert.match(result.blockers.join(" "),/Unexpected SQLite stock found for case-1 at Main Godown/);
+ assert.match(result.blockers.join(" "),/Unexpected SQLite stock found for phone-1 at Main Godown/);
  close();
 });
