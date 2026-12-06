@@ -2075,8 +2075,22 @@ async function refreshSqliteCatalogCache(){
   db.products=nextProducts;db.batches=nextBatches;db.accessories=[...accessoryMap.values()];
   db.devices=(snapshot.devices||[]).map(d=>({id:d.id,productId:localIdBySqliteId.get(d.product_id)||d.product_id,imei:d.imei,location:d.location_name,batchId:d.batch_id,status:d.status,unitCost:Number(d.purchase_price_minor||0)/100,costVerified:Number(d.purchase_price_minor||0)>0}));
   if(sqliteLocations.length){locations=sqliteLocations.map(l=>l.name);db.locations=locations.slice();db.locationTypes=Object.fromEntries(sqliteLocations.map(l=>[l.name,l.type]));db.gstNumbers=Object.fromEntries(sqliteLocations.map(l=>[l.name,l.gstin||""]));if(!locations.includes(activeLocation))activeLocation=locations.find(name=>db.locationTypes[name]==="shop")||locations[0];}
-  db.categories=[...new Set(nextProducts.map(p=>p.category).filter(Boolean))];db.categoryLocations={};
-  nextProducts.forEach(p=>(p.catalogLocations||[]).forEach(location=>{if(!Array.isArray(db.categoryLocations[p.category]))db.categoryLocations[p.category]=[];if(!db.categoryLocations[p.category].includes(location))db.categoryLocations[p.category].push(location);}));
+  const previousCategoryLocations=db.categoryLocations&&typeof db.categoryLocations==="object"?db.categoryLocations:{};
+  const categoryLocations={};
+  const addCategoryLocation=(category,location)=>{
+   if(!category||!locations.includes(location))return;
+   if(!Array.isArray(categoryLocations[category]))categoryLocations[category]=[];
+   if(!categoryLocations[category].includes(location))categoryLocations[category].push(location);
+  };
+  nextProducts.forEach(p=>(p.catalogLocations||[]).forEach(location=>addCategoryLocation(p.category,location)));
+  for(const [category,scopedLocations] of Object.entries(previousCategoryLocations)){
+   for(const location of Array.isArray(scopedLocations)?scopedLocations:[]){
+    const hasProductInScope=nextProducts.some(p=>p.category===category&&(p.catalogLocations||[]).includes(location));
+    if(!hasProductInScope)addCategoryLocation(category,location);
+   }
+  }
+  db.categoryLocations=categoryLocations;
+  db.categories=[...new Set([...nextProducts.map(p=>p.category).filter(Boolean),...Object.keys(categoryLocations)])];
   save();return true;
  })();
  try{return await sqliteCatalogRefreshPromise;}finally{sqliteCatalogRefreshPromise=null;}
