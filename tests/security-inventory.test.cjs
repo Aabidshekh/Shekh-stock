@@ -905,7 +905,7 @@ test("normalized SQLite supplier account summary reconciles purchases, returns a
   commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"p1",quantity:2,unitCostMinor:300,unitSellingPriceMinor:500}]});
   const purchaseItem=db.prepare("SELECT id,batch_id FROM purchase_items WHERE purchase_id=?").get(first.purchaseId);
   db.prepare("INSERT INTO purchase_returns(id,return_number,purchase_id,supplier_id,supplier_name_snapshot,location_id,reason) VALUES ('ret-a','PR-1',?,'sup-a','Supplier A','shop-a','Defective')").run(first.purchaseId);
-  db.prepare("INSERT INTO purchase_return_items(id,purchase_return_id,purchase_item_id,batch_id,product_id,quantity,unit_cost_minor) VALUES ('ret-item-a','ret-a',?,?,'p1',1,200)").run(purchaseItem.id,purchaseItem.batch_id);
+  db.prepare("INSERT INTO purchase_return_items(id,purchase_return_id,purchase_item_id,batch_id,product_id,quantity,unit_cost_minor,tax_minor) VALUES ('ret-item-a','ret-a',?,?,'p1',1,200,36)").run(purchaseItem.id,purchaseItem.batch_id);
   db.prepare("INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor,payment_mode) VALUES ('pay-a','sup-a','Supplier A',100,'UPI')").run();
   const rows=commerce.getSupplierAccountSummary(owner);
   const supplier=rows.find(row=>row.id==="sup-a");
@@ -1446,7 +1446,7 @@ test("supplier mobile purchase return requires the original IMEI and retires tha
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,1);
   const returned=ledger.createPurchaseReturn(owner,{...input,items:[{purchaseItemId:purchaseItem.id,quantity:1,deviceId:device.id}]});
   const replay=ledger.createPurchaseReturn(owner,{...input,items:[{purchaseItemId:purchaseItem.id,quantity:1,deviceId:device.id}]});
-  assert.equal(returned.creditMinor,100000);
+  assert.equal(returned.creditMinor,118000);
   assert.equal(replay.replayed,true);
   assert.equal(replay.returnId,returned.returnId);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
