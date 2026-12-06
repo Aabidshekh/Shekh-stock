@@ -2,17 +2,17 @@
 
 Current snapshot: 6 December 2026  
 Branch: `desktop-foundation`  
-Latest verified code: `f9c694d3b2a7239e5f534247ae5d78295c89b562` (Windows CI run #599).
+Latest verified code: `51e408c41c2fc6656d0f8a5798e147d1d2510ce1` (Windows CI run #609; schema v23).
 
 ## Current status (supersedes older point-in-time notes below)
 
 - The approved dashboard layout/theme is unchanged. Its refresh now reads normalized SQLite dashboard summaries and inventory overview; a legacy compatibility calculation still runs before the normalized refresh, so the renderer fallback should be removed after cutover parity is established.
-- Normalized purchase, multi-item sale, customer-return, purchase-return, supplier-payment, stock-out, stock-adjustment, transfer, damage, replacement, inventory overview, sales-history and dashboard service/UI paths exist.
+- Normalized purchase, multi-item sale, customer-return, purchase-return, supplier-payment, stock-out, stock-adjustment, transfer, damage, replacement, inventory overview, sales-history and dashboard service/UI paths exist. Stock In now supports product-barcode selection and appending scanned mobile IMEIs; each normalized purchase batch receives a unique Code 39 barcode.
 - Legacy compatibility workflows and normalized SQLite workflows still coexist. Do not silently combine their balances or allow both paths to mutate the same business operation. The remaining release gate is an audited source-of-truth cutover with migration reconciliation and end-to-end parity tests.
 - Completed invoices are immutable/read-only in history. Owner and staff invoice details support printing saved invoice snapshots.
 - Staff use a dedicated shop-scoped workspace; backend authorization hides purchase cost/profit and restricts stock/device operations. Continue testing every remaining UI-to-IPC path.
 - Automatic SQLite backup destination/retention is owner-configurable; latest integrity-verified backup status is visible. Actual restore to a second disk and recovery after primary-disk loss still need Windows acceptance.
-- Browser smoke test #225 passed. Windows CI run #599 passed 125/125 tests, dependency review (0 vulnerabilities), Windows x64 installer build and artifact upload. CI does not prove physical Windows, printer/scanner or offline/restore acceptance.
+- Browser smoke test #229 passed, including normalized Stock In barcode/IMEI scanning. Windows CI run #609 passed 127/127 tests, dependency review (0 vulnerabilities), Windows x64 installer build and artifact upload `15979205130`. CI does not prove physical Windows, printer/scanner or offline/restore acceptance.
 - Approved future work is recorded in `docs/ROADMAP.md`: separate Repairing Workspace and Multi-Business Profiles. These are not part of the current Mobile Shop release and must not delay it.
 
 ## Release and CI baseline
