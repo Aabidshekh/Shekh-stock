@@ -2588,12 +2588,12 @@ async function bindNormalizedPurchase(){
   const status=$("sqlitePurchaseEntryStatus");
   try{
    const token=window.shekhDesktopSession.token;
-   if(/^\\d{15}$/.test(code)){
+   if(/^\d{15}$/.test(code)){
     const selected=(await window.shekhDesktop.getProducts({token})).find(product=>product.id===$("sqlitePurchaseProduct").value);
     if(!selected||selected.product_type!=="mobile")throw new Error("Select a mobile product before scanning its new IMEI.");
-    const imeiField=$("sqlitePurchaseImeis"),existing=imeiField.value.split(/[\\n,]+/).map(value=>value.trim()).filter(Boolean);
+    const imeiField=$("sqlitePurchaseImeis"),existing=imeiField.value.split(/[\n,]+/).map(value=>value.trim()).filter(Boolean);
     if(existing.includes(code))throw new Error("This IMEI is already listed in this purchase.");
-    imeiField.value=[...existing,code].join("\\n");
+    imeiField.value=[...existing,code].join("\n");
     if(status)status.textContent="IMEI added. Scan the next phone or complete the purchase.";
    }else{
     const products=await window.shekhDesktop.getProducts({token}),product=products.find(item=>item.barcode&&String(item.barcode).toLowerCase()===code.toLowerCase());
