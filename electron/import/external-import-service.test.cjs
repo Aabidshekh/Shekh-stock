@@ -124,7 +124,7 @@ test("database-aware preview catches missing products and locations before backu
   const preview=service.preview(user,{parsed,profile:"opening_stock"});
   assert.equal(preview.ready,false);
   assert.equal(preview.referenceErrors.length,1);
-  assert.match(preview.referenceErrors[0].message,/Product does not match/);
+  assert.match(preview.referenceErrors[0].message,/does not match an active product/);
 });
 
 test("database-aware preview reports existing master records without overwriting them", t => {
