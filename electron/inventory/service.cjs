@@ -23,7 +23,7 @@ function generateBatchBarcode(db) {
 
 function createInventoryService(db, auth) {
   const getLocation = db.prepare("SELECT id, type FROM locations WHERE id = ? AND is_active = 1");
-  const getProduct = db.prepare("SELECT id, product_type, purchase_price_minor, selling_price_minor FROM products WHERE id = ? AND is_active = 1");
+  const getProduct = db.prepare("SELECT id, product_type, category, purchase_price_minor, selling_price_minor FROM products WHERE id = ? AND is_active = 1");
   const getBalance = db.prepare("SELECT quantity FROM inventory_balances WHERE product_id = ? AND location_id = ?");
   const setBalance = db.prepare(`INSERT INTO inventory_balances(product_id,location_id,quantity,updated_at)
     VALUES (?,?,?,CURRENT_TIMESTAMP)
@@ -51,6 +51,9 @@ function createInventoryService(db, auth) {
       if (!getLocation.get(toLocationId)) throw new Error("Destination location is invalid.");
       const current = getBalance.get(productId, toLocationId)?.quantity || 0;
       setBalance.run(productId, toLocationId, current + quantity);
+      db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(productId,toLocationId);
+      db.prepare("INSERT OR IGNORE INTO catalog_categories(id,location_id,name,created_by) VALUES (?,?,?,?)")
+        .run(randomUUID(),toLocationId,String(product.category||"Uncategorized").trim()||"Uncategorized",userId);
     }
     if (["opening","adjustment"].includes(movementType)) {
       if (toLocationId) {
@@ -409,6 +412,9 @@ function createInventoryService(db, auth) {
     for(const item of prepared){
       let batchId=null;
       if(item.delta>0){
+        db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(item.product.id,locationId);
+        db.prepare("INSERT OR IGNORE INTO catalog_categories(id,location_id,name,created_by) VALUES (?,?,?,?)")
+          .run(randomUUID(),locationId,String(item.product.category||"Uncategorized").trim()||"Uncategorized",user.id);
         batchId=randomUUID();
         db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode) VALUES (?,?,?,'ADJUSTMENT',?,?,?,?,?,?)")
           .run(batchId,item.product.id,locationId,item.delta,item.delta,item.layers[0].unitCostMinor,item.product.selling_price_minor,adjustmentId,generateBatchBarcode(db));
