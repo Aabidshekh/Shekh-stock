@@ -39,7 +39,7 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
  if(!plan.ready)throw new Error("Legacy transaction migration is blocked: "+plan.blockers.join(" "));
  const importId=plan.importId,sourceHash=importId;
  const run=db.transaction(()=>{
-  const insertPurchase=db.prepare("INSERT INTO purchases(id,purchase_number,location_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by,created_at,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,'received',?,COALESCE(?,CURRENT_TIMESTAMP),?,?)");
+  const insertPurchase=db.prepare("INSERT INTO purchases(id,purchase_number,location_id,supplier_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by,created_at,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,'received',?,COALESCE(?,CURRENT_TIMESTAMP),?,?)");
   const insertPurchaseItem=db.prepare("INSERT INTO purchase_items(id,purchase_id,product_id,batch_id,quantity,unit_cost_minor,gst_percent,line_total_minor,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?)");
   const locationId=name=>db.prepare("SELECT id FROM locations WHERE lower(name)=lower(?)").get(String(name||""))?.id;
   let purchaseLineValueMinor=0,purchaseTotalMinor=0;
@@ -47,7 +47,16 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
    const productId=String(p.productId),loc=locationId(p.location||p.shop||p.godown),qty=Number(p.qty??p.quantity),cost=minor(p.unitPrice??p.unitCost),gst=Number(p.gstPercent??p.gstRate??0);
    const line=qty*cost,tax=Math.round(line*gst/100),sourceId=String(p.id),purchaseId=stable("legacy-purchase",sourceId),purchaseNumber="LEGACY-PO-"+createHash("sha256").update(sourceId).digest("hex").slice(0,12).toUpperCase();
    const batchId=p.batchId&&db.prepare("SELECT id FROM batches WHERE id=?").get(String(p.batchId))?String(p.batchId):null;
-   insertPurchase.run(purchaseId,purchaseNumber,loc,String(p.supplier||p.supplierName||""),line,tax,line+tax,null,timestamp(p.at||p.createdAt),sourceId,JSON.stringify({reference:p.reference||"",supplierId:p.supplierId||null,staff:p.staff||"",source:p}));
+   const supplierName=String(p.supplier||p.supplierName||"").trim();
+   let supplierId=null;
+   if(p.supplierId){
+    supplierId=db.prepare("SELECT id FROM suppliers WHERE id=? OR legacy_source_id=?").get(String(p.supplierId),String(p.supplierId))?.id||null;
+   }
+   if(!supplierId&&supplierName){
+    supplierId=db.prepare("SELECT id FROM suppliers WHERE is_active=1 AND lower(trim(name))=lower(trim(?)) ORDER BY created_at LIMIT 1").get(supplierName)?.id||null;
+    if(!supplierId){supplierId=stable("legacy-supplier",supplierName.toLowerCase());db.prepare("INSERT OR IGNORE INTO suppliers(id,name,legacy_source_id) VALUES (?,?,?)").run(supplierId,supplierName,String(p.supplierId||sourceId));}
+   }
+   insertPurchase.run(purchaseId,purchaseNumber,loc,supplierId,supplierName,line,tax,line+tax,null,timestamp(p.at||p.createdAt),sourceId,JSON.stringify({reference:p.reference||"",supplierId,staff:p.staff||"",source:p}));
    insertPurchaseItem.run(stable("legacy-purchase-item",sourceId),purchaseId,productId,batchId,qty,cost,gst,line,sourceId,JSON.stringify({source:p,batchId}));
    purchaseLineValueMinor+=line;purchaseTotalMinor+=line+tax;
   }
