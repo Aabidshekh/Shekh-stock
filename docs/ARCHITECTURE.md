@@ -36,7 +36,7 @@ The renderer does not receive direct Node.js or SQLite access. Privileged IPC ca
 | electron/import/external-import-service.cjs | Owner-only preview, duplicate detection, transactional imports, replay protection |
 | electron/import/preview-legacy-migration.cjs | Read-only preflight for optional legacy JSON migration |
 | electron/import/migrate-legacy-*.cjs | Catalog, stock and transaction staging/conversion helpers |
-| electron/backup/automatic.cjs | Daily SQLite snapshots, integrity verification, atomic promotion, retention |
+| electron/backup/automatic.cjs | Daily SQLite snapshots, configurable destination/retention, latest verified backup status, integrity verification and atomic promotion |
 | electron/backup/restore.cjs | Backup validation and safe restore flow |
 | tests/*.test.cjs, electron/**/*.test.cjs | Node test suite for security, inventory, imports, migrations, supplier ledger and backups |
 | .github/workflows/windows-build.yml | Dependency review, tests and Windows x64 installer build |
@@ -77,7 +77,7 @@ The application is in a deliberate transition state:
 - Mobile purchase/sale/return and transfers are IMEI-aware.
 - Batch purchase cost and selling price are preserved separately.
 - Completed sales and audit/stock history have immutability protections.
-- Staff scoping is enforced in backend services; staff sign-in remains disabled until all visible screens and actions are permission-audited.
+- Staff sign-in routes to a dedicated shop-scoped workspace. Backend services enforce assigned-shop scope; owner-only screens and financial data are not exposed there. Continue permission regression testing before expanding staff capabilities.
 - Owner profit reporting uses verified cost data and reports damage loss separately.
 
 ## 6. Remaining integration gates
@@ -87,7 +87,7 @@ The application is in a deliberate transition state:
 3. Complete normalized workflow parity for replacement handling and any remaining legacy-only operations.
 4. Bind Dashboard, reports and inventory summaries to normalized data only after cutover reconciliation.
 5. Finish Excel import, polished mapping UI and downloadable row-error reports.
-6. Complete staff permission review for every renderer route and IPC service before enabling staff login.
+6. Continue regression testing of every staff workspace action and backend IPC permission boundary; staff sign-in is already restricted to the dedicated shop workspace.
 7. Run automated tests and install/runtime/backup/restore/hardware checks on a real Windows PC.
 
 ## 7. Release boundary
