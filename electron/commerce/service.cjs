@@ -413,7 +413,7 @@ function createCommerceService(db, auth) {
   }
 
   function normalizeCategoryName(value) {
-    const name=String(value||"").trim().replace(/\\s+/g," ");
+    const name=String(value||"").trim().replace(/\s+/g," ");
     if(name.length<1||name.length>60) throw new Error("Category name must contain 1 to 60 characters.");
     return name;
   }
