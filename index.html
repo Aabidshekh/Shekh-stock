@@ -1430,10 +1430,17 @@ body.ss-desktop-mode #suppliers .panel:has(#supplierPaymentForm){display:none!im
               for(const [value,textValue] of [["","No default"],["accessory","Accessory"],["mobile","Mobile"],["service","Service"],["other","Other"]]){const option=document.createElement("option");option.value=value;option.textContent=textValue;select.append(option);}
               select.value=defaults.productType||"";selects.__productTypeDefault=select;label.append(title,select);form.append(label);
             }
-            const actions=document.createElement("div");actions.style.cssText="display:flex;justify-content:flex-end;gap:10px;margin-top:20px";
+            const actions=document.createElement("div");actions.style.cssText="display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap";
+            const template=document.createElement("button");template.type="button";template.textContent="Download sample template";template.style.cssText="padding:10px 14px;border:1px solid #d7d4df;border-radius:8px;background:white";template.addEventListener("click",()=>{
+              const csvCell=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
+              const fields=preview.availableFields||[],csv="\uFEFF"+[fields,fields.map(()=> "")].map(row=>row.map(csvCell).join(",")).join("\r\n");
+              const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+              const link=document.createElement("a");link.href=url;link.download="shekh-stock-"+profile.id+"-template.csv";document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+            });
+            const right=document.createElement("div");right.style.cssText="display:flex;gap:10px";
             const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";cancel.style.cssText="padding:10px 16px;border:1px solid #d7d4df;border-radius:8px;background:white";cancel.addEventListener("click",()=>editor.close());
             const apply=document.createElement("button");apply.type="submit";apply.textContent="Apply mapping and preview";apply.style.cssText="padding:10px 16px;border:0;border-radius:8px;background:#563b78;color:white;font-weight:600";
-            actions.append(cancel,apply);form.append(actions);editor.append(form);document.body.append(editor);
+            right.append(cancel,apply);actions.append(template,right);form.append(actions);editor.append(form);document.body.append(editor);
             const mappingChoice=await new Promise(resolve=>{
               editor.addEventListener("close",()=>resolve(null),{once:true});
               form.addEventListener("submit",event=>{event.preventDefault();const chosenMapping={};for(const [fieldName,select] of Object.entries(selects)){if(fieldName==="__productTypeDefault")continue;if(select.value)chosenMapping[fieldName]=select.value;}const chosenDefaults={};if(selects.__productTypeDefault?.value)chosenDefaults.productType=selects.__productTypeDefault.value;resolve({mapping:chosenMapping,defaults:chosenDefaults});editor.close();},{once:true});
