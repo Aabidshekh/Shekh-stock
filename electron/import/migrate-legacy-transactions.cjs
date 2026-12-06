@@ -234,7 +234,8 @@ function reconcileLegacyTransactions(db,data){
    for(const [field,value] of Object.entries(expected))if(staged[field]!==value)blockers.push("Imported purchase "+sourceId+" field "+field+" does not match its source snapshot.");
    const stagedItem=db.prepare("SELECT * FROM purchase_items WHERE legacy_source_id=?").get(sourceId);
    if(stagedItem){
-    const expectedItem={product_id:String(sourcePurchase.productId),quantity,unit_cost_minor:unitCost,gst_percent:gst,line_total_minor:line};
+    const batchId=sourcePurchase.batchId&&db.prepare("SELECT id FROM batches WHERE id=?").get(String(sourcePurchase.batchId))?String(sourcePurchase.batchId):null;
+    const expectedItem={product_id:String(sourcePurchase.productId),batch_id:batchId,quantity,unit_cost_minor:unitCost,gst_percent:gst,line_total_minor:line};
     for(const [field,value] of Object.entries(expectedItem))if(stagedItem[field]!==value)blockers.push("Imported purchase "+sourceId+" item field "+field+" does not match its source snapshot.");
    }
   }catch(error){blockers.push("Imported purchase "+sourceId+" could not be reconciled: "+error.message);}
@@ -251,7 +252,13 @@ function reconcileLegacyTransactions(db,data){
    for(let index=0;index<sourceItems.length;index++){
     const sourceItem=sourceItems[index],itemId=sourceId+":"+index,stagedItem=db.prepare("SELECT * FROM sale_items WHERE legacy_source_id=?").get(itemId),detail=totals.lineDetails[index];
     if(!stagedItem)continue;
-    const expectedItem={product_id:String(sourceItem.productId),quantity:Number(sourceItem.qty??sourceItem.quantity),unit_price_minor:minor(sourceItem.unitPrice),gst_percent:Number(sourceItem.gstRate??sourceItem.gstPercent??sourceSale.defaultGstRate??0),line_total_minor:detail.totalMinor,taxable_line_minor:detail.taxableMinor};
+    const quantity=Number(sourceItem.qty??sourceItem.quantity),costLayers=rows(sourceItem.costLayers||sourceItem.batchAllocations);
+    const known=costLayers.length&&costLayers.every(layer=>layer.costVerified&&layer.unitCost!==null&&layer.unitCost!==undefined);
+    const explicitCost=sourceItem.costOfGoodsSold!==undefined&&sourceItem.costOfGoodsSold!==null;
+    const unitCost=known?Math.round(costLayers.reduce((sum,layer)=>sum+Number(layer.qty)*minor(layer.unitCost),0)/quantity):explicitCost?Math.round(minor(sourceItem.costOfGoodsSold)/quantity):0;
+    const imei=String(sourceItem.imei||sourceItem.IMEI||"").replace(/\s/g,"");
+    const deviceId=(sourceItem.deviceId&&db.prepare("SELECT id FROM devices WHERE id=?").get(String(sourceItem.deviceId))?String(sourceItem.deviceId):null)||(imei?db.prepare("SELECT id FROM devices WHERE imei=?").get(imei)?.id:null)||null;
+    const expectedItem={product_id:String(sourceItem.productId),device_id:deviceId,quantity,unit_price_minor:minor(sourceItem.unitPrice),unit_cost_minor:unitCost,gst_percent:Number(sourceItem.gstRate??sourceItem.gstPercent??sourceSale.defaultGstRate??0),line_total_minor:detail.totalMinor,taxable_line_minor:detail.taxableMinor,cost_status:known||(sourceItem.costVerified===true&&explicitCost)?"verified":"unverified"};
     for(const [field,value] of Object.entries(expectedItem))if(stagedItem[field]!==value)blockers.push("Imported invoice "+sourceId+" item "+(index+1)+" field "+field+" does not match its source snapshot.");
    }
   }catch(error){blockers.push("Imported invoice "+sourceId+" could not be reconciled: "+error.message);}
