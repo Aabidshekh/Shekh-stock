@@ -57,3 +57,22 @@ test("restore upgrades an older supported backup schema before activation",async
  assert.equal(restored.db.prepare("SELECT value FROM app_kv WHERE key='old-backup-value'").get().value,"preserved");
  restored.close();await fs.rm(root,{recursive:true,force:true});
 });
+
+test("restore rolls back to the original database if activation of the verified backup fails",async()=>{
+ const root=await temp(),activeDir=path.join(root,"active"),sourceDir=path.join(root,"source"),backupDir=path.join(root,"backups");
+ const active=openDatabase(activeDir),source=openDatabase(sourceDir);
+ active.db.prepare("INSERT INTO app_kv(key,value) VALUES ('restore-check','original')").run();
+ source.db.prepare("INSERT INTO app_kv(key,value) VALUES ('restore-check','replacement')").run();
+ const sourcePath=path.join(root,"selected.sqlite");await source.backup(sourcePath);source.close();
+ let failed=false;
+ const injectedFs={...fs,rename:async(from,to)=>{
+  if(path.resolve(to)===active.databasePath&&!String(from).includes(".replaced-")&&!failed){failed=true;throw new Error("simulated activation failure");}
+  return fs.rename(from,to);
+ }};
+ await assert.rejects(restoreDatabaseFromBackup({sourcePath,database:active,backupDirectory:backupDir,fileSystem:injectedFs}),/simulated activation failure.*reopen the preserved database/i);
+ assert.equal(failed,true);
+ const reopened=openDatabase(activeDir);
+ assert.equal(reopened.db.prepare("SELECT value FROM app_kv WHERE key='restore-check'").get().value,"original");
+ assert.equal(verifySQLiteBackup(path.join(backupDir,(await fs.readdir(backupDir)).find(name=>name.startsWith("before-restore-")))),true);
+ reopened.close();await fs.rm(root,{recursive:true,force:true});
+});
