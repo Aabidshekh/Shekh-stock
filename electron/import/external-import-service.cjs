@@ -228,8 +228,11 @@ function createExternalImportService(db) {
         const subtotal = locationItems.reduce((sum,item)=>sum+item.quantity*item.cost,0);
         if (!Number.isSafeInteger(subtotal)) throw new Error("Opening stock total exceeds the safe currency limit for this location.");
         const purchaseKey = "external-import-" + sourceHash + "-" + mappingHash.slice(0,16) + "-" + locationId.slice(0,12);
-        db.prepare("INSERT INTO purchases(id,purchase_number,location_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by,idempotency_key,request_fingerprint) VALUES (?,?,?,'External opening stock import',?,0,?,'received',?,?,?)")
-          .run(purchaseId,purchaseNumber,locationId,subtotal,subtotal,user.id,purchaseKey,sourceHash+mappingHash);
+        const supplierName="External opening stock import";
+        let supplier=db.prepare("SELECT id FROM suppliers WHERE is_active=1 AND lower(trim(name))=lower(trim(?))").get(supplierName);
+        if(!supplier){supplier={id:randomUUID()};db.prepare("INSERT INTO suppliers(id,name) VALUES (?,?)").run(supplier.id,supplierName);}
+        db.prepare("INSERT INTO purchases(id,purchase_number,location_id,supplier_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by,idempotency_key,request_fingerprint) VALUES (?,?,?,?,?,?,0,?,'received',?,?,?)")
+          .run(purchaseId,purchaseNumber,locationId,supplier.id,supplierName,subtotal,subtotal,user.id,purchaseKey,sourceHash+mappingHash);
         for (const item of locationItems) {
           const batchId = randomUUID();
           db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,supplier_name,reference_id) VALUES (?,?,?, ?,?,?,?,?,?,?)")
