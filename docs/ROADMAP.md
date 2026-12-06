@@ -136,16 +136,18 @@
 - [ ] Architecture planning may happen during current work, but implementation starts after the Mobile Shop release is stable. Do not delay current release work with these future modules.
 
 ## Verified current status
-Latest verified Windows build workflow #599 for commit `f9c694d3b2a7239e5f534247ae5d78295c89b562` completed successfully on 6 December 2026:
-- 125/125 automated tests passed; 0 failures and 0 skips.
-- Dependency advisory review passed with 0 vulnerabilities.
-- Windows x64 NSIS installer built and uploaded as artifact `15978116911` (14-day retention).
-- Browser smoke test #225 passed on the renderer fix commit.
+
+Latest verified Windows product build: run #612 on commit `907a933156ad8a2fb59b38d8778cce234fd5f874` (6 December 2026):
+- 127/127 automated tests passed, with 0 failures and 0 skips.
+- Dependency advisory review passed.
+- Windows x64 NSIS installer built and uploaded as artifact `15978792597` (14-day retention).
+- Browser smoke run #234 on commit `90b7465318626fc24f79c9c9a6efa6a68fa42536` passed after correcting the restore-hydration test fixture to include product categories.
+- Restore hydration coverage verifies locations, products, batches, accessory balances, IMEI devices and category-location visibility are restored into the renderer cache.
 - Installer is unsigned because no code-signing certificate is configured.
 
-The dashboard is now bound to normalized SQLite summaries/inventory while retaining its approved layout. Saved SQLite invoice history is read-only and printable. Normalized forms/services cover purchases, sales, returns, supplier ledger, stock-out, adjustments, transfers, damage/replacements, inventory, notifications and backup controls. However, legacy compatibility write paths and separate normalized forms still coexist; full source-of-truth cutover and parity checks remain release gates.
+The approved Dashboard layout remains unchanged and its summary/inventory reads normalized SQLite data; compatibility calculation/fallback code remains and must not be removed until every operational workflow has been cut over and reconciled. Normalized forms/services cover purchases, sales, returns, supplier ledger, stock-out, adjustments, transfers, damage/replacements, inventory, notifications and backup controls. Legacy compatibility paths still coexist with normalized paths, so full source-of-truth cutover and module parity remain release gates.
 
-The old browser testing dataset is not required for a fresh installation. Legacy migration is optional and must remain backup-protected and reconciliation-gated. Do not use this development build as the only live-business record system until remaining cutover and real Windows acceptance checks are complete.
+The old browser testing dataset is not required for a fresh installation. Legacy migration is optional and must remain owner-controlled, backup-protected and reconciliation-gated. Do not use this development build as the only live-business record system until remaining cutover and real Windows acceptance checks are complete.
 
 ## Code audit findings — 6 December 2026
 - [x] Confirmed current desktop branch and schema version 23.
