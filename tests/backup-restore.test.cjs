@@ -14,7 +14,7 @@ test("restore verifies, backs up and atomically replaces the active database",as
  active.db.prepare("INSERT INTO app_kv(key,value) VALUES ('restore-check','old')").run();
  source.db.prepare("INSERT INTO app_kv(key,value) VALUES ('restore-check','new')").run();
  const sourcePath=path.join(root,"selected.sqlite");await source.backup(sourcePath);source.close();
- assert.equal(inspectBackup(sourcePath),21);
+ assert.equal(inspectBackup(sourcePath),22);
  const result=await restoreDatabaseFromBackup({sourcePath,database:active,backupDirectory:backupDir});
  assert.equal(result.success,true);assert.equal(result.restartRequired,true);assert.equal(verifySQLiteBackup(result.preRestoreBackup),true);
  const restored=openDatabase(activeDir);
