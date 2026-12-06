@@ -37,5 +37,7 @@ test("migration 024 backfills taxable revenue from legacy inclusive GST snapshot
   assert.equal(exclusiveItem.taxable_line_minor,9000);
   assert.equal(malformed.taxable_total_minor,9000);
   assert.equal(malformedItem.taxable_line_minor,9000);
+  assert.throws(()=>db.prepare("UPDATE sales SET taxable_total_minor=1 WHERE id='sale-inclusive'").run(),/Completed sales are read-only/);
+  assert.throws(()=>db.prepare("UPDATE sale_items SET taxable_line_minor=1 WHERE id='item-inclusive'").run(),/Completed sale items are read-only/);
  }finally{opened.close();fs.rmSync(dir,{recursive:true,force:true});}
 });
