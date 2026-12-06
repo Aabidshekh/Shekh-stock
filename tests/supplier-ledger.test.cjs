@@ -18,7 +18,7 @@ function setup() {
     "011_legacy_catalog_mapping.sql","012_legacy_transaction_staging.sql","013_legacy_operational_history.sql",
     "016_imei_transfers.sql","017_sale_cost_confidence.sql","018_sale_invoice_snapshots.sql","019_imei_stock_out.sql","020_replacement_receipts.sql","021_owner_notifications.sql","022_damaged_customer_returns.sql"
   ]) db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations",file),"utf8"));
-  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations","023_batch_barcodes.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations","023_batch_barcodes.sql","024_sale_taxable_revenue.sql"),"utf8"));
   if(!db.pragma("table_info(batches)").some(column=>column.name==="barcode")) throw new Error("Batch barcode migration was not applied.");
   const auth=createAuthService(db);
   return {db,auth};
@@ -141,4 +141,32 @@ test("normalized purchase automatically creates and reuses a case-insensitive su
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM suppliers WHERE lower(trim(name))='supplier a'").get().n,1);
   assert.equal(commerce.getSupplierAccountSummary(owner).length,1);
   db.close();
+});
+
+
+test("GST-exclusive taxable revenue drives profit and dashboard profit, not the GST-inclusive grand total",async()=>{
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner-gst",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner-gst",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-gst','Shop GST','shop')").run();
+  db.prepare("UPDATE locations SET gstin='08ABCDE1234F1Z5' WHERE id='shop-gst'").run();
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor,gst_percent) VALUES ('gst-product','GST Accessory','accessory',10000,11800,18)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-gst",supplierName:"GST Supplier",items:[{productId:"gst-product",quantity:2,unitCostMinor:10000,unitSellingPriceMinor:11800}]});
+  const sale=commerce.createSale(owner,{locationId:"shop-gst",invoiceType:"gst",customerStateCode:"08",items:[{productId:"gst-product",quantity:1,unitPriceMinor:11800,gstPercent:18}]});
+  const stored=db.prepare("SELECT subtotal_minor,discount_minor,tax_minor,total_minor,taxable_total_minor FROM sales WHERE id=?").get(sale.saleId);
+  const line=db.prepare("SELECT line_total_minor,taxable_line_minor FROM sale_items WHERE sale_id=?").get(sale.saleId);
+  assert.deepEqual(stored,{subtotal_minor:11800,discount_minor:0,tax_minor:2124,total_minor:13924,taxable_total_minor:11800});
+  assert.deepEqual(line,{line_total_minor:13924,taxable_line_minor:11800});
+  const profit=commerce.getProfitSummary(owner);
+  assert.equal(profit.sales_revenue_minor,11800);
+  assert.equal(profit.verified_cogs_minor,10000);
+  assert.equal(profit.gross_profit_minor,1800);
+  const today=new Date().toISOString().slice(0,10);
+  const dashboard=commerce.getDashboardSummary(owner,{from:today,to:today,locationId:"shop-gst"});
+  assert.equal(dashboard.dailyProfit.reduce((sum,row)=>sum+Number(row.net_revenue_minor||0),0),11800);
+  assert.equal(dashboard.dailyProfit.reduce((sum,row)=>sum+Number(row.net_cogs_minor||0),0),10000);
+  const details=commerce.getSaleDetails(owner,sale.saleId);
+  assert.equal(details.sale.taxable_total_minor,11800);
+  assert.equal(details.items[0].taxable_line_minor,11800);
 });
