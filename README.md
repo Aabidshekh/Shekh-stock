@@ -35,14 +35,14 @@ Excel workbook support, polished in-app mapping controls, downloadable error rep
 
 ## Verified build baseline
 
-The latest verified Windows CI run is **#579**, commit `a593bd970391f45b6002d57cab22b5e6c713be52` (6 December 2026):
-- Automated tests: **122/122 passed**, with 0 failures and 0 skips.
+The latest verified Windows CI run is **#581**, commit `ab8d9ad99fd5ebe64e37f06da5c7f4ad8218bd92` (6 December 2026):
+- Automated tests: **123/123 passed**, with 0 failures and 0 skips.
 - Dependency security review: **passed**.
-- Windows x64 NSIS installer: built successfully and uploaded as artifact `15976098168` (14-day retention).
+- Windows x64 NSIS installer: built successfully and uploaded as artifact `15976082693` (14-day retention).
 - Browser smoke test for the staff workspace and recent UI changes also passed in the preceding UI workflow.
 - The installer is **unsigned** because no code-signing certificate is configured.
 
-The run includes owner-only configurable automatic backup destination/retention, latest verified backup status, staff GST customer-state handling, owner/staff read-only invoice printing, accurate product type labels, and schema v22 good/damaged customer returns. Browser smoke test also passed. This confirms CI tests and packaging, not installation/runtime on the owner's Windows PC. First-run setup, offline operation, persistence, backup/restore, and hardware workflows still require real-PC verification before live business use.
+The run includes owner-only configurable automatic backup destination/retention, latest verified backup status, staff GST customer-state handling, owner/staff read-only invoice printing, accurate product type labels, schema v22 good/damaged customer returns, and returned-condition visibility in invoice details. Browser smoke test also passed. This confirms CI tests and packaging, not installation/runtime on the owner's Windows PC. First-run setup, offline operation, persistence, backup/restore, and hardware workflows still require real-PC verification before live business use.
 
 ## Work remaining before release
 
