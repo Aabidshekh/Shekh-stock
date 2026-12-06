@@ -790,7 +790,10 @@ function createCommerceService(db, auth) {
     if(!purchase) throw new Error("Received purchase was not found.");
     const items=db.prepare(`SELECT pi.id,pi.product_id,pr.name AS product_name,pr.product_type,
       pi.batch_id,pi.quantity,pi.unit_cost_minor,pi.gst_percent,pi.line_total_minor,
-      (pi.quantity-COALESCE((SELECT SUM(pri.quantity) FROM purchase_return_items pri WHERE pri.purchase_item_id=pi.id),0)) AS returnable_quantity,
+      MIN(
+        pi.quantity-COALESCE((SELECT SUM(pri.quantity) FROM purchase_return_items pri WHERE pri.purchase_item_id=pi.id),0),
+        COALESCE(b.quantity_remaining,0)
+      ) AS returnable_quantity,
       b.batch_number,b.unit_selling_price_minor,
       (SELECT GROUP_CONCAT(d.imei, ', ') FROM devices d WHERE d.batch_id=pi.batch_id) AS imeis,
       (SELECT GROUP_CONCAT(d.id || '|' || d.imei, ',') FROM devices d WHERE d.batch_id=pi.batch_id AND d.status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=d.id)) AS device_refs
