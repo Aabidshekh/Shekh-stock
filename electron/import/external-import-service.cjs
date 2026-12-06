@@ -55,7 +55,7 @@ function createExternalImportService(db) {
     } else if (report.ready && profile === "opening_stock") {
       const seenImeis=new Set();
       for (const record of rows) {
-        const row=record.values, matches=[];
+        const row=record.values, matches=[], referenceErrorStart=referenceErrors.length;
         for (const [column,value] of [["barcode",row.productBarcode],["sku",row.productSku],["name",row.productName]]) {
           if(!value)continue;
           const found=column==="name"
@@ -73,7 +73,7 @@ function createExternalImportService(db) {
         }
         const ids=[...new Set(matches.map(item=>item.id))];
         if(ids.length!==1){
-          if(ids.length>1||matches.length===0&&referenceErrors.length===0)referenceErrors.push({line:record.line,message:"Provided product identifiers do not all match the same active product."});
+          if(ids.length>1||matches.length===0&&referenceErrors.length===referenceErrorStart)referenceErrors.push({line:record.line,message:"Provided product identifiers do not all match the same active product."});
           continue;
         }
         const product=matches.find(item=>item.id===ids[0]);
