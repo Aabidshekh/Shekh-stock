@@ -436,6 +436,33 @@ function registerHandlers() {
     }
   });
 
+  handleTrusted("database:get-backup-status", async (_event, token) => {
+    auth.requireOwner(token);
+    if (!automaticBackups) throw new Error("Automatic backup service is not ready.");
+    return automaticBackups.getStatus();
+  });
+
+  handleTrusted("database:configure-backups", async (_event, input) => {
+    auth.requireOwner(input?.token);
+    if (!automaticBackups) throw new Error("Automatic backup service is not ready.");
+    const retentionDays = Number(input?.retentionDays);
+    if (![7,14,30,60,90,180,365].includes(retentionDays)) throw new Error("Choose a supported backup retention period.");
+    const picked = await dialog.showOpenDialog({
+      title: "Choose automatic backup folder",
+      buttonLabel: "Use this folder",
+      properties: ["openDirectory", "createDirectory"]
+    });
+    if (picked.canceled || !picked.filePaths?.[0]) return { canceled: true };
+    const backupDirectory = path.resolve(picked.filePaths[0]);
+    const status = await automaticBackups.configure({ directory: backupDirectory, retentionDays });
+    database.db.prepare("INSERT INTO app_kv(key,value,updated_at) VALUES ('desktop-backup-settings',?,CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP")
+      .run(JSON.stringify({ backupDirectory, retentionDays }));
+    let backupError = null;
+    try { await automaticBackups.runIfDue(); }
+    catch (error) { backupError = error.message || "Automatic backup failed."; }
+    return { canceled: false, status: await automaticBackups.getStatus(), backupError };
+  });
+
   handleTrusted("database:backup", async (_event, token) => {
     auth.requireOwner(token);
     if (!database) throw new Error("Database is not ready.");
@@ -491,10 +518,23 @@ app.whenReady().then(() => {
   supplierLedger = createSupplierLedgerService(database.db, auth);
     ownerNotifications = createOwnerNotificationService(database.db, auth);
     registerHandlers();
+    let backupSettings = { backupDirectory: path.join(app.getPath("userData"), "backups", "automatic"), retentionDays: 30 };
+    try {
+      const saved = database.db.prepare("SELECT value FROM app_kv WHERE key='desktop-backup-settings'").get()?.value;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        const allowedRetention = [7,14,30,60,90,180,365];
+        if (typeof parsed.backupDirectory === "string" && path.isAbsolute(parsed.backupDirectory) && allowedRetention.includes(Number(parsed.retentionDays))) {
+          backupSettings = { backupDirectory: path.resolve(parsed.backupDirectory), retentionDays: Number(parsed.retentionDays) };
+        }
+      }
+    } catch (error) {
+      console.error("Saved automatic backup settings could not be loaded; using the default folder:", error);
+    }
     automaticBackups = createAutomaticBackupService({
       database,
-      backupDirectory: path.join(app.getPath("userData"), "backups", "automatic"),
-      retentionDays: 30
+      backupDirectory: backupSettings.backupDirectory,
+      retentionDays: backupSettings.retentionDays
     });
     // Run once at startup, then check every six hours. The service creates at most one
     // dated snapshot per calendar day and retains the newest 30 daily snapshots.
