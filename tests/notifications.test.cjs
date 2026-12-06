@@ -9,6 +9,14 @@ const {createCommerceService}=require("../electron/commerce/service.cjs");
 const {createInventoryService}=require("../electron/inventory/service.cjs");
 const {createOwnerNotificationService}=require("../electron/notifications/service.cjs");
 
+async function loginStaff(auth,username,password){
+  const first=await auth.login({username,password});
+  if(!first.user.mustChangePassword)return first.token;
+  const changedPassword=password+"-Changed!";
+  await auth.changePassword(first.token,password,changedPassword);
+  return (await auth.login({username,password:changedPassword})).token;
+}
+
 test("owner inbox receives low-stock and transfer alerts, resolves stock alerts and scopes access",async()=>{
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-notifications-"));
   const database=openDatabase(folder),db=database.db;
@@ -43,7 +51,7 @@ test("owner inbox receives low-stock and transfer alerts, resolves stock alerts 
     assert.equal(result.notifications.filter(n=>n.type==="low_stock").length,2);
 
     await auth.createStaff(owner,{username:"shop-b-staff",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
-    const staff=(await auth.login({username:"shop-b-staff",password:"Staff-Password-42!"})).token;
+    const staff=await loginStaff(auth,"shop-b-staff","Staff-Password-42!");
     const transfer=inventory.createTransfer(staff,{fromLocationId:"godown",toLocationId:"shop-b",items:[{productId:"case",quantity:1}]});
     result=inbox.getNotifications(owner);
     const transferAlert=result.notifications.find(n=>n.type==="transfer_request"&&n.entity_id===transfer.transferId);
