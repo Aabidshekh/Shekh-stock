@@ -45,6 +45,18 @@ test("desktop renderer routes staff sign-in into the shop-scoped staff workspace
   assert.match(renderer,/Purchase costs and quantities at other locations are private/);
 });
 
+test("staff temporary passwords are rotated before shop workspace access",()=>{
+  const renderer=read("index.html");
+  const auth=read("electron/security/auth.cjs");
+  const preload=read("electron/preload.cjs");
+  assert.match(renderer,/result\.user\.role==="staff"&&result\.user\.mustChangePassword/);
+  assert.match(renderer,/function createStaffPasswordChange\(result\)/);
+  assert.match(renderer,/changePassword\(\{token:result\.token,currentPassword,newPassword\}\)/);
+  assert.match(auth,/user\.role === "staff" && user\.must_change_password && !allowPasswordChange/);
+  assert.match(auth,/requireSession\(token, \{ allowPasswordChange: true \}\)/);
+  assert.match(preload,/changePassword: input => ipcRenderer\.invoke\("auth:change-password", input\)/);
+});
+
 test("staff sales workspace supports multi-item invoices and automatic barcode cart adds",()=>{
   const renderer=read("index.html");
   assert.match(renderer,/id="swAddItem"/);
