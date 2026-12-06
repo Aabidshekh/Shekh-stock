@@ -168,6 +168,10 @@ test("GST-exclusive taxable revenue drives profit and dashboard profit, not the 
   const dashboard=commerce.getDashboardSummary(owner,{from:today,to:today,locationId:"shop-gst"});
   assert.equal(dashboard.dailyProfit.reduce((sum,row)=>sum+Number(row.net_revenue_minor||0),0),11800);
   assert.equal(dashboard.dailyProfit.reduce((sum,row)=>sum+Number(row.net_cogs_minor||0),0),10000);
+  assert.equal(dashboard.totals.discount_minor,0);
+  assert.equal(dashboard.dailySales.reduce((sum,row)=>sum+Number(row.units_sold||0),0),1);
+  assert.equal(dashboard.dailySales.reduce((sum,row)=>sum+Number(row.discount_minor||0),0),0);
+  assert.equal(dashboard.dailyProfit.reduce((sum,row)=>sum+Number(row.damage_loss_minor||0),0),0);
   const details=commerce.getSaleDetails(owner,sale.saleId);
   assert.equal(details.sale.taxable_total_minor,11800);
   assert.equal(details.items[0].taxable_line_minor,11800);
