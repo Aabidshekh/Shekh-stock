@@ -19,7 +19,7 @@ Shekh Stock is being prepared as an offline-first Windows desktop inventory appl
 
 The Electron/SQLite desktop foundation is in place. Owner sign-in, shop-scoped staff workspace, normalized inventory and transaction services, transfer approvals, notifications, backup controls, and read-only invoice history/printing are implemented.
 
-The visible dashboard now refreshes from normalized SQLite summary and inventory APIs while preserving the approved layout and theme. It displays location-scoped stock, sales/profit summaries, damage loss separately, top products, recent invoices, and date-range trends. The compatibility renderer still has legacy calculations and several legacy operational write paths; those must be retired only after each normalized workflow has passed data and permission reconciliation.
+The visible dashboard now refreshes from normalized SQLite summary and inventory APIs while preserving the approved layout and theme. Owner sign-in also hydrates the renderer's catalog, stock batches, batch barcodes, and IMEIs from SQLite so barcode and stock views can recover from a database restore. It displays location-scoped stock, sales/profit summaries, damage loss separately, top products, recent invoices, and date-range trends. The compatibility renderer still has legacy calculations and several legacy operational write paths; those must be retired only after each normalized workflow has passed data and permission reconciliation.
 
 Normalized SQLite forms/services exist for purchases (including product-barcode and mobile-IMEI scanning), multi-item sales, returns, supplier payments/returns, damage, replacements, stock-out, adjustments, transfers, inventory overview, sales history, and dashboard summaries. Each new stock batch receives a unique Code 39 barcode. Some still coexist with legacy screens. Do not use this development build as the sole live-business record system until the remaining source-of-truth cutover and real Windows acceptance checks are complete.
 
@@ -37,11 +37,11 @@ Excel workbook support, polished in-app mapping controls, downloadable error rep
 
 ## Verified build baseline
 
-Latest verified Windows CI run: **#609**, commit `51e408c41c2fc6656d0f8a5798e147d1d2510ce1` (6 December 2026):
+Latest verified Windows CI run: **#612**, commit `907a933156ad8a2fb59b38d8778cce234fd5f874` (6 December 2026):
 - Automated tests: **127/127 passed**, 0 failures and 0 skips.
 - Dependency advisory review: passed with **0 vulnerabilities**.
-- Windows x64 NSIS installer: built and uploaded as artifact `15979205130` (14-day retention).
-- Browser smoke test #229 passed, including normalized Stock In product-barcode selection and mobile IMEI capture.
+- Windows x64 NSIS installer: built and uploaded as artifact `15978792597` (14-day retention).
+- Browser smoke test #234 passed, including normalized Stock In scanning and SQLite catalog hydration after restore.
 - Installer is **unsigned** because no code-signing certificate is configured.
 
 This verifies automated tests and CI packaging, not installation/runtime on the owner's Windows PC. Offline operation, first-run setup, persistence, backup/restore, second-drive recovery, and physical barcode scanner/printer behavior still require Windows acceptance testing.
