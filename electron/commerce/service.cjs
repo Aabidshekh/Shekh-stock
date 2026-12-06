@@ -654,7 +654,8 @@ function createCommerceService(db, auth) {
         WHERE sx.status='completed' AND (? IS NULL OR sx.location_id=?) AND (? IS NULL OR date(sx.created_at)>=date(?)) AND (? IS NULL OR date(sx.created_at)<=date(?))),0) AS units_sold
       FROM sales s WHERE s.status='completed' AND ${scope}`).get(...args,...args);
     const dailySales=db.prepare(`SELECT date(s.created_at) AS day,COUNT(*) AS invoice_count,
-      COALESCE(SUM(s.total_minor),0) AS sales_minor
+      COALESCE(SUM(s.total_minor),0) AS sales_minor,COALESCE(SUM(s.discount_minor),0) AS discount_minor,
+      COALESCE(SUM((SELECT SUM(si.quantity) FROM sale_items si WHERE si.sale_id=s.id)),0) AS units_sold
       FROM sales s WHERE s.status='completed' AND ${scope}
       GROUP BY date(s.created_at) ORDER BY day`).all(...args);
     let dailyProfit=[];
