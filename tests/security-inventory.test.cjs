@@ -113,6 +113,8 @@ test("shop staff can request, dispatch and partially receive only their transfer
   assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(transfer.transferId).status,"received");
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,1);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-b'").get().quantity,4);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM product_location_catalog WHERE product_id='p1' AND location_id='shop-b'").get().n,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM catalog_categories WHERE location_id='shop-b' AND name='Uncategorized'").get().n,1);
   assert.equal(db.prepare("SELECT SUM(quantity_remaining) AS q FROM batches WHERE product_id='p1' AND location_id='shop-a'").get().q,1);
   assert.equal(db.prepare("SELECT SUM(quantity_remaining) AS q FROM batches WHERE product_id='p1' AND location_id='shop-b'").get().q,4);
   const destinationPriceLayers=db.prepare("SELECT unit_selling_price_minor, SUM(quantity_remaining) AS quantity FROM batches WHERE product_id='p1' AND location_id='shop-b' GROUP BY unit_selling_price_minor ORDER BY unit_selling_price_minor").all();
