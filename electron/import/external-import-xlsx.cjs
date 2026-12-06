@@ -133,6 +133,18 @@ function parseXlsxWorkbook(input) {
     sheets.push({ name: a.name, path: target });
   }
   if (!sheets.length) throw new Error("The Excel workbook does not contain any readable worksheets.");
+  const customFormats=new Map(),styleFormats=[];
+  const stylesXml=entries.get("xl/styles.xml");
+  if(stylesXml){
+    const numFormats=stylesXml.match(/<numFmts\b[^>]*>([\s\S]*?)<\/numFmts>/)?.[1]||"";
+    for(const match of numFormats.matchAll(/<numFmt\b([^>]*?)\/?>/g)){
+      const a=attributes(match[1]);if(a.numFmtId&&a.formatCode!==undefined)customFormats.set(a.numFmtId,a.formatCode);
+    }
+    const cellXfs=stylesXml.match(/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/)?.[1]||"";
+    for(const match of cellXfs.matchAll(/<xf\b([^>]*?)\/?>/g)){
+      const a=attributes(match[1]);styleFormats.push(customFormats.get(a.numFmtId)||"");
+    }
+  }
   const sharedStrings = [];
   const sharedXml = entries.get("xl/sharedStrings.xml");
   if (sharedXml) {
@@ -141,7 +153,7 @@ function parseXlsxWorkbook(input) {
       sharedStrings.push(pieces.join(""));
     }
   }
-  return { entries, sheets, sharedStrings };
+  return { entries, sheets, sharedStrings, styleFormats };
 }
 
 function parseXlsxSheet(workbook, sheetName) {
@@ -174,7 +186,11 @@ function parseXlsxSheet(workbook, sheetName) {
         } else if (a.t === "e") {
         issues.push({ line: rowNumber, message: "Excel error cells cannot be imported; correct the source worksheet first." });
       } else if (a.t === "b") value = raw === "1" ? "TRUE" : raw === "0" ? "FALSE" : "";
-        else value = xmlText(raw);
+      else {
+        value = xmlText(raw);
+        const format=workbook.styleFormats?.[Number(a.s)||0]||"";
+        if((!a.t||a.t==="n")&&/^0+$/.test(format)&&/^\d+$/.test(value))value=value.padStart(format.length,"0");
+      }
       }
       values[index] = value;
     }
