@@ -3145,7 +3145,8 @@ function renderProducts(){
   const status=qty===0?'<span class="inventory-status inventory-empty">Out of stock</span>':min>0&&qty<=min?'<span class="inventory-status inventory-low">Low stock</span>':'<span class="inventory-status inventory-good">In stock</span>';
   const stockLabel=mobile?qty+" IMEI"+(qty===1?"":"s"):qty+" units";
   const subtitle=[p.brand,p.model].filter(Boolean).join(" · ")||productCategory(p);
-  const extra=mobile?'<small class="product-card-meta">📱 Mobile · '+esc(p.brand||"Device")+'</small>':'<small class="product-card-meta">🎧 Accessory · '+esc(p.brand||"General")+'</small>';
+  const kind=mobile?"Mobile":p.type==="accessory"?"Accessory":"Other",kindIcon=mobile?"📱":p.type==="accessory"?"🎧":"📦";
+  const extra='<small class="product-card-meta">'+kindIcon+" "+kind+" · "+esc(p.brand||"General")+'</small>';
   return '<article class="product-item-card"><div class="product-item-icon">'+iconMarkup(p.icon)+'</div><div class="product-item-info"><strong class="product-item-name">'+esc(pname(p))+'</strong>'+extra+'<small class="product-item-subtitle">'+esc(subtitle)+(p.barcode?' · '+esc(p.barcode):'')+'</small><div class="product-item-prices"><span>Purchase: <b>'+money(p.purchasePrice)+'</b></span><i></i><span>Selling: <b>'+money(p.salePrice)+'</b></span></div></div><div class="product-item-stock"><strong>'+stockLabel+'</strong>'+status+'</div><button type="button" class="product-item-edit" title="Edit product" onclick="editProduct(\''+p.id+'\')">✎</button></article>';
  });
  $("productRows").innerHTML=rows.join("")||'<div class="inventory-empty-row">No products match this search in '+esc(loc)+'.</div>';
