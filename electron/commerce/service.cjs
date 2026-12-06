@@ -494,7 +494,7 @@ function createCommerceService(db, auth) {
       .get(locationId,locationId,from,from,to,to);
     const returns=db.prepare(`SELECT COUNT(*) AS return_count,
       COALESCE(SUM(ROUND(ri.quantity*si.unit_price_minor-CASE WHEN s.subtotal_minor>0 THEN s.discount_minor*(ri.quantity*si.unit_price_minor)/s.subtotal_minor ELSE 0 END)),0) AS revenue_credit_minor,
-      COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN ri.quantity*ri.unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
+      COALESCE(SUM(CASE WHEN si.cost_status='verified' AND ri.item_condition='good' THEN ri.quantity*ri.unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
       COALESCE(SUM(CASE WHEN si.cost_status<>'verified' THEN 1 ELSE 0 END),0) AS unverified_item_count
       FROM sale_returns r JOIN sale_return_items ri ON ri.return_id=r.id
       JOIN sale_items si ON si.id=ri.sale_item_id JOIN sales s ON s.id=r.sale_id
