@@ -9,7 +9,7 @@ test("migration 024 backfills taxable revenue from legacy inclusive GST snapshot
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-taxable-revenue-"));
  let opened=openDatabase(dir),db=opened.db;
  try{
-  db.exec("ALTER TABLE sales DROP COLUMN taxable_total_minor; ALTER TABLE sale_items DROP COLUMN taxable_line_minor; DROP INDEX idx_purchases_supplier_id; ALTER TABLE purchases DROP COLUMN supplier_id; DROP TABLE catalog_categories; ALTER TABLE purchase_return_items DROP COLUMN tax_minor; DELETE FROM schema_migrations WHERE version>=24; PRAGMA user_version=23;");
+  db.exec("ALTER TABLE sales DROP COLUMN taxable_total_minor; ALTER TABLE sale_items DROP COLUMN taxable_line_minor; DROP INDEX idx_purchases_supplier_id; ALTER TABLE purchases DROP COLUMN supplier_id; DROP TABLE catalog_categories; ALTER TABLE purchase_return_items DROP COLUMN tax_minor; ALTER TABLE products DROP COLUMN icon; ALTER TABLE products DROP COLUMN hsn_code; ALTER TABLE products DROP COLUMN sale_tax_type; ALTER TABLE sale_items DROP COLUMN price_includes_gst; DELETE FROM schema_migrations WHERE version>=24; PRAGMA user_version=23;");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-1','Shop 1','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Accessory','accessory')").run();
   db.prepare("INSERT INTO sales(id,invoice_number,location_id,subtotal_minor,discount_minor,tax_minor,total_minor,status,legacy_source_id,legacy_metadata_json,invoice_type) VALUES ('sale-inclusive','GST-IN-1','shop-1',11800,0,1800,11800,'draft','legacy-sale-inclusive',?,'gst')")
@@ -26,7 +26,7 @@ test("migration 024 backfills taxable revenue from legacy inclusive GST snapshot
  }finally{opened.close();}
  opened=openDatabase(dir);db=opened.db;
  try{
-  assert.equal(opened.schemaVersion,27);
+  assert.equal(opened.schemaVersion,28);
   const inclusive=db.prepare("SELECT taxable_total_minor FROM sales WHERE id='sale-inclusive'").get();
   const inclusiveItem=db.prepare("SELECT taxable_line_minor FROM sale_items WHERE id='item-inclusive'").get();
   const exclusive=db.prepare("SELECT taxable_total_minor FROM sales WHERE id='sale-exclusive'").get();
