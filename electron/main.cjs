@@ -139,6 +139,11 @@ function registerHandlers() {
   handleTrusted("locations:list", (_event, input) => commerce.getLocations(input.token));
   handleTrusted("product:create", (_event, input) => commerce.createProduct(input.token,input.product));
   handleTrusted("product:update", (_event, input) => commerce.updateProduct(input.token,input.productId,input.product));
+  handleTrusted("catalog-categories:list", (_event, input) => commerce.listCatalogCategories(input.token,input.locationId));
+  handleTrusted("catalog-categories:sync", (_event, input) => commerce.syncCatalogCategories(input.token,input.categories));
+  handleTrusted("catalog-categories:create", (_event, input) => commerce.createCatalogCategory(input.token,input.category));
+  handleTrusted("catalog-categories:rename", (_event, input) => commerce.renameCatalogCategory(input.token,input.category));
+  handleTrusted("catalog-categories:delete", (_event, input) => commerce.deleteCatalogCategory(input.token,input.category));
   handleTrusted("product:deactivate", (_event, input) => commerce.deactivateProduct(input.token,input.productId));
   handleTrusted("product:create-with-opening-stock", (_event, input) => commerce.createProductWithOpeningStock(input.token,input));
   handleTrusted("products:list", (_event, input) => commerce.getProducts(input.token));
