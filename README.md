@@ -17,13 +17,15 @@ Shekh Stock is being prepared as an offline-first Windows desktop inventory appl
 
 ## Current integration status
 
-The desktop shell, owner sign-in, SQLite persistence bridge, location creation, and product/opening-stock creation are connected.
+The Electron/SQLite desktop foundation is in place. Owner sign-in, shop-scoped staff workspace, normalized inventory and transaction services, transfer approvals, notifications, backup controls, and read-only invoice history/printing are implemented.
 
-The existing business screens and visible dashboard still primarily use the legacy application-state JSON record stored in SQLite's compatibility key. A normalized dashboard summary API is now available to the trusted desktop renderer, including daily sales, top products, recent invoices and location-scoped inventory; it deliberately is not activated in the visible dashboard until operational screen cutover is reconciled. The normalized purchase, sale, return, damage, transfer, inventory, and sales-history services exist, but must not be treated as the live source of truth until the corresponding screens are connected and tested. A fresh desktop installation does not need the old browser testing dataset.
+The visible dashboard now refreshes from normalized SQLite summary and inventory APIs while preserving the approved layout and theme. It displays location-scoped stock, sales/profit summaries, damage loss separately, top products, recent invoices, and date-range trends. The compatibility renderer still has legacy calculations and several legacy operational write paths; those must be retired only after each normalized workflow has passed data and permission reconciliation.
 
-Staff sign-in now opens a dedicated shop workspace. Backend services enforce assigned-shop sales, inventory/device scope, read-only sales history, and no purchase-cost disclosure. Continue expanding end-to-end permission regression coverage before broad live deployment.
+Normalized SQLite forms/services exist for purchases, multi-item sales, returns, supplier payments/returns, damage, replacements, stock-out, adjustments, transfers, inventory overview, sales history, and dashboard summaries. Some still coexist with legacy screens. Do not use this development build as the sole live-business record system until the remaining source-of-truth cutover and real Windows acceptance checks are complete.
 
-The normalized transfer service supports accessory quantity and IMEI-level mobile dispatch/partial receipt. Staff mobile requests are quantity-only; owners assign exact IMEIs before approval and dispatch. Owners can approve or reject requests, and owner-created transfers are approved immediately. Decisions are audited. Persistent SQLite owner notifications cover low stock and staff transfer requests. Physical Windows workflow verification remains pending.
+Completed invoice history remains read-only. Owner/staff invoice details support printing saved invoice snapshots; the print window waits for document load before opening the print dialog.
+
+Staff sign-in opens a dedicated shop workspace. Backend services enforce assigned-shop access, hide purchase cost/profit, and prevent unauthorized stock operations. Continue end-to-end UI/IPC role and location-scope auditing for all remaining workflows.
 
 ## External software data import
 
@@ -35,27 +37,30 @@ Excel workbook support, polished in-app mapping controls, downloadable error rep
 
 ## Verified build baseline
 
-The latest verified Windows CI run is **#585**, commit `3e7631c8ec14c5b2de08953b2b4039255eef1694` (6 December 2026):
-- Automated tests: **123/123 passed**, with 0 failures and 0 skips.
-- Dependency security review: **passed**.
-- Windows x64 NSIS installer: built successfully and uploaded as artifact `15975689430` (14-day retention).
-- Browser smoke test for the staff workspace and recent UI changes also passed in the preceding UI workflow.
-- The installer is **unsigned** because no code-signing certificate is configured.
+Latest verified Windows CI run: **#599**, commit `f9c694d3b2a7239e5f534247ae5d78295c89b562` (6 December 2026):
+- Automated tests: **125/125 passed**, 0 failures and 0 skips.
+- Dependency advisory review: passed with **0 vulnerabilities**.
+- Windows x64 NSIS installer: built and uploaded as artifact `15978116911` (14-day retention).
+- Browser smoke test #225 passed on the preceding renderer commit; it covers the latest invoice-print load-handling change.
+- Installer is **unsigned** because no code-signing certificate is configured.
 
-The run includes owner-only configurable automatic backup destination/retention, latest verified backup status, staff GST customer-state handling, owner/staff read-only invoice printing, accurate product type labels, schema v22 good/damaged customer returns, returned-condition visibility in invoice details, and correct profit cost-credit handling for damaged returns. Browser smoke test also passed. This confirms CI tests and packaging, not installation/runtime on the owner's Windows PC. First-run setup, offline operation, persistence, backup/restore, and hardware workflows still require real-PC verification before live business use.
+This verifies automated tests and CI packaging, not installation/runtime on the owner's Windows PC. Offline operation, first-run setup, persistence, backup/restore, second-drive recovery, and physical barcode scanner/printer behavior still require Windows acceptance testing.
 
 ## Work remaining before release
 
-1. Finish the external import center: add Excel workbooks, a polished mapping editor, row-error downloads/templates, richer duplicate resolution, and optional historical purchases/sales only when source records can be reconciled. The CSV/TSV/TXT importer already supports product, supplier, customer, location and opening-stock writes with backup, transaction rollback and replay protection. The old browser testing data is not a required migration source.
-2. Connect purchase and stock-in screens to SQLite transactions, including supplier/reference details, per-product GST, IMEI validation, and idempotent submission.
-3. Connect sales and barcode scan/cart flow to SQLite transactions. Preserve invoice immutability, discounts, GST, FIFO costing, manual batch selection, IMEI capture, and duplicate-submit protection.
-4. Connect customer returns, supplier/purchase returns, damage, replacement, stock adjustment, and stock-out workflows. Keep damage loss separately reported and never rewrite completed invoices.
-5. Complete transfer workflow parity: staff requests now wait for owner approval, owners can approve/reject, dispatch requires approval, and partial receipts are recorded. Add owner notifications and verify the full workflow on Windows.
-6. Complete owner/staff account management and enforce shop-level authorization in both UI and backend. Keep purchase costs owner-only.
-7. Connect location-scoped inventory overview, low-stock alerts, stock valuation, profit, sales reports, and dashboard date filters to normalized SQLite data. Keep the approved dashboard design unchanged.
-8. Complete barcode generation, scan-to-cart behavior, label-size options, and direct printer integration; verify with actual supported printers.
-9. Complete database backup/restore, external import recovery, corruption handling, and an owner-visible backup status.
-10. Add/expand automated integration tests, resolve dependency audit findings, install the Windows artifact on a real Windows PC, and run first-launch, backup/restore, offline, and data-persistence smoke tests.
+1. Finish normalized SQLite source-of-truth cutover for the remaining visible catalog, purchase/stock-in, sale, return, supplier, transfer, stock-out, adjustment, damage, and replacement workflows. Retire legacy writes only after each workflow has parity and reconciliation tests.
+2. Reconcile imported catalog, location balances, batches/cost layers, IMEI identities, purchase/sales totals, and operational transaction counts before activating any migrated data. The old browser testing dataset is not required for a fresh installation.
+3. Complete the external import center: Excel workbook support, polished field mapping, downloadable row-error reports/templates, and optional historical purchase/sales import with safe reconciliation.
+4. Complete role/location authorization and end-to-end regression coverage for every visible owner/staff workflow.
+5. Final Windows acceptance: first-run setup, offline launch, restart persistence, automatic backup destination/retention, restore from external/second drive, and physical barcode scanner/label-printer tests. These checks require a Windows PC and are the final installation-stage gate.
+6. Update release documentation and create the final installer only after code-level gates pass.
+
+## Approved future product expansion
+
+These features are approved for planning but must not delay completion of the current Mobile Shop release:
+- **Repairing Workspace:** separate dashboard/navigation with one-click switching from Stock Management; repair jobs, parts inventory, customers, technicians, payments, bills, and reports, sharing the core inventory/customer system.
+- **Multi-Business Profiles:** activation-time selection for Mobile, Medical, Grocery, Clothing, Electronics, or Other. Use a business-neutral core plus optional industry modules and configurable settings. Examples include IMEI/repairing for mobile, batch/expiry for medical, weight/expiry for grocery, and size/colour for clothing.
+- Plan the architecture now; implement these modules after the current Mobile Shop version is stable and tested.
 
 ## Build on Windows
 
