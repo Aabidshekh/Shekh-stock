@@ -459,6 +459,52 @@ jobs:
           }
           console.log('NORMALIZED DASHBOARD SOURCE-OF-TRUTH TEST PASSED: empty SQLite clears stale values; unknown cost is shown as a chart gap.');
 
+          const normalizedReport = await page.evaluate(async () => {
+            window.shekhDesktopSession = { role: 'owner', token: 'owner-token' };
+            activeLocation = 'Main Godown';
+            db.locationTypes['Main Godown'] = 'godown';
+            db.sales = [{ location: 'Shop 1', total: 999999, discount: 99999, at: '2026-12-05' }];
+            window.shekhDesktop.getLocations = async () => [
+              { id: 'shop-1', name: 'Shop 1', type: 'shop' },
+              { id: 'shop-2', name: 'Shop 2', type: 'shop' }
+            ];
+            window.shekhDesktop.getInventoryOverview = async () => [
+              { location_id: 'shop-1', product_type: 'mobile', quantity: 1 },
+              { location_id: 'shop-1', product_type: 'accessory', quantity: 4 },
+              { location_id: 'shop-2', product_type: 'mobile', quantity: 2 },
+              { location_id: 'shop-2', product_type: 'accessory', quantity: 3 }
+            ];
+            const makeSummary = (invoiceCount, salesMinor, discountMinor, units, profitMinor, damageMinor, day) => ({
+              totals: { invoice_count: invoiceCount, sales_minor: salesMinor, discount_minor: discountMinor, units_sold: units },
+              profit: { gross_profit_minor: profitMinor, unverified_sale_item_count: 0, unverified_return_item_count: 0, damage_loss_minor: damageMinor },
+              dailySales: [{ day, invoice_count: invoiceCount, sales_minor: salesMinor, discount_minor: discountMinor, units_sold: units }],
+              dailyProfit: [{ day, profit_minor: profitMinor, damage_loss_minor: damageMinor }]
+            });
+            window.shekhDesktop.getDashboardSummary = async ({ filters }) => {
+              if (filters.locationId === 'shop-1') return makeSummary(1, 10000, 1000, 1, 2000, 400, '2026-12-05');
+              if (filters.locationId === 'shop-2') return makeSummary(1, 20000, 1000, 2, 3000, 600, '2026-12-05');
+              return makeSummary(2, 30000, 2000, 3, 5000, 1000, '2026-12-05');
+            };
+            window.shekhDesktop.getOperationalHistory = async () => ({ counts: { customerReturns: 2, damages: 3 } });
+            await renderNormalizedReports();
+            return {
+              sales: document.getElementById('reportSales').textContent,
+              invoices: document.getElementById('reportInvoices').textContent,
+              units: document.getElementById('reportUnitsSold').textContent,
+              discount: document.getElementById('reportDiscount').textContent,
+              returns: document.getElementById('reportReturns').textContent,
+              damages: document.getElementById('reportDamages').textContent,
+              profit: document.getElementById('reportProfit').textContent,
+              damageLoss: document.getElementById('reportDamageLoss').textContent,
+              stock: document.getElementById('reportStockRows').innerText,
+              daily: document.getElementById('reportDailyRows').innerText
+            };
+          });
+          if (normalizedReport.sales !== '₹300.00' || normalizedReport.invoices !== '2' || normalizedReport.units !== '3' || normalizedReport.discount !== '₹20.00' || normalizedReport.returns !== '2' || normalizedReport.damages !== '3' || normalizedReport.profit !== '₹50.00' || normalizedReport.damageLoss !== '₹10.00' || !normalizedReport.stock.includes('Shop 2') || !normalizedReport.daily.includes('ALL LOCATIONS TOTAL')) {
+            throw new Error('Desktop report used compatibility values or lost location totals: ' + JSON.stringify(normalizedReport));
+          }
+          console.log('NORMALIZED REPORT SOURCE-OF-TRUTH TEST PASSED: SQLite sales, stock, returns, damage and profit replace compatibility records.');
+
           await page.screenshot({ path: 'shekh-stock-pages-smoke.png', fullPage: true });
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
           console.log(`Checked navigation across ${sectionIds.length} sections; dashboard excluded from styling assertions.`);
