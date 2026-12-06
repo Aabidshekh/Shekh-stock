@@ -186,7 +186,7 @@ test("approved dashboard uses normalized SQLite summaries and daily profit witho
 
 test("Windows sales history shows only normalized SQLite invoices and filters their totals",()=>{
   const renderer=read("index.html");
-  assert.match(renderer,/body\.ss-desktop-mode #salesHistory > \.panel:first-of-type[^{}]*display:none!important/);
+  assert.ok(renderer.includes("body.ss-desktop-mode #salesHistory > .panel:first-of-type,body.ss-desktop-mode #salesHistory > #invoicePreview{display:none!important}"));
   assert.match(renderer,/body\.ss-desktop-mode #salesHistory > #invoicePreview\{display:none!important\}/);
   assert.match(renderer,/id="sqliteSalesSearch"[^>]*oninput="renderSqliteSalesHistory\(\)"/);
   assert.match(renderer,/getSalesHistory\(\{token:window\.shekhDesktopSession\.token,filters\}\)/);
