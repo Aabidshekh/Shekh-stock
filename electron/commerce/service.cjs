@@ -620,6 +620,8 @@ function createCommerceService(db, auth) {
       si.device_id,d.imei,si.quantity,
       CASE WHEN si.device_id IS NOT NULL THEN CASE WHEN d.status='sold' THEN 1 ELSE 0 END
         ELSE (si.quantity-COALESCE((SELECT SUM(sri.quantity) FROM sale_return_items sri WHERE sri.sale_item_id=si.id),0)) END AS returnable_quantity,
+      COALESCE((SELECT SUM(sri.quantity) FROM sale_return_items sri WHERE sri.sale_item_id=si.id AND sri.item_condition='good'),0) AS returned_good_quantity,
+      COALESCE((SELECT SUM(sri.quantity) FROM sale_return_items sri WHERE sri.sale_item_id=si.id AND sri.item_condition='damaged'),0) AS returned_damaged_quantity,
       si.unit_price_minor,si.unit_cost_minor,si.gst_percent,si.line_total_minor
       FROM sale_items si JOIN products p ON p.id=si.product_id
       LEFT JOIN devices d ON d.id=si.device_id
