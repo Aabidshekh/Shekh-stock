@@ -134,3 +134,17 @@ test("staff sale completion and read-only history provide scoped invoice printin
   assert.match(renderer,/printSqliteInvoice\(sale,items,taxSummary\)/);
   assert.match(renderer,/View \/ Print/);
 });
+
+
+test("normalized customer returns require and send good-versus-damaged condition",()=>{
+  const renderer=read("index.html");
+  const commerce=read("electron/commerce/service.cjs");
+  const migration=read("electron/database/migrations/022_damaged_customer_returns.sql");
+  assert.match(renderer,/id="sqliteReturnCondition"/);
+  assert.match(renderer,/condition:\$\("sqliteReturnCondition"\)\.value/);
+  assert.match(commerce,/item_condition='damaged'/);
+  assert.match(commerce,/Customer return damaged:/);
+  assert.match(commerce,/status='damaged',location_id=NULL/);
+  assert.match(migration,/item_condition TEXT NOT NULL DEFAULT 'good'/);
+  assert.match(migration,/sale_return_item_id/);
+});
