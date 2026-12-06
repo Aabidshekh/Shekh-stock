@@ -1398,35 +1398,49 @@ body.ss-desktop-mode #suppliers .panel:has(#supplierPaymentForm){display:none!im
             if(selected===null)return;
             const profile=chosen.profiles?.[Number(selected)-1];
             if(!profile){alert("Invalid import type.");return;}
-            let mapping={};
-            let defaults={};
+            let mapping={},defaults={};
             let preview=await window.shekhDesktop.mapExternalImport({token,importToken:chosen.token,profile:profile.id,mapping,defaults});
-            for(const field of (preview.blockers||[])){
-              const match=field.match(/^Required field is not mapped: (.+)\.$/);
-              if(!match)continue;
-              const fieldName=match[1];
-              const source=prompt("Select the source column for required field '"+fieldName+"'.\nAvailable columns:\n"+chosen.headers.join("\n"));
-              if(source===null)return;
-              if(!chosen.headers.includes(source)){alert("Column not found: "+source);return;}
-              mapping[fieldName]=source;
+            const requiredTargets=(preview.blockers||[]).map(message=>message.match(/^Required field is not mapped: (.+)\.$/)?.[1]).filter(Boolean);
+            if(profile.id==="opening_stock")requiredTargets.push("locationName","quantity");
+            if(profile.id==="locations")requiredTargets.push("type");
+            const editor=document.createElement("dialog");
+            editor.style.cssText="width:min(760px,94vw);max-height:88vh;overflow:auto;border:1px solid #ded9e9;border-radius:16px;padding:22px;box-shadow:0 20px 70px #17102a40;color:#202033";
+            const form=document.createElement("form");form.method="dialog";
+            const heading=document.createElement("h2");heading.textContent="Map your "+profile.label+" columns";heading.style.margin="0 0 6px";
+            const help=document.createElement("p");help.textContent="Match each Shekh Stock field with a column from your file. Suggested matches are preselected. Unmapped optional fields will stay blank.";help.style.cssText="color:#626274;margin:0 0 16px";
+            form.append(heading,help);
+            const selects={};
+            const humanize=value=>value.replace(/([A-Z])/g," $1").replace(/^./,x=>x.toUpperCase());
+            for(const fieldName of (preview.availableFields||[])){
+              const label=document.createElement("label");label.style.cssText="display:grid;grid-template-columns:minmax(130px,1fr) minmax(180px,1.4fr);gap:12px;align-items:center;margin:9px 0;font-size:14px";
+              const title=document.createElement("span");title.textContent=humanize(fieldName)+(requiredTargets.includes(fieldName)?" *":"");
+              const select=document.createElement("select");select.style.cssText="width:100%;padding:9px;border:1px solid #d7d4df;border-radius:8px;background:white;color:#202033";
+              const blank=document.createElement("option");blank.value="";blank.textContent="— Do not import —";select.append(blank);
+              for(const header of chosen.headers){const option=document.createElement("option");option.value=header;option.textContent=header;select.append(option);}
+              select.value=preview.mapping?.[fieldName]||"";
+              selects[fieldName]=select;label.append(title,select);form.append(label);
             }
-            if(profile.id==="products"&&((preview.blockers||[]).some(message=>message.includes("Product type is not mapped"))||(preview.rowErrors||[]).some(row=>row.errors.some(error=>error.includes("productType is blank"))))){
-              const typeChoice=prompt("No product type column was detected. Choose the default type for every imported row:\n1 = Accessory\n2 = Mobile\n3 = Service\n4 = Other\n\nFor mixed product files, cancel and add a product type column.","1");
-              if(typeChoice===null)return;
-              const types={1:"accessory",2:"mobile",3:"service",4:"other"};
-              if(!types[typeChoice]){alert("Invalid product type.");return;}
-              defaults.productType=types[typeChoice];
+            if(profile.id==="opening_stock"){
+              const note=document.createElement("p");note.textContent="Opening stock needs a product identifier: map at least one of Product Barcode, Product SKU or Product Name.";note.style.cssText="font-size:13px;color:#626274;margin:12px 0";form.append(note);
             }
-            if(profile.id==="opening_stock"&&(preview.rowErrors||[]).some(row=>row.errors.some(error=>error.includes("product identifier")))){
-              const identifierChoice=prompt("Which column identifies the product?\n1 = Barcode\n2 = SKU / Product Code\n3 = Product Name");
-              if(identifierChoice===null)return;
-              const targets={1:"productBarcode",2:"productSku",3:"productName"};
-              if(!targets[identifierChoice]){alert("Invalid product identifier choice.");return;}
-              const source=prompt("Enter the exact source column name:\n"+chosen.headers.join("\n"));
-              if(source===null)return;
-              if(!chosen.headers.includes(source)){alert("Column not found: "+source);return;}
-              mapping[targets[identifierChoice]]=source;
+            if(profile.id==="products"){
+              const label=document.createElement("label");label.style.cssText="display:grid;grid-template-columns:minmax(130px,1fr) minmax(180px,1.4fr);gap:12px;align-items:center;margin:12px 0;font-size:14px";
+              const title=document.createElement("span");title.textContent="Default product type";
+              const select=document.createElement("select");select.style.cssText="width:100%;padding:9px;border:1px solid #d7d4df;border-radius:8px;background:white;color:#202033";
+              for(const [value,textValue] of [["","No default"],["accessory","Accessory"],["mobile","Mobile"],["service","Service"],["other","Other"]]){const option=document.createElement("option");option.value=value;option.textContent=textValue;select.append(option);}
+              select.value=defaults.productType||"";selects.__productTypeDefault=select;label.append(title,select);form.append(label);
             }
+            const actions=document.createElement("div");actions.style.cssText="display:flex;justify-content:flex-end;gap:10px;margin-top:20px";
+            const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";cancel.style.cssText="padding:10px 16px;border:1px solid #d7d4df;border-radius:8px;background:white";cancel.addEventListener("click",()=>editor.close());
+            const apply=document.createElement("button");apply.type="submit";apply.textContent="Apply mapping and preview";apply.style.cssText="padding:10px 16px;border:0;border-radius:8px;background:#563b78;color:white;font-weight:600";
+            actions.append(cancel,apply);form.append(actions);editor.append(form);document.body.append(editor);
+            const mappingChoice=await new Promise(resolve=>{
+              editor.addEventListener("close",()=>resolve(null),{once:true});
+              form.addEventListener("submit",event=>{event.preventDefault();const chosenMapping={};for(const [fieldName,select] of Object.entries(selects)){if(fieldName==="__productTypeDefault")continue;if(select.value)chosenMapping[fieldName]=select.value;}const chosenDefaults={};if(selects.__productTypeDefault?.value)chosenDefaults.productType=selects.__productTypeDefault.value;resolve({mapping:chosenMapping,defaults:chosenDefaults});editor.close();},{once:true});
+              editor.showModal();
+            });
+            editor.remove();if(!mappingChoice)return;
+            mapping=mappingChoice.mapping;defaults=mappingChoice.defaults;
             preview=await window.shekhDesktop.mapExternalImport({token,importToken:chosen.token,profile:profile.id,mapping,defaults});
             const lines=[
               "FILE: "+chosen.fileName,
@@ -1442,7 +1456,21 @@ body.ss-desktop-mode #suppliers .panel:has(#supplierPaymentForm){display:none!im
               "Blockers: "+(preview.blockers?.length?preview.blockers.join("; "):"None"),
               "Row errors: "+(preview.rowErrors||[]).slice(0,8).map(row=>"Line "+row.line+": "+row.errors.join("; ")).join("\n")
             ];
-            if(!preview.ready){alert(lines.join("\n")+"\n\nCorrect the file/mapping and try again. No data was imported.");return;}
+            if(!preview.ready){
+              alert(lines.join("\n")+"\n\nCorrect the file/mapping and try again. No data was imported.");
+              if(confirm("Download a CSV error report for this import preview?")){
+                const csvCell=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
+                const errorRows=[["Line","Type","Message"]];
+                for(const row of (preview.rowErrors||[]))for(const message of row.errors||[])errorRows.push([row.line,"Row error",message]);
+                for(const row of (preview.referenceErrors||[]))errorRows.push([row.line,"Database reference",row.message]);
+                for(const message of (preview.blockers||[]))errorRows.push(["","Import blocker",message]);
+                for(const issue of (chosen.issues||[]))errorRows.push([issue.line,"File issue",issue.message]);
+                const csv="\\uFEFF"+errorRows.map(row=>row.map(csvCell).join(",")).join("\\r\\n");
+                const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+                const link=document.createElement("a");link.href=url;link.download=(chosen.fileName||"import").replace(/\\.[^.]+$/,"")+"_errors.csv";document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+              }
+              return;
+            }
             const duplicateChoice=prompt("Duplicate handling:\n1 = Stop if any record already exists (safest)\n2 = Skip existing records without overwriting\n\nEnter 1 or 2:","1");
             if(duplicateChoice===null)return;
             if(!["1","2"].includes(duplicateChoice)){alert("Invalid duplicate option.");return;}
