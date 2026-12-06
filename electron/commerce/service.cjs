@@ -170,7 +170,7 @@ function createCommerceService(db, auth) {
     const paymentReference=String(input.paymentReference||"").trim();
     if(paymentReference.length>120) throw new Error("Payment reference is too long.");
     if(invoiceType==="non_gst") for(const item of prepared)item.gst=0;
-    const tax=prepared.reduce((sum,item)=>sum+Math.round((item.line-(subtotal?discount*item.line/subtotal:0))*item.gst/100),0);
+    const tax=prepared.reduce((sum,item,index)=>sum+Math.round(taxableLines[index]*item.gst/100),0);
     const total=taxable+tax;
     const idempotencyKey=input.idempotencyKey===undefined||input.idempotencyKey===null?"":String(input.idempotencyKey).trim();
     if(idempotencyKey.length>160) throw new Error("Sale request key is too long.");
