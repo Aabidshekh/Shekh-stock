@@ -63,7 +63,8 @@ jobs:
             window.shekhDesktopSession = { token: 'browser-smoke-test' };
             window.shekhDesktop = {
               getLocations: async () => [{ id: 'test-shop-1', name: 'Shop 1', type: 'shop' }],
-              createProductWithOpeningStock: async () => ({ product: { id: 'sqlite-test-' + crypto.randomUUID() } })
+              createProductWithOpeningStock: async () => ({ product: { id: 'sqlite-test-' + crypto.randomUUID() } }),
+              updateProduct: async input => { window.__productUpdateInput = input; return { id: input.productId, name: input.product.name, productType: 'accessory' }; }
             };
           });
           const setSelect = async (selector, value) => page.locator(selector).evaluate((node, nextValue) => { node.value = nextValue; node.dispatchEvent(new Event('change', { bubbles: true })); }, value);
@@ -156,6 +157,20 @@ jobs:
           await page.locator('#productSearch').fill('CI Test Charger');
           if (!(await page.locator('#productRows').innerText()).includes('8 units')) throw new Error('Product List did not refresh to show the new Stock In quantity.');
           console.log('END-TO-END ACCESSORY TEST PASSED: Add Product → Product List → Stock In.');
+
+          // Product edit regression: the owner edit form must persist through the normalized SQLite API.
+          await page.evaluate(() => show('productList'));
+          await page.locator('#productSearch').fill('CI Test Charger');
+          await page.locator('#productRows button[onclick^="editProduct("]').first().click();
+          await page.locator('#editProductBrand').fill('Updated CI Brand');
+          await page.locator('#editProductSalePrice').fill('275');
+          await page.locator('#productEditForm button[type="submit"]').click();
+          await page.waitForFunction(() => Boolean(window.__productUpdateInput) && db.products.some(product => product.name === 'CI Test Charger' && product.brand === 'Updated CI Brand' && Number(product.salePrice) === 275));
+          const productEditCheck = await page.evaluate(() => ({ input: window.__productUpdateInput, product: db.products.find(product => product.name === 'CI Test Charger') }));
+          if (productEditCheck.input.productId !== accessory.sqliteId || productEditCheck.input.product.sellingPriceMinor !== 27500 || productEditCheck.input.product.brand !== 'Updated CI Brand' || productEditCheck.product.salePrice !== 275) {
+            throw new Error('Product Edit did not persist the updated fields through the SQLite bridge: ' + JSON.stringify(productEditCheck));
+          }
+          console.log('END-TO-END PRODUCT EDIT TEST PASSED: Product List → Edit → SQLite API.');
 
           // End-to-end regression: mobile opening IMEIs must each have a cost-tracked batch.
           await page.evaluate(() => show('addProduct'));
