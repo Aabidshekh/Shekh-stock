@@ -6,7 +6,7 @@ Shekh Stock is being prepared as an offline-first Windows desktop inventory appl
 
 - Electron desktop shell with context isolation, sandboxing, navigation restrictions, and a restrictive content security policy.
 - SQLite database stored in the current Windows user's application-data directory, using WAL mode and foreign-key enforcement.
-- Database schema and migrations through version 21, including a customer directory, idempotent external-import run ledger, IMEI transfers and stock-out, replacement receipts, persistent owner notifications, sale cost-confidence tracking, and immutable invoice snapshots.
+- Database schema and migrations through version 22, including a customer directory, idempotent external-import run ledger, IMEI transfers and stock-out, replacement receipts, good/damaged customer-return tracking, persistent owner notifications, sale cost-confidence tracking, and immutable invoice snapshots.
 - Batch-specific selling prices, explicit current-product-price override, barcode-to-batch price selection, and cost/selling-price layer preservation through partial transfers (SQLite schema version 8).
 - First-run owner account setup and owner-only sign-in. Passwords are hashed with scrypt, repeated failed sign-ins are temporarily locked, and sessions expire.
 - Verified manual SQLite backup and restore plus automatic daily SQLite snapshots, 30-day default retention, owner-configurable destination/retention, and visible latest-backup status. An optional compatibility import accepts genuine Shekh Stock JSON backups; the developer's old browser testing data is not required for a fresh installation.
