@@ -35,6 +35,7 @@ function fixture() {
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/019_imei_stock_out.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/020_replacement_receipts.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/021_owner_notifications.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/022_damaged_customer_returns.sql"),"utf8"));
   const auth = createAuthService(db);
   const inventory = createInventoryService(db,auth);
   return {db,auth,inventory};
@@ -409,10 +410,10 @@ test("duplicate IMEI values are rejected by the database", () => {
   db.close();
 });
 
-test("database migrations reach version 21 and app data survives reopening", () => {
+test("database migrations reach version 22 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion, 21);
+  assert.equal(opened.schemaVersion, 22);
   opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
   opened.close();
   opened=openDatabase(folder);
@@ -494,7 +495,7 @@ test("all privileged IPC handlers reject frames outside the trusted local applic
 });
 
 
-test("schema version 5 upgrades to version 21 without losing existing locations or invoice fields", () => {
+test("schema version 5 upgrades to version 22 without losing existing locations or invoice fields", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-v5-upgrade-"));
   const file=path.join(folder,"shekh-stock.sqlite");
   const legacy=new Database(file);
@@ -512,7 +513,7 @@ test("schema version 5 upgrades to version 21 without losing existing locations 
   legacy.close();
 
   const upgraded=openDatabase(folder);
-  assert.equal(upgraded.schemaVersion, 21);
+  assert.equal(upgraded.schemaVersion, 22);
   assert.equal(upgraded.db.prepare("SELECT name FROM locations WHERE id='legacy-shop'").get().name,"Legacy Shop");
   const purchaseColumns=upgraded.db.pragma("table_info(purchases)").map(column=>column.name);
   assert.ok(purchaseColumns.includes("idempotency_key"));
@@ -1146,5 +1147,54 @@ test("staff can request mobile quantities and owner must assign exact available 
   inventory.dispatchTransfer(owner,request.transferId);
   assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(request.transferId).status,"dispatched");
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
+  db.close();
+});
+
+
+test("damaged accessory customer return is recorded separately and never re-enters usable stock", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case','Phone Case','accessory')").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"case",quantity:3,unitCostMinor:500}]});
+  const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"case",quantity:1,unitPriceMinor:1000}]});
+  const saleItem=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(sale.saleId);
+  const input={saleId:sale.saleId,idempotencyKey:"damaged-case-return",reason:"Customer returned broken",items:[{saleItemId:saleItem.id,quantity:1,condition:"damaged"}]};
+  const returned=commerce.createReturn(owner,input);
+  const replay=commerce.createReturn(owner,input);
+  assert.equal(replay.replayed,true);
+  assert.equal(returned.damagedItemCount,1);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,2);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE product_id='case'").get().quantity_remaining,2);
+  const damage=db.prepare("SELECT * FROM damage_records WHERE sale_return_id=?").get(returned.returnId);
+  assert.equal(damage.quantity,1);
+  assert.equal(damage.unit_cost_minor,500);
+  assert.equal(db.prepare("SELECT item_condition FROM sale_return_items WHERE return_id=?").get(returned.returnId).item_condition,"damaged");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM damage_records WHERE sale_return_id=?").get(returned.returnId).n,1);
+  assert.equal(commerce.getSaleDetails(owner,sale.saleId).items[0].returnable_quantity,0);
+  db.close();
+});
+
+test("damaged mobile customer return retires the sold IMEI without restoring stock", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Phone','mobile')").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:1,unitCostMinor:100000,imeis:["123456789012346"]}]});
+  const device=db.prepare("SELECT id FROM devices WHERE imei='123456789012346'").get();
+  const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"phone",deviceId:device.id,quantity:1,unitPriceMinor:120000}]});
+  const saleItem=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(sale.saleId);
+  const returned=commerce.createReturn(owner,{saleId:sale.saleId,reason:"Screen broken",items:[{saleItemId:saleItem.id,deviceId:device.id,quantity:1,condition:"damaged"}]});
+  const damagedDevice=db.prepare("SELECT status,location_id FROM devices WHERE id=?").get(device.id);
+  assert.equal(damagedDevice.status,"damaged");
+  assert.equal(damagedDevice.location_id,null);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE product_id='phone'").get().quantity_remaining,0);
+  assert.equal(db.prepare("SELECT device_id FROM damage_records WHERE sale_return_id=?").get(returned.returnId).device_id,device.id);
+  assert.equal(commerce.getSaleDetails(owner,sale.saleId).items[0].returnable_quantity,0);
   db.close();
 });
