@@ -20,6 +20,7 @@ test("location-scoped categories persist in SQLite and enforce owner-only safe e
     db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
     db.prepare("INSERT INTO products(id,name,category,product_type) VALUES ('p1','Cable','Cable','accessory')").run();
     db.prepare("INSERT INTO product_location_catalog(product_id,location_id) VALUES ('p1','shop-a')").run();
+    commerce.createCatalogCategory(owner, { locationId: "shop-a", name: "Cable" });
 
     const initial = commerce.listCatalogCategories(owner, "shop-a");
     assert.equal(initial.length, 1);
