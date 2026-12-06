@@ -138,7 +138,7 @@ function createSupplierLedgerService(db, auth) {
     auth.requireOwner(token);
     const supplier=db.prepare("SELECT id,name FROM suppliers WHERE id=? AND is_active=1").get(supplierId);
     if(!supplier)throw new Error("Active supplier was not found.");
-    const purchases=db.prepare("SELECT p.id,p.purchase_number,p.created_at,p.total_minor,l.name AS location_name FROM purchases p JOIN locations l ON l.id=p.location_id WHERE lower(trim(p.supplier_name))=lower(trim(?)) ORDER BY p.created_at,p.id").all(supplier.name);
+    const purchases=db.prepare("SELECT p.id,p.purchase_number,p.created_at,p.total_minor,l.name AS location_name FROM purchases p JOIN locations l ON l.id=p.location_id WHERE p.supplier_id=? OR (p.supplier_id IS NULL AND lower(trim(p.supplier_name))=lower(trim(?))) ORDER BY p.created_at,p.id").all(supplier.id,supplier.name);
     const returns=db.prepare(`SELECT pr.id,pr.return_number,pr.created_at,l.name AS location_name,
       COALESCE((SELECT SUM(pri.quantity*pri.unit_cost_minor) FROM purchase_return_items pri WHERE pri.purchase_return_id=pr.id),0) AS credit_minor
       FROM purchase_returns pr JOIN locations l ON l.id=pr.location_id
