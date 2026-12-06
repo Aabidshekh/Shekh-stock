@@ -68,7 +68,9 @@ jobs:
                 { id: 'scan-mobile', name: 'CI Scan Mobile', product_type: 'mobile', barcode: 'CI-MOBILE-001', purchase_price_minor: 1000000, selling_price_minor: 1200000, gst_percent: 18 }
               ],
               createProductWithOpeningStock: async () => ({ product: { id: 'sqlite-test-' + crypto.randomUUID() } }),
-              updateProduct: async input => { window.__productUpdateInput = input; return { id: input.productId, name: input.product.name, productType: 'accessory' }; }
+              updateProduct: async input => { window.__productUpdateInput = input; return { id: input.productId, name: input.product.name, productType: 'accessory' }; },
+              getAvailableBatches: async ({ filters }) => filters.productId === 'scan-accessory' ? [{ id: 'batch-old-price', batchNumber: 'OLD-PRICE', barcode: 'CI-BATCH-OLD-001', quantityRemaining: 3, sellingPriceMinor: 12500, receivedAt: '2026-12-01' }] : [],
+              getBatchByBarcode: async ({ filters }) => filters.barcode === 'CI-BATCH-OLD-001' ? { id: 'batch-old-price', product_id: 'scan-accessory', product_type: 'accessory', barcode: 'CI-BATCH-OLD-001', quantity_remaining: 3, unit_selling_price_minor: 12500 } : null
             };
           });
           const setSelect = async (selector, value) => page.locator(selector).evaluate((node, nextValue) => { node.value = nextValue; node.dispatchEvent(new Event('change', { bubbles: true })); }, value);
@@ -190,6 +192,20 @@ jobs:
           console.log('END-TO-END PRODUCT EDIT TEST PASSED: Product List → Edit → SQLite API.');
           // Restore the original current-price fixture for the following barcode price-selection checks.
           await page.evaluate(productId => { const product = db.products.find(item => item.id === productId); product.salePrice = 250; save(); }, accessory.id);
+
+          // Batch barcode scan must add the exact batch and its saved price to the invoice cart.
+          await page.evaluate(() => show('sales'));
+          await page.evaluate(() => bindNormalizedSaleEntry());
+          await page.locator('#sqliteSaleLocation').selectOption('test-shop-1');
+          await page.locator('#sqliteSaleBarcode').fill('CI-BATCH-OLD-001');
+          await page.locator('#sqliteSaleBarcode').dispatchEvent('change');
+          await page.waitForFunction(() => sqliteSaleCart.some(item => item.batchId === 'batch-old-price'));
+          const batchScanCheck = await page.evaluate(() => ({ item: sqliteSaleCart.find(item => item.batchId === 'batch-old-price'), batch: document.querySelector('#sqliteSaleBatch').value, price: document.querySelector('#sqliteSalePrice').value }));
+          if (batchScanCheck.item.productId !== 'scan-accessory' || batchScanCheck.item.unitPriceMinor !== 12500 || batchScanCheck.item.quantity !== 1 || batchScanCheck.batch !== 'batch-old-price' || batchScanCheck.price !== '125.00') {
+            throw new Error('Batch barcode did not add the saved batch price to the invoice: ' + JSON.stringify(batchScanCheck));
+          }
+          await page.evaluate(() => { sqliteSaleCart = []; renderSqliteSaleCart(); });
+          console.log('END-TO-END BATCH BARCODE SALE TEST PASSED: Scan → Exact Batch → Saved Selling Price → Invoice Cart.');
 
           // End-to-end regression: mobile opening IMEIs must each have a cost-tracked batch.
           await page.evaluate(() => show('addProduct'));
