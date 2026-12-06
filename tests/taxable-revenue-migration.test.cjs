@@ -12,12 +12,13 @@ test("migration 024 backfills taxable revenue from legacy inclusive GST snapshot
   db.exec("ALTER TABLE sales DROP COLUMN taxable_total_minor; ALTER TABLE sale_items DROP COLUMN taxable_line_minor; DELETE FROM schema_migrations WHERE version=24;");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-1','Shop 1','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Accessory','accessory')").run();
-  db.prepare("INSERT INTO sales(id,invoice_number,location_id,subtotal_minor,discount_minor,tax_minor,total_minor,status,legacy_source_id,legacy_metadata_json,invoice_type) VALUES ('sale-inclusive','GST-IN-1','shop-1',11800,0,1800,11800,'completed','legacy-sale-inclusive',?,'gst')")
+  db.prepare("INSERT INTO sales(id,invoice_number,location_id,subtotal_minor,discount_minor,tax_minor,total_minor,status,legacy_source_id,legacy_metadata_json,invoice_type) VALUES ('sale-inclusive','GST-IN-1','shop-1',11800,0,1800,11800,'draft','legacy-sale-inclusive',?,'gst')")
     .run(JSON.stringify({source:{taxableTotal:100,invoiceType:"gst"}}));
   db.prepare("INSERT INTO sale_items(id,sale_id,product_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,legacy_source_id,legacy_metadata_json) VALUES ('item-inclusive','sale-inclusive','p1',1,11800,0,18,11800,'legacy-sale-inclusive:0',?)")
     .run(JSON.stringify({source:{taxType:"inclusive"}}));
-  db.prepare("INSERT INTO sales(id,invoice_number,location_id,subtotal_minor,discount_minor,tax_minor,total_minor,status,invoice_type) VALUES ('sale-exclusive','GST-EX-1','shop-1',10000,1000,1620,10620,'completed','gst')").run();
+  db.prepare("INSERT INTO sales(id,invoice_number,location_id,subtotal_minor,discount_minor,tax_minor,total_minor,status,invoice_type) VALUES ('sale-exclusive','GST-EX-1','shop-1',10000,1000,1620,10620,'draft','gst')").run();
   db.prepare("INSERT INTO sale_items(id,sale_id,product_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor) VALUES ('item-exclusive','sale-exclusive','p1',1,10000,0,18,10620)").run();
+  db.prepare("UPDATE sales SET status='completed' WHERE id IN ('sale-inclusive','sale-exclusive')").run();
  }finally{opened.close();}
  opened=openDatabase(dir);db=opened.db;
  try{
