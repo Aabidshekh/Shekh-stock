@@ -155,7 +155,7 @@ test("legacy transaction migration preserves GST-inclusive prices and GST-exclus
  const exclusive=db.prepare("SELECT s.tax_minor,s.total_minor,s.taxable_total_minor,i.line_total_minor,i.taxable_line_minor FROM sales s JOIN sale_items i ON i.sale_id=s.id WHERE s.invoice_number='GST-EX-OLD'").get();
  assert.deepEqual(inclusive,{tax_minor:1800,total_minor:11800,taxable_total_minor:10000,line_total_minor:11800,taxable_line_minor:10000});
  assert.deepEqual(exclusive,{tax_minor:1620,total_minor:10620,taxable_total_minor:9000,line_total_minor:10620,taxable_line_minor:9000});
- assert.equal(reconcileLegacyTransactions(db,data).ready,true);
+ const gstReconciliation=reconcileLegacyTransactions(db,data);assert.equal(gstReconciliation.ready,true,gstReconciliation.blockers.join("\n"));
  const auth=createAuthService(db);
  await auth.setupFirstOwner({username:"migration-owner",displayName:"Owner",password:["Correct","Horse","42!"].join("-")});
  const owner=(await auth.login({username:"migration-owner",password:["Correct","Horse","42!"].join("-")})).token;
