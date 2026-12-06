@@ -140,11 +140,17 @@ function createExternalImportService(db) {
           : null;
         if (bySku && byBarcode && bySku.id !== byBarcode.id) throw new Error("Line "+record.line+": SKU and barcode belong to different existing products.");
         if (bySku || byBarcode || byDescription) { skipOrThrow("Line "+record.line+": product identifier or matching name/brand/model already exists."); continue; }
+        const productId=randomUUID(),category=String(row.category||"").trim()||"Uncategorized";
         db.prepare("INSERT INTO products(id,sku,barcode,name,brand,model,category,product_type,purchase_price_minor,selling_price_minor,gst_percent,low_stock_limit) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)").run(
-          randomUUID(),row.sku||null,row.barcode||null,row.name,String(row.brand||""),String(row.model||""),String(row.category||""),
+          productId,row.sku||null,row.barcode||null,row.name,String(row.brand||""),String(row.model||""),category,
           String(row.productType||"").toLowerCase(),toMinor(row.purchasePrice),toMinor(row.sellingPrice),
           (parseNumericCell(row.gstPercent)||0),(parseNumericCell(row.lowStockLimit)||0)
         );
+        const scopes=db.prepare("SELECT id FROM locations WHERE is_active=1").all();
+        for(const scope of scopes){
+          db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(productId,scope.id);
+          db.prepare("INSERT OR IGNORE INTO catalog_categories(id,location_id,name,created_by) VALUES (?,?,?,?)").run(randomUUID(),scope.id,category,user.id);
+        }
         result.imported++;
       }
     } else if (profile === "suppliers") {
@@ -234,6 +240,8 @@ function createExternalImportService(db) {
           db.prepare("INSERT INTO inventory_balances(product_id,location_id,quantity,updated_at) VALUES (?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(product_id,location_id) DO UPDATE SET quantity=excluded.quantity,updated_at=CURRENT_TIMESTAMP")
             .run(item.product.id,item.location.id,current+item.quantity);
           db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(item.product.id,item.location.id);
+          db.prepare("INSERT OR IGNORE INTO catalog_categories(id,location_id,name,created_by) VALUES (?,?,?,?)")
+            .run(randomUUID(),item.location.id,String(item.product.category||"Uncategorized").trim()||"Uncategorized",user.id);
           db.prepare("INSERT INTO stock_movements(id,product_id,from_location_id,to_location_id,quantity,movement_type,reference_type,reference_id,created_by,note) VALUES (?,?,NULL,?,?,'purchase','purchase',?,?,?)")
             .run(randomUUID(),item.product.id,item.location.id,item.quantity,purchaseId,user.id,"External opening stock import");
           if (item.imei) db.prepare("INSERT INTO devices(id,imei,product_id,location_id,batch_id,status,purchase_price_minor,selling_price_minor) VALUES (?,?,?,?,?,'in_stock',?,?)")
