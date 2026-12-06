@@ -2546,7 +2546,7 @@ async function refreshSqliteSuppliers(){
  if(!token||window.shekhDesktopSession?.role!=="owner")return false;
  const [suppliers,summary]=await Promise.all([window.shekhDesktop.listSuppliers({token}),window.shekhDesktop.getSupplierAccountSummary({token})]);
  db.suppliers=suppliers.map(row=>({id:row.id,name:row.name,phone:row.phone||"",gstin:row.gstin||"",address:row.address||"",note:row.note||"",createdAt:row.created_at}));
- sqliteSupplierSummary=summary||[];sqliteSuppliersLoaded=true;return true;
+ sqliteSupplierSummary=summary||[];sqliteSuppliersLoaded=true;await renderSqliteSupplierSummary();await loadSqliteSupplierPaymentOptions();return true;
 }
 async function renderSqliteSupplierLedger(){
  const token=window.shekhDesktopSession?.token,supplierId=$("supplierLedgerSelect").value;
