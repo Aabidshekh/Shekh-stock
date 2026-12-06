@@ -61,14 +61,22 @@ function createExternalImportService(db) {
           const found=column==="name"
             ? db.prepare("SELECT id,product_type FROM products WHERE is_active=1 AND lower(trim(name))=lower(trim(?)) ORDER BY name LIMIT 2").all(value)
             : [db.prepare("SELECT id,product_type FROM products WHERE is_active=1 AND "+column+"=?").get(value)].filter(Boolean);
-          if(found.length>1){referenceErrors.push({line:record.line,message:"Product name is ambiguous; use a barcode or SKU."});continue;}
-          if(found[0])matches.push(found[0]);
+          if(found.length>1){
+            referenceErrors.push({line:record.line,message:column==="name"?"Product name is ambiguous; use a barcode or SKU.":"Product "+column+" matches more than one active product."});
+            continue;
+          }
+          if(found.length===0){
+            referenceErrors.push({line:record.line,message:"Provided product "+column+" does not match an active product."});
+            continue;
+          }
+          matches.push(found[0]);
         }
         const ids=[...new Set(matches.map(item=>item.id))];
-        if(ids.length!==1){referenceErrors.push({line:record.line,message:"Product does not match exactly one active product."});continue;}
+        if(ids.length!==1){referenceErrors.push({line:record.line,message:"Provided product identifiers do not all match the same active product."});continue;}
         const product=matches.find(item=>item.id===ids[0]);
-        if(!db.prepare("SELECT id FROM locations WHERE is_active=1 AND lower(trim(name))=lower(trim(?))").get(row.locationName)) {
-          referenceErrors.push({line:record.line,message:"Active shop/godown was not found."});
+        const locationMatches=db.prepare("SELECT id FROM locations WHERE is_active=1 AND lower(trim(name))=lower(trim(?)) ORDER BY id LIMIT 2").all(row.locationName);
+        if(locationMatches.length!==1) {
+          referenceErrors.push({line:record.line,message:locationMatches.length?"Location name is ambiguous; use a unique active shop/godown name.":"Active shop/godown was not found."});
         }
         const quantity=parseNumericCell(row.quantity);
         if(product.product_type==="mobile"&&(!row.imei||quantity!==1)) referenceErrors.push({line:record.line,message:"Mobile opening stock requires one 15-digit IMEI per phone."});
