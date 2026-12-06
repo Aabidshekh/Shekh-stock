@@ -1521,3 +1521,34 @@ test("staff temporary passwords must be changed before any shop API can be used"
   assert.equal(commerce.getInventoryOverview(nextLogin.token).every(row=>row.location_id==="shop-a"),true);
   db.close();
 });
+
+
+test("staff sales, invoices, returns and inventory remain restricted to the assigned shop", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('p1','USB Cable','accessory',200,500)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"p1",quantity:2,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  commerce.createPurchase(owner,{locationId:"shop-b",supplierName:"Supplier B",items:[{productId:"p1",quantity:2,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  await auth.createStaff(owner,{username:"staff-scope",displayName:"Shop A Staff",password:"Temporary-Password-42!",locationId:"shop-a"});
+  const first=await auth.login({username:"staff-scope",password:"Temporary-Password-42!"});
+  await auth.changePassword(first.token,"Temporary-Password-42!","New-Staff-Password-42!");
+  const staff=(await auth.login({username:"staff-scope",password:"New-Staff-Password-42!"})).token;
+  const shopBSale=commerce.createSale(owner,{locationId:"shop-b",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]});
+  assert.throws(()=>commerce.createSale(staff,{locationId:"shop-b",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]}),/assigned shop/);
+  const shopASale=commerce.createSale(staff,{locationId:"shop-a",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]});
+  const history=commerce.getSalesHistory(staff);
+  assert.equal(history.length,1);
+  assert.equal(history[0].id,shopASale.saleId);
+  assert.equal(history.every(row=>row.location_id==="shop-a"),true);
+  const details=commerce.getSaleDetails(staff,shopASale.saleId);
+  assert.equal(details.sale.location_id,"shop-a");
+  assert.equal(Object.hasOwn(details.items[0],"unit_cost_minor"),false);
+  assert.throws(()=>commerce.getSaleDetails(staff,shopBSale.saleId),/permitted shop/);
+  assert.throws(()=>commerce.createReturn(staff,{saleId:shopBSale.saleId,items:[{saleItemId:"not-owned",quantity:1}]}),/assigned shop/);
+  assert.throws(()=>commerce.createPurchase(staff,{locationId:"shop-a",items:[{productId:"p1",quantity:1,unitCostMinor:200}]}),/owner/);
+  assert.equal(commerce.getInventoryOverview(staff).every(row=>row.location_id==="shop-a"),true);
+  db.close();
+});
