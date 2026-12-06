@@ -357,6 +357,7 @@ function createCommerceService(db, auth) {
   });
 
   const createReplacementTx = db.transaction((user,input) => {
+    if(user.role!=="owner") throw new Error("Only the owner can record company replacement receipts.");
     if (!input || typeof input.damageRecordId !== "string" || !input.damageRecordId.trim()) {
       throw new Error("Select the damage record being replaced.");
     }
