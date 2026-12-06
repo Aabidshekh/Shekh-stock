@@ -3242,8 +3242,15 @@ async function renderSqliteSalesHistory(){
  if(!body||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
  body.innerHTML="<tr><td colspan='9'>Loading SQLite invoices…</td></tr>";
  try{
+  const token=window.shekhDesktopSession.token;
   const filters=salesHistoryDateFilter?{from:salesHistoryDateFilter,to:salesHistoryDateFilter}:{};
-  const rows=await window.shekhDesktop.getSalesHistory({token:window.shekhDesktopSession.token,filters});
+  if(!isGodownView()){
+   const visibleLocations=await window.shekhDesktop.getLocations({token});
+   const selectedLocation=visibleLocations.find(location=>location.name===activeLocation);
+   if(!selectedLocation)throw new Error("Select a valid active shop to view its invoices.");
+   filters.locationId=selectedLocation.id;
+  }
+  const rows=await window.shekhDesktop.getSalesHistory({token,filters});
   const q=String(($("sqliteSalesSearch")||$("salesSearch"))?.value||"").trim().toLowerCase();
   const filtered=rows.filter(s=>(String(s.invoice_number||"")+" "+String(s.customer_name||"")+" "+String(s.customer_phone||"")+" "+String(s.location_name||"")).toLowerCase().includes(q));
   body.innerHTML=filtered.map(s=>"<tr><td>"+esc(s.invoice_number)+"</td><td>"+date(s.created_at)+"</td><td>"+esc(s.customer_name||"Walk-in")+"</td><td>"+esc(s.location_name)+"</td><td>"+formatMoney(s.subtotal_minor/100)+"</td><td>"+formatMoney(s.discount_minor/100)+"</td><td>"+formatMoney(s.taxable_total_minor/100)+"</td><td>"+formatMoney(s.tax_minor/100)+"</td><td><strong>"+formatMoney(s.total_minor/100)+"</strong></td><td><button type='button' class='secondary' data-sqlite-sale-id='"+esc(s.id)+"'>View</button></td></tr>").join("")||"<tr><td colspan='10'>No normalized SQLite invoices found for this filter.</td></tr>";
