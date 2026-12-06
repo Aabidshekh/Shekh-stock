@@ -365,6 +365,8 @@ test("customer return must match original sold IMEI and does not edit the sale",
   const replay=commerce.createReturn(owner,returnInput);
   assert.equal(replay.returnId,returned.returnId);
   assert.equal(replay.replayed,true);
+  assert.equal(replay.goodItemCount,1);
+  assert.equal(replay.damagedItemCount,0);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_returns").get().n,1);
   assert.equal(commerce.getSaleDetails(owner,sale.saleId).items[0].returnable_quantity,0);
   assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(device.id).status,"returned");
@@ -417,7 +419,7 @@ test("database migrations reach version 22 and app data survives reopening", () 
   opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
   opened.close();
   opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion, 21);
+  assert.equal(opened.schemaVersion, 22);
   assert.deepEqual(JSON.parse(opened.db.prepare("SELECT value FROM app_kv WHERE key=?").get("shekh-stock-v3").value),{products:[{id:"p1"}]});
   opened.close();
   fs.rmSync(folder,{recursive:true,force:true});
@@ -1165,6 +1167,7 @@ test("damaged accessory customer return is recorded separately and never re-ente
   const returned=commerce.createReturn(owner,input);
   const replay=commerce.createReturn(owner,input);
   assert.equal(replay.replayed,true);
+  assert.equal(replay.damagedItemCount,1);
   assert.equal(returned.damagedItemCount,1);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,2);
   assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE product_id='case'").get().quantity_remaining,2);
