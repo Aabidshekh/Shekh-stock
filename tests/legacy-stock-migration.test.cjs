@@ -4,6 +4,8 @@ const fs=require("node:fs");
 const os=require("node:os");
 const path=require("node:path");
 const {openDatabase}=require("../electron/database/database.cjs");
+const {createAuthService}=require("../electron/security/auth.cjs");
+const {createCommerceService}=require("../electron/commerce/service.cjs");
 const {migrateLegacyCatalog,reconcileLegacyCatalog}=require("../electron/import/migrate-legacy-catalog.cjs");
 const {planLegacyStockImport,migrateLegacyStock,reconcileLegacyStock}=require("../electron/import/migrate-legacy-stock.cjs");
 function fixture(){const dir=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-stock-stage-"));const opened=openDatabase(dir);return {db:opened.db,close:()=>{opened.close();fs.rmSync(dir,{recursive:true,force:true})}}}
