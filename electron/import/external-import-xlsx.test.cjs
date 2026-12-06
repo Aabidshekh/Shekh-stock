@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { deflateRawSync } = require("node:zlib");
 const { parseXlsxWorkbook, parseXlsxSheet } = require("./external-import-xlsx.cjs");
+const { previewProfileImport } = require("./import-profiles.cjs");
 
 function crc32(buffer) {
   let crc = 0xffffffff;
@@ -71,6 +72,8 @@ test("reads XLSX sheets, shared strings, inline strings and numeric values witho
   assert.equal(parsed.rows.length, 1);
   assert.deepEqual(parsed.rows[0].values, { "Product Name": "USB Cable", Quantity: "12", "Purchase Price": "35.50" });
   assert.ok(parsed.issues.some(issue => issue.line === 3 && issue.message.includes("Formula cells are not evaluated")));
+  const preview = previewProfileImport(parsed, "products", {}, { productType:"accessory" });
+  assert.equal(preview.ready, false, "formula cells must block import until replaced with fixed values");
 });
 
 test("requires a valid selected sheet and rejects invalid workbook bytes", () => {
