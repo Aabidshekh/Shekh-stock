@@ -64,8 +64,8 @@ jobs:
             window.shekhDesktop = {
               getLocations: async () => [{ id: 'test-shop-1', name: 'Shop 1', type: 'shop' }],
               getProducts: async () => [
-                { id: 'scan-accessory', name: 'CI Scan Accessory', product_type: 'accessory', barcode: 'CI-STOCK-IN-001', purchase_price_minor: 10000, selling_price_minor: 15000, gst_percent: 18 },
-                { id: 'scan-mobile', name: 'CI Scan Mobile', product_type: 'mobile', barcode: 'CI-MOBILE-001', purchase_price_minor: 1000000, selling_price_minor: 1200000, gst_percent: 18 }
+                { id: 'scan-accessory', name: 'CI Scan Accessory', product_type: 'accessory', category: 'Accessories', barcode: 'CI-STOCK-IN-001', purchase_price_minor: 10000, selling_price_minor: 15000, gst_percent: 18 },
+                { id: 'scan-mobile', name: 'CI Scan Mobile', product_type: 'mobile', category: 'Mobile', barcode: 'CI-MOBILE-001', purchase_price_minor: 1000000, selling_price_minor: 1200000, gst_percent: 18 }
               ],
               createProductWithOpeningStock: async () => ({ product: { id: 'sqlite-test-' + crypto.randomUUID() } }),
               updateProduct: async input => { window.__productUpdateInput = input; return { id: input.productId, name: input.product.name, productType: 'accessory' }; },
