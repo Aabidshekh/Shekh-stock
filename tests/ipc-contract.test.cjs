@@ -118,3 +118,10 @@ test("normalized SQLite invoice details remain read-only and can print a saved i
   assert.match(renderer,/getSaleDetails\(\{token:window\.shekhDesktopSession\.token,saleId\}\)/);
   assert.match(renderer,/window\.print\(\)/);
 });
+
+
+test("product cards label mobile, accessory and other product types accurately",()=>{
+  const renderer=read("index.html");
+  assert.match(renderer,/p\.type==="accessory"\?"Accessory":"Other"/);
+  assert.match(renderer,/kindIcon=mobile\?"📱":p\.type==="accessory"\?"🎧":"📦"/);
+});
