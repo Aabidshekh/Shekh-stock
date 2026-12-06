@@ -28,6 +28,14 @@ function setup() {
   return {db,auth};
 }
 
+async function loginStaff(auth,username,password){
+  const first=await auth.login({username,password});
+  if(!first.user.mustChangePassword)return first.token;
+  const changedPassword=password+"-Changed!";
+  await auth.changePassword(first.token,password,changedPassword);
+  return (await auth.login({username,password:changedPassword})).token;
+}
+
 test("owner can record supplier payment and purchase return with stock, batch and audit updates", async () => {
   const {db,auth}=setup();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:TEST_PASSWORD});
@@ -89,7 +97,7 @@ test("supplier directory and ledger are normalized, audited and owner-only", asy
   assert.equal(ledger.listSuppliers(owner)[0].phone,"9876543211");
   assert.deepEqual(ledger.getSupplierLedger(owner,created.id),[]);
   await auth.createStaff(owner,{username:"staff",displayName:"Staff",password:"Staff-Password-42!",locationId:"shop-a"});
-  const staff=(await auth.login({username:"staff",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff","Staff-Password-42!");
   assert.throws(()=>ledger.listSuppliers(staff),/Owner permission/);
   assert.throws(()=>ledger.createSupplier(staff,{name:"Nope"}),/Owner permission/);
   assert.throws(()=>ledger.updateSupplier(staff,{supplierId:created.id,name:"Nope"}),/Owner permission/);
@@ -110,7 +118,7 @@ test("supplier ledger writes reject staff, invalid amounts and over-returns with
   const purchase=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"p1",quantity:2,unitCostMinor:200}]});
   const item=db.prepare("SELECT id FROM purchase_items WHERE purchase_id=?").get(purchase.purchaseId);
   await auth.createStaff(owner,{username:"staff",displayName:"Staff",password:"Staff-Password-42!",locationId:"shop-a"});
-  const staff=(await auth.login({username:"staff",password:"Staff-Password-42!"})).token;
+  const staff=await loginStaff(auth,"staff","Staff-Password-42!");
   assert.throws(()=>ledger.recordSupplierPayment(staff,{supplierId:"sup-a",amountMinor:100}),/owner/);
   assert.throws(()=>ledger.createPurchaseReturn(staff,{purchaseId:purchase.purchaseId,items:[{purchaseItemId:item.id,quantity:1}]}),/owner/);
   assert.throws(()=>ledger.recordSupplierPayment(owner,{supplierId:"sup-a",amountMinor:0}),/greater than zero/);
