@@ -458,9 +458,10 @@ function createCommerceService(db, auth) {
     return sync();
   }
   function createCatalogCategory(token,input={}) {
-    const user=auth.requireOwner(token);
-    const result=ensureCatalogCategory(user,String(input.locationId||""),input.name);
-    return result;
+    const user=auth.requireOwner(token),locationId=String(input.locationId||""),name=normalizeCategoryName(input.name);
+    if(!location.get(locationId))throw new Error("Select a valid active location.");
+    if(db.prepare("SELECT id FROM catalog_categories WHERE location_id=? AND lower(trim(name))=lower(trim(?))").get(locationId,name))throw new Error("A category with this name already exists at this location.");
+    return ensureCatalogCategory(user,locationId,name);
   }
   function renameCatalogCategory(token,input={}) {
     const user=auth.requireOwner(token),locationId=String(input.locationId||""),categoryId=String(input.categoryId||"");
