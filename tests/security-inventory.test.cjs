@@ -1459,3 +1459,33 @@ test("purchase details show only units still physically available in the origina
   assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE reference_id=?").get(purchase.purchaseId).quantity_remaining,3);
   db.close();
 });
+
+test("owner inventory valuation reconciles remaining batches after sale, damage and supplier return", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,purchase_price_minor,selling_price_minor) VALUES ('cable','USB Cable','accessory',0,999,1999)").run();
+  const commerce=createCommerceService(db,auth);
+  const ledger=createSupplierLedgerService(db,auth);
+  const purchase=commerce.createPurchase(owner,{
+    locationId:"shop-a",supplierName:"Supplier A",purchaseNumber:"PO-VAL-1",
+    items:[{productId:"cable",quantity:5,unitCostMinor:200,unitSellingPriceMinor:500,gstPercent:0}]
+  });
+  const purchaseItem=db.prepare("SELECT id FROM purchase_items WHERE purchase_id=?").get(purchase.purchaseId);
+  commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"cable",quantity:1,unitPriceMinor:500,gstPercent:0}]});
+  commerce.createDamage(owner,{locationId:"shop-a",productId:"cable",quantity:1,reason:"Damaged during handling"});
+  ledger.createPurchaseReturn(owner,{
+    purchaseId:purchase.purchaseId,returnNumber:"PR-VAL-1",reason:"Supplier return",
+    items:[{purchaseItemId:purchaseItem.id,quantity:1}]
+  });
+  const row=commerce.getInventoryOverview(owner).find(item=>item.location_id==="shop-a");
+  const batchTotals=db.prepare("SELECT COALESCE(SUM(quantity_remaining),0) AS quantity,COALESCE(SUM(quantity_remaining*unit_cost_minor),0) AS purchase_value,COALESCE(SUM(quantity_remaining*unit_selling_price_minor),0) AS selling_value FROM batches WHERE product_id='cable' AND location_id='shop-a'").get();
+  assert.equal(row.quantity,2);
+  assert.equal(batchTotals.quantity,row.quantity);
+  assert.equal(row.purchase_value_minor,400);
+  assert.equal(row.selling_value_minor,1000);
+  assert.equal(row.purchase_value_minor,batchTotals.purchase_value);
+  assert.equal(row.selling_value_minor,batchTotals.selling_value);
+  db.close();
+});
