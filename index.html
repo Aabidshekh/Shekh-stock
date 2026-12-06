@@ -1153,7 +1153,7 @@ body.ss-desktop-mode #adjustment .panel:has(#adjustRows){display:none!important}
     if(window.shekhDesktop)document.body.classList.add("ss-desktop-mode");
     const root=document.createElement("div");
     root.className="ss-auth-overlay";
-    root.innerHTML='<div class="ss-auth-card"><h2>Shekh Stock</h2><p id="ss-auth-subtitle">Secure owner sign in</p><form id="ss-auth-form"><label for="ss-username">Username</label><input id="ss-username" autocomplete="username" required maxlength="40"><div id="ss-display-wrap" hidden><label for="ss-display">Owner name</label><input id="ss-display" autocomplete="name" maxlength="80"></div><label for="ss-password">Password</label><input id="ss-password" type="password" autocomplete="current-password" required minlength="12" maxlength="256"><div id="ss-confirm-wrap" hidden><label for="ss-confirm">Confirm password</label><input id="ss-confirm" type="password" autocomplete="new-password" minlength="12" maxlength="256"></div><button id="ss-submit" type="submit">Sign in</button></form><p class="ss-auth-error" id="ss-auth-error" role="alert"></p><p class="ss-auth-foot">This desktop build requires the owner account. Staff sign-in will be enabled after shop-wise screen permissions are fully connected.</p></div>';
+    root.innerHTML='<div class="ss-auth-card"><h2>Shekh Stock</h2><p id="ss-auth-subtitle">Secure owner sign in</p><form id="ss-auth-form"><label for="ss-username">Username</label><input id="ss-username" autocomplete="username" required maxlength="40"><div id="ss-display-wrap" hidden><label for="ss-display">Owner name</label><input id="ss-display" autocomplete="name" maxlength="80"></div><label for="ss-password">Password</label><input id="ss-password" type="password" autocomplete="current-password" required minlength="12" maxlength="256"><div id="ss-confirm-wrap" hidden><label for="ss-confirm">Confirm password</label><input id="ss-confirm" type="password" autocomplete="new-password" minlength="12" maxlength="256"></div><button id="ss-submit" type="submit">Sign in</button></form><p class="ss-auth-error" id="ss-auth-error" role="alert"></p><p class="ss-auth-foot">Sign in with your owner or staff account. Staff accounts must change their temporary password before opening the assigned shop.</p></div>';
     document.body.appendChild(root);
     const $=id=>document.getElementById(id);
     let setup=false, token=null, owner=null;
@@ -1173,6 +1173,26 @@ body.ss-desktop-mode #adjustment .panel:has(#adjustRows){display:none!important}
       $("ss-submit").textContent="Sign in";
     }
     
+    function createStaffPasswordChange(result){
+      root.innerHTML='<div class="ss-auth-card"><h2>Change Temporary Password</h2><p>Your owner has created or reset this staff account. Set a new password before opening the shop workspace.</p><form id="ss-staff-password-form"><label for="ss-current-password">Temporary Password</label><input id="ss-current-password" type="password" autocomplete="current-password" required minlength="12" maxlength="256"><label for="ss-new-password">New Password</label><input id="ss-new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="256"><label for="ss-confirm-new-password">Confirm New Password</label><input id="ss-confirm-new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="256"><button id="ss-change-password-submit" type="submit">Save New Password</button></form><p class="ss-auth-error" id="ss-password-change-error" role="alert"></p></div>';
+      const form=document.getElementById("ss-staff-password-form");
+      form.addEventListener("submit",async event=>{
+        event.preventDefault();
+        const button=document.getElementById("ss-change-password-submit"),error=document.getElementById("ss-password-change-error");
+        const currentPassword=document.getElementById("ss-current-password").value;
+        const newPassword=document.getElementById("ss-new-password").value;
+        const confirmation=document.getElementById("ss-confirm-new-password").value;
+        if(newPassword!==confirmation){error.textContent="New passwords do not match.";return;}
+        if(newPassword===currentPassword){error.textContent="Choose a password different from the temporary password.";return;}
+        button.disabled=true;error.textContent="";
+        try{
+          await window.shekhDesktop.changePassword({token:result.token,currentPassword,newPassword});
+          root.innerHTML='<div class="ss-auth-card"><h2>Password Updated</h2><p>Your new password has been saved. Sign in again with it to open your assigned shop.</p><button id="ss-password-signin-again" type="button">Sign In Again</button></div>';
+          document.getElementById("ss-password-signin-again").addEventListener("click",()=>window.location.reload());
+        }catch(e){error.textContent=e.message||"Password could not be changed.";button.disabled=false;}
+      });
+    }
+
     function createStaffWorkspace(staffToken,staffUser){
       const style=document.createElement("style");
       style.textContent="#staffWorkspace{min-height:100vh;background:#f7f5fb;color:#241b35;font:14px Inter,Segoe UI,sans-serif;padding:24px;box-sizing:border-box}#staffWorkspace *{box-sizing:border-box}#staffWorkspace .sw-wrap{max-width:1180px;margin:0 auto}#staffWorkspace .sw-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}#staffWorkspace h1{font-size:25px;margin:0 0 5px}#staffWorkspace h2{font-size:18px;margin:0 0 14px}#staffWorkspace p{color:#756b84;margin:4px 0}#staffWorkspace .sw-card{background:#fff;border:1px solid #e8e1f0;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 4px 14px rgba(42,25,75,.05)}#staffWorkspace .sw-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}#staffWorkspace button{border:0;border-radius:10px;padding:10px 15px;background:#6d28b8;color:white;font-weight:700;cursor:pointer}#staffWorkspace button:disabled{opacity:.5;cursor:not-allowed}#staffWorkspace .sw-tabs button{background:#eee8f7;color:#4a3564}#staffWorkspace .sw-tabs button.active{background:#6d28b8;color:#fff}#staffWorkspace .sw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#staffWorkspace label{display:block;font-weight:650;margin:10px 0 5px}#staffWorkspace input,#staffWorkspace select{width:100%;padding:10px 11px;border:1px solid #d9d1e3;border-radius:9px;background:#fff;color:#241b35;font:inherit}#staffWorkspace .sw-table{width:100%;border-collapse:collapse;min-width:620px}#staffWorkspace .sw-table th,#staffWorkspace .sw-table td{text-align:left;padding:10px;border-bottom:1px solid #eee8f3}#staffWorkspace .sw-table th{color:#6f637d;font-size:12px}#staffWorkspace .sw-scroll{overflow:auto}#staffWorkspace .sw-status{margin-top:12px;min-height:20px;font-weight:600}#staffWorkspace .sw-muted{color:#80768c;font-size:12px}#staffWorkspace .sw-hidden{display:none!important}#staffWorkspace .sw-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}#staffWorkspace .sw-kpi{background:#fff;border:1px solid #e8e1f0;border-radius:14px;padding:14px}#staffWorkspace .sw-kpi strong{display:block;font-size:23px;margin-top:5px}@media(max-width:650px){#staffWorkspace{padding:14px}#staffWorkspace .sw-grid,#staffWorkspace .sw-kpis{grid-template-columns:1fr}#staffWorkspace .sw-card{padding:14px}}";
@@ -1329,6 +1349,7 @@ body.ss-desktop-mode #adjustment .panel:has(#adjustRows){display:none!important}
     }
 
     function finishLogin(result){
+      if(result.user.role==="staff"&&result.user.mustChangePassword){createStaffPasswordChange(result);return;}
       if(result.user.role==="staff"){
         createStaffWorkspace(result.token,result.user);
         return;
@@ -1670,7 +1691,7 @@ body.ss-desktop-mode #adjustment .panel:has(#adjustRows){display:none!important}
 <div class="panel"><h3>Typing Preferences</h3><p class="muted">Choose whether names should be automatically formatted while typing. You can turn this off and type names exactly as you prefer.</p>
 <label style="display:flex;align-items:center;gap:10px;font-weight:600"><input id="autoTitleCaseToggle" type="checkbox" style="width:auto"> Automatically Capitalize Names</label>
 <p class="muted">When enabled, names such as customer, staff, product, brand, supplier and shop names use Title Case. Codes, IMEI, barcode, phone numbers and email addresses are not changed.</p></div>
-<div class="panel"><h3>Staff Accounts</h3><p class="muted">Create staff accounts and assign each account to one active shop. Staff sign-in stays disabled until all business screens have passed shop-level permission checks.</p>
+<div class="panel"><h3>Staff Accounts</h3><p class="muted">Create staff accounts and assign each account to one active shop. Staff access is restricted to the assigned shop, and temporary passwords must be changed at first sign-in.</p>
 <form id="staffCreateForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end">
 <div><label for="staffDisplayName">Staff Name</label><input id="staffDisplayName" required maxlength="80"></div>
 <div><label for="staffUsername">Username</label><input id="staffUsername" required minlength="3" maxlength="40" pattern="[A-Za-z0-9._-]+"></div>
@@ -2466,7 +2487,7 @@ async function renderStaffManager(){
    const status=document.createElement("td");status.textContent=user.isActive?"Active":"Inactive";
    const resetCell=document.createElement("td"),password=document.createElement("input");password.type="password";password.minLength=12;password.maxLength=256;password.placeholder="New password (12+)";
    const reset=document.createElement("button");reset.type="button";reset.textContent="Reset";reset.disabled=!user.isActive;
-   reset.addEventListener("click",async()=>{try{if(password.value.length<12)throw new Error("Password must contain at least 12 characters.");await window.shekhDesktop.resetStaffPassword({token,staffId:user.id,newPassword:password.value});password.value="";$("staffManagerMessage").textContent="Password reset saved. A password-change requirement is set for the next sign-in; staff sign-in is not enabled yet.";await renderStaffManager();}catch(e){$("staffManagerMessage").textContent=e.message;}});resetCell.append(password,reset);
+   reset.addEventListener("click",async()=>{try{if(password.value.length<12)throw new Error("Password must contain at least 12 characters.");await window.shekhDesktop.resetStaffPassword({token,staffId:user.id,newPassword:password.value});password.value="";$("staffManagerMessage").textContent="Password reset saved. Staff must change the temporary password at next sign-in.";await renderStaffManager();}catch(e){$("staffManagerMessage").textContent=e.message;}});resetCell.append(password,reset);
    const actions=document.createElement("td"),deactivate=document.createElement("button");deactivate.type="button";deactivate.textContent=user.isActive?"Deactivate":"Inactive";deactivate.disabled=!user.isActive;
    deactivate.addEventListener("click",async()=>{if(!confirm("Deactivate "+user.displayName+"? Their active sessions will be rejected."))return;try{await window.shekhDesktop.deactivateStaff({token,staffId:user.id});$("staffManagerMessage").textContent="Staff account deactivated.";await renderStaffManager();}catch(e){$("staffManagerMessage").textContent=e.message;}});
    actions.appendChild(deactivate);tr.append(name,username,shopCell,status,resetCell,actions);body.appendChild(tr);
@@ -2478,7 +2499,7 @@ function setupStaffManager(){
  const form=$("staffCreateForm");if(!form||form.dataset.bound)return;form.dataset.bound="1";
  form.addEventListener("submit",async event=>{event.preventDefault();const token=window.shekhDesktopSession?.token;if(!token)return;
  const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
- try{await window.shekhDesktop.createStaff({token,staff:{displayName:$("staffDisplayName").value.trim(),username:$("staffUsername").value.trim(),password:$("staffPassword").value,locationId:$("staffShop").value}});form.reset();$("staffManagerMessage").textContent="Staff account created. Staff sign-in remains disabled until permission testing is complete.";await renderStaffManager();}
+ try{await window.shekhDesktop.createStaff({token,staff:{displayName:$("staffDisplayName").value.trim(),username:$("staffUsername").value.trim(),password:$("staffPassword").value,locationId:$("staffShop").value}});form.reset();$("staffManagerMessage").textContent="Staff account created. Staff must change the temporary password at first sign-in.";await renderStaffManager();}
  catch(error){$("staffManagerMessage").textContent=error.message;}
  finally{submit.disabled=false;}
  });
