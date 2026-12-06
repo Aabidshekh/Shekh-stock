@@ -225,7 +225,8 @@ function createCommerceService(db, auth) {
       if(existing){
         let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}
         if(metadata.requestFingerprint!==requestFingerprint)throw new Error("This customer return request key was already used for a different return.");
-        return {returnId:existing.id,returnNumber:existing.return_number,replayed:true,itemCount:db.prepare("SELECT COUNT(*) AS n FROM sale_return_items WHERE return_id=?").get(existing.id).n};
+        const counts=db.prepare("SELECT COALESCE(SUM(CASE WHEN item_condition='good' THEN quantity ELSE 0 END),0) AS goodItemCount,COALESCE(SUM(CASE WHEN item_condition='damaged' THEN quantity ELSE 0 END),0) AS damagedItemCount,COUNT(*) AS itemCount FROM sale_return_items WHERE return_id=?").get(existing.id);
+        return {returnId:existing.id,returnNumber:existing.return_number,replayed:true,itemCount:counts.itemCount,goodItemCount:counts.goodItemCount,damagedItemCount:counts.damagedItemCount};
       }
     }
     const returnId=randomUUID(), returnNumber=String(input.returnNumber||"").trim()||"RET-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
@@ -255,7 +256,7 @@ function createCommerceService(db, auth) {
       }
       const returnItemId=randomUUID();
       db.prepare("INSERT INTO sale_return_items(id,return_id,sale_item_id,product_id,device_id,quantity,unit_cost_minor,item_condition) VALUES (?,?,?,?,?,?,?,?)")
-        .run(returnItemId,returnId,sold.id,sold.product_id,sold.device_id,entry.quantity,sold.unit_cost_minor,entry.condition);
+        .run(returnItemId,returnId,sold.id,sold.product_id,sold.device_id,entry.quantity,sold.unit_cost_minor??0,entry.condition);
       if(damaged){
         const damageId=randomUUID(),damageNumber="DMG-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
         const damageReason="Customer return damaged: "+String(input.reason||"Item received damaged");
