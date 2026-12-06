@@ -7,6 +7,7 @@ function rows(v){return Array.isArray(v)?v:[]}
 function stable(prefix,value){return prefix+"-"+createHash("sha256").update(String(value)).digest("hex").slice(0,24)}
 function minor(value,fallback=0){if(value===undefined||value===null||value==="")return fallback;const n=moneyToMinor(value);if(n===null)throw new Error("Legacy transaction contains an invalid money value.");return n}
 function timestamp(value){if(!value)return null;const d=new Date(value);if(Number.isNaN(d.getTime()))throw new Error("Legacy transaction contains an invalid date.");return d.toISOString()}
+function resolveLocationId(db,name){return db.prepare("SELECT id FROM locations WHERE lower(name)=lower(?)").get(String(name||""))?.id}
 function planLegacyTransactionImport(db,data){
  const plan=planLegacyTransactions(data),blockers=[...plan.blockers],importId=createLegacyImportId(data);
  const existing=db.prepare("SELECT source_hash,details_json FROM legacy_normalization_phases WHERE import_id=? AND phase='transactions'").get(importId);
@@ -230,7 +231,7 @@ function reconcileLegacyTransactions(db,data){
   let expected;
   try{
    const totals=calculateLegacySaleTotals(sourceSale),invoiceType=String(sourceSale.invoiceType||"").toLowerCase()==="gst"?"gst":["non_gst","non-gst"].includes(String(sourceSale.invoiceType||"").toLowerCase())?"non_gst":"legacy";
-   expected={invoice_number:String(sourceSale.invoiceNo||sourceSale.invoiceNumber||("LEGACY-"+sourceId)),location_id:locationId(sourceSale.location||sourceSale.shop||sourceSale.godown),customer_name:String(sourceSale.customer||""),customer_phone:String(sourceSale.phone||""),subtotal_minor:minor(sourceSale.subtotal,totals.subtotalMinor),discount_minor:minor(sourceSale.discount,totals.discountMinor),tax_minor:minor(sourceSale.gstAmount,totals.gstMinor),total_minor:minor(sourceSale.total,totals.totalMinor),taxable_total_minor:totals.taxableTotalMinor,invoice_type:invoiceType};
+   expected={invoice_number:String(sourceSale.invoiceNo||sourceSale.invoiceNumber||("LEGACY-"+sourceId)),location_id:resolveLocationId(db,sourceSale.location||sourceSale.shop||sourceSale.godown),customer_name:String(sourceSale.customer||""),customer_phone:String(sourceSale.phone||""),subtotal_minor:minor(sourceSale.subtotal,totals.subtotalMinor),discount_minor:minor(sourceSale.discount,totals.discountMinor),tax_minor:minor(sourceSale.gstAmount,totals.gstMinor),total_minor:minor(sourceSale.total,totals.totalMinor),taxable_total_minor:totals.taxableTotalMinor,invoice_type:invoiceType};
    for(const [field,value] of Object.entries(expected))if(staged[field]!==value)blockers.push("Imported invoice "+sourceId+" field "+field+" does not match its source snapshot.");
    const sourceItems=rows(sourceSale.items);
    for(let index=0;index<sourceItems.length;index++){
