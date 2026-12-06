@@ -121,6 +121,16 @@ test("normalized SQLite invoice details remain read-only and can print a saved i
 });
 
 
+test("normalized stock-in supports product barcode selection and mobile IMEI scanning",()=>{
+  const renderer=read("index.html");
+  assert.match(renderer,/id="sqlitePurchaseScanCode"/);
+  assert.match(renderer,/processNormalizedPurchaseScan/);
+  assert.match(renderer,/Product barcode not found in the normalized catalog/);
+  assert.match(renderer,/Select a mobile product before scanning its new IMEI/);
+  assert.match(renderer,/imeiField\.value=\[\.\.\.existing,code\]\.join/);
+});
+
+
 test("product cards label mobile, accessory and other product types accurately",()=>{
   const renderer=read("index.html");
   assert.match(renderer,/p\.type==="accessory"\?"Accessory":"Other"/);
