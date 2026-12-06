@@ -100,6 +100,8 @@ function createCommerceService(db, auth) {
       VALUES (?,?,?,?,?,?,?,'received',?)`).run(purchaseId,purchaseNumber,input.locationId,supplierName,subtotal,tax,subtotal+tax,user.id);
     if (idempotencyKey) db.prepare("UPDATE purchases SET idempotency_key=?,request_fingerprint=? WHERE id=?").run(idempotencyKey,fingerprint,purchaseId);
     for (const item of prepared) {
+      db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(item.productId,input.locationId);
+      ensureCatalogCategory(user,input.locationId,product.get(item.productId).category||"Uncategorized");
       const batchId = randomUUID(), purchaseItemId = randomUUID();
       const batchBarcode = item.batchBarcode ? assertBatchBarcodeAvailable(db,item.batchBarcode) : generateBatchBarcode(db);
       db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,supplier_name,reference_id,barcode)
@@ -274,6 +276,8 @@ function createCommerceService(db, auth) {
     for(const entry of normalizedItems){
       const sold=db.prepare("SELECT si.*,p.product_type FROM sale_items si JOIN products p ON p.id=si.product_id WHERE si.id=? AND si.sale_id=?").get(entry.saleItemId,sale.id);
       if(!sold||!Number.isInteger(entry.quantity)||entry.quantity<=0) throw new Error("Invalid return item or quantity.");
+      db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(sold.product_id,sale.location_id);
+      ensureCatalogCategory(user,sale.location_id,product.get(sold.product_id).category||"Uncategorized");
       const already=db.prepare("SELECT COALESCE(SUM(quantity),0) AS q FROM sale_return_items WHERE sale_item_id=?").get(sold.id).q;
       if(already+entry.quantity>sold.quantity) throw new Error("Return quantity cannot exceed the quantity sold.");
       const damaged=entry.condition==="damaged";
@@ -356,6 +360,8 @@ function createCommerceService(db, auth) {
     }
     const p=product.get(damage.product_id);
     if(!p) throw new Error("The damaged product is no longer active.");
+    db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(p.id,locationId);
+    ensureCatalogCategory(user,locationId,p.category||"Uncategorized");
     const quantity=input.quantity;
     if(!Number.isInteger(quantity)||quantity<=0) throw new Error("Enter a valid replacement quantity.");
     const imei=input.imei===undefined||input.imei===null?"":String(input.imei).trim();
@@ -416,7 +422,7 @@ function createCommerceService(db, auth) {
 
   function normalizeCategoryName(value) {
     const name=String(value||"").trim().replace(/\s+/g," ");
-    if(name.length<1||name.length>60) throw new Error("Category name must contain 1 to 60 characters.");
+    if(name.length<1||name.length>100) throw new Error("Category name must contain 1 to 100 characters.");
     return name;
   }
   function ensureCatalogCategory(user,locationId,value) {
