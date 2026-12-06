@@ -99,6 +99,10 @@ function planLegacyTransactions(data) {
       const qty = positiveQuantity(item?.qty ?? item?.quantity, itemLabel, blockers);
       const price = amount(item?.unitPrice, itemLabel + " unit price", blockers, true);
       if (qty !== null && price !== null) salesValueMinor += qty * price;
+      if(item?.amount!==undefined&&item?.amount!==null&&item?.amount!==""){
+        const storedLineAmount=amount(item.amount,itemLabel+" amount",blockers,true);
+        if(qty!==null&&price!==null&&storedLineAmount!==null&&storedLineAmount!==qty*price)blockers.push(itemLabel+" amount does not match quantity multiplied by unit price.");
+      }
       for (const allocation of rows(item?.batchAllocations ?? item?.costLayers)) checkBatch(allocation?.batchId, itemLabel);
       const itemImei = item?.imei ?? item?.IMEI;
       if (itemImei) {
