@@ -50,9 +50,9 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
    insertPurchaseItem.run(stable("legacy-purchase-item",sourceId),purchaseId,productId,batchId,qty,cost,gst,line,sourceId,JSON.stringify({source:p,batchId}));
    purchaseLineValueMinor+=line;purchaseTotalMinor+=line+tax;
   }
-  const insertSale=db.prepare("INSERT INTO sales(id,invoice_number,location_id,customer_name,customer_phone,subtotal_minor,discount_minor,tax_minor,total_minor,status,created_by,created_at,completed_at,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,'draft',?,COALESCE(?,CURRENT_TIMESTAMP),COALESCE(?,CURRENT_TIMESTAMP),?,?)");
-  const insertSaleItem=db.prepare("INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,cost_status,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)");
-  let saleLineValueMinor=0,salesTotalMinor=0;
+  const insertSale=db.prepare("INSERT INTO sales(id,invoice_number,location_id,customer_name,customer_phone,subtotal_minor,discount_minor,tax_minor,total_minor,taxable_total_minor,status,created_by,created_at,completed_at,legacy_source_id,legacy_metadata_json,invoice_type,seller_gstin_snapshot,seller_state_code,customer_state_code,payment_method,payment_reference) VALUES (?,?,?,?,?,?,?,?,?,?,'draft',?,COALESCE(?,CURRENT_TIMESTAMP),COALESCE(?,CURRENT_TIMESTAMP),?,?,?,?,?,?,?)");
+  const insertSaleItem=db.prepare("INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,taxable_line_minor,cost_status,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)");
+  let saleLineValueMinor=0,salesTotalMinor=0,salesTaxableTotalMinor=0,saleTaxableLineMinor=0;
   for(const [i,s] of rows(data.sales).entries()){
    const sourceId=String(s.id),saleId=stable("legacy-sale",sourceId),invoice=String(s.invoiceNo||s.invoiceNumber||("LEGACY-"+sourceId));
    const loc=locationId(s.location||s.shop||s.godown),items=rows(s.items);
@@ -67,16 +67,18 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
     return {item,qty,price,line,gst,cost,costVerified,costLayers};
    });
    const computedSubtotal=lines.reduce((n,x)=>n+x.line,0),subtotal=minor(s.subtotal,computedSubtotal),discount=minor(s.discount,saleTotals.discountMinor),tax=minor(s.gstAmount,saleTotals.gstMinor),total=minor(s.total,saleTotals.totalMinor),at=timestamp(s.at||s.createdAt);
-   insertSale.run(saleId,invoice,loc,String(s.customer||""),String(s.phone||""),subtotal,discount,tax,total,null,at,at,sourceId,JSON.stringify({staff:s.staff||"",payment:s.payment||"",invoiceType:s.invoiceType||"non-gst",gstin:s.gstin||"",customerState:s.customerState||"",sellerState:s.sellerState||"",source:s}));
+   const sourceInvoiceType=String(s.invoiceType||"").toLowerCase(),invoiceType=sourceInvoiceType==="gst"?"gst":sourceInvoiceType==="non_gst"||sourceInvoiceType==="non-gst"?"non_gst":"legacy";
+   const sellerGstin=invoiceType==="gst"?String(s.gstin||"").trim().toUpperCase():null;
+   insertSale.run(saleId,invoice,loc,String(s.customer||""),String(s.phone||""),subtotal,discount,tax,total,saleTotals.taxableTotalMinor,null,at,at,sourceId,JSON.stringify({staff:s.staff||"",payment:s.payment||"",invoiceType:s.invoiceType||"non-gst",gstin:s.gstin||"",customerState:s.customerState||"",sellerState:s.sellerState||"",source:s}),invoiceType,sellerGstin,s.sellerState||null,s.customerState||null,s.payment||null,s.paymentReference||null);
    for(const [j,x] of lines.entries()){
     const item=x.item,imei=String(item.imei||item.IMEI||"").replace(/\s/g,""),deviceId=(item.deviceId&&db.prepare("SELECT id FROM devices WHERE id=?").get(String(item.deviceId))?String(item.deviceId):null)||(imei?db.prepare("SELECT id FROM devices WHERE imei=?").get(imei)?.id:null);
-    const lineTax=saleTotals.lineDetails[j]?.taxMinor??0,lineTotal=saleTotals.lineDetails[j]?.totalMinor??x.line;
+    const lineTax=saleTotals.lineDetails[j]?.taxMinor??0,lineTotal=saleTotals.lineDetails[j]?.totalMinor??x.line,taxableLine=saleTotals.lineDetails[j]?.taxableMinor??x.line;
     const layers=x.costLayers;
-    insertSaleItem.run(stable("legacy-sale-item",sourceId+":"+j),saleId,String(item.productId),deviceId,x.qty,x.price,x.cost,x.gst,lineTotal,x.costVerified?"verified":"unverified",sourceId+":"+j,JSON.stringify({imei:imei||null,costVerified:x.costVerified,costLayers:layers,source:item}));
-    saleLineValueMinor+=x.line;
+    insertSaleItem.run(stable("legacy-sale-item",sourceId+":"+j),saleId,String(item.productId),deviceId,x.qty,x.price,x.cost,x.gst,lineTotal,taxableLine,x.costVerified?"verified":"unverified",sourceId+":"+j,JSON.stringify({imei:imei||null,costVerified:x.costVerified,costLayers:layers,source:item}));
+    saleLineValueMinor+=x.line;saleTaxableLineMinor+=taxableLine;
    }
    db.prepare("UPDATE sales SET status='completed' WHERE id=?").run(saleId);
-   salesTotalMinor+=total;
+   salesTotalMinor+=total;salesTaxableTotalMinor+=saleTotals.taxableTotalMinor;
   }
   const insertPayment=db.prepare("INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor,payment_mode,reference,note,created_by,legacy_source_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP))");
   for(const p of rows(data.supplierPayments)){
@@ -206,13 +208,14 @@ function reconcileLegacyTransactions(db,data){
   purchaseReturns:countBySource("purchase_returns","purchaseReturns"),purchaseReturnItems:countBySource("purchase_return_items","purchaseReturnItems"),
   archivedRecords:db.prepare("SELECT COUNT(*) AS n FROM legacy_transaction_records WHERE import_id=?").get(importId).n,
   purchaseQuantity:sumBySource("purchase_items","quantity","purchaseItems"),saleQuantity:sumBySource("sale_items","quantity","saleItems"),
+  salesTaxableTotalMinor:sumBySource("sales","taxable_total_minor","sales"),saleTaxableLineMinor:sumBySource("sale_items","taxable_line_minor","saleItems"),
   customerReturnQuantity:sumBySource("sale_return_items","quantity","customerReturnItems"),damageQuantity:sumBySource("damage_records","quantity","damages"),
   transferQuantity:sumBySource("transfer_items","requested_quantity","transferItems"),stockOutQuantity:sumBySource("stock_out_items","quantity","stockOutItems"),
   adjustmentNetQuantity:sumBySource("stock_adjustment_items","quantity_delta","adjustmentItems"),
   purchaseReturnQuantity:sumBySource("purchase_return_items","quantity","purchaseReturnItems"),
   supplierPaymentAmountMinor:sumBySource("supplier_payments","amount_minor","supplierPayments")
  };
- for(const key of Object.keys(actual))if(actual[key]!==counts[key])blockers.push((["purchaseQuantity","saleQuantity","customerReturnQuantity","damageQuantity","transferQuantity","stockOutQuantity","adjustmentNetQuantity","purchaseReturnQuantity","supplierPaymentAmountMinor"].includes(key)?"Imported "+key+" total mismatch: expected ":"Imported "+key+" count mismatch: expected ")+counts[key]+", found "+actual[key]+".");
+ for(const key of Object.keys(actual))if(actual[key]!==counts[key])blockers.push((["purchaseQuantity","saleQuantity","salesTaxableTotalMinor","saleTaxableLineMinor","customerReturnQuantity","damageQuantity","transferQuantity","stockOutQuantity","adjustmentNetQuantity","purchaseReturnQuantity","supplierPaymentAmountMinor"].includes(key)?"Imported "+key+" total mismatch: expected ":"Imported "+key+" count mismatch: expected ")+counts[key]+", found "+actual[key]+".");
  const saleLineValueMinor=sumBySource("sale_items","quantity*unit_price_minor","saleItems");
  const salesTotalMinor=sumBySource("sales","total_minor","sales");
  const purchaseTotalMinor=sumBySource("purchases","total_minor","purchases");
