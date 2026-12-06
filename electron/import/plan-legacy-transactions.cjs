@@ -100,7 +100,15 @@ function planLegacyTransactions(data) {
       if (qty !== null && price !== null) salesValueMinor += qty * price;
       for (const allocation of rows(item?.batchAllocations ?? item?.costLayers)) checkBatch(allocation?.batchId, itemLabel);
       const itemImei = item?.imei ?? item?.IMEI;
-      if (itemImei && !/^\d{15}$/.test(text(itemImei).replace(/\s/g, ""))) blockers.push(itemLabel + " has an invalid IMEI.");
+      if (itemImei) {
+        const normalizedImei = text(itemImei).replace(/\\s/g, "");
+        if (!/^\\d{15}$/.test(normalizedImei)) blockers.push(itemLabel + " has an invalid IMEI.");
+        if (qty !== null && qty !== 1) blockers.push(itemLabel + " has an IMEI but quantity is not exactly one.");
+        if (soldImeis.has(normalizedImei)) blockers.push(itemLabel + " duplicates an IMEI already used in sales history.");
+        soldImeis.add(normalizedImei);
+      }
+      const itemGst = Number(item?.gstRate ?? item?.gstPercent ?? 0);
+      if (!Number.isFinite(itemGst) || itemGst < 0 || itemGst > 100) blockers.push(itemLabel + " has an invalid GST percentage.");
     }
     for (const field of ["subtotal", "discount", "gstAmount", "total"]) {
       if (sale?.[field] !== undefined && amount(sale[field], label + " " + field, blockers) === null) continue;
