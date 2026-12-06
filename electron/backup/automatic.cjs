@@ -111,7 +111,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
         break;
       }
     } catch (error) {
-      if (error.code !== "ENOENT") lastError = error.message || "Could not read the automatic backup folder.";
+      lastError = error.message || "Could not read the automatic backup folder.";
     }
     return { backupDirectory: activeDirectory, retentionDays: activeRetentionDays, latestBackup, lastError };
   }
