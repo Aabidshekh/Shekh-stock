@@ -2274,7 +2274,28 @@ async function refreshNormalizedDashboardSummary(){
    window.shekhDesktop.getInventoryOverview({token})
   ]);
   if(requestId!==normalizedDashboardRequestId)return;
-  if(!summary.totals.invoice_count&&!inventoryRows.length)return;
+  if(!summary.totals.invoice_count&&!inventoryRows.length){
+   const rangeTitle=dashboardRange==="today"?"Today's":dashboardRange==="week"?"This Week's":dashboardRange==="month"?"This Month's":"This Year's";
+   const salesLabel=document.querySelector(".kpi-sales small"),profitLabel=document.querySelector(".kpi-profit small"),profitNote=document.querySelector(".kpi-profit em");
+   if(salesLabel)salesLabel.textContent=rangeTitle+" Sales";
+   if(profitLabel)profitLabel.textContent=rangeTitle+" Profit";
+   if(profitNote)profitNote.textContent="No normalized sales recorded · Damage loss (separate): "+formatMoney(0);
+   $("dashTodaySales").textContent=formatMoney(0);$("dashTotalStock").textContent="0";$("dashStockValue").textContent=formatMoney(0);$("dashTodayProfit").textContent=formatMoney(0);
+   $("dashboardSubline").textContent=activeLocation+" • "+today.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short",year:"numeric"});
+   $("dashboardDate").textContent=today.toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
+   for(const id of ["analyticsPurchaseValue","analyticsSellingValue","analyticsPotentialProfit"])if($(id))$(id).textContent=formatMoney(0);
+   if($("donutTotal"))$("donutTotal").textContent="0";
+   if($("stockLocationDonut")){$("stockLocationDonut").style.background="conic-gradient(#e9e1f4 0deg 360deg)";$("stockLocationDonut").style.border="1px solid #e4d9f4";}
+   if($("stockLocationLegend"))$("stockLocationLegend").innerHTML='<p class="muted">No normalized stock locations yet.</p>';
+   if($("dashboardStockHead"))$("dashboardStockHead").innerHTML="<tr><th>Product</th><th>Category</th><th>Type</th><th>Total</th></tr>";
+   if($("dashboardStockRows"))$("dashboardStockRows").innerHTML='<tr><td colspan="4">No normalized products with stock yet</td></tr>';
+   if($("dashboardStockHint"))$("dashboardStockHint").textContent="Stock shown here is read directly from the local SQLite database.";
+   if($("lowStockRows"))$("lowStockRows").innerHTML='<p class="muted">No normalized stock records yet.</p>';
+   if($("dashboardTopProducts"))$("dashboardTopProducts").innerHTML='<p class="muted">No sales recorded in this period yet.</p>';
+   if($("dashboardRecentTransactions"))$("dashboardRecentTransactions").innerHTML='<p class="muted">No recent sales yet.</p>';
+   if($("salesProfitChart"))$("salesProfitChart").innerHTML='<div class="dashboard-empty-state">Sales and profit trend will appear here after transactions are recorded.</div>';
+   return;
+  }
   const rows=inventoryRows.filter(row=>!locationId||row.location_id===locationId);
   const rangeTitle=dashboardRange==="today"?"Today's":dashboardRange==="week"?"This Week's":dashboardRange==="month"?"This Month's":"This Year's";
   const salesLabel=document.querySelector(".kpi-sales small"),profitLabel=document.querySelector(".kpi-profit small"),profitNote=document.querySelector(".kpi-profit em");
