@@ -193,3 +193,11 @@ test("Windows sales history shows only normalized SQLite invoices and filters th
   assert.match(renderer,/filtered\.reduce\(\(sum,row\)=>sum\+Number\(row\.total_minor\|\|0\)\/100,0\)/);
   assert.match(renderer,/Read-only authoritative Windows invoice history/);
 });
+
+
+test("Windows invoice history respects the selected shop and godown-wide view",()=>{
+  const renderer=read("index.html");
+  assert.match(renderer,/if\(!isGodownView\(\)\)\{[\s\S]*filters\.locationId=selectedLocation\.id;/);
+  assert.match(renderer,/getSalesHistory\(\{token,filters\}\)/);
+  assert.match(renderer,/Select a valid active shop to view its invoices/);
+});
