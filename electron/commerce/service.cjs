@@ -554,14 +554,15 @@ function createCommerceService(db, auth) {
     const name=String(input.name||"").trim();
     const type=input.productType||"accessory";
     const purchase=input.purchasePriceMinor??0,selling=input.sellingPriceMinor??0,gst=input.gstPercent??0,low=input.lowStockLimit??0;
+    const icon=String(input.icon||"box").trim()||"box",hsnCode=String(input.hsnCode||"").trim(),saleTaxType=input.saleTaxType||"exclusive";
     if(name.length<2||name.length>160||!["mobile","accessory","service","other"].includes(type)) throw new Error("Enter a valid product name and type.");
-    if(!Number.isSafeInteger(purchase)||purchase<0||!Number.isSafeInteger(selling)||selling<0||!Number.isFinite(gst)||gst<0||gst>100||!Number.isFinite(low)||low<0) throw new Error("Product price, GST or low-stock limit is invalid.");
+    if(!Number.isSafeInteger(purchase)||purchase<0||!Number.isSafeInteger(selling)||selling<0||!Number.isFinite(gst)||gst<0||gst>100||!Number.isFinite(low)||low<0||icon.length>8||hsnCode.length>20||!["exclusive","inclusive"].includes(saleTaxType)) throw new Error("Product price, tax metadata or low-stock limit is invalid.");
     const id=randomUUID();
     const barcode=String(input.barcode||"").trim().toUpperCase()||null;
     if(barcode&&db.prepare("SELECT id FROM batches WHERE barcode=?").get(barcode)) throw new Error("This barcode is already assigned to a stock batch.");
-    db.prepare(`INSERT INTO products(id,sku,barcode,name,brand,model,category,product_type,purchase_price_minor,selling_price_minor,gst_percent,low_stock_limit)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(id,input.sku||null,barcode,name,String(input.brand||""),String(input.model||""),String(input.category||""),type,purchase,selling,gst,low);
-    audit.run(randomUUID(),user.id,"product_created","product",id,JSON.stringify({name,type,barcode:input.barcode||null}));
+    db.prepare(`INSERT INTO products(id,sku,barcode,name,brand,model,category,product_type,purchase_price_minor,selling_price_minor,gst_percent,low_stock_limit,icon,hsn_code,sale_tax_type)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id,input.sku||null,barcode,name,String(input.brand||""),String(input.model||""),String(input.category||""),type,purchase,selling,gst,low,icon,hsnCode,saleTaxType);
+    audit.run(randomUUID(),user.id,"product_created","product",id,JSON.stringify({name,type,barcode:input.barcode||null,icon,hsnCode,saleTaxType}));
     return {id,name,productType:type};
   }
   function updateProduct(token,productId,input={}) {
@@ -578,12 +579,13 @@ function createCommerceService(db, auth) {
     const selling=input.sellingPriceMinor==null?current.selling_price_minor:input.sellingPriceMinor;
     const gst=input.gstPercent==null?current.gst_percent:input.gstPercent;
     const low=input.lowStockLimit==null?current.low_stock_limit:input.lowStockLimit;
+    const icon=String(input.icon??current.icon??"box").trim()||"box",hsnCode=String(input.hsnCode??current.hsn_code??"").trim(),saleTaxType=input.saleTaxType??current.sale_tax_type??"exclusive";
     if(name.length<2||name.length>160) throw new Error("Product name must contain 2 to 160 characters.");
-    if(brand.length>120||model.length>120||category.length>100||String(barcode||"").length>120) throw new Error("Product details exceed the allowed length.");
-    if(!Number.isSafeInteger(purchase)||purchase<0||!Number.isSafeInteger(selling)||selling<0||!Number.isFinite(gst)||gst<0||gst>100||!Number.isFinite(low)||low<0) throw new Error("Product price, GST or low-stock limit is invalid.");
+    if(brand.length>120||model.length>120||category.length>100||String(barcode||"").length>120||icon.length>8||hsnCode.length>20) throw new Error("Product details exceed the allowed length.");
+    if(!Number.isSafeInteger(purchase)||purchase<0||!Number.isSafeInteger(selling)||selling<0||!Number.isFinite(gst)||gst<0||gst>100||!Number.isFinite(low)||low<0||!["exclusive","inclusive"].includes(saleTaxType)) throw new Error("Product price, tax metadata or low-stock limit is invalid.");
     if(barcode&&(db.prepare("SELECT id FROM products WHERE barcode=? AND id<>?").get(barcode,productId)||db.prepare("SELECT id FROM batches WHERE barcode=?").get(barcode))) throw new Error("This barcode is already assigned to another product or stock batch.");
-    db.prepare(`UPDATE products SET barcode=?,name=?,brand=?,model=?,category=?,purchase_price_minor=?,selling_price_minor=?,gst_percent=?,low_stock_limit=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
-      .run(barcode,name,brand,model,category,purchase,selling,gst,low,productId);
+    db.prepare(`UPDATE products SET barcode=?,name=?,brand=?,model=?,category=?,purchase_price_minor=?,selling_price_minor=?,gst_percent=?,low_stock_limit=?,icon=?,hsn_code=?,sale_tax_type=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
+      .run(barcode,name,brand,model,category,purchase,selling,gst,low,icon,hsnCode,saleTaxType,productId);
     const scopes=db.prepare("SELECT location_id FROM product_location_catalog WHERE product_id=?").all(productId);
     for(const scope of scopes)ensureCatalogCategory(user,scope.location_id,category||"Uncategorized");
     audit.run(randomUUID(),user.id,"product_updated","product",productId,JSON.stringify({name,barcode,category,purchasePriceMinor:purchase,sellingPriceMinor:selling,gstPercent:gst,lowStockLimit:low}));
@@ -661,7 +663,7 @@ function createCommerceService(db, auth) {
   function getProducts(token){
     const user=auth.requireSession(token);
     if(user.role==="owner") return db.prepare("SELECT * FROM products WHERE is_active=1 ORDER BY category,name").all();
-    return db.prepare("SELECT id,sku,barcode,name,brand,model,category,product_type,selling_price_minor,gst_percent,low_stock_limit,is_active FROM products WHERE is_active=1 ORDER BY category,name").all();
+    return db.prepare("SELECT id,sku,barcode,name,brand,model,category,product_type,selling_price_minor,gst_percent,low_stock_limit,icon,hsn_code,sale_tax_type,is_active FROM products WHERE is_active=1 ORDER BY category,name").all();
   }
 
   function createPurchase(token,input){const user=auth.requireSession(token);return createPurchaseTx(user,input);}
