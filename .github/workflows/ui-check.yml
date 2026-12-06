@@ -82,6 +82,7 @@ jobs:
           const sectionIds = await page.locator('main > section[id]').evaluateAll(nodes => nodes.map(node => node.id));
           // Normalized stock-in scanner: a product barcode selects an accessory; a 15-digit scan
           // appends an IMEI only after a mobile product is selected.
+          await page.evaluate(() => show('purchase'));
           await page.evaluate(() => bindNormalizedPurchase());
           await page.locator('#sqlitePurchaseScanCode').fill('CI-STOCK-IN-001');
           await page.locator('#sqlitePurchaseScanCode').dispatchEvent('change');
