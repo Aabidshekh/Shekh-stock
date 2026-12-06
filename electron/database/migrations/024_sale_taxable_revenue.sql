@@ -1,0 +1,38 @@
+-- Store revenue excluding GST separately from the invoice grand total.
+-- Legacy inclusive-GST snapshots carry taxableTotal in their preserved source payload.
+ALTER TABLE sales ADD COLUMN taxable_total_minor INTEGER NOT NULL DEFAULT 0
+  CHECK (taxable_total_minor >= 0);
+ALTER TABLE sale_items ADD COLUMN taxable_line_minor INTEGER NOT NULL DEFAULT 0
+  CHECK (taxable_line_minor >= 0);
+
+UPDATE sale_items
+SET taxable_line_minor = (
+  SELECT CAST(ROUND(
+    CASE
+      WHEN json_valid(sale_items.legacy_metadata_json)
+        AND lower(COALESCE(json_extract(sale_items.legacy_metadata_json,'$.source.taxType'),'exclusive'))='inclusive'
+        AND sale_items.gst_percent > 0
+      THEN MAX(0,
+        sale_items.quantity*sale_items.unit_price_minor
+        - CASE WHEN s.subtotal_minor>0
+          THEN s.discount_minor*(sale_items.quantity*sale_items.unit_price_minor)/s.subtotal_minor
+          ELSE 0 END
+      )/(1+sale_items.gst_percent/100)
+      ELSE MAX(0,
+        sale_items.quantity*sale_items.unit_price_minor
+        - CASE WHEN s.subtotal_minor>0
+          THEN s.discount_minor*(sale_items.quantity*sale_items.unit_price_minor)/s.subtotal_minor
+          ELSE 0 END
+      )
+    END
+  ) AS INTEGER)
+  FROM sales s WHERE s.id=sale_items.sale_id
+);
+
+UPDATE sales
+SET taxable_total_minor = CASE
+  WHEN json_valid(legacy_metadata_json)
+    AND json_extract(legacy_metadata_json,'$.source.taxableTotal') IS NOT NULL
+  THEN MAX(0,CAST(ROUND(CAST(json_extract(legacy_metadata_json,'$.source.taxableTotal') AS REAL)*100) AS INTEGER))
+  ELSE MAX(0,subtotal_minor-discount_minor)
+END;
