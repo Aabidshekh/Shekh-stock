@@ -188,7 +188,7 @@ function createCommerceService(db, auth) {
         if(!sameHeader||priorItems.length!==requestedItems.length||priorItems.some((item,index)=>item.product_id!==requestedItems[index].product_id||item.device_id!==requestedItems[index].device_id||item.quantity!==requestedItems[index].quantity||item.unit_price_minor!==requestedItems[index].unit_price_minor||item.gst_percent!==requestedItems[index].gst_percent)){
           throw new Error("This sale request key was already used for a different sale.");
         }
-        return {saleId:existing.id,invoiceNumber:existing.invoice_number,subtotalMinor:existing.subtotal_minor,discountMinor:existing.discount_minor,taxableTotalMinor:existing.taxable_total_minor,taxMinor:existing.tax_minor,totalMinor:existing.total_minor,replayed:true};
+        return {saleId:existing.id,invoiceNumber:existing.invoice_number,subtotalMinor:existing.subtotal_minor,discountMinor:existing.discount_minor,taxMinor:existing.tax_minor,totalMinor:existing.total_minor,replayed:true};
       }
     }
     db.prepare(`INSERT INTO sales(id,invoice_number,location_id,customer_name,customer_phone,subtotal_minor,discount_minor,tax_minor,total_minor,taxable_total_minor,status,created_by,idempotency_key,completed_at,invoice_type,seller_gstin_snapshot,seller_state_code,customer_state_code,payment_method,payment_reference)
@@ -229,7 +229,7 @@ function createCommerceService(db, auth) {
     }
     db.prepare("UPDATE sales SET status='completed' WHERE id=?").run(saleId);
     audit.run(randomUUID(),user.id,"sale_completed","sale",saleId,JSON.stringify({invoiceNumber,itemCount:prepared.length,totalMinor:total}));
-    return {saleId,invoiceNumber,subtotalMinor:subtotal,discountMinor:discount,taxableTotalMinor:taxable,taxMinor:tax,totalMinor:total};
+    return {saleId,invoiceNumber,subtotalMinor:subtotal,discountMinor:discount,taxMinor:tax,totalMinor:total};
   });
 
   const createReturnTx = db.transaction((user,input) => {
