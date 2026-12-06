@@ -37,7 +37,6 @@ function fixture() {
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/021_owner_notifications.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/022_damaged_customer_returns.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/023_batch_barcodes.sql"),"utf8"));
-  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/023_batch_barcodes.sql"),"utf8"));
   const auth = createAuthService(db);
   const inventory = createInventoryService(db,auth);
   return {db,auth,inventory};
