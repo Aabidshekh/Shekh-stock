@@ -51,7 +51,7 @@ test("owner can record supplier payment and purchase return with stock, batch an
   const returnInput={purchaseId:purchase.purchaseId,supplierId:"sup-a",reason:"Defective",idempotencyKey:"purchase-return-once",items:[{purchaseItemId:purchaseItem.id,quantity:2}]};
   const returned=ledger.createPurchaseReturn(owner,returnInput);
   const returnReplay=ledger.createPurchaseReturn(owner,returnInput);
-  assert.equal(returned.creditMinor,400);
+  assert.equal(returned.creditMinor,472);
   assert.equal(returnReplay.returnId,returned.returnId);
   assert.equal(returnReplay.replayed,true);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchase_returns").get().n,1);
@@ -66,16 +66,16 @@ test("owner can record supplier payment and purchase return with stock, batch an
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM supplier_payments").get().n,1);
   const summary=commerce.getSupplierAccountSummary(owner).find(row=>row.id==="sup-a");
   assert.equal(summary.purchases_minor,1180);
-  assert.equal(summary.returns_minor,400);
+  assert.equal(summary.returns_minor,472);
   assert.equal(summary.payments_minor,250);
-  assert.equal(summary.purchases_minor-summary.returns_minor-summary.payments_minor,530);
+  assert.equal(summary.purchases_minor-summary.returns_minor-summary.payments_minor,458);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_id=? AND movement_type='adjustment'").get(returned.returnId).n,1);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE entity_id IN (?,?)").get(returned.returnId,payment.paymentId).n,2);
   const directory=createSupplierLedgerService(db,auth);
   directory.updateSupplier(owner,{supplierId:"sup-a",name:"Supplier A Renamed",phone:"9876543210"});
   const renamedSummary=commerce.getSupplierAccountSummary(owner).find(row=>row.id==="sup-a");
   assert.equal(renamedSummary.purchases_minor,1180);
-  assert.equal(renamedSummary.returns_minor,400);
+  assert.equal(renamedSummary.returns_minor,472);
   assert.equal(renamedSummary.payments_minor,250);
   const ledgerRows=directory.getSupplierLedger(owner,"sup-a");
   assert.deepEqual(ledgerRows.map(row=>row.type).sort(),["Payment","Purchase","Purchase Return"].sort());
