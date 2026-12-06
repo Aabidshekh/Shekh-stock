@@ -141,10 +141,10 @@ function createExternalImportService(db) {
         if (bySku && byBarcode && bySku.id !== byBarcode.id) throw new Error("Line "+record.line+": SKU and barcode belong to different existing products.");
         if (bySku || byBarcode || byDescription) { skipOrThrow("Line "+record.line+": product identifier or matching name/brand/model already exists."); continue; }
         const productId=randomUUID(),category=String(row.category||"").trim()||"Uncategorized";
-        db.prepare("INSERT INTO products(id,sku,barcode,name,brand,model,category,product_type,purchase_price_minor,selling_price_minor,gst_percent,low_stock_limit) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)").run(
+        db.prepare("INSERT INTO products(id,sku,barcode,name,brand,model,category,product_type,purchase_price_minor,selling_price_minor,gst_percent,low_stock_limit,icon,hsn_code,sale_tax_type) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").run(
           productId,row.sku||null,row.barcode||null,row.name,String(row.brand||""),String(row.model||""),category,
           String(row.productType||"").toLowerCase(),toMinor(row.purchasePrice),toMinor(row.sellingPrice),
-          (parseNumericCell(row.gstPercent)||0),(parseNumericCell(row.lowStockLimit)||0)
+          (parseNumericCell(row.gstPercent)||0),(parseNumericCell(row.lowStockLimit)||0),String(row.icon||"box"),String(row.hsnCode||""),String(row.saleTaxType||"exclusive").toLowerCase()
         );
         const scopes=db.prepare("SELECT id FROM locations WHERE is_active=1").all();
         for(const scope of scopes){
