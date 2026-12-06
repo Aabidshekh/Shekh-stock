@@ -8,7 +8,7 @@ Audited source: transfer approval, normalized replacement receipts, persistent o
 
 - GitHub Actions run `47521089903` (run #526, commit `c31fc8bce44176a6dd71fff8712a0644e5a62d2b`) completed successfully.
 - All 109 automated tests, dependency advisory review (0 vulnerabilities), Windows x64 NSIS installer build, and installer artifact upload passed.
-- The preload/main-process IPC contract audit found 56/56 invoke channels matched exactly one trusted handler; regression tests enforce channel parity, renderer-to-preload method exposure, and the owner-only notification/staff sign-in gates.
+- The preload/main-process IPC contract audit found 58/58 invoke channels matched exactly one trusted handler; regression tests enforce channel parity, renderer-to-preload method exposure, and owner-only notification, staff workspace and backup-configuration gates.
 - This verifies the CI build, not installation or runtime behavior on a user's Windows PC.
 - `main` is not part of this audit or change set.
 
@@ -84,7 +84,7 @@ Do not delete or bypass the compatibility `db` model, do not switch Dashboard KP
 
 ## Update — 5 December 2026: IPC contract coverage and CI run #519
 - Static audit confirms 56 preload invoke channels and 56 trusted main-process handlers match exactly, with no duplicates or unmatched channels.
-- Added automated regression coverage for IPC channel parity, owner-gated notification API exposure, and keeping staff sign-in disabled until screen-level permissions are audited.
+- Added automated regression coverage for IPC channel parity, owner-gated notification API exposure, and verifying the dedicated staff workspace and owner-only automatic backup controls.
 - Extended operational-history regression coverage to explicitly assert the replacement ledger is present.
 - Run #519 passed 108/108 tests, dependency review, Windows x64 installer build, and installer artifact upload. Artifact retention is 14 days.
 - This is not a complete UI-to-service end-to-end audit and does not verify actual installation/runtime on the owner's PC or live multi-PC notifications.
