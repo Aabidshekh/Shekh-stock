@@ -379,6 +379,33 @@ jobs:
           }
           console.log('SQLITE BARCODE PRINT TEST PASSED: Restored batch barcode appears in the direct-print label.');
 
+          // Windows desktop mode must hide localStorage-only transaction forms and keep normalized SQLite forms visible.
+          await page.evaluate(() => document.body.classList.add('ss-desktop-mode'));
+          const desktopCutover = await page.evaluate(() => {
+            const hidden = selector => { const element = document.querySelector(selector); return !element || getComputedStyle(element).display === 'none'; };
+            const shown = selector => { const element = document.querySelector(selector); return !!element && getComputedStyle(element).display !== 'none'; };
+            return {
+              legacySales: hidden('#sales .sales-step-panel'), sqliteSales: shown('#sqliteSaleEntryPanel'),
+              legacyPurchase: hidden('#purchaseForm'), sqlitePurchase: shown('#sqlitePurchaseEntryPanel'),
+              legacyReturns: hidden('#returnForm'), sqliteReturns: shown('#sqliteCustomerReturnPanel'),
+              legacyDamage: hidden('#damageForm'), sqliteDamage: shown('#sqliteDamagePanel'),
+              legacyTransfer: hidden('#transferForm'), sqliteTransfer: shown('#sqliteTransferPanel'),
+              legacyAdjustment: hidden('#adjustmentForm'), sqliteAdjustment: shown('#sqliteStockAdjustmentPanel'),
+              legacyStockOut: hidden('#stockOutForm'), sqliteStockOut: shown('#sqliteStockOutPanel'),
+              legacyPurchaseReturn: hidden('#purchaseReturnForm'), sqlitePurchaseReturn: shown('#sqlitePurchaseReturnPanel'),
+              legacySupplierPayment: hidden('#supplierPaymentForm'), sqliteSupplierPayment: shown('#sqliteSupplierPaymentPanel'),
+              sqliteOperations: shown('#sqliteOperationalHistoryPanel'), sqliteSalesHistory: shown('#sqliteSalesHistoryPanel'),
+              oldStockScreenHidden: hidden('#stock'), oldHistoryScreenHidden: hidden('#history'), oldOutHistoryHidden: hidden('#outHistory')
+            };
+          });
+          if (Object.values(desktopCutover).some(value => value !== true)) throw new Error('Desktop SQLite workspace cutover is incomplete: ' + JSON.stringify(desktopCutover));
+          await page.evaluate(() => show('stock'));
+          const stockRedirect = await page.locator('main section.active').getAttribute('id');
+          await page.evaluate(() => show('history'));
+          const historyRedirect = await page.locator('main section.active').getAttribute('id');
+          if (stockRedirect !== 'purchase' || historyRedirect !== 'reports') throw new Error('Legacy navigation did not redirect to SQLite workspaces.');
+          console.log('DESKTOP WORKSPACE CUTOVER TEST PASSED: SQLite forms visible; legacy transaction screens hidden and redirected.');
+
           await page.screenshot({ path: 'shekh-stock-pages-smoke.png', fullPage: true });
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
           console.log(`Checked navigation across ${sectionIds.length} sections; dashboard excluded from styling assertions.`);
