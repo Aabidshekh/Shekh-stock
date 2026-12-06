@@ -112,3 +112,38 @@ test("legacy transaction planner supports uppercase IMEI fields used by older ex
   });
   assert.equal(report.ready, true, report.blockers.join("\n"));
 });
+
+
+test("legacy transaction planner blocks duplicate IMEIs and IMEI sale quantities above one", () => {
+  const report = planLegacyTransactions({
+    locations: ["Shop 1"],
+    products: [{ id: "mobile1" }],
+    sales: [{
+      id: "sale-one",
+      location: "Shop 1",
+      items: [
+        { productId: "mobile1", qty: 1, unitPrice: 10000, imei: "123456789012345" },
+        { productId: "mobile1", qty: 2, unitPrice: 10000, imei: "123456789012345" }
+      ]
+    }]
+  });
+  assert.equal(report.ready, false);
+  assert.ok(report.blockers.some(x => x.includes("quantity is not exactly one")));
+  assert.ok(report.blockers.some(x => x.includes("duplicates an IMEI")));
+});
+
+test("legacy transaction planner blocks invalid purchase and sale GST percentages", () => {
+  const report = planLegacyTransactions({
+    locations: ["Shop 1"],
+    products: [{ id: "p1" }],
+    purchases: [{ id: "purchase-tax", productId: "p1", location: "Shop 1", qty: 1, unitPrice: 100, gstPercent: 101 }],
+    sales: [{
+      id: "sale-tax",
+      location: "Shop 1",
+      items: [{ productId: "p1", qty: 1, unitPrice: 100, gstRate: -1 }]
+    }]
+  });
+  assert.equal(report.ready, false);
+  assert.ok(report.blockers.some(x => x.includes("Purchase row 1 has an invalid GST percentage")));
+  assert.ok(report.blockers.some(x => x.includes("Sale sale-tax item 1 has an invalid GST percentage")));
+});
