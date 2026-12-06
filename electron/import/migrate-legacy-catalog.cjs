@@ -132,7 +132,7 @@ function migrateLegacyCatalog(db, data) {
         const locationId=locationIds.get(normalizedName(name));
         insertScope.run(item.id,locationId);
         const category=String(item.category||"").trim();
-        if(category)insertCategory.run(randomUUID(),locationId,category);
+        if(category)insertCategory.run(stableId("category",item.id+":"+locationId+":"+category),locationId,category);
       }
     }
     const insertSupplier = db.prepare(`INSERT INTO suppliers(id,name,phone,gstin,address,note,legacy_source_id,created_at)
