@@ -57,6 +57,8 @@ test("location-scoped categories persist in SQLite and enforce owner-only safe e
     assert.ok(db.prepare("SELECT action FROM audit_logs WHERE action='catalog_category_deleted'").get());
 
     assert.throws(() => commerce.deactivateLocation(staff, "shop-b"), /Owner permission/);
+    assert.throws(() => commerce.deactivateLocation(owner, "shop-a"), /active staff assigned/);
+    db.prepare("UPDATE users SET is_active=0 WHERE username='staff'").run();
     db.prepare("INSERT INTO inventory_balances(product_id,location_id,quantity) VALUES ('p1','shop-a',1)").run();
     assert.throws(() => commerce.deactivateLocation(owner, "shop-a"), /stock or transaction history/);
     assert.equal(commerce.deactivateLocation(owner, "shop-b").deactivated, true);
