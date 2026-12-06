@@ -108,3 +108,13 @@ test("automatic backup controls are exposed only through owner-authenticated des
   assert.match(main,/\[7,14,30,60,90,180,365\]/);
   assert.match(main,/desktop-backup-settings/);
 });
+
+
+test("normalized SQLite invoice details remain read-only and can print a saved invoice",()=>{
+  const renderer=read("index.html");
+  assert.match(renderer,/id='sqlitePrintInvoice'/);
+  assert.match(renderer,/function printSqliteInvoice\(sale,items,taxSummary\)/);
+  assert.match(renderer,/printSqliteInvoice\(s,result\.items,taxSummary\)/);
+  assert.match(renderer,/getSaleDetails\(\{token:window\.shekhDesktopSession\.token,saleId\}\)/);
+  assert.match(renderer,/window\.print\(\)/);
+});
