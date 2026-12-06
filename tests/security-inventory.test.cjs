@@ -911,12 +911,12 @@ test("normalized SQLite supplier account summary reconciles purchases, returns a
   const supplier=rows.find(row=>row.id==="sup-a");
   assert.equal(rows.length,2);
   assert.equal(supplier.purchases_minor,1416);
-  assert.equal(supplier.returns_minor,200);
+  assert.equal(supplier.returns_minor,236);
   assert.equal(supplier.payments_minor,100);
   assert.equal(supplier.purchase_count,2);
   assert.equal(supplier.return_count,1);
   assert.equal(supplier.payment_count,1);
-  assert.equal(supplier.purchases_minor-supplier.returns_minor-supplier.payments_minor,1116);
+  assert.equal(supplier.purchases_minor-supplier.returns_minor-supplier.payments_minor,1080);
   const empty=rows.find(row=>row.id==="sup-b");
   assert.equal(empty.purchases_minor,0);
   assert.equal(empty.returns_minor,0);
@@ -1382,7 +1382,7 @@ test("supplier ledger purchase returns and payments are idempotent, reconcile st
   };
   const returned=ledger.createPurchaseReturn(owner,returnInput);
   const returnReplay=ledger.createPurchaseReturn(owner,returnInput);
-  assert.equal(returned.creditMinor,200);
+  assert.equal(returned.creditMinor,236);
   assert.equal(returnReplay.replayed,true);
   assert.equal(returnReplay.returnId,returned.returnId);
   assert.throws(()=>ledger.createPurchaseReturn(owner,{...returnInput,reason:"Different reason"}),/different return/);
@@ -1407,9 +1407,9 @@ test("supplier ledger purchase returns and payments are idempotent, reconcile st
 
   const supplier=commerce.getSupplierAccountSummary(owner).find(row=>row.id==="sup-a");
   assert.equal(supplier.purchases_minor,1180);
-  assert.equal(supplier.returns_minor,200);
+  assert.equal(supplier.returns_minor,236);
   assert.equal(supplier.payments_minor,100);
-  assert.equal(supplier.purchases_minor-supplier.returns_minor-supplier.payments_minor,880);
+  assert.equal(supplier.purchases_minor-supplier.returns_minor-supplier.payments_minor,844);
 
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
   const staff=await loginStaff(auth,"staff-a","Staff-Password-42!");
