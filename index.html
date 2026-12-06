@@ -1317,6 +1317,29 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
         who.textContent="Signed in: "+owner.displayName+" (Owner)";
         const backup=document.createElement("button");backup.textContent="Backup Database";
         backup.addEventListener("click",async()=>{try{const r=await window.shekhDesktop.createDatabaseBackup(token);if(!r.canceled)alert("Database backup saved.");}catch(e){alert(e.message);}});
+        const backupStatus=document.createElement("button");backupStatus.textContent="Automatic Backup Status";
+        backupStatus.addEventListener("click",async()=>{
+          try{
+            const status=await window.shekhDesktop.getAutomaticBackupStatus(token);
+            const latest=status.latestBackup;
+            alert("Automatic backup folder:\\n"+status.backupDirectory+"\\n\\nRetention: "+status.retentionDays+" days\\nLast verified backup: "+(latest?latest.modifiedAt+" ("+Math.round(latest.sizeBytes/1024/1024*10)/10+" MB)":"Not found")+(status.lastError?"\\n\\nLast error: "+status.lastError:""));
+          }catch(error){alert(error.message||"Backup status could not be loaded.");}
+        });
+        const configureBackups=document.createElement("button");configureBackups.textContent="Configure Automatic Backups";
+        configureBackups.addEventListener("click",async()=>{
+          const raw=prompt("Keep daily backups for how many days? Choose 7, 14, 30, 60, 90, 180 or 365.", "30");
+          if(raw===null)return;
+          const retentionDays=Number(raw.trim());
+          if(![7,14,30,60,90,180,365].includes(retentionDays)){alert("Choose 7, 14, 30, 60, 90, 180 or 365 days.");return;}
+          configureBackups.disabled=true;
+          try{
+            const result=await window.shekhDesktop.configureAutomaticBackups({token,retentionDays});
+            if(result.canceled)return;
+            const latest=result.status?.latestBackup;
+            alert("Automatic backup settings saved.\\nFolder: "+result.status.backupDirectory+"\\nRetention: "+result.status.retentionDays+" days"+(result.backupError?"\\n\\nBackup warning: "+result.backupError:latest?"\\n\\nA verified backup is available.":""));
+          }catch(error){alert(error.message||"Automatic backup settings could not be saved.");}
+          finally{configureBackups.disabled=false;}
+        });
         const importButton=document.createElement("button");importButton.textContent="Import JSON Backup";
         importButton.addEventListener("click",async()=>{
           try{
@@ -1486,7 +1509,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
         });
         const logout=document.createElement("button");logout.textContent="Sign Out";
         logout.addEventListener("click",()=>{window.shekhDesktop.logout(token);location.reload();});
-        tools.append(who,backup,restoreBackup,importButton,migrationPreview,stageCatalog,stageStock,stageTransactions,logout);sidebar.appendChild(tools);
+        tools.append(who,backup,backupStatus,configureBackups,restoreBackup,importButton,migrationPreview,stageCatalog,stageStock,stageTransactions,logout);sidebar.appendChild(tools);
       }
       window.shekhDesktopSession=Object.freeze({role:"owner",displayName:owner.displayName,token});
       setupStaffManager();
