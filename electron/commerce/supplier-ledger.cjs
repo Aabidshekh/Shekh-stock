@@ -17,7 +17,7 @@ function createSupplierLedgerService(db, auth) {
       if(existing){
         let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}
         if(metadata.requestFingerprint!==requestFingerprint)throw new Error("This purchase return request key was already used for a different return.");
-        const creditMinor=db.prepare("SELECT COALESCE(SUM(quantity*unit_cost_minor),0) AS amount FROM purchase_return_items WHERE purchase_return_id=?").get(existing.id).amount;
+        const creditMinor=db.prepare("SELECT COALESCE(SUM(quantity*unit_cost_minor+tax_minor),0) AS amount FROM purchase_return_items WHERE purchase_return_id=?").get(existing.id).amount;
         return {returnId:existing.id,returnNumber:existing.return_number,creditMinor,itemCount:db.prepare("SELECT COUNT(*) AS n FROM purchase_return_items WHERE purchase_return_id=?").get(existing.id).n,replayed:true};
       }
     }
@@ -27,8 +27,13 @@ function createSupplierLedgerService(db, auth) {
       if (!purchaseItem || !Number.isInteger(entry.quantity) || entry.quantity <= 0) {
         throw new Error("Purchase return contains an invalid purchase item or quantity.");
       }
-      const alreadyReturned = db.prepare("SELECT COALESCE(SUM(quantity),0) AS quantity FROM purchase_return_items WHERE purchase_item_id=?").get(purchaseItem.id).quantity;
+      const returnedSoFar = db.prepare("SELECT COALESCE(SUM(quantity),0) AS quantity,COALESCE(SUM(tax_minor),0) AS tax_minor FROM purchase_return_items WHERE purchase_item_id=?").get(purchaseItem.id);
+      const alreadyReturned = returnedSoFar.quantity;
       if (alreadyReturned + entry.quantity > purchaseItem.quantity) throw new Error("Purchase return quantity cannot exceed the quantity purchased.");
+      const originalTaxMinor = Math.round(Number(purchaseItem.line_total_minor||0) * Number(purchaseItem.gst_percent||0) / 100);
+      const cumulativeTaxMinor = Math.round(originalTaxMinor * (alreadyReturned + entry.quantity) / purchaseItem.quantity);
+      const taxMinor = cumulativeTaxMinor - returnedSoFar.tax_minor;
+      if (!Number.isSafeInteger(taxMinor) || taxMinor < 0) throw new Error("Purchase return GST allocation is invalid.");
       const batch = db.prepare("SELECT * FROM batches WHERE id=? AND product_id=? AND location_id=?").get(purchaseItem.batch_id, purchaseItem.product_id, purchase.location_id);
       if (!batch || batch.quantity_remaining < entry.quantity) throw new Error("The selected purchase batch does not have enough remaining stock to return.");
       let device = null;
@@ -39,7 +44,7 @@ function createSupplierLedgerService(db, auth) {
       } else if (entry.deviceId) {
         throw new Error("IMEI selection is only valid for mobile products.");
       }
-      return { purchaseItem, batch, device, quantity: entry.quantity };
+      return { purchaseItem, batch, device, quantity: entry.quantity, taxMinor };
     });
     const returnId = randomUUID();
     const returnNumber = String(input.returnNumber || "").trim() || "PR-" + Date.now().toString(36).toUpperCase() + "-" + randomUUID().slice(0,6).toUpperCase();
@@ -53,8 +58,8 @@ function createSupplierLedgerService(db, auth) {
       String(input.reason || ""), String(input.reference || ""), user.id,idempotencyKey||null,JSON.stringify({requestFingerprint}));
     let creditMinor = 0;
     for (const entry of prepared) {
-      const { purchaseItem, batch, device, quantity } = entry;
-      const lineCredit = quantity * purchaseItem.unit_cost_minor;
+      const { purchaseItem, batch, device, quantity, taxMinor } = entry;
+      const lineCredit = quantity * purchaseItem.unit_cost_minor + taxMinor;
       if (!Number.isSafeInteger(lineCredit) || !Number.isSafeInteger(creditMinor + lineCredit)) throw new Error("Purchase return credit exceeds the supported money limit.");
       creditMinor += lineCredit;
       db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(quantity, batch.id);
@@ -63,8 +68,8 @@ function createSupplierLedgerService(db, auth) {
       db.prepare("UPDATE inventory_balances SET quantity=quantity-?,updated_at=CURRENT_TIMESTAMP WHERE product_id=? AND location_id=?")
         .run(quantity, purchaseItem.product_id, purchase.location_id);
       if (device) db.prepare("UPDATE devices SET status='transferred',location_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(device.id);
-      db.prepare(`INSERT INTO purchase_return_items(id,purchase_return_id,purchase_item_id,batch_id,product_id,device_id,quantity,unit_cost_minor)
-        VALUES (?,?,?,?,?,?,?,?)`).run(randomUUID(), returnId, purchaseItem.id, batch.id, purchaseItem.product_id, device?.id || null, quantity, purchaseItem.unit_cost_minor);
+      db.prepare(`INSERT INTO purchase_return_items(id,purchase_return_id,purchase_item_id,batch_id,product_id,device_id,quantity,unit_cost_minor,tax_minor)
+        VALUES (?,?,?,?,?,?,?,?,?)`).run(randomUUID(), returnId, purchaseItem.id, batch.id, purchaseItem.product_id, device?.id || null, quantity, purchaseItem.unit_cost_minor, taxMinor);
       db.prepare(`INSERT INTO stock_movements(id,product_id,from_location_id,to_location_id,quantity,movement_type,reference_type,reference_id,created_by,note)
         VALUES (?,?,?,NULL,?,'adjustment','purchase_return',?,?,?)`).run(randomUUID(), purchaseItem.product_id, purchase.location_id, quantity, returnId, user.id, "Purchase return");
     }
@@ -141,7 +146,7 @@ function createSupplierLedgerService(db, auth) {
     if(!supplier)throw new Error("Active supplier was not found.");
     const purchases=db.prepare("SELECT p.id,p.purchase_number,p.created_at,p.total_minor,l.name AS location_name FROM purchases p JOIN locations l ON l.id=p.location_id WHERE p.supplier_id=? OR (p.supplier_id IS NULL AND lower(trim(p.supplier_name))=lower(trim(?))) ORDER BY p.created_at,p.id").all(supplier.id,supplier.name);
     const returns=db.prepare(`SELECT pr.id,pr.return_number,pr.created_at,l.name AS location_name,
-      COALESCE((SELECT SUM(pri.quantity*pri.unit_cost_minor) FROM purchase_return_items pri WHERE pri.purchase_return_id=pr.id),0) AS credit_minor
+      COALESCE((SELECT SUM(pri.quantity*pri.unit_cost_minor+pri.tax_minor) FROM purchase_return_items pri WHERE pri.purchase_return_id=pr.id),0) AS credit_minor
       FROM purchase_returns pr JOIN locations l ON l.id=pr.location_id
       WHERE pr.supplier_id=? OR lower(trim(COALESCE(pr.supplier_name_snapshot,'')))=lower(trim(?))
       ORDER BY pr.created_at,pr.id`).all(supplier.id,supplier.name);
