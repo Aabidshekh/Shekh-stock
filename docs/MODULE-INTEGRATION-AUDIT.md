@@ -1,11 +1,5 @@
 # Module Integration Audit
 
-Audit date: 2026-12-05
-Branch: `desktop-foundation`
-Audited source: transfer approval, normalized replacement receipts, persistent owner notifications and IPC/preload contract tests are committed and verified in Windows CI run #526.
-
-# Module Integration Audit
-
 Current snapshot: 6 December 2026  
 Branch: `desktop-foundation`  
 Latest verified code: `f9c694d3b2a7239e5f534247ae5d78295c89b562` (Windows CI run #599).
