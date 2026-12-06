@@ -57,6 +57,18 @@ test("staff temporary passwords are rotated before shop workspace access",()=>{
   assert.match(preload,/changePassword: input => ipcRenderer\.invoke\("auth:change-password", input\)/);
 });
 
+test("Windows backup page uses verified SQLite backup and restore instead of browser JSON restore",()=>{
+  const renderer=read("index.html");
+  const preload=read("electron/preload.cjs");
+  assert.match(renderer,/body\.ss-desktop-mode #backup>\.panel:not\(#sqliteBackupPanel\)/);
+  assert.match(renderer,/id="sqliteBackupPanel"/);
+  assert.match(renderer,/createDatabaseBackup\(ownerToken\)/);
+  assert.match(renderer,/restoreDatabase\(ownerToken\)/);
+  assert.match(renderer,/getAutomaticBackupStatus\(ownerToken\)/);
+  assert.match(renderer,/legacyJsonRestorePanel/);
+  assert.match(preload,/restoreDatabase: token => ipcRenderer\.invoke\("database:restore", token\)/);
+});
+
 test("staff sales workspace supports multi-item invoices and automatic barcode cart adds",()=>{
   const renderer=read("index.html");
   assert.match(renderer,/id="swAddItem"/);
