@@ -221,7 +221,7 @@ function createCommerceService(db, auth) {
         }
         unitCost=Math.round(unitCost/item.quantity);
       }
-      const lineTotal=item.line+Math.round((item.line-(subtotal?discount*item.line/subtotal:0))*item.gst/100);
+      const lineTotal=taxableLines[itemIndex]+Math.round(taxableLines[itemIndex]*item.gst/100);
       db.prepare(`INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,taxable_line_minor)
         VALUES (?,?,?,?,?,?,?,?,?,?)`).run(randomUUID(),saleId,item.productId,item.deviceId||null,item.quantity,item.unitPriceMinor,unitCost,item.gst,lineTotal,taxableLines[itemIndex]);
       setBalance.run(item.productId,locationId,current-item.quantity);
