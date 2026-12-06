@@ -95,6 +95,8 @@ test("automatic backup controls are exposed only through owner-authenticated des
   const renderer=read("index.html");
   const preload=read("electron/preload.cjs");
   const main=read("electron/main.cjs");
+  assert.match(renderer,/Automatic Backup Status/);
+  assert.match(renderer,/Configure Automatic Backups/);
   assert.match(renderer,/getAutomaticBackupStatus\(token\)/);
   assert.match(renderer,/configureAutomaticBackups\(\{token,retentionDays\}\)/);
   assert.match(preload,/database:get-backup-status/);
@@ -104,4 +106,5 @@ test("automatic backup controls are exposed only through owner-authenticated des
   assert.match(main,/auth\.requireOwner\(token\)/);
   assert.match(main,/auth\.requireOwner\(input\?\.token\)/);
   assert.match(main,/\[7,14,30,60,90,180,365\]/);
+  assert.match(main,/desktop-backup-settings/);
 });
