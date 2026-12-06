@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { deflateRawSync } = require("node:zlib");
-const { parseXlsxWorkbook, parseXlsxSheet } = require("./external-import-xlsx.cjs");
+const { parseXlsxWorkbook, parseXlsxSheet, readZipEntries } = require("./external-import-xlsx.cjs");
 const { previewProfileImport } = require("./import-profiles.cjs");
 
 function crc32(buffer) {
@@ -86,4 +86,10 @@ test("rejects corrupted ZIP entry data before parsing worksheet contents", () =>
   const buffer = workbookFixture();
   buffer[45] ^= 0xff;
   assert.throws(() => parseXlsxWorkbook(buffer), /integrity verification|ZIP directory|decompressed/);
+});
+
+
+test("rejects unsafe ZIP paths in an Excel workbook", () => {
+  const archive = zip({ "../outside.xml":"<outside/>" });
+  assert.throws(() => readZipEntries(archive), /unsafe file path/);
 });
