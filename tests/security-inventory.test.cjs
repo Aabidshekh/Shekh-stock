@@ -507,8 +507,10 @@ test("product edits update the normalized catalog without changing existing batc
   assert.deepEqual(stored,{name:"Fast USB Cable",brand:"Shekh",model:"Type-C",category:"Cables",barcode:"CABLE-002",purchase_price_minor:150,selling_price_minor:250,gst_percent:12,low_stock_limit:3});
   const batchAfter=db.prepare("SELECT unit_cost_minor,unit_selling_price_minor FROM batches WHERE product_id=?").get(created.product.id);
   assert.deepEqual(batchAfter,batchBefore,"editing product defaults must not rewrite historical purchase batches");
-  assert.throws(()=>commerce.updateProduct(owner,created.product.id,{barcode:"CABLE-002",name:"Conflict"}),/already assigned/);
+  const conflicting=commerce.createProduct(owner,{name:"Second Cable",productType:"accessory",barcode:"CABLE-003"});
+  assert.throws(()=>commerce.updateProduct(owner,conflicting.id,{barcode:"CABLE-002",name:"Conflict"}),/already assigned/);
   assert.equal(db.prepare("SELECT name FROM products WHERE id=?").get(created.product.id).name,"Fast USB Cable");
+  assert.equal(db.prepare("SELECT name FROM products WHERE id=?").get(conflicting.id).name,"Second Cable");
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
   const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
   assert.throws(()=>commerce.updateProduct(staff,created.product.id,{name:"Staff Edit"}),/Owner permission/);
