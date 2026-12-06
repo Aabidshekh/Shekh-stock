@@ -1213,7 +1213,7 @@ test("mobile replacement must use a new IMEI and damaged device stays damaged", 
   db.close();
 });
 
-test("staff cannot receive a replacement for another shop damage record", async () => {
+test("staff cannot record company replacement receipts or set replacement stock cost", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
   const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
@@ -1222,10 +1222,15 @@ test("staff cannot receive a replacement for another shop damage record", async 
   const commerce=createCommerceService(db,auth);
   commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"case",quantity:1,unitCostMinor:100}]});
   const damage=commerce.createDamage(owner,{locationId:"shop-a",productId:"case",quantity:1,reason:"Damaged"});
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staffA=await loginStaff(auth,"staff-a","Staff-Password-42!");
   await auth.createStaff(owner,{username:"staff-b",displayName:"Shop B Staff",password:"Staff-Password-42!",locationId:"shop-b"});
-  const staff=await loginStaff(auth,"staff-b","Staff-Password-42!");
-  assert.throws(()=>commerce.createReplacement(staff,{damageRecordId:damage.damageId,quantity:1,unitCostMinor:100}),/same active location/);
+  const staffB=await loginStaff(auth,"staff-b","Staff-Password-42!");
+  const replacement={damageRecordId:damage.damageId,quantity:1,unitCostMinor:1,unitSellingPriceMinor:999999,companyName:"Replacement Vendor"};
+  assert.throws(()=>commerce.createReplacement(staffA,replacement),/Only the owner/);
+  assert.throws(()=>commerce.createReplacement(staffB,replacement),/Only the owner/);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM replacement_receipts").get().n,0);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,0);
   db.close();
 });
 
