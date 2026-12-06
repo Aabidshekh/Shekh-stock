@@ -59,7 +59,8 @@ function workbookFixture() {
     "xl/workbook.xml": '<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Inventory" sheetId="1" r:id="rId1"/><sheet name="Notes" sheetId="2" r:id="rId2"/></sheets></workbook>',
     "xl/_rels/workbook.xml.rels": '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>',
     "xl/sharedStrings.xml": '<sst><si><t>Product Name</t></si><si><t>USB Cable</t></si><si><r><t>Purchase </t></r><r><t>Price</t></r></si></sst>',
-    "xl/worksheets/sheet1.xml": '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="inlineStr"><is><t>Quantity</t></is></c><c r="C1" t="s"><v>2</v></c></row><row r="2"><c r="A2" t="s"><v>1</v></c><c r="B2"><v>12</v></c><c r="C2"><v>35.50</v></c></row><row r="3"><c r="B3"><f>SUM(B2:B2)</f><v>12</v></c></row></sheetData></worksheet>',
+    "xl/styles.xml": '<styleSheet><numFmts count="1"><numFmt numFmtId="164" formatCode="000000"/></numFmts><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="164"/></cellXfs></styleSheet>',
+    "xl/worksheets/sheet1.xml": '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="inlineStr"><is><t>Quantity</t></is></c><c r="C1" t="s"><v>2</v></c><c r="D1" t="inlineStr"><is><t>Barcode</t></is></c></row><row r="2"><c r="A2" t="s"><v>1</v></c><c r="B2"><v>12</v></c><c r="C2"><v>35.50</v></c><c r="D2" s="1"><v>123</v></c></row><row r="3"><c r="B3"><f>SUM(B2:B2)</f><v>12</v></c></row></sheetData></worksheet>',
     "xl/worksheets/sheet2.xml": '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Note</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>Do not import</t></is></c></row></sheetData></worksheet>'
   });
 }
@@ -68,9 +69,9 @@ test("reads XLSX sheets, shared strings, inline strings and numeric values witho
   const workbook = parseXlsxWorkbook(workbookFixture());
   assert.deepEqual(workbook.sheets.map(sheet => sheet.name), ["Inventory", "Notes"]);
   const parsed = parseXlsxSheet(workbook, "Inventory");
-  assert.deepEqual(parsed.headers, ["Product Name", "Quantity", "Purchase Price"]);
+  assert.deepEqual(parsed.headers, ["Product Name", "Quantity", "Purchase Price", "Barcode"]);
   assert.equal(parsed.rows.length, 1);
-  assert.deepEqual(parsed.rows[0].values, { "Product Name": "USB Cable", Quantity: "12", "Purchase Price": "35.50" });
+  assert.deepEqual(parsed.rows[0].values, { "Product Name": "USB Cable", Quantity: "12", "Purchase Price": "35.50", Barcode: "000123" });
   assert.ok(parsed.issues.some(issue => issue.line === 3 && issue.message.includes("Formula cells are not evaluated")));
   const preview = previewProfileImport(parsed, "products", {}, { productType:"accessory" });
   assert.equal(preview.ready, false, "formula cells must block import until replaced with fixed values");
