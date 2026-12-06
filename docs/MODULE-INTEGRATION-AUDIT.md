@@ -2,16 +2,16 @@
 
 Current snapshot: 6 December 2026  
 Branch: `desktop-foundation`  
-Latest verified Windows product build: run #725, commit `13b7685cf8c466d91fb06eafe67061b9950144ef`  
-Latest browser smoke test: run #265, commit `295f39244e7dc286c42d12eb4e65a8c08c965381`
+Latest verified Windows product build: run #870, commit `03c493ec7c3c564ac8e6c55d4fe919521df610e8`  
+Latest browser smoke test: run #290, commit `8031464d1a49c2eec43be55c3b5d62d7d0147733`
 
 ## Release baseline
 
-- Windows CI run #725 completed successfully: **155/155 automated tests passed**, dependency review reported **0 vulnerabilities**, and the Windows x64 NSIS installer was built and uploaded as artifact `15985288054` (14-day retention).
-- Browser smoke run #265 completed successfully. It covers navigation and interaction across the renderer, normalized Stock In barcode/IMEI entry, product editing, batch-barcode sale scanning, mobile opening stock, barcode labels, dashboard date ranges, and SQLite catalog hydration after restore.
+- Windows CI run #870 completed successfully: **175/175 automated tests passed**, dependency review reported **0 vulnerabilities**, and the Windows x64 NSIS installer was built and uploaded as artifact `15990090264` (14-day retention).
+- Browser smoke run #290 completed successfully. It covers protected navigation, normalized Stock In barcode/IMEI entry, product creation/editing, batch-barcode sale scanning, mobile opening stock, barcode labels, location-scoped category CRUD, supplier directory, dashboard/report SQLite summaries, desktop transaction cutover and catalog hydration after restore.
 - Restore hydration verifies that products, locations, batches, accessory balances, IMEI devices, and category-location visibility are reloaded from SQLite.
 - The installer is unsigned because no code-signing certificate is configured.
-- CI and browser tests do not replace real-PC acceptance testing. Do not describe the software as production-ready until the remaining cutover and Windows acceptance gates pass.
+- Software-side active-screen SQLite cutover and business-level role/location audit are complete. CI and browser tests do not replace real-PC acceptance; do not describe the software as production-ready until owner-side Windows acceptance passes.
 
 ## Confirmed integrated capabilities
 
