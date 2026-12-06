@@ -171,6 +171,8 @@ jobs:
             throw new Error('Product Edit did not persist the updated fields through the SQLite bridge: ' + JSON.stringify(productEditCheck));
           }
           console.log('END-TO-END PRODUCT EDIT TEST PASSED: Product List → Edit → SQLite API.');
+          // Restore the original current-price fixture for the following barcode price-selection checks.
+          await page.evaluate(productId => { const product = db.products.find(item => item.id === productId); product.salePrice = 250; save(); }, accessory.id);
 
           // End-to-end regression: mobile opening IMEIs must each have a cost-tracked batch.
           await page.evaluate(() => show('addProduct'));
