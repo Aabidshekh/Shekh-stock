@@ -2203,7 +2203,7 @@ function applyDashboardDate(){
 }
 function clearSalesDateFilter(){salesHistoryDateFilter="";if($("dashboardDateLookup"))$("dashboardDateLookup").value="";renderSalesHistory();}
 function renderDashboardSummary(){
- if(window.shekhDesktopSession?.token){
+ if(document.body.classList.contains("ss-desktop-mode")&&window.shekhDesktopSession?.token){
   for(const id of ["dashTodaySales","dashTotalStock","dashStockValue","dashTodayProfit","analyticsPurchaseValue","analyticsSellingValue","analyticsPotentialProfit","donutTotal"]){if($(id))$(id).textContent="—";}
   if($("dashboardSubline"))$("dashboardSubline").textContent="Loading local SQLite dashboard…";
   if($("dashboardDate"))$("dashboardDate").textContent="";
@@ -3286,7 +3286,7 @@ function renderSalesHistory(){
 if(!$("salesRows"))return;
 let q=($("salesSearch").value||"").toLowerCase();
 const info=$("salesDateFilterInfo");
-if(info){info.style.display=salesHistoryDateFilter?"flex":"none";const span=info.querySelector("span");if(span)span.textContent="Showing sales for "+salesHistoryDateFilter.split("-").reverse().join("-");const totalEl=$("salesDateTotal");if(totalEl){if(window.shekhDesktopSession?.token)totalEl.textContent="Loading SQLite total…";else{const daySales=db.sales.filter(s=>locationVisible(s.location)&&localDateKey(s.at)===salesHistoryDateFilter);const dayTotal=daySales.reduce((sum,s)=>sum+Number(s.total||0),0);totalEl.textContent="Total Sales: "+formatMoney(dayTotal);}} }
+if(info){info.style.display=salesHistoryDateFilter?"flex":"none";const span=info.querySelector("span");if(span)span.textContent="Showing sales for "+salesHistoryDateFilter.split("-").reverse().join("-");const totalEl=$("salesDateTotal");if(totalEl){if(document.body.classList.contains("ss-desktop-mode")&&window.shekhDesktopSession?.token)totalEl.textContent="Loading SQLite total…";else{const daySales=db.sales.filter(s=>locationVisible(s.location)&&localDateKey(s.at)===salesHistoryDateFilter);const dayTotal=daySales.reduce((sum,s)=>sum+Number(s.total||0),0);totalEl.textContent="Total Sales: "+formatMoney(dayTotal);}} }
 if($("sqliteSalesRows"))renderSqliteSalesHistory();
 $("salesRows").innerHTML=db.sales.slice().reverse().filter(s=>locationVisible(s.location)&&(!salesHistoryDateFilter||localDateKey(s.at)===salesHistoryDateFilter)&&(s.invoiceNo+" "+s.customer+" "+s.phone+" "+s.staff).toLowerCase().includes(q)).map(s=>'<tr><td>'+esc(s.invoiceNo)+'</td><td>'+date(s.at)+'</td><td>'+esc(s.customer||"Walk-in")+'</td><td>'+esc(s.location)+'</td><td>₹'+Number(s.total||0).toFixed(2)+'</td><td>'+esc(s.payment)+'</td><td><button type="button" data-sale-id="'+esc(s.id)+'" onclick="showInvoice(db.sales.find(x=>x.id===this.dataset.saleId))">View / Print</button></td></tr>').join("")||"<tr><td colspan='7'>No sales found for the selected filter.</td></tr>";
 }
