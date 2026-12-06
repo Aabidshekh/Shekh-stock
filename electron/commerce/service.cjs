@@ -649,7 +649,7 @@ function createCommerceService(db, auth) {
     if(locationId&&!db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(locationId))throw new Error("Select a valid active dashboard location.");
     const scope="(? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))";
     const args=[locationId,locationId,from,from,to,to];
-    const totals=db.prepare(`SELECT COUNT(*) AS invoice_count,COALESCE(SUM(s.total_minor),0) AS sales_minor,
+    const totals=db.prepare(`SELECT COUNT(*) AS invoice_count,COALESCE(SUM(s.total_minor),0) AS sales_minor,COALESCE(SUM(s.discount_minor),0) AS discount_minor,
       COALESCE((SELECT SUM(si.quantity) FROM sale_items si JOIN sales sx ON sx.id=si.sale_id
         WHERE sx.status='completed' AND (? IS NULL OR sx.location_id=?) AND (? IS NULL OR date(sx.created_at)>=date(?)) AND (? IS NULL OR date(sx.created_at)<=date(?))),0) AS units_sold
       FROM sales s WHERE s.status='completed' AND ${scope}`).get(...args,...args);
@@ -677,16 +677,23 @@ function createCommerceService(db, auth) {
         JOIN sale_items si ON si.id=sri.sale_item_id
         WHERE (? IS NULL OR sr.location_id=?) AND (? IS NULL OR date(sr.created_at)>=date(?)) AND (? IS NULL OR date(sr.created_at)<=date(?))
         GROUP BY date(sr.created_at)
+      ), daily_damage AS (
+        SELECT date(d.created_at) AS day,COALESCE(SUM(d.quantity*d.unit_cost_minor),0) AS damage_loss_minor,COUNT(*) AS damage_record_count
+        FROM damage_records d
+        WHERE (? IS NULL OR d.location_id=?) AND (? IS NULL OR date(d.created_at)>=date(?)) AND (? IS NULL OR date(d.created_at)<=date(?))
+        GROUP BY date(d.created_at)
       ), days AS (
-        SELECT day FROM daily_sales UNION SELECT day FROM daily_returns
+        SELECT day FROM daily_sales UNION SELECT day FROM daily_returns UNION SELECT day FROM daily_damage
       )
       SELECT days.day,
         COALESCE(ds.revenue_minor,0)-COALESCE(dr.revenue_credit_minor,0) AS net_revenue_minor,
         COALESCE(ds.cogs_minor,0)-COALESCE(dr.cost_credit_minor,0) AS net_cogs_minor,
-        COALESCE(ds.unverified_units,0)+COALESCE(dr.unverified_units,0) AS unverified_units
+        COALESCE(ds.unverified_units,0)+COALESCE(dr.unverified_units,0) AS unverified_units,
+        COALESCE(dd.damage_loss_minor,0) AS damage_loss_minor,COALESCE(dd.damage_record_count,0) AS damage_record_count
       FROM days LEFT JOIN daily_sales ds ON ds.day=days.day
       LEFT JOIN daily_returns dr ON dr.day=days.day
-      ORDER BY days.day`).all(...args,...args).map(row=>({
+      LEFT JOIN daily_damage dd ON dd.day=days.day
+      ORDER BY days.day`).all(...args,...args,...args).map(row=>({
         ...row,
         profit_minor:Number(row.unverified_units)>0?null:Number(row.net_revenue_minor)-Number(row.net_cogs_minor)
       }));
