@@ -9,7 +9,7 @@ test("migration 024 backfills taxable revenue from legacy inclusive GST snapshot
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-taxable-revenue-"));
  let opened=openDatabase(dir),db=opened.db;
  try{
-  db.exec("ALTER TABLE sales DROP COLUMN taxable_total_minor; ALTER TABLE sale_items DROP COLUMN taxable_line_minor; ALTER TABLE purchases DROP COLUMN supplier_id; DROP TABLE catalog_categories; DELETE FROM schema_migrations WHERE version>=24; PRAGMA user_version=23;");
+  db.exec("ALTER TABLE sales DROP COLUMN taxable_total_minor; ALTER TABLE sale_items DROP COLUMN taxable_line_minor; DROP INDEX idx_purchases_supplier_id; ALTER TABLE purchases DROP COLUMN supplier_id; DROP TABLE catalog_categories; DELETE FROM schema_migrations WHERE version>=24; PRAGMA user_version=23;");
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-1','Shop 1','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','Accessory','accessory')").run();
   db.prepare("INSERT INTO sales(id,invoice_number,location_id,subtotal_minor,discount_minor,tax_minor,total_minor,status,legacy_source_id,legacy_metadata_json,invoice_type) VALUES ('sale-inclusive','GST-IN-1','shop-1',11800,0,1800,11800,'draft','legacy-sale-inclusive',?,'gst')")
