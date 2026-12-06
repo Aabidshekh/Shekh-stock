@@ -412,6 +412,81 @@ function createCommerceService(db, auth) {
     return createReplacementTx(user,input||{});
   }
 
+  function normalizeCategoryName(value) {
+    const name=String(value||"").trim().replace(/\\s+/g," ");
+    if(name.length<1||name.length>60) throw new Error("Category name must contain 1 to 60 characters.");
+    return name;
+  }
+  function ensureCatalogCategory(user,locationId,value) {
+    const target=location.get(locationId);
+    if(!target) throw new Error("Select a valid active location.");
+    const name=normalizeCategoryName(value);
+    const existing=db.prepare("SELECT id,name FROM catalog_categories WHERE location_id=? AND lower(trim(name))=lower(trim(?))").get(locationId,name);
+    if(existing)return existing;
+    const id=randomUUID();
+    db.prepare("INSERT INTO catalog_categories(id,location_id,name,created_by) VALUES (?,?,?,?)").run(id,locationId,name,user.id);
+    audit.run(randomUUID(),user.id,"catalog_category_created","catalog_category",id,JSON.stringify({locationId,name}));
+    return {id,name};
+  }
+  function listCatalogCategories(token,locationId) {
+    auth.requireOwner(token);
+    if(locationId&&!location.get(locationId)) throw new Error("Select a valid active location.");
+    return db.prepare(`SELECT c.id,c.location_id,c.name,l.name AS location_name,
+      (SELECT COUNT(*) FROM product_location_catalog plc JOIN products p ON p.id=plc.product_id
+        WHERE plc.location_id=c.location_id AND p.is_active=1 AND lower(trim(COALESCE(p.category,'')))=lower(trim(c.name))) AS linked_products
+      FROM catalog_categories c JOIN locations l ON l.id=c.location_id
+      WHERE l.is_active=1 AND (? IS NULL OR c.location_id=?)
+      ORDER BY l.name,lower(c.name),c.id`).all(locationId||null,locationId||null);
+  }
+  function syncCatalogCategories(token,entries=[]) {
+    const user=auth.requireOwner(token);
+    if(!Array.isArray(entries)||entries.length>1000) throw new Error("Category sync must contain at most 1,000 location/category pairs.");
+    const sync=db.transaction(()=>{
+      let created=0;
+      for(const entry of entries){
+        if(!entry||typeof entry!=="object")continue;
+        const target=location.get(String(entry.locationId||""));
+        if(!target)continue;
+        const name=normalizeCategoryName(entry.name);
+        const result=db.prepare("INSERT OR IGNORE INTO catalog_categories(id,location_id,name,created_by) VALUES (?,?,?,?)")
+          .run(randomUUID(),entry.locationId,name,user.id);
+        created+=result.changes;
+      }
+      if(created)audit.run(randomUUID(),user.id,"catalog_categories_synced","catalog_category",null,JSON.stringify({created}));
+      return {created,categories:listCatalogCategories(token)};
+    });
+    return sync();
+  }
+  function createCatalogCategory(token,input={}) {
+    const user=auth.requireOwner(token);
+    const result=ensureCatalogCategory(user,String(input.locationId||""),input.name);
+    return result;
+  }
+  function renameCatalogCategory(token,input={}) {
+    const user=auth.requireOwner(token),locationId=String(input.locationId||""),categoryId=String(input.categoryId||"");
+    if(!location.get(locationId)||!categoryId)throw new Error("Select a valid location and category.");
+    const current=db.prepare("SELECT id,name FROM catalog_categories WHERE id=? AND location_id=?").get(categoryId,locationId);
+    if(!current)throw new Error("Category was not found at this location.");
+    const linked=db.prepare("SELECT COUNT(*) AS count FROM product_location_catalog plc JOIN products p ON p.id=plc.product_id WHERE plc.location_id=? AND p.is_active=1 AND lower(trim(COALESCE(p.category,'')))=lower(trim(?))").get(locationId,current.name).count;
+    if(linked)throw new Error("This category is linked to "+linked+" product(s). Change their categories first.");
+    const name=normalizeCategoryName(input.name);
+    if(db.prepare("SELECT id FROM catalog_categories WHERE location_id=? AND id<>? AND lower(trim(name))=lower(trim(?))").get(locationId,categoryId,name))throw new Error("A category with this name already exists at this location.");
+    db.prepare("UPDATE catalog_categories SET name=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(name,categoryId);
+    audit.run(randomUUID(),user.id,"catalog_category_renamed","catalog_category",categoryId,JSON.stringify({locationId,from:current.name,to:name}));
+    return {id:categoryId,locationId,name};
+  }
+  function deleteCatalogCategory(token,input={}) {
+    const user=auth.requireOwner(token),locationId=String(input.locationId||""),categoryId=String(input.categoryId||"");
+    if(!location.get(locationId)||!categoryId)throw new Error("Select a valid location and category.");
+    const current=db.prepare("SELECT id,name FROM catalog_categories WHERE id=? AND location_id=?").get(categoryId,locationId);
+    if(!current)throw new Error("Category was not found at this location.");
+    const linked=db.prepare("SELECT COUNT(*) AS count FROM product_location_catalog plc JOIN products p ON p.id=plc.product_id WHERE plc.location_id=? AND p.is_active=1 AND lower(trim(COALESCE(p.category,'')))=lower(trim(?))").get(locationId,current.name).count;
+    if(linked)throw new Error("This category is linked to "+linked+" product(s). Change their categories first.");
+    db.prepare("DELETE FROM catalog_categories WHERE id=?").run(categoryId);
+    audit.run(randomUUID(),user.id,"catalog_category_deleted","catalog_category",categoryId,JSON.stringify({locationId,name:current.name}));
+    return {id:categoryId,locationId,deleted:true};
+  }
+
   function createLocation(token,input){
     const user=auth.requireOwner(token);
     const name=String(input.name||"").trim();
@@ -905,6 +980,6 @@ function createCommerceService(db, auth) {
         WHERE sp.supplier_id=s.id OR (sp.supplier_id IS NULL AND lower(trim(sp.supplier_name_snapshot))=lower(trim(s.name)))) AS payment_count
       FROM suppliers s WHERE s.is_active=1 ORDER BY lower(s.name),s.id`).all();
   }
-  return {createLocation,updateLocationGstin,createProduct,updateProduct,deactivateProduct,createProductWithOpeningStock,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,createReplacement,getSalesHistory,getInventoryOverview,getBatchInventoryOverview,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
+  return {createLocation,updateLocationGstin,createProduct,updateProduct,deactivateProduct,createProductWithOpeningStock,listCatalogCategories,syncCatalogCategories,createCatalogCategory,renameCatalogCategory,deleteCatalogCategory,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,createReplacement,getSalesHistory,getInventoryOverview,getBatchInventoryOverview,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
 }
 module.exports={createCommerceService};
