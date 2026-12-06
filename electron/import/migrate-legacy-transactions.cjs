@@ -224,6 +224,23 @@ function reconcileLegacyTransactions(db,data){
  if(salesTotalMinor!==counts.salesTotalMinor)blockers.push("Imported sales invoice total does not match the staged source total.");
  if(purchaseTotalMinor!==counts.purchaseTotalMinor)blockers.push("Imported purchase invoice total does not match the staged source total.");
  if(purchaseLineValueMinor!==counts.purchaseLineValueMinor)blockers.push("Imported purchase line-value total does not match the legacy source.");
+ for(const sourceSale of rows(data.sales)){
+  const sourceId=String(sourceSale.id),staged=db.prepare("SELECT * FROM sales WHERE legacy_source_id=?").get(sourceId);
+  if(!staged)continue;
+  let expected;
+  try{
+   const totals=calculateLegacySaleTotals(sourceSale),invoiceType=String(sourceSale.invoiceType||"").toLowerCase()==="gst"?"gst":["non_gst","non-gst"].includes(String(sourceSale.invoiceType||"").toLowerCase())?"non_gst":"legacy";
+   expected={invoice_number:String(sourceSale.invoiceNo||sourceSale.invoiceNumber||("LEGACY-"+sourceId)),location_id:locationId(sourceSale.location||sourceSale.shop||sourceSale.godown),customer_name:String(sourceSale.customer||""),customer_phone:String(sourceSale.phone||""),subtotal_minor:minor(sourceSale.subtotal,totals.subtotalMinor),discount_minor:minor(sourceSale.discount,totals.discountMinor),tax_minor:minor(sourceSale.gstAmount,totals.gstMinor),total_minor:minor(sourceSale.total,totals.totalMinor),taxable_total_minor:totals.taxableTotalMinor,invoice_type:invoiceType};
+   for(const [field,value] of Object.entries(expected))if(staged[field]!==value)blockers.push("Imported invoice "+sourceId+" field "+field+" does not match its source snapshot.");
+   const sourceItems=rows(sourceSale.items);
+   for(let index=0;index<sourceItems.length;index++){
+    const sourceItem=sourceItems[index],itemId=sourceId+":"+index,stagedItem=db.prepare("SELECT * FROM sale_items WHERE legacy_source_id=?").get(itemId),detail=totals.lineDetails[index];
+    if(!stagedItem)continue;
+    const expectedItem={product_id:String(sourceItem.productId),quantity:Number(sourceItem.qty??sourceItem.quantity),unit_price_minor:minor(sourceItem.unitPrice),gst_percent:Number(sourceItem.gstRate??sourceItem.gstPercent??sourceSale.defaultGstRate??0),line_total_minor:detail.totalMinor,taxable_line_minor:detail.taxableMinor};
+    for(const [field,value] of Object.entries(expectedItem))if(stagedItem[field]!==value)blockers.push("Imported invoice "+sourceId+" item "+(index+1)+" field "+field+" does not match its source snapshot.");
+   }
+  }catch(error){blockers.push("Imported invoice "+sourceId+" could not be reconciled: "+error.message);}
+ }
  return {ready:blockers.length===0,imported:true,importId,blockers,counts,actual,saleLineValueMinor,salesTotalMinor,purchaseLineValueMinor,purchaseTotalMinor,stockChanged:false};
 }
 module.exports={planLegacyTransactionImport,migrateLegacyTransactions,reconcileLegacyTransactions};
