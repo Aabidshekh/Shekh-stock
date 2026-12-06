@@ -39,7 +39,7 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
  if(!plan.ready)throw new Error("Legacy transaction migration is blocked: "+plan.blockers.join(" "));
  const importId=plan.importId,sourceHash=importId;
  const run=db.transaction(()=>{
-  const insertPurchase=db.prepare("INSERT INTO purchases(id,purchase_number,location_id,supplier_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by,created_at,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,'received',?,COALESCE(?,CURRENT_TIMESTAMP),?,?)");
+  const insertPurchase=db.prepare("INSERT INTO purchases(id,purchase_number,location_id,supplier_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by,created_at,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,'received',?,COALESCE(?,CURRENT_TIMESTAMP),?,?)");
   const insertPurchaseItem=db.prepare("INSERT INTO purchase_items(id,purchase_id,product_id,batch_id,quantity,unit_cost_minor,gst_percent,line_total_minor,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?)");
   const locationId=name=>db.prepare("SELECT id FROM locations WHERE lower(name)=lower(?)").get(String(name||""))?.id;
   let purchaseLineValueMinor=0,purchaseTotalMinor=0;
