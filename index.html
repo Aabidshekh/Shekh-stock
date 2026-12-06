@@ -3485,9 +3485,17 @@ $("categoryManagerForm").addEventListener("submit",async event=>{
   if(editingCategoryName){
    const current=await getSqliteCategoryId(editingCategoryName);
    await window.shekhDesktop.renameCatalogCategory({token,category:{...current,name}});
+   db.categoryLocations=db.categoryLocations||{};
+   db.categoryLocations[editingCategoryName]=(db.categoryLocations[editingCategoryName]||[]).filter(locationName=>locationName!==activeLocation);
+   if(!db.categoryLocations[editingCategoryName].length)delete db.categoryLocations[editingCategoryName];
+   db.categoryLocations[name]=[...new Set([...(db.categoryLocations[name]||[]),activeLocation])];
+   db.categories=[...new Set([...Object.keys(db.categoryLocations),...db.products.map(product=>product.category).filter(Boolean)])];save();
    appNotify("Category renamed successfully.");
   }else{
    await window.shekhDesktop.createCatalogCategory({token,category:{locationId:location.id,name}});
+   db.categoryLocations=db.categoryLocations||{};
+   db.categoryLocations[name]=[...new Set([...(db.categoryLocations[name]||[]),activeLocation])];
+   db.categories=[...new Set([...(db.categories||[]),name])];save();
    appNotify("Category added successfully.");
   }
   await refreshSqliteCatalogCache();cancelCategoryEdit();render();
@@ -3506,6 +3514,10 @@ async function deleteCategoryByName(category){
  try{
   const token=window.shekhDesktopSession?.token,current=await getSqliteCategoryId(category);
   await window.shekhDesktop.deleteCatalogCategory({token,category:current});
+  db.categoryLocations=db.categoryLocations||{};
+  db.categoryLocations[category]=(db.categoryLocations[category]||[]).filter(locationName=>locationName!==activeLocation);
+  if(!db.categoryLocations[category].length)delete db.categoryLocations[category];
+  db.categories=[...new Set([...Object.keys(db.categoryLocations),...db.products.map(product=>product.category).filter(Boolean)])];save();
   if(editingCategoryName===category)cancelCategoryEdit();
   await refreshSqliteCatalogCache();render();
   appNotify("'"+category+"' category at '"+activeLocation+"' has been deleted. Product and stock data remain safe.");
