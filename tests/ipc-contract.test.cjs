@@ -116,6 +116,7 @@ test("normalized SQLite invoice details remain read-only and can print a saved i
   assert.match(renderer,/function printSqliteInvoice\(sale,items,taxSummary\)/);
   assert.match(renderer,/printSqliteInvoice\(s,result\.items,taxSummary\)/);
   assert.match(renderer,/getSaleDetails\(\{token:window\.shekhDesktopSession\.token,saleId\}\)/);
+  assert.match(renderer,/win\.onload=\(\)=>win\.print\(\)/);
   assert.match(renderer,/window\.print\(\)/);
 });
 
