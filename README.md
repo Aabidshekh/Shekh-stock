@@ -6,7 +6,7 @@ Shekh Stock is being prepared as an offline-first Windows desktop inventory appl
 
 - Electron desktop shell with context isolation, sandboxing, navigation restrictions, and a restrictive content security policy.
 - SQLite database stored in the current Windows user's application-data directory, using WAL mode and foreign-key enforcement.
-- Database schema and migrations through version 22, including a customer directory, idempotent external-import run ledger, IMEI transfers and stock-out, replacement receipts, good/damaged customer-return tracking, persistent owner notifications, sale cost-confidence tracking, and immutable invoice snapshots.
+- Database schema and migrations through version 23, including all prior ledgers plus unique batch barcodes, barcode lookup/assignment, and normalized batch inventory overview.
 - Batch-specific selling prices, explicit current-product-price override, barcode-to-batch price selection, and cost/selling-price layer preservation through partial transfers (SQLite schema version 8).
 - First-run owner account setup and owner-only sign-in. Passwords are hashed with scrypt, repeated failed sign-ins are temporarily locked, and sessions expire.
 - Verified manual SQLite backup and restore plus automatic daily SQLite snapshots, 30-day default retention, owner-configurable destination/retention, and visible latest-backup status. An optional compatibility import accepts genuine Shekh Stock JSON backups; the developer's old browser testing data is not required for a fresh installation.
@@ -21,7 +21,7 @@ The Electron/SQLite desktop foundation is in place. Owner sign-in, shop-scoped s
 
 The visible dashboard now refreshes from normalized SQLite summary and inventory APIs while preserving the approved layout and theme. It displays location-scoped stock, sales/profit summaries, damage loss separately, top products, recent invoices, and date-range trends. The compatibility renderer still has legacy calculations and several legacy operational write paths; those must be retired only after each normalized workflow has passed data and permission reconciliation.
 
-Normalized SQLite forms/services exist for purchases, multi-item sales, returns, supplier payments/returns, damage, replacements, stock-out, adjustments, transfers, inventory overview, sales history, and dashboard summaries. Some still coexist with legacy screens. Do not use this development build as the sole live-business record system until the remaining source-of-truth cutover and real Windows acceptance checks are complete.
+Normalized SQLite forms/services exist for purchases (including product-barcode and mobile-IMEI scanning), multi-item sales, returns, supplier payments/returns, damage, replacements, stock-out, adjustments, transfers, inventory overview, sales history, and dashboard summaries. Each new stock batch receives a unique Code 39 barcode. Some still coexist with legacy screens. Do not use this development build as the sole live-business record system until the remaining source-of-truth cutover and real Windows acceptance checks are complete.
 
 Completed invoice history remains read-only. Owner/staff invoice details support printing saved invoice snapshots; the print window waits for document load before opening the print dialog.
 
@@ -37,11 +37,11 @@ Excel workbook support, polished in-app mapping controls, downloadable error rep
 
 ## Verified build baseline
 
-Latest verified Windows CI run: **#599**, commit `f9c694d3b2a7239e5f534247ae5d78295c89b562` (6 December 2026):
-- Automated tests: **125/125 passed**, 0 failures and 0 skips.
+Latest verified Windows CI run: **#609**, commit `51e408c41c2fc6656d0f8a5798e147d1d2510ce1` (6 December 2026):
+- Automated tests: **127/127 passed**, 0 failures and 0 skips.
 - Dependency advisory review: passed with **0 vulnerabilities**.
-- Windows x64 NSIS installer: built and uploaded as artifact `15978116911` (14-day retention).
-- Browser smoke test #225 passed on the preceding renderer commit; it covers the latest invoice-print load-handling change.
+- Windows x64 NSIS installer: built and uploaded as artifact `15979205130` (14-day retention).
+- Browser smoke test #229 passed, including normalized Stock In product-barcode selection and mobile IMEI capture.
 - Installer is **unsigned** because no code-signing certificate is configured.
 
 This verifies automated tests and CI packaging, not installation/runtime on the owner's Windows PC. Offline operation, first-run setup, persistence, backup/restore, second-drive recovery, and physical barcode scanner/printer behavior still require Windows acceptance testing.
