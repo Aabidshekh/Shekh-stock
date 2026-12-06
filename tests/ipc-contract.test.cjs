@@ -89,3 +89,19 @@ test("staff GST invoices require and send the customer's state for correct IGST 
   assert.match(renderer,/Select the customer state for a GST invoice/);
   assert.match(renderer,/customerStateCode,paymentMethod:byId\("swPayment"\)/);
 });
+
+
+test("automatic backup controls are exposed only through owner-authenticated desktop IPC",()=>{
+  const renderer=read("index.html");
+  const preload=read("electron/preload.cjs");
+  const main=read("electron/main.cjs");
+  assert.match(renderer,/getAutomaticBackupStatus\(token\)/);
+  assert.match(renderer,/configureAutomaticBackups\(\{token,retentionDays\}\)/);
+  assert.match(preload,/database:get-backup-status/);
+  assert.match(preload,/database:configure-backups/);
+  assert.match(main,/handleTrusted\("database:get-backup-status"/);
+  assert.match(main,/handleTrusted\("database:configure-backups"/);
+  assert.match(main,/auth\.requireOwner\(token\)/);
+  assert.match(main,/auth\.requireOwner\(input\?\.token\)/);
+  assert.match(main,/\[7,14,30,60,90,180,365\]/);
+});
