@@ -52,7 +52,7 @@ test("restore upgrades an older supported backup schema before activation",async
  }
  legacy.prepare("INSERT INTO app_kv(key,value) VALUES ('old-backup-value','preserved')").run();legacy.close();
  const result=await restoreDatabaseFromBackup({sourcePath:legacyFile,database:active,backupDirectory:backupDir});
- assert.equal(result.sourceVersion,5);assert.equal(result.restoredSchemaVersion,21);
+ assert.equal(result.sourceVersion,5);assert.equal(result.restoredSchemaVersion,22);
  const restored=openDatabase(activeDir);
  assert.equal(restored.db.prepare("SELECT value FROM app_kv WHERE key='old-backup-value'").get().value,"preserved");
  restored.close();await fs.rm(root,{recursive:true,force:true});
