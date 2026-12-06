@@ -69,6 +69,21 @@ test("Windows backup page uses verified SQLite backup and restore instead of bro
   assert.match(preload,/restoreDatabase: token => ipcRenderer\.invoke\("database:restore", token\)/);
 });
 
+test("external import exposes worksheet selection, in-app mapping, sample templates and downloadable row errors",()=>{
+  const renderer=read("index.html");
+  const preload=read("electron/preload.cjs");
+  const xlsx=read("electron/import/external-import-xlsx.cjs");
+  assert.match(renderer,/selectExternalImportSheet/);
+  assert.match(renderer,/editor\.showModal\(\)/);
+  assert.match(renderer,/Download sample template/);
+  assert.match(renderer,/_errors\.csv/);
+  assert.match(renderer,/commitExternalImport/);
+  assert.match(preload,/previewExternalImport: token => ipcRenderer\.invoke\("import:preview-external", token\)/);
+  assert.match(preload,/selectExternalImportSheet: input => ipcRenderer\.invoke\("import:select-external-sheet", input\)/);
+  assert.match(xlsx,/Formula cells are not evaluated or imported/);
+  assert.match(xlsx,/MAX_UNCOMPRESSED_BYTES/);
+});
+
 test("staff sales workspace supports multi-item invoices and automatic barcode cart adds",()=>{
   const renderer=read("index.html");
   assert.match(renderer,/id="swAddItem"/);
