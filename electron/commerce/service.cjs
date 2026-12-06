@@ -154,6 +154,8 @@ function createCommerceService(db, auth) {
     const discount=input.discountMinor===undefined?0:input.discountMinor;
     if (!Number.isSafeInteger(discount)||discount<0||discount>subtotal) throw new Error("Discount must be a valid amount not greater than the subtotal.");
     const taxable=subtotal-discount;
+    let allocatedDiscount=0;
+    const taxableLines=prepared.map((item,index)=>{const share=index===prepared.length-1?discount-allocatedDiscount:Math.round(subtotal?discount*item.line/subtotal:0);allocatedDiscount+=share;return Math.max(0,item.line-share);});
     const invoiceType=input.invoiceType===undefined||input.invoiceType===null||input.invoiceType===""?"legacy":String(input.invoiceType);
     if(!["gst","non_gst","legacy"].includes(invoiceType)) throw new Error("Choose a valid GST or non-GST invoice type.");
     const locationDetails=db.prepare("SELECT gstin FROM locations WHERE id=? AND is_active=1").get(locationId);
@@ -177,7 +179,7 @@ function createCommerceService(db, auth) {
       if(existing){
         const sameHeader=existing.location_id===locationId && existing.created_by===user.id &&
           existing.customer_name===String(input.customerName||"") && existing.customer_phone===String(input.customerPhone||"") &&
-          existing.subtotal_minor===subtotal && existing.discount_minor===discount && existing.tax_minor===tax && existing.total_minor===total &&
+          existing.subtotal_minor===subtotal && existing.discount_minor===discount && existing.tax_minor===tax && existing.total_minor===total && existing.taxable_total_minor===taxable &&
           existing.invoice_type===invoiceType && existing.seller_gstin_snapshot===(invoiceType==="gst"?sellerGstin:null) &&
           existing.customer_state_code===(customerStateCode||null) && existing.payment_method===(paymentMethod||null) &&
           existing.payment_reference===(paymentReference||null) && existing.status==="completed";
@@ -186,13 +188,13 @@ function createCommerceService(db, auth) {
         if(!sameHeader||priorItems.length!==requestedItems.length||priorItems.some((item,index)=>item.product_id!==requestedItems[index].product_id||item.device_id!==requestedItems[index].device_id||item.quantity!==requestedItems[index].quantity||item.unit_price_minor!==requestedItems[index].unit_price_minor||item.gst_percent!==requestedItems[index].gst_percent)){
           throw new Error("This sale request key was already used for a different sale.");
         }
-        return {saleId:existing.id,invoiceNumber:existing.invoice_number,subtotalMinor:existing.subtotal_minor,discountMinor:existing.discount_minor,taxMinor:existing.tax_minor,totalMinor:existing.total_minor,replayed:true};
+        return {saleId:existing.id,invoiceNumber:existing.invoice_number,subtotalMinor:existing.subtotal_minor,discountMinor:existing.discount_minor,taxableTotalMinor:existing.taxable_total_minor,taxMinor:existing.tax_minor,totalMinor:existing.total_minor,replayed:true};
       }
     }
-    db.prepare(`INSERT INTO sales(id,invoice_number,location_id,customer_name,customer_phone,subtotal_minor,discount_minor,tax_minor,total_minor,status,created_by,idempotency_key,completed_at,invoice_type,seller_gstin_snapshot,seller_state_code,customer_state_code,payment_method,payment_reference)
-      VALUES (?,?,?,?,?,?,?,?,?,'draft',?,?,CURRENT_TIMESTAMP,?,?,?,?,?,?)`)
-      .run(saleId,invoiceNumber,locationId,String(input.customerName||""),String(input.customerPhone||""),subtotal,discount,tax,total,user.id,idempotencyKey||null,invoiceType,invoiceType==="gst"?sellerGstin:null,sellerStateCode||null,customerStateCode||null,paymentMethod||null,paymentReference||null);
-    for (const item of prepared) {
+    db.prepare(`INSERT INTO sales(id,invoice_number,location_id,customer_name,customer_phone,subtotal_minor,discount_minor,tax_minor,total_minor,taxable_total_minor,status,created_by,idempotency_key,completed_at,invoice_type,seller_gstin_snapshot,seller_state_code,customer_state_code,payment_method,payment_reference)
+      VALUES (?,?,?,?,?,?,?,?,?,?,'draft',?,?,CURRENT_TIMESTAMP,?,?,?,?,?,?)`)
+      .run(saleId,invoiceNumber,locationId,String(input.customerName||""),String(input.customerPhone||""),subtotal,discount,tax,total,taxable,user.id,idempotencyKey||null,invoiceType,invoiceType==="gst"?sellerGstin:null,sellerStateCode||null,customerStateCode||null,paymentMethod||null,paymentReference||null);
+    for (const [itemIndex,item] of prepared.entries()) {
       const current=balance.get(item.productId,locationId)?.quantity||0;
       if (current<item.quantity) throw new Error("Insufficient stock for product: "+product.get(item.productId).name);
       let unitCost=0;
@@ -220,8 +222,8 @@ function createCommerceService(db, auth) {
         unitCost=Math.round(unitCost/item.quantity);
       }
       const lineTotal=item.line+Math.round((item.line-(subtotal?discount*item.line/subtotal:0))*item.gst/100);
-      db.prepare(`INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor)
-        VALUES (?,?,?,?,?,?,?,?,?)`).run(randomUUID(),saleId,item.productId,item.deviceId||null,item.quantity,item.unitPriceMinor,unitCost,item.gst,lineTotal);
+      db.prepare(`INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,taxable_line_minor)
+        VALUES (?,?,?,?,?,?,?,?,?,?)`).run(randomUUID(),saleId,item.productId,item.deviceId||null,item.quantity,item.unitPriceMinor,unitCost,item.gst,lineTotal,taxableLines[itemIndex]);
       setBalance.run(item.productId,locationId,current-item.quantity);
       movement.run(randomUUID(),item.productId,locationId,null,item.quantity,"sale","sale",saleId,user.id,"Sale completed");
     }
@@ -547,7 +549,7 @@ function createCommerceService(db, auth) {
     const user=auth.requireSession(token);
     const locationId=user.role==="owner"?(filters.locationId||null):user.locationId;
     const from=filters.from||null,to=filters.to||null;
-    const rows=db.prepare(`SELECT s.id,s.invoice_number,s.location_id,s.customer_name,s.customer_phone,s.subtotal_minor,s.discount_minor,s.tax_minor,s.total_minor,s.invoice_type,s.payment_method,s.status,s.created_at,l.name AS location_name
+    const rows=db.prepare(`SELECT s.id,s.invoice_number,s.location_id,s.customer_name,s.customer_phone,s.subtotal_minor,s.discount_minor,s.tax_minor,s.total_minor,s.taxable_total_minor,s.invoice_type,s.payment_method,s.status,s.created_at,l.name AS location_name
       FROM sales s JOIN locations l ON l.id=s.location_id
       WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))
       ORDER BY s.created_at DESC LIMIT 500`).all(locationId,locationId,from,from,to,to);
@@ -569,12 +571,12 @@ function createCommerceService(db, auth) {
     if(from&&to&&from>to)throw new Error("Profit start date cannot be after its end date.");
     if(locationId&&!location.get(locationId))throw new Error("Select a valid active profit location.");
     const sales=db.prepare(`SELECT COUNT(*) AS invoice_count,
-      COALESCE(SUM(s.subtotal_minor-s.discount_minor),0) AS revenue_minor,
+      COALESCE(SUM(s.taxable_total_minor),0) AS revenue_minor,
       COALESCE(SUM((SELECT SUM(si.quantity*si.unit_cost_minor) FROM sale_items si WHERE si.sale_id=s.id AND si.cost_status='verified')),0) AS cogs_minor
       FROM sales s WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))`)
       .get(locationId,locationId,from,from,to,to);
     const returns=db.prepare(`SELECT COUNT(*) AS return_count,
-      COALESCE(SUM(ROUND(ri.quantity*si.unit_price_minor-CASE WHEN s.subtotal_minor>0 THEN s.discount_minor*(ri.quantity*si.unit_price_minor)/s.subtotal_minor ELSE 0 END)),0) AS revenue_credit_minor,
+      COALESCE(SUM(ROUND(ri.quantity*si.taxable_line_minor/si.quantity)),0) AS revenue_credit_minor,
       COALESCE(SUM(CASE WHEN si.cost_status='verified' AND ri.item_condition='good' THEN ri.quantity*ri.unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
       COALESCE(SUM(CASE WHEN si.cost_status<>'verified' THEN 1 ELSE 0 END),0) AS unverified_item_count
       FROM sale_returns r JOIN sale_return_items ri ON ri.return_id=r.id
@@ -659,7 +661,7 @@ function createCommerceService(db, auth) {
     if(user.role==="owner"){
       dailyProfit=db.prepare(`WITH daily_sales AS (
         SELECT date(s.created_at) AS day,
-          COALESCE(SUM(s.subtotal_minor-s.discount_minor),0) AS revenue_minor,
+          COALESCE(SUM(s.taxable_total_minor),0) AS revenue_minor,
           COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN si.quantity*si.unit_cost_minor ELSE 0 END),0) AS cogs_minor,
           COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN 0 ELSE si.quantity END),0) AS unverified_units
         FROM sales s LEFT JOIN sale_items si ON si.sale_id=s.id
@@ -667,7 +669,7 @@ function createCommerceService(db, auth) {
         GROUP BY date(s.created_at)
       ), daily_returns AS (
         SELECT date(sr.created_at) AS day,
-          COALESCE(SUM(sri.quantity*si.unit_price_minor),0) AS revenue_credit_minor,
+          COALESCE(SUM(ROUND(sri.quantity*si.taxable_line_minor/si.quantity)),0) AS revenue_credit_minor,
           COALESCE(SUM(CASE WHEN si.cost_status='verified' AND sri.item_condition='good' THEN sri.quantity*si.unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
           COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN 0 ELSE sri.quantity END),0) AS unverified_units
         FROM sale_returns sr
@@ -742,7 +744,7 @@ function createCommerceService(db, auth) {
     const user=auth.requireSession(token);
     if(typeof saleId!=="string"||!saleId.trim()) throw new Error("Select a valid invoice.");
     const sale=db.prepare(`SELECT s.id,s.invoice_number,s.location_id,l.name AS location_name,
-      s.customer_name,s.customer_phone,s.subtotal_minor,s.discount_minor,s.tax_minor,s.total_minor,
+      s.customer_name,s.customer_phone,s.subtotal_minor,s.discount_minor,s.tax_minor,s.total_minor,s.taxable_total_minor,
       s.invoice_type,s.seller_gstin_snapshot,s.seller_state_code,s.customer_state_code,s.payment_method,s.payment_reference,
       s.status,s.created_at,s.completed_at
       FROM sales s JOIN locations l ON l.id=s.location_id
@@ -755,7 +757,7 @@ function createCommerceService(db, auth) {
         ELSE (si.quantity-COALESCE((SELECT SUM(sri.quantity) FROM sale_return_items sri WHERE sri.sale_item_id=si.id),0)) END AS returnable_quantity,
       COALESCE((SELECT SUM(sri.quantity) FROM sale_return_items sri WHERE sri.sale_item_id=si.id AND sri.item_condition='good'),0) AS returned_good_quantity,
       COALESCE((SELECT SUM(sri.quantity) FROM sale_return_items sri WHERE sri.sale_item_id=si.id AND sri.item_condition='damaged'),0) AS returned_damaged_quantity,
-      si.unit_price_minor,si.unit_cost_minor,si.gst_percent,si.line_total_minor
+      si.unit_price_minor,si.unit_cost_minor,si.gst_percent,si.line_total_minor,si.taxable_line_minor
       FROM sale_items si JOIN products p ON p.id=si.product_id
       LEFT JOIN devices d ON d.id=si.device_id
       WHERE si.sale_id=? ORDER BY si.rowid`).all(saleId).map(item=>{
