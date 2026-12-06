@@ -137,3 +137,22 @@ test("legacy stock reconciliation detects unexpected stock in a source catalog l
  assert.match(result.blockers.join(" "),/Unexpected SQLite stock found for case-1 at Main Godown/);
  assert.match(result.blockers.join(" "),/Unexpected SQLite stock found for phone-1 at Main Godown/);
 });
+
+
+test("legacy transaction migration preserves GST-inclusive prices and GST-exclusive totals after discounts",()=>{
+ const {db,close}=fixture(),data=sample();
+ data.sales=[
+  {id:"sale-gst-inclusive",invoiceNo:"GST-IN-OLD",location:"Shop 1",invoiceType:"gst",subtotal:118,discount:0,gstAmount:18,taxableTotal:100,total:118,items:[{productId:"case-1",qty:1,unitPrice:118,amount:118,gstRate:18,taxType:"inclusive"}]},
+  {id:"sale-gst-exclusive",invoiceNo:"GST-EX-OLD",location:"Shop 1",invoiceType:"gst",subtotal:100,discount:10,gstAmount:16.2,taxableTotal:90,total:106.2,items:[{productId:"case-1",qty:1,unitPrice:100,amount:100,gstRate:18,taxType:"exclusive"}]}
+ ];
+ migrateLegacyCatalog(db,data);migrateLegacyStock(db,data);
+ const {planLegacyTransactionImport,migrateLegacyTransactions,reconcileLegacyTransactions}=require("../electron/import/migrate-legacy-transactions.cjs");
+ const plan=planLegacyTransactionImport(db,data);assert.equal(plan.ready,true,plan.blockers.join("\n"));
+ migrateLegacyTransactions(db,data);
+ const inclusive=db.prepare("SELECT s.tax_minor,s.total_minor,i.line_total_minor FROM sales s JOIN sale_items i ON i.sale_id=s.id WHERE s.invoice_number='GST-IN-OLD'").get();
+ const exclusive=db.prepare("SELECT s.tax_minor,s.total_minor,i.line_total_minor FROM sales s JOIN sale_items i ON i.sale_id=s.id WHERE s.invoice_number='GST-EX-OLD'").get();
+ assert.deepEqual(inclusive,{tax_minor:1800,total_minor:11800,line_total_minor:11800});
+ assert.deepEqual(exclusive,{tax_minor:1620,total_minor:10620,line_total_minor:10620});
+ assert.equal(reconcileLegacyTransactions(db,data).ready,true);
+ close();
+});
