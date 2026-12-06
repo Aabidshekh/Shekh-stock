@@ -158,3 +158,15 @@ test("normalized invoice details show returned good and damaged quantities",()=>
   assert.match(renderer,/returned_damaged_quantity/);
   assert.match(commerce,/AS returned_damaged_quantity/);
 });
+
+
+test("approved dashboard uses normalized SQLite summaries and daily profit without changing its layout",()=>{
+  const renderer=read("index.html");
+  const commerce=read("electron/commerce/service.cjs");
+  assert.match(renderer,/function refreshNormalizedDashboardSummary\(\)/);
+  assert.match(renderer,/getDashboardSummary\(\{token,filters:\{from,to:day,locationId\}\}\)/);
+  assert.match(renderer,/Damage loss \(separate\)/);
+  assert.match(renderer,/summary\.dailyProfit/);
+  assert.match(commerce,/const dailyProfit=db\.prepare/);
+  assert.match(commerce,/dailyProfit,topProducts,recentSales,inventory/);
+});
