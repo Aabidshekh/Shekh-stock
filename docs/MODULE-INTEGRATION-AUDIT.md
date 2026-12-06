@@ -47,7 +47,7 @@ They are not yet interchangeable. A normalized record is not automatically refle
 | GST invoices | Legacy invoice rendering and normalized sale invoice snapshots | `invoice_type`, GSTIN/state/payment snapshots in schema v20 | Backend snapshot fields exist; validate full UI tax calculation, seller GSTIN permissions, and invoice output |
 | External CSV import | Owner-only import wizard | Profile mapping, preview, duplicate policy, backup-before-commit | Integrated for supported profiles; expand profiles only against actual export formats |
 | Legacy backup migration | Owner-only preview and staged import buttons | Catalog, stock, transaction planners and reconciliation | Safety-gated; staging does not switch active screens. Old `main` browser data is not required for this project |
-| Backup / restore | Owner-only settings actions | Verified SQLite backup and restore | Backend and CI tests exist; verify on actual Windows machine and second-disk target |
+| Backup / restore | Owner-only toolbar controls | Verified manual backup/restore, daily automatic snapshots, selectable destination, configurable retention, integrity-checked latest-backup status | Backend and focused tests implemented; latest configuration changes awaiting CI; verify on actual Windows machine and second-disk target |
 
 ## Confirmed safety boundaries
 
