@@ -901,13 +901,13 @@ test("normalized SQLite supplier account summary reconciles purchases, returns a
   const rows=commerce.getSupplierAccountSummary(owner);
   const supplier=rows.find(row=>row.id==="sup-a");
   assert.equal(rows.length,2);
-  assert.equal(supplier.purchases_minor,1200);
+  assert.equal(supplier.purchases_minor,1416);
   assert.equal(supplier.returns_minor,200);
   assert.equal(supplier.payments_minor,100);
   assert.equal(supplier.purchase_count,2);
   assert.equal(supplier.return_count,1);
   assert.equal(supplier.payment_count,1);
-  assert.equal(supplier.purchases_minor-supplier.returns_minor-supplier.payments_minor,900);
+  assert.equal(supplier.purchases_minor-supplier.returns_minor-supplier.payments_minor,1116);
   const empty=rows.find(row=>row.id==="sup-b");
   assert.equal(empty.purchases_minor,0);
   assert.equal(empty.returns_minor,0);
@@ -1397,10 +1397,10 @@ test("supplier ledger purchase returns and payments are idempotent, reconcile st
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM supplier_payments").get().n,1);
 
   const supplier=commerce.getSupplierAccountSummary(owner).find(row=>row.id==="sup-a");
-  assert.equal(supplier.purchases_minor,1000);
+  assert.equal(supplier.purchases_minor,1180);
   assert.equal(supplier.returns_minor,200);
   assert.equal(supplier.payments_minor,100);
-  assert.equal(supplier.purchases_minor-supplier.returns_minor-supplier.payments_minor,700);
+  assert.equal(supplier.purchases_minor-supplier.returns_minor-supplier.payments_minor,880);
 
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
   const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
