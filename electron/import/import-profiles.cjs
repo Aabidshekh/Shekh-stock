@@ -24,7 +24,7 @@ const PROFILES = Object.freeze({
       lowStockLimit: { aliases: ["low_stock_limit","minimum_stock","reorder_level","min_qty"] },
       icon: { aliases: ["icon","product_icon","emoji"] },
       hsnCode: { aliases: ["hsn","hsn_code","sac","sac_code","hsn_sac"] },
-      saleTaxType: { aliases: ["sale_tax_type","price_type","gst_price_type","selling_price_type"] }
+      saleTaxType: { aliases: ["sale_tax_type","sale_price_type","price_type","gst_price_type","selling_price_type"] }
     },
     unique: ["sku","barcode"],
     validate(row) {
