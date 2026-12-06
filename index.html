@@ -2480,7 +2480,7 @@ function setupStaffManager(){
  });
  renderStaffManager();
 }
-function show(id){if(document.body.classList.contains("ss-desktop-mode")){if(id==="stock")id="purchase";if(id==="history"||id==="outHistory")id="reports";}document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll("#sidebar button").forEach(b=>b.classList.toggle("nav-active",b.getAttribute("onclick")===("show('"+id+"')")));render();if(id==="productList"||id==="barcodes")void refreshSqliteCatalogCache().then(()=>render()).catch(error=>console.warn("SQLite catalog refresh failed:",error));}
+function show(id){if(document.body.classList.contains("ss-desktop-mode")){if(id==="stock")id="purchase";if(id==="history"||id==="outHistory")id="reports";}document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll("#sidebar button").forEach(b=>b.classList.toggle("nav-active",b.getAttribute("onclick")===("show('"+id+"')")));render();if(id==="productList"||id==="barcodes")void refreshSqliteCatalogCache().then(()=>render()).catch(error=>console.warn("SQLite catalog refresh failed:",error));if(id==="suppliers"&&document.body.classList.contains("ss-desktop-mode")){sqliteSuppliersLoaded=false;void refreshSqliteSuppliers().then(()=>renderSuppliers()).catch(error=>appNotify(error.message||"SQLite supplier refresh failed."));}}
 function setActiveLocation(location){if(!locations.includes(location))return;activeLocation=location;localStorage.setItem(ACTIVE_LOCATION_KEY,location);render()}
 
 function downloadBackup(){const payload={app:"Shekh Stock",version:1,createdAt:now(),data:db};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Shekh-Stock-Backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);$("backupInfo").textContent="Backup downloaded: "+new Date().toLocaleString();}
@@ -2548,6 +2548,14 @@ async function renderSqliteSupplierLedger(){
  const token=window.shekhDesktopSession?.token,supplierId=$("supplierLedgerSelect").value;
  if(!token||!supplierId){$("supplierLedgerRows").innerHTML='<tr><td colspan="6">Select a supplier</td></tr>';return;}
  try{
+  const summary=sqliteSupplierSummary.find(row=>row.id===supplierId);
+  if(summary){
+   const purchases=Number(summary.purchases_minor||0),returns=Number(summary.returns_minor||0),payments=Number(summary.payments_minor||0),due=purchases-returns-payments;
+   $("supplierLedgerPurchases").textContent=formatMoney(purchases/100);
+   $("supplierLedgerReturns").textContent=formatMoney(returns/100);
+   $("supplierLedgerPayments").textContent=formatMoney(payments/100);
+   $("supplierLedgerBalance").textContent=formatMoney(due/100)+(due<0?" (Advance)":" (Due)");
+  }
   const entries=await window.shekhDesktop.getSupplierLedger({token,supplierId});
   let balance=0;
   $("supplierLedgerRows").innerHTML=entries.map(row=>{
