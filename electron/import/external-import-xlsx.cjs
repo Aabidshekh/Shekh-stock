@@ -65,11 +65,13 @@ function readZipEntries(input) {
       totalUncompressed += uncompressedSize;
       if (totalUncompressed > MAX_UNCOMPRESSED_BYTES) throw new Error("The Excel workbook expands beyond the 80 MB safety limit.");
       if (localOffset + 30 > buffer.length || buffer.readUInt32LE(localOffset) !== 0x04034b50) throw new Error("The Excel workbook contains an invalid ZIP entry.");
+      const localFlags=buffer.readUInt16LE(localOffset+6),localMethod=buffer.readUInt16LE(localOffset+8);
       const localNameLength = buffer.readUInt16LE(localOffset + 26);
       const localExtraLength = buffer.readUInt16LE(localOffset + 28);
+      const localName=buffer.toString(flags&0x800?"utf8":"latin1",localOffset+30,localOffset+30+localNameLength).replace(/\\\\/g,"/");
       const dataStart = localOffset + 30 + localNameLength + localExtraLength;
       const dataEnd = dataStart + compressedSize;
-      if (dataEnd > buffer.length) throw new Error("The Excel workbook contains a truncated ZIP entry.");
+      if(localName!==name||localFlags!==flags||localMethod!==method||localOffset>=centralOffset||dataEnd>centralOffset)throw new Error("The Excel workbook contains an inconsistent or truncated ZIP entry.");
       const compressed = buffer.subarray(dataStart, dataEnd);
       let decoded;
       try {
@@ -169,7 +171,9 @@ function parseXlsxSheet(workbook, sheetName) {
           if (!Number.isInteger(sharedIndex) || sharedIndex < 0 || sharedIndex >= workbook.sharedStrings.length) {
             issues.push({ line: rowNumber, message: "A worksheet cell references an invalid shared string." });
           } else value = workbook.sharedStrings[sharedIndex];
-        } else if (a.t === "b") value = raw === "1" ? "TRUE" : raw === "0" ? "FALSE" : "";
+        } else if (a.t === "e") {
+        issues.push({ line: rowNumber, message: "Excel error cells cannot be imported; correct the source worksheet first." });
+      } else if (a.t === "b") value = raw === "1" ? "TRUE" : raw === "0" ? "FALSE" : "";
         else value = xmlText(raw);
       }
       values[index] = value;
