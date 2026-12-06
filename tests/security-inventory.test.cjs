@@ -1441,3 +1441,21 @@ test("supplier mobile purchase return requires the original IMEI and retires tha
   assert.equal(db.prepare("SELECT device_id FROM purchase_return_items WHERE purchase_return_id=?").get(returned.returnId).device_id,device.id);
   db.close();
 });
+
+
+test("purchase details show only units still physically available in the original batch", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('p1','USB Cable','accessory',0)").run();
+  const commerce=createCommerceService(db,auth);
+  const purchase=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"p1",quantity:5,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"p1",quantity:2,unitPriceMinor:500}]});
+  assert.ok(sale.saleId);
+  const details=commerce.getPurchaseDetails(owner,purchase.purchaseId);
+  assert.equal(details.items[0].quantity,5);
+  assert.equal(details.items[0].returnable_quantity,3);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE reference_id=?").get(purchase.purchaseId).quantity_remaining,3);
+  db.close();
+});
