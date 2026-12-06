@@ -62,6 +62,15 @@ test("owner can record supplier payment and purchase return with stock, batch an
   assert.equal(summary.purchases_minor-summary.returns_minor-summary.payments_minor,350);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_id=? AND movement_type='adjustment'").get(returned.returnId).n,1);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE entity_id IN (?,?)").get(returned.returnId,payment.paymentId).n,2);
+  const directory=createSupplierLedgerService(db,auth);
+  directory.updateSupplier(owner,{supplierId:"sup-a",name:"Supplier A Renamed",phone:"9876543210"});
+  const renamedSummary=commerce.getSupplierAccountSummary(owner).find(row=>row.id==="sup-a");
+  assert.equal(renamedSummary.purchases_minor,1000);
+  assert.equal(renamedSummary.returns_minor,400);
+  assert.equal(renamedSummary.payments_minor,250);
+  const ledgerRows=directory.getSupplierLedger(owner,"sup-a");
+  assert.deepEqual(ledgerRows.map(row=>row.type).sort(),["Payment","Purchase","Purchase Return"].sort());
+  assert.equal(ledgerRows.find(row=>row.type==="Purchase").debit_minor,1000);
   db.close();
 });
 
