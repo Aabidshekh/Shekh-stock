@@ -36,16 +36,16 @@ test("location-scoped categories persist in SQLite and enforce owner-only safe e
     assert.equal(commerce.listCatalogCategories(owner, "shop-a").some(row => row.name === "Chargers"), false);
     assert.equal(commerce.listCatalogCategories(owner, "shop-b").length, 0);
 
-    const synced = commerce.syncCatalogCategories(owner, { categories: [
+    const synced = commerce.syncCatalogCategories(owner, [
       { locationId: "shop-a", name: "Tempered Glass" },
       { locationId: "shop-a", name: "tempered glass" },
       { locationId: "shop-b", name: "Tempered Glass" }
-    ] });
+    ]);
     assert.equal(synced.created, 2);
-    assert.equal(commerce.syncCatalogCategories(owner, { categories: [
+    assert.equal(commerce.syncCatalogCategories(owner, [
       { locationId: "shop-a", name: "Tempered Glass" },
       { locationId: "shop-b", name: "Tempered Glass" }
-    ] }).created, 0);
+    ]).created, 0);
 
     await auth.createStaff(owner, { username: "staff", displayName: "Staff", password: "Staff-Password-42!", locationId: "shop-a" });
     const staff = (await auth.login({ username: "staff", password: "Staff-Password-42!" })).token;
