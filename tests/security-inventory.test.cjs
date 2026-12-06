@@ -10,6 +10,7 @@ const Database = require("better-sqlite3");
 const { createAuthService } = require("../electron/security/auth.cjs");
 const { createInventoryService } = require("../electron/inventory/service.cjs");
 const { createCommerceService } = require("../electron/commerce/service.cjs");
+const { createSupplierLedgerService } = require("../electron/commerce/supplier-ledger.cjs");
 const { planLegacyCatalog, migrateLegacyCatalog } = require("../electron/import/migrate-legacy-catalog.cjs");
 const { planLegacyStock } = require("../electron/import/plan-legacy-stock.cjs");
 
@@ -1338,5 +1339,67 @@ test("purchase idempotency treats the purchase number as part of the saved reque
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchases").get().n,1);
   assert.equal(db.prepare("SELECT purchase_number FROM purchases").get().purchase_number,"INV-100");
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,4);
+  db.close();
+});
+
+test("supplier ledger purchase returns and payments are idempotent, reconcile stock and enforce owner access", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('case','Phone Case','accessory',18,1200)").run();
+  db.prepare("INSERT INTO suppliers(id,name) VALUES ('sup-a','Supplier A')").run();
+  const commerce=createCommerceService(db,auth);
+  const ledger=createSupplierLedgerService(db,auth);
+  const purchase=commerce.createPurchase(owner,{
+    locationId:"shop-a",
+    supplierName:"Supplier A",
+    items:[{productId:"case",quantity:5,unitCostMinor:200,unitSellingPriceMinor:1200}]
+  });
+  const purchaseItem=db.prepare("SELECT id,batch_id FROM purchase_items WHERE purchase_id=?").get(purchase.purchaseId);
+  const returnInput={
+    purchaseId:purchase.purchaseId,
+    supplierId:"sup-a",
+    reason:"Supplier accepted defective unit",
+    reference:"DN-100",
+    returnNumber:"PR-100",
+    idempotencyKey:"supplier-return-once",
+    items:[{purchaseItemId:purchaseItem.id,quantity:1}]
+  };
+  const returned=ledger.createPurchaseReturn(owner,returnInput);
+  const returnReplay=ledger.createPurchaseReturn(owner,returnInput);
+  assert.equal(returned.creditMinor,200);
+  assert.equal(returnReplay.replayed,true);
+  assert.equal(returnReplay.returnId,returned.returnId);
+  assert.throws(()=>ledger.createPurchaseReturn(owner,{...returnInput,reason:"Different reason"}),/different return/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchase_returns").get().n,1);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,4);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(purchaseItem.batch_id).quantity_remaining,4);
+
+  const paymentInput={
+    supplierId:"sup-a",
+    amountMinor:100,
+    paymentMode:"UPI",
+    reference:"UPI-100",
+    note:"Part payment",
+    idempotencyKey:"supplier-payment-once"
+  };
+  const payment=ledger.recordSupplierPayment(owner,paymentInput);
+  const paymentReplay=ledger.recordSupplierPayment(owner,paymentInput);
+  assert.equal(paymentReplay.replayed,true);
+  assert.equal(paymentReplay.paymentId,payment.paymentId);
+  assert.throws(()=>ledger.recordSupplierPayment(owner,{...paymentInput,amountMinor:101}),/different payment/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM supplier_payments").get().n,1);
+
+  const supplier=commerce.getSupplierAccountSummary(owner).find(row=>row.id==="sup-a");
+  assert.equal(supplier.purchases_minor,1000);
+  assert.equal(supplier.returns_minor,200);
+  assert.equal(supplier.payments_minor,100);
+  assert.equal(supplier.purchases_minor-supplier.returns_minor-supplier.payments_minor,700);
+
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>ledger.createPurchaseReturn(staff,returnInput),/owner/);
+  assert.throws(()=>ledger.recordSupplierPayment(staff,paymentInput),/owner/);
   db.close();
 });
