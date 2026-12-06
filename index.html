@@ -1349,6 +1349,57 @@ body.ss-desktop-mode #adjustment .panel:has(#adjustRows){display:none!important}
       loadSales();
     }
 
+    function bindSqliteBackupControls(ownerToken){
+      const panel=document.getElementById("sqliteBackupPanel");
+      if(!panel||panel.dataset.bound==="true")return;
+      panel.dataset.bound="true";
+      panel.style.display="block";
+      const message=document.getElementById("sqliteBackupMessage");
+      const setMessage=value=>{if(message)message.textContent=value;};
+      const bindBusy=async(button,work)=>{
+        if(!button)return;
+        button.disabled=true;
+        try{await work();}
+        catch(error){setMessage(error.message||"Database backup action failed.");}
+        finally{button.disabled=false;}
+      };
+      document.getElementById("backupPageDescription").textContent="Create verified SQLite database backups, restore a verified database file, and configure automatic backups.";
+      document.getElementById("sqliteCreateBackup").addEventListener("click",()=>{
+        void bindBusy(document.getElementById("sqliteCreateBackup"),async()=>{
+          const result=await window.shekhDesktop.createDatabaseBackup(ownerToken);
+          if(result.canceled)return setMessage("Backup cancelled.");
+          setMessage("Verified database backup saved: "+result.filePath);
+        });
+      });
+      document.getElementById("sqliteRestoreBackup").addEventListener("click",()=>{
+        if(!confirm("Choose a verified SQLite backup to restore. The current database will be backed up before replacement. The app will restart after restore. Continue?"))return;
+        void bindBusy(document.getElementById("sqliteRestoreBackup"),async()=>{
+          const result=await window.shekhDesktop.restoreDatabase(ownerToken);
+          if(result.canceled)return setMessage("Restore cancelled.");
+          setMessage("Database verified and restored. Shekh Stock will restart automatically.");
+        });
+      });
+      document.getElementById("sqliteBackupStatus").addEventListener("click",()=>{
+        void bindBusy(document.getElementById("sqliteBackupStatus"),async()=>{
+          const status=await window.shekhDesktop.getAutomaticBackupStatus(ownerToken);
+          const latest=status.latestBackup;
+          setMessage("Folder: "+status.backupDirectory+" · Retention: "+status.retentionDays+" days · Last verified: "+(latest?latest.modifiedAt+" ("+Math.round(latest.sizeBytes/1024/1024*10)/10+" MB)":"Not found")+(status.lastError?" · Last error: "+status.lastError:""));
+        });
+      });
+      document.getElementById("sqliteConfigureBackup").addEventListener("click",()=>{
+        void bindBusy(document.getElementById("sqliteConfigureBackup"),async()=>{
+          const raw=prompt("Keep daily backups for how many days? Choose 7, 14, 30, 60, 90, 180 or 365.","30");
+          if(raw===null)return;
+          const retentionDays=Number(raw.trim());
+          if(![7,14,30,60,90,180,365].includes(retentionDays))throw new Error("Choose 7, 14, 30, 60, 90, 180 or 365 days.");
+          const result=await window.shekhDesktop.configureAutomaticBackups({token:ownerToken,retentionDays});
+          if(result.canceled)return setMessage("Automatic backup configuration cancelled.");
+          const latest=result.status?.latestBackup;
+          setMessage("Automatic backups configured. Folder: "+result.status.backupDirectory+" · Retention: "+result.status.retentionDays+" days"+(result.backupError?" · Backup warning: "+result.backupError:latest?" · A verified backup is available.":""));
+        });
+      });
+    }
+
     function finishLogin(result){
       if(result.user.role==="staff"&&result.user.mustChangePassword){createStaffPasswordChange(result);return;}
       if(result.user.role==="staff"){
@@ -1358,6 +1409,7 @@ body.ss-desktop-mode #adjustment .panel:has(#adjustRows){display:none!important}
       if(result.user.role!=="owner")throw new Error("This account role is not supported.");
       token=result.token;owner=result.user;
       document.body.classList.add("ss-authenticated");
+      bindSqliteBackupControls(token);
       root.remove();
       const sidebar=document.getElementById("sidebar");
       if(sidebar){
