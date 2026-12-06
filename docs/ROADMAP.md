@@ -193,3 +193,12 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - Dependency advisory review and Windows x64 NSIS installer packaging passed; installer artifact `15936703790` uploaded with 14-day retention.
 - Installer is unsigned because no code-signing certificate is configured.
 - The build does not replace real-PC acceptance: install/launch, offline persistence, backup/restore, second-disk recovery and barcode/printer hardware still need owner-side Windows verification.
+
+
+## CI verification update — 6 December 2026 (run #634)
+- Latest verified commit: `f97599a2c45b46f9eea400984a55b8dbb00ddbfe` on `desktop-foundation`.
+- **136/136 automated tests passed** (0 failures); dependency advisory review reported **0 vulnerabilities**.
+- Windows x64 NSIS installer built and uploaded as artifact `15983181635` (14-day retention).
+- Added migration preflight checks for duplicate sale IMEIs, IMEI sale lines with quantity other than one, and purchase/sale GST percentages outside 0–100.
+- Installer log still reports the default Electron icon is used because no Windows application icon is configured; branded icon setup is a remaining polish item.
+- Real Windows acceptance remains outstanding: install/first-run, offline persistence, second-drive backup/restore, multi-location staff isolation, and physical barcode scanner/printer checks. CI packaging is not a substitute for these tests.
