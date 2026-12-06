@@ -1,4 +1,5 @@
 const { moneyToMinor } = require("./preview-legacy-migration.cjs");
+const { calculateLegacySaleTotals } = require("./legacy-sale-totals.cjs");
 
 function rows(value) { return Array.isArray(value) ? value : []; }
 function text(value) { return String(value ?? "").trim(); }
@@ -107,12 +108,19 @@ function planLegacyTransactions(data) {
         if (soldImeis.has(normalizedImei)) blockers.push(itemLabel + " duplicates an IMEI already used in sales history.");
         soldImeis.add(normalizedImei);
       }
-      const itemGst = Number(item?.gstRate ?? item?.gstPercent ?? 0);
+      const itemGst = Number(item?.gstRate ?? item?.gstPercent ?? sale?.defaultGstRate ?? 0);
       if (!Number.isFinite(itemGst) || itemGst < 0 || itemGst > 100) blockers.push(itemLabel + " has an invalid GST percentage.");
     }
-    for (const field of ["subtotal", "discount", "gstAmount", "total"]) {
-      if (sale?.[field] !== undefined && amount(sale[field], label + " " + field, blockers) === null) continue;
+    const storedValues={};
+    for (const field of ["subtotal","discount","gstAmount","taxableTotal","total"]) {
+      if(sale?.[field]!==undefined)storedValues[field]=amount(sale[field],label+" "+field,blockers);
     }
+    try{
+      const calculated=calculateLegacySaleTotals(sale);
+      for(const [field,expected] of [["subtotal",calculated.subtotalMinor],["discount",calculated.discountMinor],["gstAmount",calculated.gstMinor],["taxableTotal",calculated.taxableTotalMinor],["total",calculated.totalMinor]]){
+        if(storedValues[field]!==undefined&&storedValues[field]!==expected)blockers.push(label+" "+field+" does not reconcile with its item prices, discount and GST treatment.");
+      }
+    }catch(error){blockers.push(label+" cannot be reconciled: "+error.message);}
     if (sale?.total === undefined && sale?.subtotal === undefined) warnings.push(label + " has no stored total; the amount must be recalculated from its source items and discounts.");
   }
 
