@@ -225,6 +225,20 @@ function reconcileLegacyTransactions(db,data){
  if(salesTotalMinor!==counts.salesTotalMinor)blockers.push("Imported sales invoice total does not match the staged source total.");
  if(purchaseTotalMinor!==counts.purchaseTotalMinor)blockers.push("Imported purchase invoice total does not match the staged source total.");
  if(purchaseLineValueMinor!==counts.purchaseLineValueMinor)blockers.push("Imported purchase line-value total does not match the legacy source.");
+ for(const sourcePurchase of rows(data.purchases)){
+  const sourceId=String(sourcePurchase.id),staged=db.prepare("SELECT * FROM purchases WHERE legacy_source_id=?").get(sourceId);
+  if(!staged)continue;
+  try{
+   const quantity=Number(sourcePurchase.qty??sourcePurchase.quantity),unitCost=minor(sourcePurchase.unitPrice??sourcePurchase.unitCost),gst=Number(sourcePurchase.gstPercent??sourcePurchase.gstRate??0),line=quantity*unitCost,tax=Math.round(line*gst/100);
+   const expected={purchase_number:"LEGACY-PO-"+createHash("sha256").update(sourceId).digest("hex").slice(0,12).toUpperCase(),location_id:resolveLocationId(db,sourcePurchase.location||sourcePurchase.shop||sourcePurchase.godown),supplier_name:String(sourcePurchase.supplier||sourcePurchase.supplierName||""),subtotal_minor:line,tax_minor:tax,total_minor:line+tax,status:"received"};
+   for(const [field,value] of Object.entries(expected))if(staged[field]!==value)blockers.push("Imported purchase "+sourceId+" field "+field+" does not match its source snapshot.");
+   const stagedItem=db.prepare("SELECT * FROM purchase_items WHERE legacy_source_id=?").get(sourceId);
+   if(stagedItem){
+    const expectedItem={product_id:String(sourcePurchase.productId),quantity,unit_cost_minor:unitCost,gst_percent:gst,line_total_minor:line};
+    for(const [field,value] of Object.entries(expectedItem))if(stagedItem[field]!==value)blockers.push("Imported purchase "+sourceId+" item field "+field+" does not match its source snapshot.");
+   }
+  }catch(error){blockers.push("Imported purchase "+sourceId+" could not be reconciled: "+error.message);}
+ }
  for(const sourceSale of rows(data.sales)){
   const sourceId=String(sourceSale.id),staged=db.prepare("SELECT * FROM sales WHERE legacy_source_id=?").get(sourceId);
   if(!staged)continue;
