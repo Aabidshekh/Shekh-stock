@@ -161,6 +161,10 @@ function registerHandlers() {
   handleTrusted("sales:details", (_event, input) => commerce.getSaleDetails(input.token,input.saleId));
   handleTrusted("purchase:history", (_event, input) => commerce.getPurchaseHistory(input.token,input.filters));
   handleTrusted("purchase:details", (_event, input) => commerce.getPurchaseDetails(input.token,input.purchaseId));
+  handleTrusted("suppliers:list", (_event, input) => supplierLedger.listSuppliers(input.token));
+  handleTrusted("suppliers:create", (_event, input) => supplierLedger.createSupplier(input.token,input.supplier));
+  handleTrusted("suppliers:update", (_event, input) => supplierLedger.updateSupplier(input.token,input.supplier));
+  handleTrusted("suppliers:ledger", (_event, input) => supplierLedger.getSupplierLedger(input.token,input.supplierId));
   handleTrusted("suppliers:account-summary", (_event, input) => commerce.getSupplierAccountSummary(input.token));
   handleTrusted("operations:history", (_event, input) => commerce.getOperationalHistory(input.token,input.filters));
   handleTrusted("purchase-return:create", (_event, input) => supplierLedger.createPurchaseReturn(input.token,input.purchaseReturn));
