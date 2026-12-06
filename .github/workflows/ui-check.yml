@@ -70,7 +70,12 @@ jobs:
               createProductWithOpeningStock: async () => ({ product: { id: 'sqlite-test-' + crypto.randomUUID() } }),
               updateProduct: async input => { window.__productUpdateInput = input; return { id: input.productId, name: input.product.name, productType: 'accessory' }; },
               getAvailableBatches: async ({ filters }) => filters.productId === 'scan-accessory' ? [{ id: 'batch-old-price', batchNumber: 'OLD-PRICE', barcode: 'CI-BATCH-OLD-001', quantityRemaining: 3, sellingPriceMinor: 12500, receivedAt: '2026-12-01' }] : [],
-              getBatchByBarcode: async ({ filters }) => filters.barcode === 'CI-BATCH-OLD-001' ? { id: 'batch-old-price', product_id: 'scan-accessory', product_type: 'accessory', barcode: 'CI-BATCH-OLD-001', quantity_remaining: 3, unit_selling_price_minor: 12500 } : null
+              getBatchByBarcode: async ({ filters }) => filters.barcode === 'CI-BATCH-OLD-001' ? { id: 'batch-old-price', product_id: 'scan-accessory', product_type: 'accessory', barcode: 'CI-BATCH-OLD-001', quantity_remaining: 3, unit_selling_price_minor: 12500 } : null,
+              getBatchInventoryOverview: async () => ({
+                batches: [{ id: 'batch-old-price', product_id: 'scan-accessory', location_id: 'test-shop-1', batch_number: 'OLD-PRICE', quantity_received: 3, quantity_remaining: 3, unit_cost_minor: 5000, unit_selling_price_minor: 12500, barcode: 'CI-BATCH-OLD-001', received_at: '2026-12-01', supplier_name: 'CI Supplier', product_name: 'CI Scan Accessory', product_type: 'accessory', category: 'Accessories', location_name: 'Shop 1' }],
+                devices: [{ id: 'device-ci-1', imei: '356789012345678', product_id: 'scan-mobile', location_id: 'test-shop-1', batch_id: 'mobile-batch-ci', status: 'in_stock', purchase_price_minor: 900000, selling_price_minor: 1100000, location_name: 'Shop 1' }],
+                scopes: [{ product_id: 'scan-accessory', location_id: 'test-shop-1' }, { product_id: 'scan-mobile', location_id: 'test-shop-1' }]
+              })
             };
           });
           const setSelect = async (selector, value) => page.locator(selector).evaluate((node, nextValue) => { node.value = nextValue; node.dispatchEvent(new Event('change', { bubbles: true })); }, value);
@@ -326,6 +331,30 @@ jobs:
             throw new Error('Dashboard date-range regression: ' + JSON.stringify(dashboardRangeCheck));
           }
           console.log('DASHBOARD DATE TEST PASSED: calendar week, month, year-to-date, and DD-MM-YY lookup.');
+
+          // A restored SQLite database must repopulate the renderer cache used by product and barcode screens.
+          const hydrationCheck = await page.evaluate(async () => {
+            window.shekhDesktopSession.role = 'owner';
+            const ok = await refreshSqliteCatalogCache();
+            return {
+              ok,
+              locations: db.locations,
+              product: db.products.find(item => item.sqliteId === 'scan-accessory'),
+              batch: db.batches.find(item => item.id === 'batch-old-price'),
+              accessory: db.accessories.find(item => item.productId === 'scan-accessory' && item.location === 'Shop 1'),
+              device: db.devices.find(item => item.id === 'device-ci-1'),
+              categoryLocations: db.categoryLocations.Accessories
+            };
+          });
+          if (!hydrationCheck.ok || !hydrationCheck.locations.includes('Shop 1') ||
+              hydrationCheck.product?.name !== 'CI Scan Accessory' ||
+              hydrationCheck.batch?.barcode !== 'CI-BATCH-OLD-001' ||
+              hydrationCheck.accessory?.qty !== 3 ||
+              hydrationCheck.device?.imei !== '356789012345678' ||
+              !hydrationCheck.categoryLocations?.includes('Shop 1')) {
+            throw new Error('SQLite catalog hydration failed after restore: ' + JSON.stringify(hydrationCheck));
+          }
+          console.log('SQLITE RESTORE HYDRATION TEST PASSED: Products, locations, batches, accessories and IMEIs reloaded from SQLite.');
 
           await page.screenshot({ path: 'shekh-stock-pages-smoke.png', fullPage: true });
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
