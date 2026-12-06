@@ -126,3 +126,11 @@ Do not delete or bypass the compatibility `db` model, do not switch Dashboard KP
 - Dependency advisory review passed; Windows x64 NSIS installer built and uploaded as artifact `15975368193` (14-day retention).
 - Browser smoke test run #215 passed, including renderer script/page checks after adding the read-only normalized invoice print action.
 - This verifies automated tests and packaging only; real Windows installation, printer hardware, offline persistence and second-drive restore still need physical-PC acceptance.
+
+
+## CI verification update — 6 December 2026 (run #564)
+
+- Commit `66816017909a342a2fb3dc777e914bb717de75c1` completed Windows workflow run #564 successfully.
+- All **118/118 automated tests passed**, with zero failures and zero skips.
+- Dependency advisory review passed; Windows x64 NSIS installer uploaded as artifact `15975354250` (14-day retention).
+- Browser smoke run #216 passed after product cards were updated to distinguish Mobile, Accessory and Other types.
