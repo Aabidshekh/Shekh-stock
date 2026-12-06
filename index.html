@@ -2167,6 +2167,128 @@ function renderDashboardSummary(){
  const recent=[...db.sales.map(x=>({type:"Sale",detail:(x.items||[]).map(i=>pname(product(i.productId)||{})||i.name).slice(0,1).join("")||x.invoiceNo,qty:(x.items||[]).reduce((n,i)=>n+Number(i.qty||1),0),amount:Number(x.total||0),at:x.at})),...db.purchases.map(x=>({type:"Purchase",detail:x.supplier||x.invoiceNo||"Purchase",qty:0,amount:Number(x.total||0),at:x.at})),...db.transfers.map(x=>({type:"Transfer",detail:pname(product(x.productId)||{})+" · "+x.from+" → "+x.to,qty:Number(x.qty||1),amount:0,at:x.at}))].filter(x=>x.at).sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,5);
  if($("dashboardRecentTransactions"))$("dashboardRecentTransactions").innerHTML=recent.length?'<div class="tablewrap"><table><thead><tr><th>Type</th><th>Details</th><th>Qty</th><th>Amount</th></tr></thead><tbody>'+recent.map(x=>'<tr><td><span class="transaction-tag '+x.type.toLowerCase()+'">'+x.type+'</span></td><td>'+esc(x.detail)+'</td><td>'+x.qty+'</td><td>'+formatMoney(x.amount)+'</td></tr>').join("")+'</tbody></table></div>':'<p class="muted">No recent transactions yet.</p>';
 }
+
+  void refreshNormalizedDashboardSummary();
+}
+let normalizedDashboardRequestId=0;
+async function refreshNormalizedDashboardSummary(){
+ const token=window.shekhDesktopSession?.token;
+ if(!token)return;
+ const requestId=++normalizedDashboardRequestId;
+ try{
+  const today=new Date(),day=localDateKey(today),parts=day.split("-").map(Number);
+  const [year,month,dayNumber]=parts;
+  const todayUtc=new Date(Date.UTC(year,month-1,dayNumber)),weekOffset=(todayUtc.getUTCDay()+6)%7;
+  const weekStart=new Date(Date.UTC(year,month-1,dayNumber-weekOffset)).toISOString().slice(0,10);
+  const from=dashboardRange==="today"?day:dashboardRange==="week"?weekStart:dashboardRange==="month"?day.slice(0,7)+"-01":year+"-01-01";
+  const locations=await window.shekhDesktop.getLocations({token});
+  const selected=locations.find(location=>location.name===activeLocation);
+  const locationId=isGodownView()?null:(selected?.id||null);
+  const [summary,inventoryRows]=await Promise.all([
+   window.shekhDesktop.getDashboardSummary({token,filters:{from,to:day,locationId}}),
+   window.shekhDesktop.getInventoryOverview({token})
+  ]);
+  if(requestId!==normalizedDashboardRequestId)return;
+  if(!summary.totals.invoice_count&&!inventoryRows.length)return;
+  const rows=inventoryRows.filter(row=>!locationId||row.location_id===locationId);
+  const rangeTitle=dashboardRange==="today"?"Today's":dashboardRange==="week"?"This Week's":dashboardRange==="month"?"This Month's":"This Year's";
+  const salesLabel=document.querySelector(".kpi-sales small"),profitLabel=document.querySelector(".kpi-profit small"),profitNote=document.querySelector(".kpi-profit em");
+  if(salesLabel)salesLabel.textContent=rangeTitle+" Sales";
+  if(profitLabel)profitLabel.textContent=rangeTitle+" Profit";
+  const profit=summary.profit||{},profitComplete=profit.cost_data_complete!==false&&profit.gross_profit_minor!=null;
+  if(profitNote)profitNote.textContent=(profitComplete?"Based on verified purchase costs":"Purchase cost data incomplete")+" · Damage loss (separate): "+formatMoney(Number(profit.damage_loss_minor||0)/100);
+  $("dashTodaySales").textContent=formatMoney(Number(summary.totals.sales_minor||0)/100);
+  $("dashTotalStock").textContent=Number(summary.inventory.units||0).toLocaleString("en-IN");
+  $("dashStockValue").textContent=formatMoney(Number(summary.inventory.purchase_value_minor||0)/100);
+  $("dashTodayProfit").textContent=profitComplete?formatMoney(Number(profit.gross_profit_minor||0)/100):"—";
+  $("dashboardSubline").textContent=activeLocation+" • "+today.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short",year:"numeric"});
+  $("dashboardDate").textContent=today.toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
+  if($("analyticsPurchaseValue"))$("analyticsPurchaseValue").textContent=formatMoney(Number(summary.inventory.purchase_value_minor||0)/100);
+  if($("analyticsSellingValue"))$("analyticsSellingValue").textContent=formatMoney(Number(summary.inventory.selling_value_minor||0)/100);
+  if($("analyticsPotentialProfit"))$("analyticsPotentialProfit").textContent=formatMoney((Number(summary.inventory.selling_value_minor||0)-Number(summary.inventory.purchase_value_minor||0))/100);
+
+  const byLocation=new Map();
+  rows.forEach(row=>{
+   const key=row.location_id;
+   if(!byLocation.has(key))byLocation.set(key,{id:key,name:row.location_name,qty:0,purchase:0,selling:0});
+   const entry=byLocation.get(key);
+   entry.qty+=Number(row.quantity||0);
+   entry.purchase+=Number(row.purchase_value_minor||0);
+   entry.selling+=Number(row.selling_value_minor||0);
+  });
+  const locData=Array.from(byLocation.values()),stockTotal=locData.reduce((sum,row)=>sum+row.qty,0);
+  if($("donutTotal"))$("donutTotal").textContent=stockTotal.toLocaleString("en-IN");
+  const palette=["#9b36ec","#1685f7","#16bd58","#ffad22","#ef4e91","#10b8b1"];
+  if($("stockLocationDonut")){
+   let deg=0;
+   const stops=locData.map((row,index)=>{
+    const span=stockTotal?row.qty/stockTotal*360:0;
+    const stop=palette[index%palette.length]+" "+deg+"deg "+(deg+span)+"deg";
+    deg+=span;return stop;
+   });
+   $("stockLocationDonut").style.background=stockTotal?"conic-gradient("+stops.join(",")+")":"conic-gradient(#e9e1f4 0deg 360deg)";
+   $("stockLocationDonut").style.border=stockTotal?"0":"1px solid #e4d9f4";
+  }
+  if($("stockLocationLegend"))$("stockLocationLegend").innerHTML=locData.map((row,index)=>'<div><i style="background:'+palette[index%palette.length]+'"></i><span>'+esc(row.name)+'</span><strong>'+row.qty.toLocaleString("en-IN")+(stockTotal?" ("+Math.round(row.qty/stockTotal*100)+"%)":"")+'</strong></div>').join("")||'<p class="muted">No stock locations</p>';
+
+  const productMap=new Map();
+  rows.forEach(row=>{
+   if(!productMap.has(row.id))productMap.set(row.id,{id:row.id,name:row.name,category:row.category||"Uncategorised",type:row.product_type,quantities:{}});
+   productMap.get(row.id).quantities[row.location_id]=Number(row.quantity||0);
+  });
+  const locationNames=locData.map(row=>row.name);
+  const query=String($("dashboardStockSearch")?.value||"").trim().toLowerCase();
+  const stockProducts=Array.from(productMap.values()).filter(product=>(product.name+" "+product.category+" "+product.type).toLowerCase().includes(query)).sort((a,b)=>a.category.localeCompare(b.category)||a.name.localeCompare(b.name));
+  if($("dashboardStockHead"))$("dashboardStockHead").innerHTML="<tr><th>Product</th><th>Category</th><th>Type</th>"+locationNames.map(name=>"<th>"+esc(name)+"</th>").join("")+"<th>Total</th></tr>";
+  if($("dashboardStockRows"))$("dashboardStockRows").innerHTML=stockProducts.map(product=>{
+   const quantities=locData.map(location=>Number(product.quantities[location.id]||0)),total=quantities.reduce((a,b)=>a+b,0);
+   const type=product.type==="mobile"?"Mobile":product.type==="accessory"?"Accessory":"Other";
+   return "<tr><td>"+esc(product.name)+"</td><td>"+esc(product.category)+"</td><td>"+type+"</td>"+quantities.map(qty=>"<td><strong>"+qty+"</strong></td>").join("")+"<td><strong>"+total+"</strong></td></tr>";
+  }).join("")||"<tr><td colspan='"+(locationNames.length+4)+"'>No products found</td></tr>";
+  if($("dashboardStockHint"))$("dashboardStockHint").textContent=isGodownView()?"Main Godown view: stock from all shops and godowns is displayed together.":"Shop view: only "+activeLocation+" stock is displayed.";
+
+  const low=rows.filter(row=>Number(row.is_low_stock)===1);
+  if($("lowStockRows"))$("lowStockRows").innerHTML=low.length?'<div class="tablewrap"><table><thead><tr><th>Product</th><th>Location</th><th>Available</th><th>Minimum</th></tr></thead><tbody>'+low.map(row=>"<tr><td>"+esc(row.name)+"</td><td>"+esc(row.location_name)+"</td><td>"+Number(row.quantity||0)+"</td><td>"+Number(row.low_stock_limit||0)+"</td></tr>").join("")+"</tbody></table></div>":"<p class='muted'>No low-stock alerts. Set a minimum quantity on products to enable alerts.</p>";
+
+  if($("dashboardTopProducts"))$("dashboardTopProducts").innerHTML=summary.topProducts.length?'<div class="tablewrap"><table><thead><tr><th>#</th><th>Product</th><th>Sold</th><th>Sales Value</th></tr></thead><tbody>'+summary.topProducts.map((product,index)=>'<tr><td><span class="rank-badge rank-'+index+'">'+(index+1)+'</span></td><td>'+esc(product.name)+'</td><td>'+Number(product.units_sold||0)+'</td><td>'+formatMoney(Number(product.sales_minor||0)/100)+'</td></tr>').join("")+'</tbody></table></div>':'<p class="muted">No sales recorded in this period yet.</p>';
+  if($("dashboardRecentTransactions"))$("dashboardRecentTransactions").innerHTML=summary.recentSales.length?'<div class="tablewrap"><table><thead><tr><th>Type</th><th>Details</th><th>Qty</th><th>Amount</th></tr></thead><tbody>'+summary.recentSales.map(sale=>'<tr><td><span class="transaction-tag sale">Sale</span></td><td>'+esc(sale.invoice_number)+(sale.customer_name?' · '+esc(sale.customer_name):'')+'</td><td>'+Number(sale.units_sold||0)+'</td><td>'+formatMoney(Number(sale.total_minor||0)/100)+'</td></tr>').join("")+'</tbody></table></div>':'<p class="muted">No recent sales yet.</p>';
+
+  const keys=[],labels=[];
+  if(dashboardRange==="year"){
+   for(let m=0;m<month;m++){
+    const date=new Date(Date.UTC(year,m,1));
+    keys.push(date.toISOString().slice(0,7));
+    labels.push(date.toLocaleDateString("en-IN",{month:"short",year:"2-digit",timeZone:"UTC"}));
+   }
+  }else{
+   const start=from.split("-").map(Number),cursor=new Date(Date.UTC(start[0],start[1]-1,start[2])),end=new Date(Date.UTC(year,month-1,dayNumber));
+   while(cursor<=end){
+    keys.push(cursor.toISOString().slice(0,10));
+    labels.push(cursor.toLocaleDateString("en-IN",{day:"2-digit",month:"short",timeZone:"UTC"}));
+    cursor.setUTCDate(cursor.getUTCDate()+1);
+   }
+  }
+  const salesByKey=new Map(),profitByKey=new Map();
+  (summary.dailySales||[]).forEach(row=>{
+   const key=dashboardRange==="year"?row.day.slice(0,7):row.day;
+   salesByKey.set(key,(salesByKey.get(key)||0)+Number(row.sales_minor||0)/100);
+  });
+  (summary.dailyProfit||[]).forEach(row=>{
+   const key=dashboardRange==="year"?row.day.slice(0,7):row.day;
+   if(!profitByKey.has(key))profitByKey.set(key,0);
+   if(row.profit_minor==null)profitByKey.set(key,null);
+   else if(profitByKey.get(key)!==null)profitByKey.set(key,profitByKey.get(key)+Number(row.profit_minor)/100);
+  });
+  const sv=keys.map(key=>salesByKey.get(key)||0),pv=keys.map(key=>profitByKey.has(key)?(profitByKey.get(key)??0):0);
+  const max=Math.max(1,...sv,...pv),W=640,H=220,pad=38,step=(W-pad*2)/Math.max(1,labels.length-1);
+  const pts=values=>values.map((value,index)=>(pad+index*step)+","+(H-28-value/max*(H-58))).join(" ");
+  if($("salesProfitChart"))$("salesProfitChart").innerHTML='<svg viewBox="0 0 '+W+' '+H+'"><defs><linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a33cf0" stop-opacity=".28"/><stop offset="1" stop-color="#a33cf0" stop-opacity="0"/></linearGradient></defs>'+[0,1,2,3,4].map(index=>'<line x1="'+pad+'" x2="'+(W-pad)+'" y1="'+(H-28-index*(H-58)/4)+'" y2="'+(H-28-index*(H-58)/4)+'" stroke="#ece8f5"/>').join("")+'<polygon points="'+pad+","+(H-28)+" "+pts(sv)+" "+(W-pad)+","+(H-28)+'" fill="url(#salesFill)"/><polyline points="'+pts(sv)+'" fill="none" stroke="#9634ec" stroke-width="4" stroke-linecap="round"/><polyline points="'+pts(pv)+'" fill="none" stroke="#18b94c" stroke-width="4" stroke-linecap="round"/>'+sv.map((value,index)=>'<circle cx="'+(pad+index*step)+'" cy="'+(H-28-value/max*(H-58))+'" r="4" fill="#fff" stroke="#9634ec" stroke-width="3"/><text x="'+(pad+index*step)+'" y="'+Math.max(12,H-40-value/max*(H-58))+'" text-anchor="middle" font-size="10" font-weight="600" fill="#6f36a8">'+(value>0?formatMoney(value):"")+'</text>').join("")+labels.map((label,index)=>'<text x="'+(pad+index*step)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" fill="#77718f">'+label+'</text>').join("")+'</svg>';
+  if(!sv.some(value=>value>0)&&$("salesProfitChart"))$("salesProfitChart").insertAdjacentHTML("beforeend",'<div class="dashboard-empty-state">Sales and profit trend will appear here after transactions are recorded.</div>');
+ }catch(error){
+  if(requestId===normalizedDashboardRequestId)console.warn("Normalized SQLite dashboard refresh failed:",error);
+ }
+}
+
 async function renderStaffManager(){
  const token=window.shekhDesktopSession?.token,body=$("staffAccountRows"),shopSelect=$("staffShop");
  if(!token||!body||!shopSelect)return;
