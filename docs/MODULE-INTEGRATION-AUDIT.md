@@ -117,3 +117,12 @@ Do not delete or bypass the compatibility `db` model, do not switch Dashboard KP
 - Owner-only automatic backup folder/retention configuration, persisted settings, latest verified backup status, and safe retention pruning are included in this verified build.
 - Browser smoke test for the owner/staff UI changes passed in workflow run #556 / UI run #214.
 - The installer remains unsigned because no code-signing certificate is configured. Real-PC install, offline persistence, restore, second-drive, barcode scanner and printer acceptance tests remain outstanding.
+
+
+## CI verification update — 6 December 2026 (run #562)
+
+- Commit `3d8f29bb768b7c142e60f20d6e2ef8200578e53f` completed Windows workflow run #562 successfully.
+- All **117/117 automated tests passed**, with zero failures and zero skips.
+- Dependency advisory review passed; Windows x64 NSIS installer built and uploaded as artifact `15975368193` (14-day retention).
+- Browser smoke test run #215 passed, including renderer script/page checks after adding the read-only normalized invoice print action.
+- This verifies automated tests and packaging only; real Windows installation, printer hardware, offline persistence and second-drive restore still need physical-PC acceptance.
