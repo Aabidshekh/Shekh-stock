@@ -115,6 +115,8 @@ function createCommerceService(db, auth) {
             VALUES (?,?,?,?,?,'in_stock',?,?)`).run(randomUUID(),imei,item.productId,input.locationId,batchId,item.unitCostMinor,item.unitSellingPriceMinor);
         }
       }
+      db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(item.productId,input.locationId);
+      ensureCatalogCategory(user,input.locationId,product.get(item.productId).category||"Uncategorized");
       db.prepare("UPDATE products SET purchase_price_minor=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(item.unitCostMinor,item.productId);
     }
     audit.run(randomUUID(),user.id,"purchase_received","purchase",purchaseId,JSON.stringify({purchaseNumber,itemCount:prepared.length,totalMinor:subtotal+tax}));
@@ -547,6 +549,8 @@ function createCommerceService(db, auth) {
     if(barcode&&(db.prepare("SELECT id FROM products WHERE barcode=? AND id<>?").get(barcode,productId)||db.prepare("SELECT id FROM batches WHERE barcode=?").get(barcode))) throw new Error("This barcode is already assigned to another product or stock batch.");
     db.prepare(`UPDATE products SET barcode=?,name=?,brand=?,model=?,category=?,purchase_price_minor=?,selling_price_minor=?,gst_percent=?,low_stock_limit=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
       .run(barcode,name,brand,model,category,purchase,selling,gst,low,productId);
+    const scopes=db.prepare("SELECT location_id FROM product_location_catalog WHERE product_id=?").all(productId);
+    for(const scope of scopes)ensureCatalogCategory(user,scope.location_id,category||"Uncategorized");
     audit.run(randomUUID(),user.id,"product_updated","product",productId,JSON.stringify({name,barcode,category,purchasePriceMinor:purchase,sellingPriceMinor:selling,gstPercent:gst,lowStockLimit:low}));
     return {id:productId,name,productType:current.product_type};
   }
@@ -582,6 +586,8 @@ function createCommerceService(db, auth) {
     const user=auth.requireOwner(token);
     return db.transaction(()=>{
       const created=createProduct(token,input.product||{});
+      db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(created.id,input.locationId);
+      ensureCatalogCategory(user,input.locationId,input.product?.category||"Uncategorized");
       const opening=input.openingStock||{};
       let purchase=null;
       if(Number(opening.quantity||0)>0){
