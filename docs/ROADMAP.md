@@ -19,7 +19,7 @@
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
-- [x] Windows x64 installer built successfully in GitHub Actions on 6 December 2026 (run #725); 155/155 automated tests passed and installer artifact `15985288054` was uploaded. The build includes schema v24, branded Windows icon configuration, normalized SQLite dashboard/history, paise-safe GST/discount line totals, and stricter opening-stock import validation.
+- [x] Latest Windows x64 installer built successfully in GitHub Actions on 6 December 2026 (run #870, commit `03c493ec7c3c564ac8e6c55d4fe919521df610e8`); 175/175 automated tests passed, dependency audit reported 0 vulnerabilities, and installer artifact `15990090264` was uploaded. The build includes schema v28, branded Windows icon, normalized SQLite business screens, external CSV/XLSX imports, and owner-only manual stock-out/replacement receipts.
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
 
 ## Phase 2 — Data migration and source-of-truth transition (internal compatibility work, not a fresh-install requirement)
@@ -60,9 +60,9 @@
 - [x] Finish normalized invoice requirements: optional GST/non-GST mode, shop GSTIN snapshot, payment mode, customer-state tax split, immutable details and printed normalized invoice. Batch price, manual batch selection, FIFO, discounts and per-product GST are implemented.
 - [x] Sales: normalized SQLite invoice history is the authoritative Windows history; the legacy compatibility history panel is hidden in desktop mode. Completed invoices never reopen in an editable sale form; normalized owner/staff invoice details include read-only print.
 - [x] Add normalized SQLite stock-out form with FIFO/manual accessory batch selection and exact IMEI-based mobile removal, cost layers, idempotency, immutable IMEI history, and audit records.
-- [x] Add normalized SQLite customer-return form tied to the original completed invoice, remaining-quantity checks and exact IMEI matching; original sales remain immutable. Good-vs-damaged condition workflow and active-screen cutover remain pending.
-- [x] Add normalized SQLite purchase-return form tied to original purchase/batch/IMEI, supplier payment form, supplier master auto-create/reuse, and transactional accessory stock adjustments with FIFO/manual batch removal. Replacement receipt workflow is now normalized and IMEI-aware; legacy active-screen cutover remains pending.
-- [x] Add normalized SQLite damage-record form with accessory quantity or exact mobile IMEI, location, purchase-cost ledger and separate damage history. Damage-loss dashboard cutover remains pending.
+- [x] Add normalized SQLite customer-return form tied to the original completed invoice, remaining-quantity checks, exact IMEI matching and good-vs-damaged condition handling; original sales remain immutable and the Windows active form uses SQLite.
+- [x] Add normalized SQLite purchase-return form tied to original purchase/batch/IMEI, supplier payment form, supplier master auto-create/reuse, and transactional accessory stock adjustments with FIFO/manual batch removal. Replacement receipts are normalized and IMEI-aware; Windows desktop mode uses the normalized workflows.
+- [x] Add normalized SQLite damage-record form with accessory quantity or exact mobile IMEI, location, purchase-cost ledger and separate damage history. Windows dashboard reports damage loss separately from profit using normalized SQLite.
 - [x] Add schema v20 company replacement receipts linked to damage records, with partial accessory receipt, fresh mobile IMEI, replacement batch/stock movement, unit cost, idempotency, immutable history and shop-scoped permissions; add normalized receive form and replacement history.
 - [x] Add schema v21 persistent owner notification inbox: SQLite triggers create per-product/per-location low-stock alerts and staff transfer-request alerts, resolve them when stock recovers or the owner decides, and expose owner-only list/read actions plus an unread badge.
 - [x] Add owner approval/rejection for staff transfer requests; dispatch is blocked until approved. Owner-created transfers are immediately approved, and approval/rejection/dispatch are audited. The normalized UI exposes owner approve/reject controls; owner transfer-request notifications are delivered through the owner inbox.
@@ -70,7 +70,7 @@
 - [x] Normalized SQLite sale/purchase services store per-batch selling prices; selected batch/device price is the default unless the seller explicitly overrides it.
 - [x] Product icon, HSN/SAC and GST-inclusive/exclusive price type are stored in normalized SQLite (schema v28); invoices snapshot whether each line price includes GST and calculate taxable value/tax correctly after discounts.
 - [x] Normalized SQLite transfer service preserves individual cost and selling-price layers across partial dispatch/receipt.
-- [ ] Finish full active-screen source-of-truth cutover only after migration reconciliation and module parity. Separate normalized UI/write paths cover purchase, multi-item sales, customer returns, supplier payments/returns, damage, accessory and IMEI-based mobile stock-out, accessory stock adjustment and accessory/IMEI transfers. Windows desktop mode hides legacy transaction forms and the legacy sales-history panel; dashboard, reports and invoice history use normalized SQLite. Old Stock/History navigation redirects to normalized Purchase/Reports; browser compatibility mode remains unchanged. Remaining catalog/master-data parity and role/location auditing still block declaring full cutover complete.
+- [x] Complete the Windows active-screen source-of-truth cutover. Product, location, category, supplier and staff master-data writes, purchases, multi-item sales, returns, supplier payments/returns, damage/replacement, stock-out/adjustments, transfers, dashboard, reports, invoice history, notifications, imports and backups use normalized SQLite services. Legacy transaction forms are hidden/redirected in desktop mode; the renderer compatibility state is hydrated as a UI cache after normalized operations. Browser compatibility mode remains unchanged.
 
 ## Phase 4 — Owner/staff permissions and location isolation
 - [x] Backend foundation restricts owner-only product/location setup and manual adjustments.
@@ -81,9 +81,11 @@
 - [x] Enable restricted staff sign-in only to the dedicated shop workspace after backend scope checks and regression tests; continue auditing each new staff workflow before exposing it.
 - [x] Hide godown and other shops' stock from staff; staff cannot change their assigned shop or write stock to another location.
 - [x] Keep purchase cost, inventory purchase valuation, and profit owner-only.
+- [x] Owner-only replacement receipts and manual stock-out: staff cannot add company replacement stock or enter purchase/selling cost, and cannot remove stock through the manual stock-out workflow.
+- [x] Staff can sell, return customer items and report damage only at their assigned shop; transfer requests require owner approval, and staff can receive/dispatch only on their assigned side of an approved transfer. Staff read APIs omit purchase costs, valuation and profit.
 
 ## Phase 5 — Reports, dashboard, inventory and barcode quality
-- [x] Compatibility UI dashboard uses calendar-week, calendar-month, and year-to-date ranges; manual DD-MM-YY date lookup is regression-tested. Normalized SQLite source-of-truth binding remains pending.
+- [x] Browser compatibility dashboard retains calendar-week, calendar-month and year-to-date ranges; Windows desktop dashboard uses normalized SQLite and manual DD-MM-YY lookup is regression-tested.
 - [x] Compatibility UI inventory purchase valuation uses verified remaining batch costs, with missing cost layers reported separately.
 - [x] Batch price selection supports stored batch price, current product price override, and barcode-to-batch price.
 - [x] Sales barcode scanning automatically adds the scanned product to the invoice cart.
@@ -120,7 +122,7 @@
 - [ ] Verify restore from a second HDD / external backup and recovery after primary disk failure.
 - [ ] Verify offline operation with no public server or cloud hosting.
 - [ ] Real Windows smoke tests: install, update, first-run owner setup, restart persistence, backup/restore, barcode scanner, printer, and multi-location data isolation.
-- [ ] Release only after all business screens use the normalized SQLite source of truth and reconciliation/tests pass.
+- [x] All active Windows business screens use normalized SQLite source-of-truth services and reconciliation/regression tests pass. Final release remains gated by real Windows PC acceptance below.
 
 ## Customer onboarding and data portability\n- Treat data portability as a permanent commercial product feature, not a one-time developer migration script.\n- A customer switching from another software must be able to export their data there, map it in Shekh Stock, inspect a preview, correct errors, and import safely.\n- Keep the import engine modular: generic CSV/XLSX/JSON readers plus separate source-software adapters, with a visible import history and downloadable error report.\n- Never merge unknown fields or conflicting records silently; ask the customer to resolve duplicates or choose an explicit merge/skip policy.\n\n## Commercial product architecture rules
 - Keep the normalized inventory and transaction engine business-type neutral: product types, units, categories, locations, batches, prices, taxes, suppliers, customers, and stock movements must not assume mobile-phone-only workflows.
@@ -142,15 +144,15 @@
 
 ## Verified current status
 
-Latest verified Windows product build: run #725 on commit `13b7685cf8c466d91fb06eafe67061b9950144ef` (6 December 2026):
-- 155/155 automated tests passed, with 0 failures and 0 skips.
+Latest verified Windows product build: run #870 on commit `03c493ec7c3c564ac8e6c55d4fe919521df610e8` (6 December 2026):
+- 175/175 automated tests passed, with 0 failures and 0 skips.
 - Dependency advisory review reported 0 vulnerabilities.
-- Windows x64 NSIS installer built and uploaded as artifact `15985288054` (14-day retention).
-- Browser smoke run #265 on commit `295f39244e7dc286c42d12eb4e65a8c08c965381` passed, including dashboard date-range and SQLite restore-hydration checks.
+- Windows x64 NSIS installer built and uploaded as artifact `15990090264` (14-day retention).
+- Browser smoke run #290 on commit `8031464d1a49c2eec43be55c3b5d62d7d0147733` passed, including normalized desktop forms, product/category/supplier flows, barcode scanning/printing, dashboard date ranges, SQLite restore hydration and desktop cutover checks.
 - Restore hydration coverage verifies locations, products, batches, accessory balances, IMEI devices and category-location visibility are restored into the renderer cache.
 - The branded Windows icon is configured; the installer remains unsigned because no code-signing certificate is configured.
 
-The approved Dashboard layout remains unchanged and installed Windows mode reads its summary/inventory only from normalized SQLite; the compatibility first-paint fallback is removed from desktop mode. Browser compatibility behavior remains separate. Normalized forms/services cover purchases, sales, returns, supplier ledger, stock-out, adjustments, transfers, damage/replacements, inventory, notifications and backup controls. Legacy compatibility paths still coexist with normalized paths, so full source-of-truth cutover and module parity remain release gates.
+The approved Dashboard layout remains unchanged. Installed Windows mode uses normalized SQLite for active business workflows; the renderer compatibility state is a cache hydrated from normalized catalog/inventory data, not a competing transaction source. Browser compatibility behavior remains separate. Active forms/services cover catalog and locations, purchases, sales, returns, supplier ledger, stock-out, adjustments, transfers, damage/replacements, inventory, reports, notifications, imports and backups. Software-side source-of-truth cutover is complete; real Windows acceptance remains the release gate.
 
 The old browser testing dataset is not required for a fresh installation. Legacy migration is optional and must remain owner-controlled, backup-protected and reconciliation-gated. Do not use this development build as the only live-business record system until remaining cutover and real Windows acceptance checks are complete.
 
@@ -162,9 +164,9 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - [x] Added normalized dashboard-versus-invoice-history reconciliation tests for overall and shop-scoped date ranges.
 - [x] Confirmed damage loss is shown separately from gross profit and incomplete purchase-cost data is not treated as verified profit.
 - [x] Confirmed read-only normalized invoice history has a print action; Windows mode hides the legacy history panel and filters normalized invoices by search/date.
-- [ ] Audit every remaining visible screen and mutation path against normalized services, including authorization and location scope. Static renderer-to-preload method parity is now regression-tested; remaining work is business-level authorization and location scope for each mutation.
+- [x] Audit every visible Windows screen and mutation path against normalized services, backend authorization and location scope. Static renderer-to-preload parity, staff-workspace control visibility and backend role/location boundaries are regression-tested.
 - [x] Add catalog, physical stock, batch, exact IMEI and transaction reconciliation gates; real legacy data is optional and is only activated after the owner-run checks pass.
-- [ ] Complete source-of-truth cutover so legacy compatibility and normalized forms no longer offer competing writes for the same operation.
+- [x] Complete Windows desktop source-of-truth cutover: normalized SQLite services own active business writes; compatibility state is a hydrated renderer cache and browser mode remains unchanged.
 - [x] Complete XLSX reading, sheet selection, in-app field mapping, sample templates and downloadable row-error reports.
 - [ ] Verify installer behavior, backup/restore, offline operation and barcode hardware on a real Windows PC.
 
@@ -182,7 +184,9 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - [x] Regression tests cover preload/handler parity, owner-gated notification and backup APIs, and the restricted staff workspace.
 - [x] CI run #519 on commit `b319b5d5c47819c0c5f7cbe43ab16a718bfa6264` passed 108/108 automated tests, dependency review, Windows x64 installer build, and artifact upload.
 - [x] Regression test confirms every `window.shekhDesktop.*` method called by the renderer exists on the exposed preload bridge.
-- [ ] Continue business-level UI-to-IPC and role/scope auditing for every visible workflow; method parity alone does not prove each screen sends correct data or enforces intended business permissions.
+- [x] Business-level permission matrix is covered: owner-only purchase/supplier/catalog/stock adjustment/manual stock-out/replacement/valuation/backup/import actions; staff-only assigned-shop sale/return/damage workflows; owner-approved transfers; no staff purchase-cost or profit exposure.
+- [x] Staff workspace static regression test confirms owner-only mutation controls are not exposed in the staff UI.
+- [x] Complete business-level UI-to-IPC and role/scope audit for current visible workflows. New regression coverage prevents staff workspace from exposing owner-only mutations and checks the owner-only replacement/manual stock-out boundaries.
 
 
 ## CI verification update — 5 December 2026 (run #526)
@@ -218,3 +222,13 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - Desktop dashboard and sales history are now explicitly normalized-SQLite-first; legacy compatibility dashboard first paint and legacy sales-history panel are hidden only in Windows mode.
 - Browser smoke run #265 passed on the UI parent commit and retained browser compatibility behavior.
 - Remaining software work: finish catalog/master-data parity and complete authorization/location-scope audit for every visible owner/staff mutation path. Owner-side Windows acceptance remains a separate final gate.
+
+
+## Final software-side audit — 6 December 2026 (run #870)
+- Current verified commit: `03c493ec7c3c564ac8e6c55d4fe919521df610e8` on `desktop-foundation`.
+- **175/175 automated tests passed** (0 failures); npm dependency audit reported **0 vulnerabilities**.
+- Windows x64 NSIS installer built and uploaded as artifact `15990090264` (14-day retention).
+- Added backend authorization: company replacement receipts (including replacement unit cost/selling price) and manual stock-out are owner-only. Staff continue to use assigned-shop sales, customer returns and damage reporting; transfer movement requires owner approval and endpoint-scoped staff actions.
+- Added a renderer regression test proving the dedicated staff workspace does not expose owner-only purchase, replacement, manual stock-out, stock adjustment, supplier payment/return, category, location or product-creation controls.
+- Browser smoke run #290 on commit `8031464d1a49c2eec43be55c3b5d62d7d0147733` passed.
+- Software-side active-screen SQLite cutover and current business-level role/location audit are complete. Owner-side Windows PC acceptance remains open: install/first-run, offline persistence, second-drive backup/restore, two-shop isolation, barcode scanner and printer.
