@@ -61,7 +61,35 @@ jobs:
             // Mock only the Electron bridge for browser UI smoke tests; SQLite service logic
             // is covered separately by the Node integration tests.
             window.shekhDesktopSession = { token: 'browser-smoke-test' };
+            window.__catalogCategories = [];
             window.shekhDesktop = {
+              syncCatalogCategories: async ({ categories = [] }) => {
+                let created = 0;
+                for (const item of categories) {
+                  if (!window.__catalogCategories.some(row => row.location_id === item.locationId && row.name.toLowerCase() === item.name.toLowerCase())) {
+                    window.__catalogCategories.push({ id: 'category-' + crypto.randomUUID(), location_id: item.locationId, name: item.name });
+                    created++;
+                  }
+                }
+                return { created };
+              },
+              listCatalogCategories: async ({ locationId } = {}) => window.__catalogCategories.filter(row => !locationId || row.location_id === locationId).map(row => ({ ...row, linked_products: 0 })),
+              createCatalogCategory: async ({ category }) => {
+                if (window.__catalogCategories.some(row => row.location_id === category.locationId && row.name.toLowerCase() === category.name.toLowerCase())) throw new Error('A category with this name already exists at this location.');
+                const row = { id: 'category-' + crypto.randomUUID(), location_id: category.locationId, name: category.name };
+                window.__catalogCategories.push(row);
+                return row;
+              },
+              renameCatalogCategory: async ({ category }) => {
+                const row = window.__catalogCategories.find(item => item.id === category.categoryId && item.location_id === category.locationId);
+                if (!row) throw new Error('Category not found');
+                row.name = category.name;
+                return row;
+              },
+              deleteCatalogCategory: async ({ category }) => {
+                window.__catalogCategories = window.__catalogCategories.filter(row => !(row.id === category.categoryId && row.location_id === category.locationId));
+                return { deleted: true };
+              },
               getLocations: async () => [{ id: 'test-shop-1', name: 'Shop 1', type: 'shop' }],
               getProducts: async () => [
                 { id: 'scan-accessory', name: 'CI Scan Accessory', product_type: 'accessory', category: 'Accessories', barcode: 'CI-STOCK-IN-001', purchase_price_minor: 10000, selling_price_minor: 15000, gst_percent: 18 },
@@ -377,6 +405,17 @@ jobs:
           }
           console.log('CATEGORY CACHE TEST PASSED: Zero-stock/empty category scope survives normalized SQLite catalog refresh.');
 
+          await page.evaluate(() => show('categories'));
+          await page.locator('#categoryManagerName').fill('CI Managed Category');
+          await page.locator('#categoryManagerForm button[type="submit"]').click();
+          await page.waitForFunction(() => catalogCategories('Shop 1').includes('CI Managed Category'));
+          await page.evaluate(() => startCategoryEdit('CI Managed Category'));
+          await page.locator('#categoryManagerName').fill('CI Renamed Category');
+          await page.locator('#categoryManagerForm button[type="submit"]').click();
+          await page.waitForFunction(() => catalogCategories('Shop 1').includes('CI Renamed Category') && !catalogCategories('Shop 1').includes('CI Managed Category'));
+          await page.evaluate(() => deleteCategoryByName('CI Renamed Category'));
+          await page.waitForFunction(() => !catalogCategories('Shop 1').includes('CI Renamed Category'));
+          console.log('SQLITE CATEGORY CRUD TEST PASSED: Add, rename and delete location-scoped empty categories.');
 
           // The barcode page must print the batch barcode recovered from SQLite, not a stale browser-only record.
           await page.evaluate(() => show('barcodes'));
