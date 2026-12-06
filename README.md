@@ -9,7 +9,7 @@ Shekh Stock is being prepared as an offline-first Windows desktop inventory appl
 - Database schema and migrations through version 21, including a customer directory, idempotent external-import run ledger, IMEI transfers and stock-out, replacement receipts, persistent owner notifications, sale cost-confidence tracking, and immutable invoice snapshots.
 - Batch-specific selling prices, explicit current-product-price override, barcode-to-batch price selection, and cost/selling-price layer preservation through partial transfers (SQLite schema version 8).
 - First-run owner account setup and owner-only sign-in. Passwords are hashed with scrypt, repeated failed sign-ins are temporarily locked, and sessions expire.
-- Manual SQLite backup and restore, plus an optional compatibility import for genuine Shekh Stock JSON backups. The developer's old browser testing data is not required for a fresh installation.
+- Verified manual SQLite backup and restore plus automatic daily SQLite snapshots, 30-day default retention, owner-configurable destination/retention, and visible latest-backup status. An optional compatibility import accepts genuine Shekh Stock JSON backups; the developer's old browser testing data is not required for a fresh installation.
 - Owner-controlled shop/godown and product master-data APIs; product creation with opening stock is committed atomically.
 - Normalized transactional backend services for purchases, sales, IMEI-tracked mobiles, FIFO accessory costing, customer returns, damage write-offs, stock transfers, inventory overview, read-only sales history, and a permission-scoped SQLite dashboard summary API.
 - Audit records and immutable completed-sale / stock-movement history.
