@@ -359,6 +359,24 @@ jobs:
             throw new Error('SQLite catalog hydration failed after restore: ' + JSON.stringify(hydrationCheck));
           }
           console.log('SQLITE RESTORE HYDRATION TEST PASSED: Products, locations, batches, accessories and IMEIs reloaded from SQLite.');
+          const categoryPersistenceCheck = await page.evaluate(async () => {
+            const category = 'CI Empty Category';
+            db.categories = [...new Set([...(db.categories || []), category])];
+            db.categoryLocations = db.categoryLocations || {};
+            db.categoryLocations[category] = ['Shop 1'];
+            save();
+            await refreshSqliteCatalogCache();
+            return {
+              categories: catalogCategories('Shop 1'),
+              locations: db.categoryLocations[category]
+            };
+          });
+          if (!categoryPersistenceCheck.categories.includes('CI Empty Category') ||
+              !categoryPersistenceCheck.locations?.includes('Shop 1')) {
+            throw new Error('Empty category visibility was lost during SQLite catalog refresh: ' + JSON.stringify(categoryPersistenceCheck));
+          }
+          console.log('CATEGORY CACHE TEST PASSED: Zero-stock/empty category scope survives normalized SQLite catalog refresh.');
+
 
           // The barcode page must print the batch barcode recovered from SQLite, not a stale browser-only record.
           await page.evaluate(() => show('barcodes'));
