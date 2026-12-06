@@ -40,6 +40,7 @@ contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
   dispatchTransfer: input => ipcRenderer.invoke("transfer:dispatch", input),
   receiveTransfer: input => ipcRenderer.invoke("transfer:receive", input),
   createLocation: input => ipcRenderer.invoke("location:create", input),
+  deactivateLocation: input => ipcRenderer.invoke("location:deactivate", input),
   updateLocationGstin: input => ipcRenderer.invoke("location:update-gstin", input),
   getLocations: input => ipcRenderer.invoke("locations:list", input),
   createProduct: input => ipcRenderer.invoke("product:create", input),
