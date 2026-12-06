@@ -89,16 +89,19 @@ function createAuthService(db) {
     };
   }
 
-  function requireSession(token) {
+  function requireSession(token, { allowPasswordChange = false } = {}) {
     const session = sessions.get(token);
     if (!session || session.expiresAt <= Date.now()) {
       if (session) sessions.delete(token);
       throw new Error("Session expired. Please sign in again.");
     }
-    const user = db.prepare("SELECT id, username, display_name, role, assigned_location_id, is_active FROM users WHERE id = ?").get(session.userId);
+    const user = db.prepare("SELECT id, username, display_name, role, assigned_location_id, is_active, must_change_password FROM users WHERE id = ?").get(session.userId);
     if (!user || !user.is_active) {
       sessions.delete(token);
       throw new Error("This account is inactive.");
+    }
+    if (user.role === "staff" && user.must_change_password && !allowPasswordChange) {
+      throw new Error("You must change your temporary password before using the shop workspace.");
     }
     return {
       id: user.id,
@@ -112,7 +115,7 @@ function createAuthService(db) {
   function logout(token) { sessions.delete(token); }
 
   async function changePassword(token, currentPassword, newPassword) {
-    const sessionUser = requireSession(token);
+    const sessionUser = requireSession(token, { allowPasswordChange: true });
     const user = db.prepare("SELECT password_hash FROM users WHERE id = ?").get(sessionUser.id);
     if (!(await verifyPassword(currentPassword, user.password_hash))) throw new Error("Current password is incorrect.");
     const passwordHash = await hashPassword(newPassword);
