@@ -1385,10 +1385,13 @@ body.ss-desktop-mode #suppliers .panel:has(#supplierPaymentForm){display:none!im
             let chosen=await window.shekhDesktop.previewExternalImport(token);
             if(chosen.canceled)return;
             if(chosen.sheets?.length){
-              const sheetList=chosen.sheets.map((name,index)=>(index+1)+". "+name).join("\n");
-              const sheetChoice=prompt("This Excel workbook contains multiple worksheets. Choose the worksheet to import:\n"+sheetList+"\n\nEnter the number:","1");
-              if(sheetChoice===null)return;
-              const sheetName=chosen.sheets[Number(sheetChoice)-1];
+              let sheetName=chosen.sheets[0];
+              if(chosen.sheets.length>1){
+                const sheetList=chosen.sheets.map((name,index)=>(index+1)+". "+name).join("\n");
+                const sheetChoice=prompt("This Excel workbook contains multiple worksheets. Choose the worksheet to import:\n"+sheetList+"\n\nEnter the number:","1");
+                if(sheetChoice===null)return;
+                sheetName=chosen.sheets[Number(sheetChoice)-1];
+              }
               if(!sheetName){alert("Invalid worksheet selection.");return;}
               chosen=await window.shekhDesktop.selectExternalImportSheet({token,importToken:chosen.token,sheetName});
             }
