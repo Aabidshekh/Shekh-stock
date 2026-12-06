@@ -38,7 +38,7 @@ Latest browser smoke test: run #290, commit `8031464d1a49c2eec43be55c3b5d62d7d01
 
 ## Source-of-truth cutover — critical release gate
 
-The renderer still contains a compatibility state model (`shekh-stock-v3`) alongside normalized SQLite business tables. In installed Windows mode, legacy transaction entry forms are hidden, the old sales-history table is hidden, and the dashboard/reports/invoice history use normalized SQLite. Catalog screens still hydrate a compatibility cache from SQLite and a few master-data/legacy paths remain, so this is a staged cutover rather than a declaration that every screen has completed parity.
+In installed Windows mode, all active business screens use normalized SQLite services for catalog/master data, purchases, sales/invoices, returns, supplier ledger, stock-out/adjustments, damage/replacement, transfers, dashboard/reports, notifications, imports and backups. Legacy transaction forms and the legacy sales-history panel are hidden, and old Stock/History navigation redirects to normalized Purchase/Reports. The renderer retains `shekh-stock-v3` as a compatibility/UI cache for catalog cards and browser compatibility; desktop cache hydration follows normalized SQLite and active desktop writes are committed through normalized services first. Browser compatibility mode remains unchanged.
 
 Rules:
 - Never add legacy and normalized quantities or financial totals together.
@@ -50,12 +50,9 @@ Rules:
 
 ## Next implementation sequence
 
-1. Audit every visible renderer form and button against its trusted IPC handler, backend authorization, shop/location scope, and normalized service.
-2. Build parity tests for each operational module: catalog, opening stock, purchase, sale/invoice, customer return, purchase return, supplier payment, stock-out, adjustment, damage/replacement, transfer, inventory and reports.
-3. Continue catalog and remaining master-data parity audits; keep each write transactional and backend-authorized.
-4. Resolve remaining dual-write/dual-read paths one module at a time. Dashboard and Windows invoice history are already cut over; do not switch another screen until parity tests pass.
-5. CSV/XLSX mapping, sample templates and row-error export are implemented. Keep external purchase/sales history adapters out of the first release unless a real source export can be reconciled.
-6. After software-side gates pass, install on the owner's Windows PC and verify offline use, database persistence, backup/restore, second-drive recovery, multi-location isolation, scanner and printer.
+1. Software-side active-screen SQLite cutover and the current backend role/location audit are complete and covered by run #870 tests.
+2. Optional third-party purchase/sales history adapters remain deferred until a real source export can be reconciled safely; CSV/XLSX mapping, sample templates and row-error export are implemented.
+3. The remaining current-release work is owner-side Windows acceptance: install/first-run, offline persistence, automatic backup/restore, second-drive recovery, multi-location isolation, scanner and printer.
 
 ## Windows acceptance still required
 
