@@ -1312,3 +1312,31 @@ test("damaged mobile customer return retires the sold IMEI without restoring sto
   assert.equal(returnDetail.returnable_quantity,0);
   db.close();
 });
+
+test("purchase idempotency treats the purchase number as part of the saved request", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('case','Phone Case','accessory',1200)").run();
+  const commerce=createCommerceService(db,auth);
+  const purchaseInput={
+    locationId:"shop-a",
+    supplierName:"  Supplier One  ",
+    purchaseNumber:"INV-100",
+    idempotencyKey:"purchase-number-fingerprint",
+    items:[{productId:"case",quantity:4,unitCostMinor:500,unitSellingPriceMinor:1200,gstPercent:18}]
+  };
+  const created=commerce.createPurchase(owner,purchaseInput);
+  const replay=commerce.createPurchase(owner,{...purchaseInput,supplierName:"Supplier One"});
+  assert.equal(replay.replayed,true);
+  assert.equal(replay.purchaseId,created.purchaseId);
+  assert.throws(
+    ()=>commerce.createPurchase(owner,{...purchaseInput,purchaseNumber:"INV-101"}),
+    /different purchase/
+  );
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchases").get().n,1);
+  assert.equal(db.prepare("SELECT purchase_number FROM purchases").get().purchase_number,"INV-100");
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,4);
+  db.close();
+});
