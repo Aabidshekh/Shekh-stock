@@ -1007,7 +1007,7 @@ function createCommerceService(db, auth) {
     const user=auth.requireSession(token);
     if(user.role!=="owner") throw new Error("Supplier account summary is available to the owner only.");
     return db.prepare(`SELECT s.id,s.name,
-      COALESCE((SELECT SUM(p.subtotal_minor) FROM purchases p
+      COALESCE((SELECT SUM(p.total_minor) FROM purchases p
         WHERE p.status='received' AND (p.supplier_id=s.id OR (p.supplier_id IS NULL AND lower(trim(COALESCE(p.supplier_name,'')))=lower(trim(s.name))))),0) AS purchases_minor,
       COALESCE((SELECT SUM(CAST(ROUND(ri.quantity*ri.unit_cost_minor) AS INTEGER))
         FROM purchase_return_items ri JOIN purchase_returns pr ON pr.id=ri.purchase_return_id
