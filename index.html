@@ -2771,7 +2771,7 @@ async function bindNormalizedTransfer(){
 let sqliteSaleProducts=[],sqliteSaleBatches=[],sqliteSaleDevices=[],sqliteSaleCart=[];
 function renderSqliteSaleCart(){
  const body=$("sqliteSaleCartRows");if(!body)return;
- body.innerHTML=sqliteSaleCart.map((item,index)=>'<tr><td>'+esc(item.productName)+'</td><td>'+esc(item.imei||String(item.quantity)+" units")+'</td><td>'+formatMoney(item.unitPriceMinor/100)+'</td><td>'+Number(item.gstPercent)+'%</td><td>'+formatMoney(item.quantity*item.unitPriceMinor/100)+'</td><td><button type="button" class="secondary" data-sqlite-sale-remove="'+index+'">Remove</button></td></tr>').join("")||'<tr><td colspan="6">No items added yet.</td></tr>';
+ body.innerHTML=sqliteSaleCart.map((item,index)=>'<tr><td>'+esc(item.productName)+'</td><td>'+esc(item.imei||String(item.quantity)+" units")+'</td><td>'+formatMoney(item.unitPriceMinor/100)+'</td><td>'+Number(item.gstPercent)+'% '+(item.priceIncludesGst?'Inclusive':'Exclusive')+'</td><td>'+formatMoney(item.quantity*item.unitPriceMinor/100)+'</td><td><button type="button" class="secondary" data-sqlite-sale-remove="'+index+'">Remove</button></td></tr>').join("")||'<tr><td colspan="6">No items added yet.</td></tr>';
  body.querySelectorAll("[data-sqlite-sale-remove]").forEach(button=>button.addEventListener("click",()=>{sqliteSaleCart.splice(Number(button.dataset.sqliteSaleRemove),1);delete $("sqliteSaleEntryForm").dataset.requestKey;renderSqliteSaleCart();}));
 }
 async function syncSqliteSaleProduct(){
