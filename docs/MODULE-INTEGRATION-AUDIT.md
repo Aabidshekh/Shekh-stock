@@ -54,6 +54,14 @@ Rules:
 2. Optional third-party purchase/sales history adapters remain deferred until a real source export can be reconciled safely; CSV/XLSX mapping, sample templates and row-error export are implemented.
 3. The remaining current-release work is owner-side Windows acceptance: install/first-run, offline persistence, automatic backup/restore, second-drive recovery, multi-location isolation, scanner and printer.
 
+## Role and location access matrix — verified 6 December 2026
+
+- **Owner only:** product/location/category/supplier/staff administration; purchase receipt and purchase returns; supplier payments; company replacement receipts and their purchase/selling-cost entry; manual stock-out and stock adjustments; batch barcode assignment; purchase/supplier/operational history; inventory valuation, profit and owner notifications; database backup/restore; external import and legacy migration.
+- **Staff at their assigned shop:** create sales/invoices, record customer returns and damage, view assigned-shop stock/batches/available IMEIs, and view/print only their shop's invoices. Staff responses omit purchase cost, inventory valuation and profit.
+- **Transfers:** staff can request stock into their assigned shop. The owner must approve/reject and assign exact mobile IMEIs. Dispatch/receipt actions are restricted to the staff member's assigned source/destination endpoint after approval.
+- **Shared lookup only:** staff can see product selling/tax metadata needed for sales and location names needed for transfer requests; they do not receive other shops' quantities or GSTINs.
+- **Regression proof:** backend tests reject staff replacement receipts and manual stock-out; renderer tests confirm the staff workspace does not expose purchase, replacement, manual stock-out, adjustment, supplier payment/return, category, location or product-creation controls.
+
 ## Windows acceptance still required
 
 - Install and launch the installer on a real Windows PC.
@@ -82,3 +90,13 @@ Rules:
 - Windows desktop dashboard no longer paints compatibility-cache figures before normalized SQLite loads. Windows sales history hides the legacy compatibility table and filters the normalized SQLite invoice records, including the selected-date total.
 - Browser smoke run #265 passed on the parent UI commit, including dashboard calendar ranges, manual date lookup and restored SQLite catalog hydration.
 - Remaining software gates are full catalog/master-data parity and the complete role/location audit; real Windows install, offline persistence, second-drive recovery and physical scanner/printer checks remain owner-side acceptance work.
+
+
+## Final software-side verification — 6 December 2026 (run #870)
+- Verified commit: `03c493ec7c3c564ac8e6c55d4fe919521df610e8` on `desktop-foundation`.
+- **175/175 automated tests passed** (0 failures); npm dependency advisory review reported **0 vulnerabilities**.
+- Windows x64 NSIS installer built and uploaded as artifact `15990090264` (14-day retention). The branded Windows icon is configured; no default Electron icon fallback was reported in the build log.
+- Staff cannot create company replacement receipts or set replacement purchase/selling prices; manual stock-out is owner-only. Staff can continue assigned-shop sale, customer return and damage workflows; transfer stock movement remains owner-approved and location-scoped.
+- New renderer regression coverage verifies the dedicated staff workspace does not expose owner-only mutation controls.
+- Browser smoke run #290 on commit `8031464d1a49c2eec43be55c3b5d62d7d0147733` passed.
+- Software-side source-of-truth cutover and current business-level role/location audit are complete. Real Windows PC acceptance remains outstanding and is intentionally left to the owner.
