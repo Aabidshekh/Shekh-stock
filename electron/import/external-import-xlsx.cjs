@@ -68,7 +68,7 @@ function readZipEntries(input) {
       const localFlags=buffer.readUInt16LE(localOffset+6),localMethod=buffer.readUInt16LE(localOffset+8);
       const localNameLength = buffer.readUInt16LE(localOffset + 26);
       const localExtraLength = buffer.readUInt16LE(localOffset + 28);
-      const localName=buffer.toString(flags&0x800?"utf8":"latin1",localOffset+30,localOffset+30+localNameLength).replace(/\\\\/g,"/");
+      const localName=buffer.toString(flags&0x800?"utf8":"latin1",localOffset+30,localOffset+30+localNameLength).replace(/\\/g,"/");
       const dataStart = localOffset + 30 + localNameLength + localExtraLength;
       const dataEnd = dataStart + compressedSize;
       if(localName!==name||localFlags!==flags||localMethod!==method||localOffset>=centralOffset||dataEnd>centralOffset)throw new Error("The Excel workbook contains an inconsistent or truncated ZIP entry.");
