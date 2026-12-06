@@ -176,3 +176,26 @@ test("GST-exclusive taxable revenue drives profit and dashboard profit, not the 
   assert.equal(details.sale.taxable_total_minor,11800);
   assert.equal(details.items[0].taxable_line_minor,11800);
 });
+
+
+test("discount allocation keeps GST, taxable line values and invoice totals in exact paise balance",async()=>{
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner-rounding",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner-rounding",password:TEST_PASSWORD})).token;
+  db.prepare("INSERT INTO locations(id,name,type,gstin) VALUES ('shop-rounding','Shop Rounding','shop','08ABCDE1234F1Z5')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor,gst_percent) VALUES ('round-p1','Accessory 18','accessory',5000,10000,18),('round-p2','Accessory 5','accessory',6000,11800,5)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-rounding",supplierName:"Supplier",items:[
+    {productId:"round-p1",quantity:1,unitCostMinor:5000,unitSellingPriceMinor:10000},
+    {productId:"round-p2",quantity:1,unitCostMinor:6000,unitSellingPriceMinor:11800}
+  ]});
+  const sale=commerce.createSale(owner,{locationId:"shop-rounding",invoiceType:"gst",discountMinor:1000,customerStateCode:"08",items:[
+    {productId:"round-p1",quantity:1,unitPriceMinor:10000,gstPercent:18},
+    {productId:"round-p2",quantity:1,unitPriceMinor:11800,gstPercent:5}
+  ]});
+  const header=db.prepare("SELECT subtotal_minor,discount_minor,tax_minor,total_minor,taxable_total_minor FROM sales WHERE id=?").get(sale.saleId);
+  const lines=db.prepare("SELECT line_total_minor,taxable_line_minor FROM sale_items WHERE sale_id=? ORDER BY rowid").all(sale.saleId);
+  assert.deepEqual(header,{subtotal_minor:21800,discount_minor:1000,tax_minor:2280,total_minor:23080,taxable_total_minor:20800});
+  assert.equal(lines.reduce((sum,row)=>sum+row.taxable_line_minor,0),header.taxable_total_minor);
+  assert.equal(lines.reduce((sum,row)=>sum+row.line_total_minor,0),header.total_minor);
+});
