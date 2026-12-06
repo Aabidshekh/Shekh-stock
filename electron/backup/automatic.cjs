@@ -3,7 +3,7 @@ const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const Database = require("better-sqlite3");
 
-const BACKUP_NAME = /^automatic-\d{4}-\d{2}-\d{2}\.sqlite$/;
+const BACKUP_NAME = /^automatic-\\d{4}-\\d{2}-\\d{2}\\.sqlite$/;
 
 function verifySQLiteBackup(filePath) {
   let snapshot;
@@ -20,12 +20,15 @@ function verifySQLiteBackup(filePath) {
 
 function createAutomaticBackupService({ database, backupDirectory, retentionDays = 30, clock = () => new Date(), fileSystem = fs, verifyBackup = verifySQLiteBackup }) {
   if (!database || typeof database.backup !== "function") throw new Error("A SQLite backup provider is required.");
-  if (!backupDirectory || typeof backupDirectory !== "string") throw new Error("A backup directory is required.");
+  if (!backupDirectory || typeof backupDirectory !== "string" || !path.isAbsolute(backupDirectory)) throw new Error("An absolute backup directory is required.");
   if (typeof verifyBackup !== "function") throw new Error("A backup verification function is required.");
   if (!Number.isInteger(retentionDays) || retentionDays < 1 || retentionDays > 365) throw new Error("Backup retention must be between 1 and 365 days.");
 
+  let activeDirectory = path.resolve(backupDirectory);
+  let activeRetentionDays = retentionDays;
   let running = null;
   let lastBackupDate = null;
+  let lastError = null;
 
   async function runIfDue() {
     if (running) return running;
@@ -33,8 +36,8 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
     if (lastBackupDate === today) return { skipped: true, reason: "already-backed-up-today" };
 
     running = (async () => {
-      await fileSystem.mkdir(backupDirectory, { recursive: true });
-      const finalPath = path.join(backupDirectory, `automatic-${today}.sqlite`);
+      await fileSystem.mkdir(activeDirectory, { recursive: true });
+      const finalPath = path.join(activeDirectory, `automatic-${today}.sqlite`);
       const temporaryPath = finalPath + ".partial";
       try {
         try {
@@ -42,10 +45,9 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
           if (existing.isFile() && existing.size > 0) {
             if (await verifyBackup(finalPath) === true) {
               lastBackupDate = today;
+              lastError = null;
               return { skipped: true, reason: "today-backup-already-exists", filePath: finalPath };
             }
-            // Preserve an invalid same-day snapshot for diagnosis; never silently
-            // overwrite the only copy that may contain recoverable SQLite pages.
             const quarantinePath = finalPath + ".corrupt-" + clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID();
             await fileSystem.rename(finalPath, quarantinePath);
           } else {
@@ -59,20 +61,22 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
         if (verified !== true) throw new Error("Automatic backup failed SQLite integrity verification.");
         await fileSystem.rename(temporaryPath, finalPath);
         lastBackupDate = today;
+        lastError = null;
       } catch (error) {
         try { await fileSystem.unlink(temporaryPath); } catch {}
+        lastError = error.message || "Automatic backup failed.";
         throw error;
       }
 
-      const entries = await fileSystem.readdir(backupDirectory, { withFileTypes: true });
+      const entries = await fileSystem.readdir(activeDirectory, { withFileTypes: true });
       const valid = entries
         .filter(entry => entry.isFile() && BACKUP_NAME.test(entry.name))
         .map(entry => ({ name: entry.name, date: entry.name.slice("automatic-".length, -".sqlite".length) }))
         .sort((a, b) => b.date.localeCompare(a.date));
-      for (const old of valid.slice(retentionDays)) {
-        await fileSystem.unlink(path.join(backupDirectory, old.name));
+      for (const old of valid.slice(activeRetentionDays)) {
+        await fileSystem.unlink(path.join(activeDirectory, old.name));
       }
-      return { skipped: false, filePath: finalPath, retained: Math.min(valid.length, retentionDays) };
+      return { skipped: false, filePath: finalPath, retained: Math.min(valid.length, activeRetentionDays) };
     })();
 
     try { return await running; }
@@ -81,7 +85,38 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
 
   function waitForIdle() { return running || Promise.resolve(null); }
 
-  return { runIfDue, waitForIdle };
+  async function configure({ directory, retentionDays: nextRetentionDays }) {
+    if (typeof directory !== "string" || !path.isAbsolute(directory)) throw new Error("Choose a valid absolute backup folder.");
+    if (!Number.isInteger(nextRetentionDays) || nextRetentionDays < 1 || nextRetentionDays > 365) throw new Error("Backup retention must be between 1 and 365 days.");
+    await waitForIdle();
+    activeDirectory = path.resolve(directory);
+    activeRetentionDays = nextRetentionDays;
+    lastBackupDate = null;
+    lastError = null;
+    return getStatus();
+  }
+
+  async function getStatus() {
+    let latestBackup = null;
+    try {
+      const entries = await fileSystem.readdir(activeDirectory, { withFileTypes: true });
+      const candidates = entries.filter(entry => entry.isFile() && BACKUP_NAME.test(entry.name))
+        .map(entry => ({ name: entry.name, date: entry.name.slice("automatic-".length, -".sqlite".length) }))
+        .sort((a, b) => b.date.localeCompare(a.date));
+      for (const candidate of candidates) {
+        const filePath = path.join(activeDirectory, candidate.name);
+        if (await verifyBackup(filePath) !== true) continue;
+        const info = await fileSystem.stat(filePath);
+        latestBackup = { filePath, date: candidate.date, modifiedAt: info.mtime.toISOString(), sizeBytes: info.size };
+        break;
+      }
+    } catch (error) {
+      if (error.code !== "ENOENT") lastError = error.message || "Could not read the automatic backup folder.";
+    }
+    return { backupDirectory: activeDirectory, retentionDays: activeRetentionDays, latestBackup, lastError };
+  }
+
+  return { runIfDue, waitForIdle, configure, getStatus };
 }
 
 module.exports = { createAutomaticBackupService, verifySQLiteBackup };
