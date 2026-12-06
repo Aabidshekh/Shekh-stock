@@ -112,7 +112,7 @@ test("schema v25 backfills location scopes and category names for existing produ
   const opened = openDatabase(directory);
   const db = opened.db;
   try {
-    assert.equal(opened.schemaVersion, 26);
+    assert.equal(opened.schemaVersion, 27);
     db.exec("DROP TABLE catalog_categories;");
     db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
     db.prepare("INSERT INTO products(id,name,category,product_type) VALUES ('scoped','Tempered Glass','Glass','accessory'),('unscoped','Old Cable','Cables','accessory')").run();
