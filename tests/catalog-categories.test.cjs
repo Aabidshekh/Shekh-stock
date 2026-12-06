@@ -81,7 +81,7 @@ test("new products and purchases automatically establish their location category
     const commerce = createCommerceService(db, auth);
     await auth.setupFirstOwner({ username: "owner", displayName: "Owner", password: "Correct-Horse-42!" });
     const owner = (await auth.login({ username: "owner", password: "Correct-Horse-42!" })).token;
-    db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+    db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
     const created = commerce.createProductWithOpeningStock(owner, {
       locationId: "shop-a",
       product: { name: "USB Cable", productType: "accessory", category: "Cables", purchasePriceMinor: 100, sellingPriceMinor: 200 },
@@ -89,6 +89,9 @@ test("new products and purchases automatically establish their location category
     });
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM product_location_catalog WHERE product_id=? AND location_id='shop-a'").get(created.product.id).n, 1);
     assert.equal(commerce.listCatalogCategories(owner, "shop-a").some(row => row.name === "Cables"), true);
+    commerce.createPurchase(owner,{locationId:"shop-b",supplierName:"Supplier",items:[{productId:created.product.id,quantity:1,unitCostMinor:100,unitSellingPriceMinor:200}]});
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM product_location_catalog WHERE product_id=? AND location_id='shop-b'").get(created.product.id).n,1);
+    assert.equal(commerce.listCatalogCategories(owner,"shop-b").some(row=>row.name==="Cables"),true);
   } finally {
     opened.close();
     fs.rmSync(directory, { recursive: true, force: true });
