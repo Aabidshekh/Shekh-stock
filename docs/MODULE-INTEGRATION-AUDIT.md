@@ -158,3 +158,11 @@ Do not delete or bypass the compatibility `db` model, do not switch Dashboard KP
 - All **123/123 automated tests passed**, with zero failures and zero skips.
 - Dependency advisory review passed; Windows x64 NSIS installer uploaded as artifact `15976082693` (14-day retention).
 - Browser smoke run #219 passed after adding returned-good/damaged quantities to read-only SQLite invoice details.
+
+
+## CI verification update — 6 December 2026 (run #585)
+
+- Commit `3e7631c8ec14c5b2de08953b2b4039255eef1694` completed Windows workflow run #585 successfully.
+- All **123/123 automated tests passed**, with zero failures and zero skips.
+- Dependency advisory review passed; Windows x64 NSIS installer uploaded as artifact `15975689430` (14-day retention).
+- Profit-summary regression coverage confirms only good customer returns restore cost credit; damaged returns keep their cost in COGS and appear separately in damage loss.
