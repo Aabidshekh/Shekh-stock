@@ -159,7 +159,6 @@ function createCommerceService(db, auth) {
     const subtotal=prepared.reduce((sum,item)=>sum+item.line,0);
     const discount=input.discountMinor===undefined?0:input.discountMinor;
     if (!Number.isSafeInteger(discount)||discount<0||discount>subtotal) throw new Error("Discount must be a valid amount not greater than the subtotal.");
-    const discountedSubtotal=subtotal-discount;
     let allocatedDiscount=0,allocatedSubtotal=0;
     const taxableLines=prepared.map((item,index)=>{
       allocatedSubtotal+=item.line;
