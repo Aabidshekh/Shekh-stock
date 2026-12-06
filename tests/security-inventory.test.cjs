@@ -1176,7 +1176,14 @@ test("damaged accessory customer return is recorded separately and never re-ente
   assert.equal(damage.unit_cost_minor,500);
   assert.equal(db.prepare("SELECT item_condition FROM sale_return_items WHERE return_id=?").get(returned.returnId).item_condition,"damaged");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM damage_records WHERE sale_return_id=?").get(returned.returnId).n,1);
-  assert.equal(commerce.getSaleDetails(owner,sale.saleId).items[0].returnable_quantity,0);
+  const replacement=commerce.createReplacement(owner,{damageRecordId:damage.id,quantity:1,unitCostMinor:700,unitSellingPriceMinor:900,companyName:"Brand Warranty",note:"Replacement for damaged customer return",idempotencyKey:"replacement-for-return-case"});
+  assert.ok(replacement.replacementId);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,3);
+  assert.equal(db.prepare("SELECT returned_damaged_quantity FROM sale_items WHERE id=?").get(saleItem.id).returned_damaged_quantity,undefined);
+  const returnDetail=commerce.getSaleDetails(owner,sale.saleId).items[0];
+  assert.equal(returnDetail.returned_good_quantity,0);
+  assert.equal(returnDetail.returned_damaged_quantity,1);
+  assert.equal(returnDetail.returnable_quantity,0);
   db.close();
 });
 
@@ -1197,7 +1204,16 @@ test("damaged mobile customer return retires the sold IMEI without restoring sto
   assert.equal(damagedDevice.location_id,null);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
   assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE product_id='phone'").get().quantity_remaining,0);
-  assert.equal(db.prepare("SELECT device_id FROM damage_records WHERE sale_return_id=?").get(returned.returnId).device_id,device.id);
-  assert.equal(commerce.getSaleDetails(owner,sale.saleId).items[0].returnable_quantity,0);
+  const damage=db.prepare("SELECT * FROM damage_records WHERE sale_return_id=?").get(returned.returnId);
+  assert.equal(damage.device_id,device.id);
+  const replacement=commerce.createReplacement(owner,{damageRecordId:damage.id,quantity:1,imei:"123456789012347",unitCostMinor:95000,unitSellingPriceMinor:120000,companyName:"Brand Warranty",idempotencyKey:"replacement-phone-return"});
+  assert.ok(replacement.replacementId);
+  assert.equal(db.prepare("SELECT status FROM devices WHERE imei='123456789012347'").get().status,"in_stock");
+  assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(device.id).status,"damaged");
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,1);
+  const returnDetail=commerce.getSaleDetails(owner,sale.saleId).items[0];
+  assert.equal(returnDetail.returned_good_quantity,0);
+  assert.equal(returnDetail.returned_damaged_quantity,1);
+  assert.equal(returnDetail.returnable_quantity,0);
   db.close();
 });
