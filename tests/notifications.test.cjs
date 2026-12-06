@@ -11,7 +11,7 @@ const {createOwnerNotificationService}=require("../electron/notifications/servic
 
 async function loginStaff(auth,username,password){
   const first=await auth.login({username,password});
-  if(!first.user.mustChangePassword)return first.token;
+  if(first.user.role!=="staff"||!first.user.mustChangePassword)return first.token;
   const changedPassword=password+"-Changed!";
   await auth.changePassword(first.token,password,changedPassword);
   return (await auth.login({username,password:changedPassword})).token;
