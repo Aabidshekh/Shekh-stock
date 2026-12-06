@@ -2385,10 +2385,18 @@ async function refreshNormalizedDashboardSummary(){
    if(row.profit_minor==null)profitByKey.set(key,null);
    else if(profitByKey.get(key)!==null)profitByKey.set(key,profitByKey.get(key)+Number(row.profit_minor)/100);
   });
-  const sv=keys.map(key=>salesByKey.get(key)||0),pv=keys.map(key=>profitByKey.has(key)?(profitByKey.get(key)??0):0);
-  const max=Math.max(1,...sv,...pv),W=640,H=220,pad=38,step=(W-pad*2)/Math.max(1,labels.length-1);
+  const sv=keys.map(key=>salesByKey.get(key)||0),pv=keys.map(key=>profitByKey.has(key)?profitByKey.get(key):0);
+  const max=Math.max(1,...sv,...pv.filter(value=>value!==null)),W=640,H=220,pad=38,step=(W-pad*2)/Math.max(1,labels.length-1);
   const pts=values=>values.map((value,index)=>(pad+index*step)+","+(H-28-value/max*(H-58))).join(" ");
-  if($("salesProfitChart"))$("salesProfitChart").innerHTML='<svg viewBox="0 0 '+W+' '+H+'"><defs><linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a33cf0" stop-opacity=".28"/><stop offset="1" stop-color="#a33cf0" stop-opacity="0"/></linearGradient></defs>'+[0,1,2,3,4].map(index=>'<line x1="'+pad+'" x2="'+(W-pad)+'" y1="'+(H-28-index*(H-58)/4)+'" y2="'+(H-28-index*(H-58)/4)+'" stroke="#ece8f5"/>').join("")+'<polygon points="'+pad+","+(H-28)+" "+pts(sv)+" "+(W-pad)+","+(H-28)+'" fill="url(#salesFill)"/><polyline points="'+pts(sv)+'" fill="none" stroke="#9634ec" stroke-width="4" stroke-linecap="round"/><polyline points="'+pts(pv)+'" fill="none" stroke="#18b94c" stroke-width="4" stroke-linecap="round"/>'+sv.map((value,index)=>'<circle cx="'+(pad+index*step)+'" cy="'+(H-28-value/max*(H-58))+'" r="4" fill="#fff" stroke="#9634ec" stroke-width="3"/><text x="'+(pad+index*step)+'" y="'+Math.max(12,H-40-value/max*(H-58))+'" text-anchor="middle" font-size="10" font-weight="600" fill="#6f36a8">'+(value>0?formatMoney(value):"")+'</text>').join("")+labels.map((label,index)=>'<text x="'+(pad+index*step)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" fill="#77718f">'+label+'</text>').join("")+'</svg>';
+  const profitSegments=[];let profitSegment=[];
+  pv.forEach((value,index)=>{
+   if(value===null){if(profitSegment.length>1)profitSegments.push(profitSegment.join(" "));profitSegment=[];return;}
+   profitSegment.push((pad+index*step)+","+(H-28-value/max*(H-58)));
+  });
+  if(profitSegment.length>1)profitSegments.push(profitSegment.join(" "));
+  const profitLines=profitSegments.map(points=>'<polyline points="'+points+'" fill="none" stroke="#18b94c" stroke-width="4" stroke-linecap="round"/>').join("");
+  if($("salesProfitChart"))$("salesProfitChart").innerHTML='<svg viewBox="0 0 '+W+' '+H+'"><defs><linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a33cf0" stop-opacity=".28"/><stop offset="1" stop-color="#a33cf0" stop-opacity="0"/></linearGradient></defs>'+[0,1,2,3,4].map(index=>'<line x1="'+pad+'" x2="'+(W-pad)+'" y1="'+(H-28-index*(H-58)/4)+'" y2="'+(H-28-index*(H-58)/4)+'" stroke="#ece8f5"/>').join("")+'<polygon points="'+pad+","+(H-28)+" "+pts(sv)+" "+(W-pad)+","+(H-28)+'" fill="url(#salesFill)"/><polyline points="'+pts(sv)+'" fill="none" stroke="#9634ec" stroke-width="4" stroke-linecap="round"/>'+profitLines+sv.map((value,index)=>'<circle cx="'+(pad+index*step)+'" cy="'+(H-28-value/max*(H-58))+'" r="4" fill="#fff" stroke="#9634ec" stroke-width="3"/><text x="'+(pad+index*step)+'" y="'+Math.max(12,H-40-value/max*(H-58))+'" text-anchor="middle" font-size="10" font-weight="600" fill="#6f36a8">'+(value>0?formatMoney(value):"")+'</text>').join("")+labels.map((label,index)=>'<text x="'+(pad+index*step)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" fill="#77718f">'+label+'</text>').join("")+'</svg>';
+  if(pv.some(value=>value===null)&&$("salesProfitChart"))$("salesProfitChart").insertAdjacentHTML("beforeend",'<p class="muted">Profit line has gaps where purchase cost is unverified.</p>');
   if(!sv.some(value=>value>0)&&$("salesProfitChart"))$("salesProfitChart").insertAdjacentHTML("beforeend",'<div class="dashboard-empty-state">Sales and profit trend will appear here after transactions are recorded.</div>');
  }catch(error){
   if(requestId===normalizedDashboardRequestId)console.warn("Normalized SQLite dashboard refresh failed:",error);
