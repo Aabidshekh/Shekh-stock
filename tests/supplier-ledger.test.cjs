@@ -64,6 +64,29 @@ test("owner can record supplier payment and purchase return with stock, batch an
   db.close();
 });
 
+test("supplier directory and ledger are normalized, audited and owner-only", async () => {
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner",password:TEST_PASSWORD})).token;
+  const ledger=createSupplierLedgerService(db,auth);
+  const created=ledger.createSupplier(owner,{name:"Vendor A",phone:"9876543210",gstin:"27AAPFU0939F1ZV",address:"Jaipur",note:"Primary vendor"});
+  assert.equal(created.name,"Vendor A");
+  assert.equal(ledger.listSuppliers(owner).length,1);
+  assert.throws(()=>ledger.createSupplier(owner,{name:" vendor a "}),/already exists/);
+  const updated=ledger.updateSupplier(owner,{supplierId:created.id,name:"Vendor A Updated",phone:"9876543211",gstin:"",address:"Jaipur City"});
+  assert.equal(updated.name,"Vendor A Updated");
+  assert.equal(ledger.listSuppliers(owner)[0].phone,"9876543211");
+  assert.deepEqual(ledger.getSupplierLedger(owner,created.id),[]);
+  await auth.createStaff(owner,{username:"staff",displayName:"Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>ledger.listSuppliers(staff),/Owner permission/);
+  assert.throws(()=>ledger.createSupplier(staff,{name:"Nope"}),/Owner permission/);
+  assert.throws(()=>ledger.updateSupplier(staff,{supplierId:created.id,name:"Nope"}),/Owner permission/);
+  assert.throws(()=>ledger.getSupplierLedger(staff,created.id),/Owner permission/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE entity_type='supplier'").get().n,2);
+  db.close();
+});
+
 test("supplier ledger writes reject staff, invalid amounts and over-returns without partial stock changes", async () => {
   const {db,auth}=setup();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:TEST_PASSWORD});
