@@ -24,24 +24,27 @@ function calculateLegacySaleTotals(sale) {
   if (!Number.isSafeInteger(subtotalMinor)) throw new Error("Sale subtotal exceeds the safe invoice amount.");
   const discountMinor = moneyToMinor(sale?.discount ?? 0);
   if (discountMinor === null || discountMinor > subtotalMinor) throw new Error("Sale discount is invalid or exceeds its subtotal.");
-  let gstMinor = 0, taxableMinor = 0, totalMinor = 0;
-  const lineDetails = lines.map(line => {
-    const discountShare = subtotalMinor ? discountMinor * line.lineMinor / subtotalMinor : 0;
+  let gstMinor = 0, taxableMinor = 0, totalMinor = 0, allocatedDiscount = 0;
+  const lineDetails = lines.map((line,index) => {
+    const discountShare = index === lines.length - 1
+      ? discountMinor - allocatedDiscount
+      : Math.round(subtotalMinor ? discountMinor * line.lineMinor / subtotalMinor : 0);
+    allocatedDiscount += discountShare;
     const grossMinor = Math.max(0, line.lineMinor - discountShare);
     let taxable = grossMinor, tax = 0, total = grossMinor;
     if (gstEnabled) {
       if (line.taxType === "inclusive") {
-        taxable = line.rate ? grossMinor / (1 + line.rate / 100) : grossMinor;
+        taxable = line.rate ? Math.round(grossMinor / (1 + line.rate / 100)) : grossMinor;
         tax = grossMinor - taxable;
       } else {
-        tax = taxable * line.rate / 100;
+        tax = Math.round(taxable * line.rate / 100);
         total = taxable + tax;
       }
     }
     gstMinor += tax;
     taxableMinor += taxable;
     totalMinor += total;
-    return { taxMinor:Math.round(tax), totalMinor:Math.round(total), taxableMinor:Math.round(taxable) };
+    return { taxMinor:tax, totalMinor:total, taxableMinor:taxable };
   });
   const result = {
     subtotalMinor,
