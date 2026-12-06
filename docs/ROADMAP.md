@@ -127,11 +127,23 @@
 - [ ] Android interface using the same permissions and central API.
 - [ ] iPhone support after the Windows and Android workflows are stable.
 
+## Approved future product expansion (planning accepted; not current release scope)
+- [ ] **Separate Repairing Workspace:** distinct dashboard/navigation, one-click switching from Stock Management, repair jobs, repair-parts stock, customer/device intake, IMEI/model/problem details, technicians, parts usage, labour charges, payments, repair status, invoices and reports. Share core customers and inventory where appropriate; keep repair profit separate from normal sales.
+- [ ] **Multi-Business Profiles:** activation-time business selection for Mobile, Medical, Grocery, Clothing, Electronics, or Other. Keep a business-neutral core (users, locations, products, inventory, purchases, sales, invoices, reports, backups) and enable industry-specific modules/settings (e.g. mobile IMEI/repairing, medical batch/expiry, grocery weight/expiry, clothing size/colour).
+- [ ] Allow changing business profile later only through a compatibility-checked migration.
+- [ ] Architecture planning may happen during current work, but implementation starts after the Mobile Shop release is stable. Do not delay current release work with these future modules.
+
 ## Verified current status
-The latest GitHub Actions run #562 for commit `3d8f29bb768b7c142e60f20d6e2ef8200578e53f` (6 December 2026) completed successfully: 117/117 automated tests passed, dependency review passed, and the Windows x64 NSIS installer was built and uploaded as artifact `15975368193` (14-day retention). Browser smoke run #215 also passed. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
+Latest verified Windows build workflow #599 for commit `f9c694d3b2a7239e5f534247ae5d78295c89b562` completed successfully on 6 December 2026:
+- 125/125 automated tests passed; 0 failures and 0 skips.
+- Dependency advisory review passed with 0 vulnerabilities.
+- Windows x64 NSIS installer built and uploaded as artifact `15978116911` (14-day retention).
+- Browser smoke test #225 passed on the renderer fix commit.
+- Installer is unsigned because no code-signing certificate is configured.
 
-The desktop app has owner sign-in, SQLite persistence, versioned schema migrations through v21, immutable legacy JSON archive/staging, and owner-only migration preview and staging actions. The old browser testing dataset is not required for a fresh installation. Catalog, stock, batches, IMEIs and historical transactions can be staged with verified backups and replay protection, but reconciliation of record counts, batch totals, IMEI identities, location balances and financial totals remains a release gate. Normalized purchase, multi-item sale, customer return, supplier ledger, purchase return, stock-out, adjustment, transfer, damage, replacement, inventory overview, sales history, owner notifications and dashboard summary APIs/forms are present. The compatibility dashboard and several legacy owner workflows remain active alongside normalized forms; they have not yet been cut over as the sole source of truth. Staff accounts sign into a separate shop-scoped workspace only. Do not use this development build as the only live-business record system until the remaining cutover and physical Windows acceptance tests are complete.
+The dashboard is now bound to normalized SQLite summaries/inventory while retaining its approved layout. Saved SQLite invoice history is read-only and printable. Normalized forms/services cover purchases, sales, returns, supplier ledger, stock-out, adjustments, transfers, damage/replacements, inventory, notifications and backup controls. However, legacy compatibility write paths and separate normalized forms still coexist; full source-of-truth cutover and parity checks remain release gates.
 
+The old browser testing dataset is not required for a fresh installation. Legacy migration is optional and must remain backup-protected and reconciliation-gated. Do not use this development build as the only live-business record system until remaining cutover and real Windows acceptance checks are complete.
 
 ## Code audit findings — 6 December 2026
 - [x] Confirmed current desktop branch tree and latest Windows CI run #562; schema version is 21.
