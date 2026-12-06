@@ -47,7 +47,7 @@ They are not yet interchangeable. A normalized record is not automatically refle
 | GST invoices | Legacy invoice rendering and normalized sale invoice snapshots | `invoice_type`, GSTIN/state/payment snapshots in schema v20 | Backend snapshot fields exist; validate full UI tax calculation, seller GSTIN permissions, and invoice output |
 | External CSV import | Owner-only import wizard | Profile mapping, preview, duplicate policy, backup-before-commit | Integrated for supported profiles; expand profiles only against actual export formats |
 | Legacy backup migration | Owner-only preview and staged import buttons | Catalog, stock, transaction planners and reconciliation | Safety-gated; staging does not switch active screens. Old `main` browser data is not required for this project |
-| Backup / restore | Owner-only toolbar controls | Verified manual backup/restore, daily automatic snapshots, selectable destination, configurable retention, integrity-checked latest-backup status | Backend and focused tests implemented; latest configuration changes awaiting CI; verify on actual Windows machine and second-disk target |
+| Backup / restore | Owner-only toolbar controls | Verified manual backup/restore, daily automatic snapshots, selectable destination, configurable retention, integrity-checked latest-backup status | Backend and focused tests passed in Windows CI run #560 (116/116); verify on actual Windows machine and second-disk target |
 
 ## Confirmed safety boundaries
 
@@ -107,3 +107,13 @@ Do not delete or bypass the compatibility `db` model, do not switch Dashboard KP
 - The installer is unsigned because no code-signing certificate is configured.
 - The run verifies compilation, automated behavior, and packaging only. Actual install/launch, first-owner setup, offline persistence, restore, second-disk backup, barcode scanner and printer testing remain physical-PC acceptance tasks.
 - Staff mobile stock requests are quantity-only; owner approval assigns the exact IMEIs before dispatch. Regression tests now cover duplicate/reserved IMEI protection and the full request/dispatch/receipt path.
+
+
+## CI verification update — 6 December 2026 (run #560)
+
+- Commit `98e139687a4ab19545dc9dac3ac258fbccef1484` completed Windows workflow run #560 successfully.
+- All **116/116 automated tests passed**, with zero failures and zero skips.
+- Dependency advisory review passed; Windows x64 NSIS installer built and uploaded as artifact `15974994433` (14-day retention).
+- Owner-only automatic backup folder/retention configuration, persisted settings, latest verified backup status, and safe retention pruning are included in this verified build.
+- Browser smoke test for the owner/staff UI changes passed in workflow run #556 / UI run #214.
+- The installer remains unsigned because no code-signing certificate is configured. Real-PC install, offline persistence, restore, second-drive, barcode scanner and printer acceptance tests remain outstanding.
