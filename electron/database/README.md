@@ -4,7 +4,7 @@ The desktop app keeps its database under Electron's per-user application data di
 
 ## Current schema
 
-The current schema is version **27**. The initial schema creates locations, users, products, inventory balances, stock movements, IMEI devices, sales, sale items, transfers, transfer items, audit logs, and app settings.
+The current schema is version **28**. The initial schema creates locations, users, products, inventory balances, stock movements, IMEI devices, sales, sale items, transfers, transfer items, audit logs, and app settings.
 
 Numbered migrations add:
 - FIFO cost batches and immutable stock movement, audit, and completed-sale protections.
@@ -25,6 +25,7 @@ Numbered migrations add:
 - Location-scoped normalized category catalog and product-location category scopes (schema v25).
 - Stable supplier IDs linked to normalized purchases (schema v26).
 - GST snapshots and cumulative paise allocation on supplier purchase returns, so returned tax credits reconcile to the original purchase line even across partial returns (schema v27).
+- Normalized product icon, HSN code and GST-inclusive/exclusive selling-price type, plus an immutable per-sale-line flag recording whether the entered price included GST (schema v28).
 
 Quantities are stored as numeric values with application-level whole-unit validation for the current phone/accessory inventory workflows. Currency values are stored as integer minor units (paise) to avoid floating-point currency errors.
 
