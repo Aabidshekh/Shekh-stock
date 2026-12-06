@@ -139,13 +139,13 @@
 
 ## Verified current status
 
-Latest verified Windows product build: run #612 on commit `907a933156ad8a2fb59b38d8778cce234fd5f874` (6 December 2026):
-- 127/127 automated tests passed, with 0 failures and 0 skips.
-- Dependency advisory review passed.
+Latest verified Windows product build: run #725 on commit `13b7685cf8c466d91fb06eafe67061b9950144ef` (6 December 2026):
+- 155/155 automated tests passed, with 0 failures and 0 skips.
+- Dependency advisory review reported 0 vulnerabilities.
 - Windows x64 NSIS installer built and uploaded as artifact `15985288054` (14-day retention).
 - Browser smoke run #265 on commit `295f39244e7dc286c42d12eb4e65a8c08c965381` passed, including dashboard date-range and SQLite restore-hydration checks.
 - Restore hydration coverage verifies locations, products, batches, accessory balances, IMEI devices and category-location visibility are restored into the renderer cache.
-- Installer is unsigned because no code-signing certificate is configured.
+- The branded Windows icon is configured; the installer remains unsigned because no code-signing certificate is configured.
 
 The approved Dashboard layout remains unchanged and installed Windows mode reads its summary/inventory only from normalized SQLite; the compatibility first-paint fallback is removed from desktop mode. Browser compatibility behavior remains separate. Normalized forms/services cover purchases, sales, returns, supplier ledger, stock-out, adjustments, transfers, damage/replacements, inventory, notifications and backup controls. Legacy compatibility paths still coexist with normalized paths, so full source-of-truth cutover and module parity remain release gates.
 
@@ -155,11 +155,11 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - [x] Confirmed current desktop branch and schema version 24.
 - [x] Confirmed normalized SQLite dashboard summary and inventory APIs are exposed through the preload bridge and trusted IPC handlers.
 - [x] Confirmed the visible approved dashboard refreshes its KPIs, stock overview, sales/profit chart, low-stock rows, top products and recent invoices from normalized SQLite data; desktop mode does not paint compatibility figures first.
-- [x] Owner sign-in hydrates the renderer catalog, shop/location list, stock batches, batch barcodes, accessories and mobile IMEIs from normalized SQLite; browser smoke test #234 verifies hydration after a restore.
+- [x] Owner sign-in hydrates the renderer catalog, shop/location list, stock batches, batch barcodes, accessories and mobile IMEIs from normalized SQLite; browser smoke test #265 verifies hydration after a restore.
 - [x] Added normalized dashboard-versus-invoice-history reconciliation tests for overall and shop-scoped date ranges.
 - [x] Confirmed damage loss is shown separately from gross profit and incomplete purchase-cost data is not treated as verified profit.
 - [x] Confirmed read-only normalized invoice history has a print action; Windows mode hides the legacy history panel and filters normalized invoices by search/date.
-- [ ] Audit every remaining visible screen and mutation path against normalized services, including authorization and location scope.
+- [ ] Audit every remaining visible screen and mutation path against normalized services, including authorization and location scope. Static renderer-to-preload method parity is now regression-tested; remaining work is business-level authorization and location scope for each mutation.
 - [x] Add catalog, physical stock, batch, exact IMEI and transaction reconciliation gates; real legacy data is optional and is only activated after the owner-run checks pass.
 - [ ] Complete source-of-truth cutover so legacy compatibility and normalized forms no longer offer competing writes for the same operation.
 - [x] Complete XLSX reading, sheet selection, in-app field mapping, sample templates and downloadable row-error reports.
@@ -178,7 +178,8 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - [x] Static contract audit confirms all 58 `ipcRenderer.invoke` channels exposed by `electron/preload.cjs` have exactly one matching trusted `handleTrusted` handler in `electron/main.cjs`; no duplicates, missing handlers, or unexpected handlers were found.
 - [x] Regression tests cover preload/handler parity, owner-gated notification and backup APIs, and the restricted staff workspace.
 - [x] CI run #519 on commit `b319b5d5c47819c0c5f7cbe43ab16a718bfa6264` passed 108/108 automated tests, dependency review, Windows x64 installer build, and artifact upload.
-- [ ] Continue UI-to-IPC integration and role/scope auditing for every visible workflow; static channel parity alone does not prove each screen sends correct data or enforces intended business permissions.
+- [x] Regression test confirms every `window.shekhDesktop.*` method called by the renderer exists on the exposed preload bridge.
+- [ ] Continue business-level UI-to-IPC and role/scope auditing for every visible workflow; method parity alone does not prove each screen sends correct data or enforces intended business permissions.
 
 
 ## CI verification update — 5 December 2026 (run #526)
