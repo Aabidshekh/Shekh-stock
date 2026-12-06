@@ -134,3 +134,11 @@ Do not delete or bypass the compatibility `db` model, do not switch Dashboard KP
 - All **118/118 automated tests passed**, with zero failures and zero skips.
 - Dependency advisory review passed; Windows x64 NSIS installer uploaded as artifact `15975354250` (14-day retention).
 - Browser smoke run #216 passed after product cards were updated to distinguish Mobile, Accessory and Other types.
+
+
+## CI verification update — 6 December 2026 (run #566)
+
+- Commit `e509a03da9396e332a386db2910c2ac0f3528d08` completed Windows workflow run #566 successfully.
+- All **119/119 automated tests passed**, with zero failures and zero skips.
+- Dependency advisory review passed; Windows x64 NSIS installer uploaded as artifact `15975328622` (14-day retention).
+- Browser smoke run #217 passed. Staff sale completion and read-only sales history now expose a scoped Print Invoice action using the saved SQLite invoice snapshot.
