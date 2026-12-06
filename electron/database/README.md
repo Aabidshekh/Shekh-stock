@@ -20,6 +20,7 @@ Numbered migrations add:
 - IMEI transfer/stock-out history, replacement receipts, sale cost-confidence and immutable invoice snapshots (schemas v16–v20).
 - Persistent owner notifications (schema v21).
 - Good/damaged customer return condition and links from damaged return items to damage-register entries, preventing damaged goods from re-entering usable stock (schema v22).
+- Unique Code 39 barcode on every stock batch, with lookup, owner relabeling, duplicate prevention across product/batch barcodes, and batch inventory overview (schema v23).
 
 Quantities are stored as numeric values with application-level whole-unit validation for the current phone/accessory inventory workflows. Currency values are stored as integer minor units (paise) to avoid floating-point currency errors.
 
