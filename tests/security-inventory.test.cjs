@@ -1603,6 +1603,10 @@ test("SQLite product metadata persists and GST-inclusive sale prices extract tax
   commerce.updateProduct(owner,productId,{icon:"🔋",hsnCode:"85044090",saleTaxType:"inclusive"});
   product=commerce.getProducts(owner).find(row=>row.id===productId);
   assert.equal(product.icon,"🔋");
+  const productAudit=JSON.parse(db.prepare("SELECT details_json FROM audit_logs WHERE action='product_updated' AND entity_id=?").get(productId).details_json);
+  assert.equal(productAudit.icon,"🔋");
+  assert.equal(productAudit.saleTaxType,"inclusive");
+  assert.equal(productAudit.hsnCode,"85044090");
   const saleInput={
     locationId:"shop-tax",
     invoiceType:"gst",
