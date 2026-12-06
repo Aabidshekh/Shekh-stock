@@ -154,8 +154,14 @@ function createCommerceService(db, auth) {
     const discount=input.discountMinor===undefined?0:input.discountMinor;
     if (!Number.isSafeInteger(discount)||discount<0||discount>subtotal) throw new Error("Discount must be a valid amount not greater than the subtotal.");
     const taxable=subtotal-discount;
-    let allocatedDiscount=0;
-    const taxableLines=prepared.map((item,index)=>{const share=index===prepared.length-1?discount-allocatedDiscount:Math.round(subtotal?discount*item.line/subtotal:0);allocatedDiscount+=share;return Math.max(0,item.line-share);});
+    let allocatedDiscount=0,allocatedSubtotal=0;
+    const taxableLines=prepared.map((item,index)=>{
+      allocatedSubtotal+=item.line;
+      const cumulativeTarget=index===prepared.length-1?discount:Math.round(subtotal?discount*allocatedSubtotal/subtotal:0);
+      const share=cumulativeTarget-allocatedDiscount;
+      allocatedDiscount=cumulativeTarget;
+      return item.line-share;
+    });
     const invoiceType=input.invoiceType===undefined||input.invoiceType===null||input.invoiceType===""?"legacy":String(input.invoiceType);
     if(!["gst","non_gst","legacy"].includes(invoiceType)) throw new Error("Choose a valid GST or non-GST invoice type.");
     const locationDetails=db.prepare("SELECT gstin FROM locations WHERE id=? AND is_active=1").get(locationId);
