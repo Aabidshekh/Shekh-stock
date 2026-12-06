@@ -120,6 +120,7 @@ function migrateLegacyCatalog(db, data) {
       (id,barcode,name,brand,model,category,product_type,purchase_price_minor,selling_price_minor,gst_percent,low_stock_limit)
       VALUES (?,?,?,?,?,?,?,?,?,?,?)`);
     const insertScope = db.prepare("INSERT INTO product_location_catalog(product_id,location_id) VALUES (?,?)");
+    const insertCategory = db.prepare("INSERT OR IGNORE INTO catalog_categories(id,location_id,name) VALUES (?,?,?)");
     const locationIds = new Map();
     for (const item of plan.locations) {
       insertLocation.run(item.id,item.name,item.type,item.gstin || null);
@@ -127,7 +128,12 @@ function migrateLegacyCatalog(db, data) {
     }
     for (const item of plan.products) {
       insertProduct.run(item.id,item.barcode,item.name,item.brand,item.model,item.category,item.type,item.purchase,item.selling,item.gst,item.low);
-      for (const name of item.catalogLocations) insertScope.run(item.id,locationIds.get(normalizedName(name)));
+      for (const name of item.catalogLocations) {
+        const locationId=locationIds.get(normalizedName(name));
+        insertScope.run(item.id,locationId);
+        const category=String(item.category||"").trim();
+        if(category)insertCategory.run(randomUUID(),locationId,category);
+      }
     }
     const insertSupplier = db.prepare(`INSERT INTO suppliers(id,name,phone,gstin,address,note,legacy_source_id,created_at)
       VALUES (?,?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP))`);
