@@ -13,7 +13,7 @@
 ## Phase 1 — Windows desktop foundation
 - [x] Electron desktop shell with context isolation, sandboxing, navigation restrictions, and CSP.
 - [x] Windows NSIS installer configuration and GitHub Actions build workflow.
-- [x] Per-user app data directory, SQLite WAL mode, foreign keys, and versioned schema migrations through version 24, including unique Code 39 barcodes for stock batches.
+- [x] Per-user app data directory, SQLite WAL mode, foreign keys, and versioned schema migrations through version 28, including supplier-return GST allocation and normalized product icon/HSN/inclusive-price metadata.
 - [x] SQLite-backed persistence for the existing app-state key.
 - [x] First-owner setup, owner sign-in, scrypt password hashing, expiring in-memory sessions, and temporary lockout after repeated failed sign-ins.
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
@@ -68,6 +68,7 @@
 - [x] Add owner approval/rejection for staff transfer requests; dispatch is blocked until approved. Owner-created transfers are immediately approved, and approval/rejection/dispatch are audited. The normalized UI exposes owner approve/reject controls; owner transfer-request notifications are delivered through the owner inbox.
 - [x] Implement normalized IMEI-level mobile transfer requests, dispatch, partial receipt, and batch/device identity preservation; covered by a focused automated regression test.
 - [x] Normalized SQLite sale/purchase services store per-batch selling prices; selected batch/device price is the default unless the seller explicitly overrides it.
+- [x] Product icon, HSN/SAC and GST-inclusive/exclusive price type are stored in normalized SQLite (schema v28); invoices snapshot whether each line price includes GST and calculate taxable value/tax correctly after discounts.
 - [x] Normalized SQLite transfer service preserves individual cost and selling-price layers across partial dispatch/receipt.
 - [ ] Finish full active-screen source-of-truth cutover only after migration reconciliation and module parity. Separate normalized UI/write paths cover purchase, multi-item sales, customer returns, supplier payments/returns, damage, accessory and IMEI-based mobile stock-out, accessory stock adjustment and accessory/IMEI transfers. Windows desktop mode hides legacy transaction forms and the legacy sales-history panel; dashboard, reports and invoice history use normalized SQLite. Old Stock/History navigation redirects to normalized Purchase/Reports; browser compatibility mode remains unchanged. Remaining catalog/master-data parity and role/location auditing still block declaring full cutover complete.
 
@@ -75,6 +76,7 @@
 - [x] Backend foundation restricts owner-only product/location setup and manual adjustments.
 - [x] Backend foundation scopes staff product/location/stock views to the assigned shop and omits purchase cost.
 - [x] Backend owner-only staff account listing, shop-only assignment, password reset (forces change at next sign-in), and deactivation APIs; assignment/deactivation revoke active sessions and disabled accounts are rejected.
+- [x] Staff temporary passwords are now enforced by the backend: no shop API is available until the staff member changes the temporary password; the desktop sign-in shows the required password-change screen.
 - [x] Owner staff-management UI in Settings for account creation, shop assignment, password reset, and deactivation. Staff sign-in routes only to a dedicated shop-scoped workspace; owner legacy screens are not exposed to staff.
 - [x] Enable restricted staff sign-in only to the dedicated shop workspace after backend scope checks and regression tests; continue auditing each new staff workflow before exposing it.
 - [x] Hide godown and other shops' stock from staff; staff cannot change their assigned shop or write stock to another location.
@@ -108,6 +110,7 @@
 - [x] Make Windows build concurrency per commit so delayed push events cannot cancel the current commit's build; rebase the dependency lockfile commit onto the latest branch tip before pushing, avoiding stale-checkout push failures.
 - [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales barcode auto-add to invoice cart, Stock Out barcode scanning, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
 - [x] Add focused tests for automatic backup concurrency, daily cadence, retention pruning, same-day restart behavior, retry after backup failure, destination changes, and status reporting; passed in Windows CI run #560/#562.
+- [x] Add regression coverage for GST-inclusive supplier returns with cumulative paise allocation, staff first-login password rotation, shop-scoped staff sales/damage, and product master tax metadata.
 - [x] Latest branch CI verified on commit `66816017909a342a2fb3dc777e914bb717de75c1` (run #564): 118/118 automated tests pass, dependency review succeeds, and the Windows x64 NSIS installer builds and uploads successfully (artifact `15975354250`, 14-day retention). IPC contract tests verify all 58 preload invoke channels have exactly one trusted main-process handler. Continue adding coverage for full migration cutover, dashboard reconciliation, external imports, barcode hardware and Android.
 - [x] Latest branch CI run #725 on commit `13b7685cf8c466d91fb06eafe67061b9950144ef`: 155/155 tests passed, dependency audit reported 0 vulnerabilities, and Windows x64 installer built and uploaded (artifact `15985288054`). Browser smoke run #265 passed on commit `295f39244e7dc286c42d12eb4e65a8c08c965381`.
 - [x] Add automatic daily local SQLite backup on app startup and while running (six-hour checks), atomic temporary-file promotion, same-day restart protection, and configurable retention.
@@ -152,7 +155,7 @@ The approved Dashboard layout remains unchanged and installed Windows mode reads
 The old browser testing dataset is not required for a fresh installation. Legacy migration is optional and must remain owner-controlled, backup-protected and reconciliation-gated. Do not use this development build as the only live-business record system until remaining cutover and real Windows acceptance checks are complete.
 
 ## Code audit findings — 6 December 2026
-- [x] Confirmed current desktop branch and schema version 24.
+- [x] Confirmed current desktop branch and schema version 28.
 - [x] Confirmed normalized SQLite dashboard summary and inventory APIs are exposed through the preload bridge and trusted IPC handlers.
 - [x] Confirmed the visible approved dashboard refreshes its KPIs, stock overview, sales/profit chart, low-stock rows, top products and recent invoices from normalized SQLite data; desktop mode does not paint compatibility figures first.
 - [x] Owner sign-in hydrates the renderer catalog, shop/location list, stock batches, batch barcodes, accessories and mobile IMEIs from normalized SQLite; browser smoke test #265 verifies hydration after a restore.
