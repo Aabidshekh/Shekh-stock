@@ -90,14 +90,16 @@ function createCommerceService(db, auth) {
     }
     const supplierName=String(input.supplierName||"").trim();
     if(supplierName.length>120||(supplierName.length===1))throw new Error("Enter a valid supplier name.");
+    let supplierId=null;
     if(supplierName){
       const supplier=db.prepare("SELECT id FROM suppliers WHERE is_active=1 AND lower(trim(name))=lower(trim(?)) ORDER BY created_at LIMIT 1").get(supplierName);
-      if(!supplier)db.prepare("INSERT INTO suppliers(id,name) VALUES (?,?)").run(randomUUID(),supplierName);
+      if(supplier)supplierId=supplier.id;
+      else {supplierId=randomUUID();db.prepare("INSERT INTO suppliers(id,name) VALUES (?,?)").run(supplierId,supplierName);}
     }
     const purchaseId = randomUUID();
     const purchaseNumber = String(input.purchaseNumber || "").trim() || "PO-" + Date.now().toString(36).toUpperCase() + "-" + randomUUID().slice(0,6).toUpperCase();
-    db.prepare(`INSERT INTO purchases(id,purchase_number,location_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by)
-      VALUES (?,?,?,?,?,?,?,'received',?)`).run(purchaseId,purchaseNumber,input.locationId,supplierName,subtotal,tax,subtotal+tax,user.id);
+    db.prepare(\`INSERT INTO purchases(id,purchase_number,location_id,supplier_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by)
+      VALUES (?,?,?,?,?,?,?,?,'received',?)\`).run(purchaseId,purchaseNumber,input.locationId,supplierId,supplierName,subtotal,tax,subtotal+tax,user.id);
     if (idempotencyKey) db.prepare("UPDATE purchases SET idempotency_key=?,request_fingerprint=? WHERE id=?").run(idempotencyKey,fingerprint,purchaseId);
     for (const item of prepared) {
       db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(item.productId,input.locationId);
@@ -1006,7 +1008,7 @@ function createCommerceService(db, auth) {
     if(user.role!=="owner") throw new Error("Supplier account summary is available to the owner only.");
     return db.prepare(`SELECT s.id,s.name,
       COALESCE((SELECT SUM(p.subtotal_minor) FROM purchases p
-        WHERE p.status='received' AND lower(trim(COALESCE(p.supplier_name,'')))=lower(trim(s.name))),0) AS purchases_minor,
+        WHERE p.status='received' AND (p.supplier_id=s.id OR (p.supplier_id IS NULL AND lower(trim(COALESCE(p.supplier_name,'')))=lower(trim(s.name))))),0) AS purchases_minor,
       COALESCE((SELECT SUM(CAST(ROUND(ri.quantity*ri.unit_cost_minor) AS INTEGER))
         FROM purchase_return_items ri JOIN purchase_returns pr ON pr.id=ri.purchase_return_id
         WHERE pr.supplier_id=s.id OR (pr.supplier_id IS NULL AND lower(trim(COALESCE(pr.supplier_name_snapshot,'')))=lower(trim(s.name)))),0) AS returns_minor,
