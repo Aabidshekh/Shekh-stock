@@ -72,5 +72,7 @@ contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
   validateJsonBackup: () => ipcRenderer.invoke("import:validate-json"),
   commitJsonImport: token => ipcRenderer.invoke("import:commit-json", token),
   createDatabaseBackup: token => ipcRenderer.invoke("database:backup", token),
+  getAutomaticBackupStatus: token => ipcRenderer.invoke("database:get-backup-status", token),
+  configureAutomaticBackups: input => ipcRenderer.invoke("database:configure-backups", input),
   restoreDatabase: token => ipcRenderer.invoke("database:restore", token)
 }));
