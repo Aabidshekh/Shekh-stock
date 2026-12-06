@@ -952,7 +952,7 @@ function createCommerceService(db, auth) {
       GROUP BY r.id ORDER BY r.created_at DESC LIMIT 500`).all(...args(true));
     const purchaseReturns=db.prepare(`SELECT r.id,r.return_number,r.purchase_id,r.supplier_name_snapshot,r.location_id,l.name AS location_name,
       r.reason,r.reference,r.created_at,COUNT(ri.id) AS item_count,COALESCE(SUM(ri.quantity),0) AS total_units,
-      COALESCE(SUM(ri.quantity*ri.unit_cost_minor),0) AS credit_minor
+      COALESCE(SUM(ri.quantity*ri.unit_cost_minor+ri.tax_minor),0) AS credit_minor
       FROM purchase_returns r JOIN locations l ON l.id=r.location_id
       LEFT JOIN purchase_return_items ri ON ri.purchase_return_id=r.id
       WHERE (? IS NULL OR r.location_id=?) AND ${dateWhere("r")}
@@ -1009,7 +1009,7 @@ function createCommerceService(db, auth) {
     return db.prepare(`SELECT s.id,s.name,
       COALESCE((SELECT SUM(p.total_minor) FROM purchases p
         WHERE p.status='received' AND (p.supplier_id=s.id OR (p.supplier_id IS NULL AND lower(trim(COALESCE(p.supplier_name,'')))=lower(trim(s.name))))),0) AS purchases_minor,
-      COALESCE((SELECT SUM(CAST(ROUND(ri.quantity*ri.unit_cost_minor) AS INTEGER))
+      COALESCE((SELECT SUM(CAST(ROUND(ri.quantity*ri.unit_cost_minor) AS INTEGER)+ri.tax_minor)
         FROM purchase_return_items ri JOIN purchase_returns pr ON pr.id=ri.purchase_return_id
         WHERE pr.supplier_id=s.id OR (pr.supplier_id IS NULL AND lower(trim(COALESCE(pr.supplier_name_snapshot,'')))=lower(trim(s.name)))),0) AS returns_minor,
       COALESCE((SELECT SUM(sp.amount_minor) FROM supplier_payments sp
