@@ -21,7 +21,10 @@ const PROFILES = Object.freeze({
       purchasePrice: { aliases: ["purchase_price","buy_price","cost_price","purchase_rate","cost"] },
       sellingPrice: { aliases: ["selling_price","sale_price","retail_price","mrp","sell_rate"] },
       gstPercent: { aliases: ["gst","gst_percent","tax_percent","tax_rate"] },
-      lowStockLimit: { aliases: ["low_stock_limit","minimum_stock","reorder_level","min_qty"] }
+      lowStockLimit: { aliases: ["low_stock_limit","minimum_stock","reorder_level","min_qty"] },
+      icon: { aliases: ["icon","product_icon","emoji"] },
+      hsnCode: { aliases: ["hsn","hsn_code","sac","sac_code","hsn_sac"] },
+      saleTaxType: { aliases: ["sale_tax_type","price_type","gst_price_type","selling_price_type"] }
     },
     unique: ["sku","barcode"],
     validate(row) {
@@ -35,6 +38,9 @@ const PROFILES = Object.freeze({
       if (row.productType && !["mobile","accessory","service","other"].includes(row.productType.trim().toLowerCase())) errors.push("productType must be mobile, accessory, service or other.");
       if (row.barcode && row.barcode.length > 80) errors.push("barcode is longer than 80 characters.");
       if (row.sku && row.sku.length > 80) errors.push("sku is longer than 80 characters.");
+      if (row.icon && row.icon.length > 8) errors.push("icon is longer than 8 characters.");
+      if (row.hsnCode && row.hsnCode.length > 20) errors.push("hsnCode is longer than 20 characters.");
+      if (row.saleTaxType && !["exclusive","inclusive"].includes(row.saleTaxType.trim().toLowerCase())) errors.push("saleTaxType must be exclusive or inclusive.");
       return errors;
     }
   },
