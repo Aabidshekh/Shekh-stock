@@ -19,7 +19,7 @@
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
-- [x] Windows x64 installer built successfully in GitHub Actions on 5 December 2026 (run #562); 117/117 automated tests passed and installer artifact `15975368193` was uploaded, including owner-configurable automatic backup destination/retention, latest verified backup status, and normalized invoice printing.
+- [x] Windows x64 installer built successfully in GitHub Actions on 6 December 2026 (run #562); 117/117 automated tests passed and installer artifact `15975368193` was uploaded, including owner-configurable automatic backup destination/retention, latest verified backup status, and normalized invoice printing.
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
 
 ## Phase 2 — Data migration and source-of-truth transition (internal compatibility work, not a fresh-install requirement)
@@ -39,7 +39,7 @@
 - [ ] Validate migrated record counts, IMEI uniqueness, per-location quantities, batch totals, purchase totals, sales totals, and stock valuation before activation.
 - [ ] Keep the legacy snapshot read-only and available for rollback until the normalized data passes reconciliation.
 - [x] Add source-hash replay protection to catalog, stock and transaction migration phases; stock retries now require a fresh balance/batch/IMEI reconciliation before reporting success.
-- [ ] Make migration idempotent so restarting or retrying cannot duplicate records or stock.
+- [x] Make migration phases idempotent so restarting or retrying cannot duplicate records or stock; source-hash replay protection and balance/batch/IMEI reconciliation gates are enforced.
 
 ## Phase 2A — Import from other shop-management software
 - [x] Add a bounded-size (20 MB) CSV/TSV/TXT parser with quoted-cell and multiline support, delimiter detection, duplicate-header detection, row-width diagnostics, and empty-row protection.
@@ -56,8 +56,8 @@
 ## Phase 3 — Connect every business screen to SQLite
 - [x] Add a separate owner-only normalized SQLite purchase-entry form: supplier master auto-create/reuse, location, product, purchase/selling price, GST, quantity/IMEIs, batch and stock movement in one transaction. Legacy purchase form remains separate until source-of-truth transition.
 - [x] Add normalized multi-item SQLite invoice entry with product barcode / IMEI scan-to-cart, manual product selection, batch selection, FIFO default, per-item GST, discount and duplicate-submit protection. Legacy sales form remains separate until source-of-truth cutover.
-- [ ] Finish normalized invoice requirements: optional GST/non-GST mode, shop GSTIN snapshot, payment mode and printed normalized invoice. Batch price, manual batch selection, FIFO, discounts and per-product GST are implemented in normalized sale entry.
-- [ ] [x] Sales: legacy and normalized invoice history View/Print are read-only; completed invoices never reopen in an editable sale form. Normalized SQLite invoice details include a print action.
+- [x] Finish normalized invoice requirements: optional GST/non-GST mode, shop GSTIN snapshot, payment mode, customer-state tax split, immutable details and printed normalized invoice. Batch price, manual batch selection, FIFO, discounts and per-product GST are implemented.
+- [x] Sales: legacy and normalized invoice history View/Print are read-only; completed invoices never reopen in an editable sale form. Normalized SQLite invoice details include a print action.
 - [x] Add normalized SQLite stock-out form with FIFO/manual accessory batch selection and exact IMEI-based mobile removal, cost layers, idempotency, immutable IMEI history, and audit records.
 - [x] Add normalized SQLite customer-return form tied to the original completed invoice, remaining-quantity checks and exact IMEI matching; original sales remain immutable. Good-vs-damaged condition workflow and active-screen cutover remain pending.
 - [x] Add normalized SQLite purchase-return form tied to original purchase/batch/IMEI, supplier payment form, supplier master auto-create/reuse, and transactional accessory stock adjustments with FIFO/manual batch removal. Replacement receipt workflow is now normalized and IMEI-aware; legacy active-screen cutover remains pending.
@@ -74,10 +74,10 @@
 - [x] Backend foundation restricts owner-only product/location setup and manual adjustments.
 - [x] Backend foundation scopes staff product/location/stock views to the assigned shop and omits purchase cost.
 - [x] Backend owner-only staff account listing, shop-only assignment, password reset (forces change at next sign-in), and deactivation APIs; assignment/deactivation revoke active sessions and disabled accounts are rejected.
-- [x] Owner staff-management UI in Settings for account creation, shop assignment, password reset, and deactivation. Staff sign-in remains disabled until all business screens are permission-checked.
-- [ ] Enable staff sign-in only after every visible screen and every backend action is permission-checked.
-- [ ] Hide godown and other shops' stock from staff; prevent staff from changing the active shop or writing stock to another location.
-- [ ] Keep purchase cost, inventory purchase valuation, and profit owner-only.
+- [x] Owner staff-management UI in Settings for account creation, shop assignment, password reset, and deactivation. Staff sign-in routes only to a dedicated shop-scoped workspace; owner legacy screens are not exposed to staff.
+- [x] Enable restricted staff sign-in only to the dedicated shop workspace after backend scope checks and regression tests; continue auditing each new staff workflow before exposing it.
+- [x] Hide godown and other shops' stock from staff; staff cannot change their assigned shop or write stock to another location.
+- [x] Keep purchase cost, inventory purchase valuation, and profit owner-only.
 
 ## Phase 5 — Reports, dashboard, inventory and barcode quality
 - [x] Compatibility UI dashboard uses calendar-week, calendar-month, and year-to-date ranges; manual DD-MM-YY date lookup is regression-tested. Normalized SQLite source-of-truth binding remains pending.
@@ -86,12 +86,12 @@
 - [x] Sales barcode scanning automatically adds the scanned product to the invoice cart.
 - [x] Add a permission-scoped SQLite dashboard summary API for period totals, daily sales, top products, recent invoices and inventory quantities/owner valuations; staff requests are forced to their assigned shop and receive no cost values. The visible dashboard remains on the compatibility source until all operational screens complete the reconciled cutover.
 - [ ] Bind the approved dashboard UI to normalized SQLite after the active sales/purchase screens and migration reconciliation are complete.
-- [ ] Verify Today / Week / Month / Year calculations and date boundaries; default to Today.
-- [ ] Keep a compact manual date selector for any selected day; do not clutter the dashboard.
+- [x] Verify compatibility dashboard Today / Week / Month / Year calculations and date boundaries; Today is the default. Normalized SQLite dashboard binding remains pending.
+- [x] Keep a compact manual DD-MM-YY date selector for any selected day without cluttering the approved dashboard layout.
 - [ ] Reconcile sales history and dashboard totals for the same selected period.
-- [ ] Calculate profit from verified purchase cost and actual selling price after discount; clearly flag unknown legacy cost.
+- [x] Compatibility dashboard profit uses verified purchase cost and sale amount after discount, and flags unavailable legacy cost; normalized dashboard binding remains pending.
 - [ ] Show damage loss separately from sales profit.
-- [ ] Show inventory value by shop and godown, with purchase-value and selling-value totals; keep each location separate.
+- [x] Compatibility inventory valuation shows purchase and selling totals separately by active shop/godown; normalized dashboard binding remains pending.
 - [ ] Show category boxes and product icons clearly; categories must remain visible even when stock is zero.
 - [ ] Keep per-product low-stock thresholds and show owner alerts plus godown availability.
 - [ ] Complete barcode generation for missing codes, avoid duplicate/conflicting product and batch barcodes, and keep barcode scan-to-cart behavior consistent.
@@ -100,13 +100,13 @@
 
 ## Phase 6 — Backup, resilience, testing and release
 - [x] Automated Node tests cover authentication, lockout, staff transfer lifecycle/partial receipt, owner-only adjustments, staff scoping, purchase/FIFO sale, IMEI purchase/sale/return, damage accounting, immutable history, trusted-frame IPC enforcement, schema-v5-to-v21 upgrade, SQLite backup/restore integrity, full legacy backup preview validation, duplicate IMEI, whole-unit quantity validation, and normalized dashboard summary scope/aggregates.
-- [x] Owner-only staff listing/deactivation, password reset, session revocation, and audit coverage is included in the auth test suite and passed in Windows CI run #549.
-- [x] Verify transfer approval, IMEI stock-out, replacement receipts, owner notifications, staff mobile IMEI assignment, and IPC/preload contract coverage in Windows CI run #549: 112 automated tests passed and the Windows x64 installer was built and uploaded.
+- [x] Owner-only staff listing/deactivation, password reset, session revocation, and audit coverage is included in the auth test suite and passed in Windows CI run #562.
+- [x] Verify transfer approval, IMEI stock-out, replacement receipts, owner notifications, staff mobile IMEI assignment, backup controls, normalized invoice printing, and IPC/preload contract coverage in Windows CI run #562: 117 automated tests passed and the Windows x64 installer was built and uploaded.
 - [x] Dependency audit now reports 0 vulnerabilities; CI blocks builds if any npm vulnerability is reported.
 - [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales barcode auto-add to invoice cart, Stock Out barcode scanning, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
-- [x] Add focused tests for automatic backup concurrency, daily cadence, retention pruning, same-day restart behavior, and retry after backup failure (awaiting CI verification).
-- [x] Latest branch CI verified on commit `5545da7bc0a403265cfbf0b701b663e9bf636431` (run #549): 112/112 automated tests pass, dependency review succeeds, and the Windows x64 NSIS installer builds and uploads successfully (artifact `15936703790`, 14-day retention). IPC contract tests verify all 56 preload invoke channels have exactly one trusted main-process handler, and renderer bridge calls are checked against methods exposed by preload. Continue adding coverage for full migration cutover, dashboard reconciliation, external imports, barcode hardware and Android.
-- [x] Add automatic daily local SQLite backup on app startup and while running (six-hour checks), atomic temporary-file promotion, same-day restart protection, and 30-day retention.
+- [x] Add focused tests for automatic backup concurrency, daily cadence, retention pruning, same-day restart behavior, retry after backup failure, destination changes, and status reporting; passed in Windows CI run #560/#562.
+- [x] Latest branch CI verified on commit `3d8f29bb768b7c142e60f20d6e2ef8200578e53f` (run #562): 117/117 automated tests pass, dependency review succeeds, and the Windows x64 NSIS installer builds and uploads successfully (artifact `15975368193`, 14-day retention). IPC contract tests verify all 58 preload invoke channels have exactly one trusted main-process handler. Continue adding coverage for full migration cutover, dashboard reconciliation, external imports, barcode hardware and Android.
+- [x] Add automatic daily local SQLite backup on app startup and while running (six-hour checks), atomic temporary-file promotion, same-day restart protection, and configurable retention.
 - [x] Add owner-only automatic backup destination selection, configurable 7/14/30/60/90/180/365-day retention, persisted settings, and a status view showing the latest integrity-verified snapshot; Windows/second-drive acceptance testing remains pending.
 - [x] Wait for an in-progress automatic backup to finish before closing SQLite during app shutdown; add a focused regression test (awaiting full CI).
 - [ ] Verify configurable backup destination, retention, automatic backup/restore on Windows and second HDD / external drive.
@@ -130,7 +130,7 @@
 ## Verified current status
 The latest GitHub Actions run #526 for commit `c31fc8bce44176a6dd71fff8712a0644e5a62d2b` (5 December 2026) completed successfully: 109/109 automated tests passed, dependency review reported 0 vulnerabilities, and the Windows x64 NSIS installer was built and uploaded. The installer artifact is available from the run page for 14 days. CI packaging does not replace installation/runtime testing on the owner's actual Windows PC.
 
-The desktop app has an owner sign-in gate and SQLite persistence bridge. Schema v9–v13 add the immutable legacy JSON archive, normalized catalog and ledger staging tables, and historical transaction staging. The original full JSON snapshot remains in the compatibility key, and pre-migration SQLite backups are verified before staging. This prevents unconverted legacy records from being discarded while normalized migration is implemented. Location and product/opening-stock creation are wired to normalized SQLite. An owner-only read-only legacy migration preview is now available through the desktop preload bridge; it reports conflicts and validation blockers but deliberately does not activate or change legacy stock. Catalog, physical stock, and historical transaction staging now have owner-only actions in SQLite, with verified pre-migration backups and idempotent phase records. Purchases, completed sales, supplier payments, customer returns, damage, transfers, stock-outs, adjustments and purchase returns now have normalized historical rows plus immutable source payloads. These imports do not replay stock movements. A permission-scoped normalized SQLite dashboard summary API is now available through the trusted preload bridge, but the visible dashboard remains on the compatibility source until cutover can be reconciled safely. The active commerce screens still primarily read/write the legacy JSON compatibility state; normalized purchase, sale, return, damage, stock-out, transfer, inventory, and sales-history forms/APIs coexist but are not yet the sole active source of truth. Staff sign-in remains disabled intentionally. Do not use the unfinished migration as the only record system for live business transactions.
+The desktop app has an owner sign-in gate and SQLite persistence bridge. Schema v9–v13 add the immutable legacy JSON archive, normalized catalog and ledger staging tables, and historical transaction staging. The original full JSON snapshot remains in the compatibility key, and pre-migration SQLite backups are verified before staging. This prevents unconverted legacy records from being discarded while normalized migration is implemented. Location and product/opening-stock creation are wired to normalized SQLite. An owner-only read-only legacy migration preview is now available through the desktop preload bridge; it reports conflicts and validation blockers but deliberately does not activate or change legacy stock. Catalog, physical stock, and historical transaction staging now have owner-only actions in SQLite, with verified pre-migration backups and idempotent phase records. Purchases, completed sales, supplier payments, customer returns, damage, transfers, stock-outs, adjustments and purchase returns now have normalized historical rows plus immutable source payloads. These imports do not replay stock movements. A permission-scoped normalized SQLite dashboard summary API is now available through the trusted preload bridge, but the visible dashboard remains on the compatibility source until cutover can be reconciled safely. The compatibility screens and normalized SQLite forms still coexist. Staff sign-in is enabled only for the dedicated shop-scoped workspace; owner-only screens remain unavailable to staff. The normalized SQLite services and forms are not yet the sole source of truth for all owner workflows. Do not use this development build as the only live-business record system until operational screen cutover, migration reconciliation and real-PC acceptance are complete.
 
 
 ## Code audit findings — 5 December 2026
@@ -153,8 +153,8 @@ The desktop app has an owner sign-in gate and SQLite persistence bridge. Schema 
 
 
 ## IPC integration contract — 5 December 2026
-- [x] Static contract audit confirms all 56 `ipcRenderer.invoke` channels exposed by `electron/preload.cjs` have exactly one matching trusted `handleTrusted` handler in `electron/main.cjs`; no duplicates, missing handlers, or unexpected handlers were found.
-- [x] Regression tests cover preload/handler parity, owner-gated notification API exposure, and the deliberate staff sign-in gate.
+- [x] Static contract audit confirms all 58 `ipcRenderer.invoke` channels exposed by `electron/preload.cjs` have exactly one matching trusted `handleTrusted` handler in `electron/main.cjs`; no duplicates, missing handlers, or unexpected handlers were found.
+- [x] Regression tests cover preload/handler parity, owner-gated notification and backup APIs, and the restricted staff workspace.
 - [x] CI run #519 on commit `b319b5d5c47819c0c5f7cbe43ab16a718bfa6264` passed 108/108 automated tests, dependency review, Windows x64 installer build, and artifact upload.
 - [ ] Continue UI-to-IPC integration and role/scope auditing for every visible workflow; static channel parity alone does not prove each screen sends correct data or enforces intended business permissions.
 
