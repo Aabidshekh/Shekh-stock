@@ -1132,10 +1132,21 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
 .ss-auth-foot{font-size:12px!important;margin-top:15px!important}
 .ss-user-tools{padding:12px 9px;border-top:1px solid #ffffff22;display:grid;gap:8px;color:#fff}
 .ss-user-tools small{color:#d9c9f4}.ss-user-tools button{width:100%;padding:8px;border-radius:8px;background:#ffffff18;color:#fff;border:1px solid #ffffff28;cursor:pointer}
+/* The installed Windows app uses normalized SQLite transaction screens only. Keep browser-compatible legacy forms out of the desktop workflow. */
+body.ss-desktop-mode #sales .sales-layout{display:none!important}
+body.ss-desktop-mode #purchase .panel:has(#purchaseForm),
+body.ss-desktop-mode #returns .panel:has(#returnForm),
+body.ss-desktop-mode #damage .panel:has(#damageForm),
+body.ss-desktop-mode #transfer .panel:has(#transferForm),
+body.ss-desktop-mode #adjustment .panel:has(#adjustmentForm),
+body.ss-desktop-mode #stockout .panel:has(#stockOutForm),
+body.ss-desktop-mode #purchaseReturns .panel:has(#purchaseReturnForm),
+body.ss-desktop-mode #suppliers .panel:has(#supplierPaymentForm){display:none!important}
 </style>
 <script>
 (function(){
   function start(){
+    if(window.shekhDesktop)document.body.classList.add("ss-desktop-mode");
     const root=document.createElement("div");
     root.className="ss-auth-overlay";
     root.innerHTML='<div class="ss-auth-card"><h2>Shekh Stock</h2><p id="ss-auth-subtitle">Secure owner sign in</p><form id="ss-auth-form"><label for="ss-username">Username</label><input id="ss-username" autocomplete="username" required maxlength="40"><div id="ss-display-wrap" hidden><label for="ss-display">Owner name</label><input id="ss-display" autocomplete="name" maxlength="80"></div><label for="ss-password">Password</label><input id="ss-password" type="password" autocomplete="current-password" required minlength="12" maxlength="256"><div id="ss-confirm-wrap" hidden><label for="ss-confirm">Confirm password</label><input id="ss-confirm" type="password" autocomplete="new-password" minlength="12" maxlength="256"></div><button id="ss-submit" type="submit">Sign in</button></form><p class="ss-auth-error" id="ss-auth-error" role="alert"></p><p class="ss-auth-foot">This desktop build requires the owner account. Staff sign-in will be enabled after shop-wise screen permissions are fully connected.</p></div>';
@@ -2353,7 +2364,7 @@ function setupStaffManager(){
  });
  renderStaffManager();
 }
-function show(id){document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll("#sidebar button").forEach(b=>b.classList.toggle("nav-active",b.getAttribute("onclick")===`show('${id}')`));render();if(id==="productList"||id==="barcodes")void refreshSqliteCatalogCache().then(()=>render()).catch(error=>console.warn("SQLite catalog refresh failed:",error));}
+function show(id){if(document.body.classList.contains("ss-desktop-mode")){if(id==="stock")id="purchase";if(id==="history"||id==="outHistory")id="reports";}document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll("#sidebar button").forEach(b=>b.classList.toggle("nav-active",b.getAttribute("onclick")===("show('"+id+"')")));render();if(id==="productList"||id==="barcodes")void refreshSqliteCatalogCache().then(()=>render()).catch(error=>console.warn("SQLite catalog refresh failed:",error));}
 function setActiveLocation(location){if(!locations.includes(location))return;activeLocation=location;localStorage.setItem(ACTIVE_LOCATION_KEY,location);render()}
 
 function downloadBackup(){const payload={app:"Shekh Stock",version:1,createdAt:now(),data:db};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Shekh-Stock-Backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);$("backupInfo").textContent="Backup downloaded: "+new Date().toLocaleString();}
