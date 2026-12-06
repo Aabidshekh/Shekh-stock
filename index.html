@@ -2203,6 +2203,20 @@ function applyDashboardDate(){
 }
 function clearSalesDateFilter(){salesHistoryDateFilter="";if($("dashboardDateLookup"))$("dashboardDateLookup").value="";renderSalesHistory();}
 function renderDashboardSummary(){
+ if(window.shekhDesktopSession?.token){
+  for(const id of ["dashTodaySales","dashTotalStock","dashStockValue","dashTodayProfit","analyticsPurchaseValue","analyticsSellingValue","analyticsPotentialProfit","donutTotal"]){if($(id))$(id).textContent="—";}
+  if($("dashboardSubline"))$("dashboardSubline").textContent="Loading local SQLite dashboard…";
+  if($("dashboardDate"))$("dashboardDate").textContent="";
+  if($("stockLocationLegend"))$("stockLocationLegend").innerHTML="";
+  if($("dashboardStockHead"))$("dashboardStockHead").innerHTML="";
+  if($("dashboardStockRows"))$("dashboardStockRows").innerHTML="";
+  if($("lowStockRows"))$("lowStockRows").innerHTML="";
+  if($("dashboardTopProducts"))$("dashboardTopProducts").innerHTML="";
+  if($("dashboardRecentTransactions"))$("dashboardRecentTransactions").innerHTML="";
+  if($("salesProfitChart"))$("salesProfitChart").innerHTML="";
+  void refreshNormalizedDashboardSummary();
+  return;
+ }
  const today=new Date(),day=localDateKey(today),[todayYear,todayMonth,todayDay]=day.split("-").map(Number);
  const todayUtc=new Date(Date.UTC(todayYear,todayMonth-1,todayDay)),weekOffset=(todayUtc.getUTCDay()+6)%7;
  const weekStart=new Date(Date.UTC(todayYear,todayMonth-1,todayDay-weekOffset)).toISOString().slice(0,10);
