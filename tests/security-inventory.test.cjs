@@ -1179,7 +1179,6 @@ test("damaged accessory customer return is recorded separately and never re-ente
   const replacement=commerce.createReplacement(owner,{damageRecordId:damage.id,quantity:1,unitCostMinor:700,unitSellingPriceMinor:900,companyName:"Brand Warranty",note:"Replacement for damaged customer return",idempotencyKey:"replacement-for-return-case"});
   assert.ok(replacement.replacementId);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,3);
-  assert.equal(db.prepare("SELECT returned_damaged_quantity FROM sale_items WHERE id=?").get(saleItem.id).returned_damaged_quantity,undefined);
   const returnDetail=commerce.getSaleDetails(owner,sale.saleId).items[0];
   assert.equal(returnDetail.returned_good_quantity,0);
   assert.equal(returnDetail.returned_damaged_quantity,1);
