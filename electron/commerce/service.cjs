@@ -98,8 +98,8 @@ function createCommerceService(db, auth) {
     }
     const purchaseId = randomUUID();
     const purchaseNumber = String(input.purchaseNumber || "").trim() || "PO-" + Date.now().toString(36).toUpperCase() + "-" + randomUUID().slice(0,6).toUpperCase();
-    db.prepare(\`INSERT INTO purchases(id,purchase_number,location_id,supplier_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by)
-      VALUES (?,?,?,?,?,?,?,?,'received',?)\`).run(purchaseId,purchaseNumber,input.locationId,supplierId,supplierName,subtotal,tax,subtotal+tax,user.id);
+    db.prepare(`INSERT INTO purchases(id,purchase_number,location_id,supplier_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by)
+      VALUES (?,?,?,?,?,?,?,?,'received',?)`).run(purchaseId,purchaseNumber,input.locationId,supplierId,supplierName,subtotal,tax,subtotal+tax,user.id);
     if (idempotencyKey) db.prepare("UPDATE purchases SET idempotency_key=?,request_fingerprint=? WHERE id=?").run(idempotencyKey,fingerprint,purchaseId);
     for (const item of prepared) {
       db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(item.productId,input.locationId);
