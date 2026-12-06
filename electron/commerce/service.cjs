@@ -620,11 +620,12 @@ function createCommerceService(db, auth) {
       FROM batches b JOIN products p ON p.id=b.product_id JOIN locations l ON l.id=b.location_id
       WHERE b.quantity_remaining>0 AND p.is_active=1 AND l.is_active=1
       ORDER BY b.received_at,b.rowid`).all();
-    const devices=db.prepare(`SELECT d.id,d.imei,d.product_id,d.location_id,d.batch_id,d.status,l.name AS location_name
+    const devices=db.prepare(`SELECT d.id,d.imei,d.product_id,d.location_id,d.batch_id,d.status,d.purchase_price_minor,d.selling_price_minor,l.name AS location_name
       FROM devices d JOIN products p ON p.id=d.product_id JOIN locations l ON l.id=d.location_id
       WHERE p.is_active=1 AND l.is_active=1 AND d.status IN ('in_stock','returned')
       ORDER BY l.name,p.name,d.imei`).all();
-    return {batches,devices};
+    const scopes=db.prepare("SELECT product_id,location_id FROM product_location_catalog").all();
+    return {batches,devices,scopes};
   }
 
   function getDashboardSummary(token,filters={}) {

@@ -427,7 +427,8 @@ function createInventoryService(db, auth) {
   function createStockAdjustment(token,input){return createStockAdjustmentTx(auth.requireSession(token),input||{});}
 
   function getBatchByBarcode(token,filters={}) {
-    const user=auth.requireSession(token),locationId=String(filters.locationId||""),barcode=normalizeBatchBarcode(filters.barcode);
+    const user=auth.requireSession(token),locationId=String(filters.locationId||""),barcode=String(filters.barcode||"").trim().toUpperCase();
+    if(!/^[A-Z0-9 .$/+%-]{3,32}$/.test(barcode)) return null;
     if(!locationId||!getLocation.get(locationId)) throw new Error("Select a valid stock location.");
     if(user.role!=="owner"&&user.locationId!==locationId) throw new Error("Staff can scan batch barcodes only at their assigned shop.");
     return db.prepare(`SELECT b.id,b.product_id,p.name AS product_name,p.product_type,b.location_id,b.barcode,b.batch_number,

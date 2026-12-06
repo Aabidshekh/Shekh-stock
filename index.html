@@ -1526,6 +1526,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
       }
       window.shekhDesktopSession=Object.freeze({role:"owner",displayName:owner.displayName,token});
       setupStaffManager();
+      void refreshSqliteCatalogCache().then(()=>render()).catch(error=>console.warn("SQLite catalog hydration failed:",error));
     }
     $("ss-auth-form").addEventListener("submit",async event=>{
       event.preventDefault();setError("");$("ss-submit").disabled=true;
@@ -1654,8 +1655,7 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
 <div class="add-product-tip-card"><span class="add-product-tip-icon">⌁</span><div><strong>Barcode ready</strong><p>Add your own SKU or leave it blank to generate one automatically. Barcode labels can be printed later.</p></div></div>
 </aside>
 </div></section>
-<section id="barcodes"><h2>Barcode Generate & Print</h2><p class="muted">Generate missing batch barcodes and print labels for accessories or individual mobile IMEIs.</p><div class="panel"><form id="barcodeForm"><label>Product</label><select id="barcodeProduct"></select><label>Location</label><select id="barcodeLocation"></select><label>Barcode Item / Batch / IMEI</label><select id="barcodeItem"></select><p class="muted" id="barcodeItemHint">Select a product and available batch or IMEI.</p><div class="row"><button type="button" class="secondary" id="barcodeGenerateMissing">Generate Missing Barcode</button><button type="button" class="secondary" id="barcodeUseBatchQty">Use Batch Quantity</button></div><div class="row"><div><label>Copies</label><input id="barcodeCopies" type="number" min="1" max="500" value="1"></div><div><label>Label Size</label><select id="barcodeSize"><option value="50x30">Small - 50 x 30 mm</option><option value="70x35">Medium - 70 x 35 mm</option></select></div></div><button type="submit">Print Barcode Labels</button></form><p class="muted">Print dialog opens directly. Check printer alignment with one test label first.</p></div>
-<div class="panel" id="sqliteBatchBarcodePanel" style="margin-top:14px"><div class="panel-heading"><div><h3>SQLite Stock Batch Barcodes</h3><p class="muted">Owner-only labels for normalized stock. Each accessory batch has its own barcode; mobile labels use each phone's IMEI.</p></div><button type="button" class="secondary" id="refreshSqliteBatchBarcodes">Refresh</button></div><div class="row"><div><label>Location</label><select id="sqliteBatchBarcodeLocation"><option value="">All locations</option></select></div><div><label>Search</label><input id="sqliteBatchBarcodeSearch" placeholder="Search product, batch, location or barcode"></div></div><div class="tablewrap"><table><thead><tr><th>Product</th><th>Location</th><th>Batch / IMEI</th><th>Available</th><th>Barcode</th><th>Action</th></tr></thead><tbody id="sqliteBatchBarcodeRows"><tr><td colspan="6">Loading normalized batch barcodes…</td></tr></tbody></table></div><p id="sqliteBatchBarcodeStatus" class="muted" role="status"></p></div></section><section id="categories">
+<section id="barcodes"><h2>Barcode Generate & Print</h2><p class="muted">Generate missing batch barcodes and print labels for accessories or individual mobile IMEIs.</p><div class="panel"><form id="barcodeForm"><label>Product</label><select id="barcodeProduct"></select><label>Location</label><select id="barcodeLocation"></select><label>Barcode Item / Batch / IMEI</label><select id="barcodeItem"></select><p class="muted" id="barcodeItemHint">Select a product and available batch or IMEI.</p><div class="row"><button type="button" class="secondary" id="barcodeGenerateMissing">Generate Missing Barcode</button><button type="button" class="secondary" id="barcodeUseBatchQty">Use Batch Quantity</button></div><div class="row"><div><label>Copies</label><input id="barcodeCopies" type="number" min="1" max="500" value="1"></div><div><label>Label Size</label><select id="barcodeSize"><option value="50x30">Small - 50 x 30 mm</option><option value="70x35">Medium - 70 x 35 mm</option></select></div></div><button type="submit">Print Barcode Labels</button></form><p class="muted">Print dialog opens in the browser. Check printer alignment with one test label first.</p></div></section><section id="categories">
 <h2>Category Management</h2>
 <p class="muted">Manage product categories here. Category editing and deletion are available only in this section.</p>
 <div class="panel category-manager">
@@ -1996,6 +1996,35 @@ async function ensureSqliteLocation(name,type,gstin=""){
  const created=await window.shekhDesktop.createLocation({token,location:{name,type,gstin}});
  return created.id;
 }
+let sqliteCatalogRefreshPromise=null;
+async function refreshSqliteCatalogCache(){
+ const token=window.shekhDesktopSession?.token;
+ if(!token||window.shekhDesktopSession?.role!=="owner"||!window.shekhDesktop?.getBatchInventoryOverview)return false;
+ if(sqliteCatalogRefreshPromise)return sqliteCatalogRefreshPromise;
+ sqliteCatalogRefreshPromise=(async()=>{
+  const [products,sqliteLocations,snapshot]=await Promise.all([window.shekhDesktop.getProducts({token}),window.shekhDesktop.getLocations({token}),window.shekhDesktop.getBatchInventoryOverview({token})]);
+  const oldBySqliteId=new Map((db.products||[]).map(p=>[p.sqliteId||p.id,p]));
+  const locationById=new Map(sqliteLocations.map(l=>[l.id,l]));
+  const scopesByProduct=new Map();
+  (snapshot.scopes||[]).forEach(scope=>{if(!scopesByProduct.has(scope.product_id))scopesByProduct.set(scope.product_id,[]);const location=locationById.get(scope.location_id);if(location)scopesByProduct.get(scope.product_id).push(location.name);});
+  const nextProducts=products.map(p=>{
+   const old=oldBySqliteId.get(p.id),catalogLocations=scopesByProduct.get(p.id)||sqliteLocations.map(l=>l.name);
+   return {...old,id:old?.id||p.id,sqliteId:p.id,sku:p.sku||"",name:p.name,brand:p.brand||"",model:p.model||"",category:p.category||"",type:p.product_type,barcode:p.barcode||"",purchasePrice:Number(p.purchase_price_minor||0)/100,salePrice:Number(p.selling_price_minor||0)/100,gstRate:Number(p.gst_percent||0),minStock:Number(p.low_stock_limit||0),icon:old?.icon||(p.product_type==="mobile"?"smartphone":"box"),catalogLocations,createdLocation:catalogLocations[0]||sqliteLocations[0]?.name||""};
+  });
+  const localIdBySqliteId=new Map(nextProducts.map(p=>[p.sqliteId,p.id]));
+  const nextBatches=(snapshot.batches||[]).map(b=>({id:b.id,productId:localIdBySqliteId.get(b.product_id)||b.product_id,location:b.location_name,qty:Number(b.quantity_remaining||0),unitCost:Number(b.unit_cost_minor||0)/100,sellingPrice:Number(b.unit_selling_price_minor||0)/100,costVerified:Number(b.unit_cost_minor||0)>0,barcode:b.barcode||"",source:b.batch_number||b.supplier_name||"SQLite batch",createdAt:b.received_at,sqliteId:b.id}));
+  const accessoryMap=new Map();
+  nextBatches.forEach(b=>{const p=nextProducts.find(x=>x.id===b.productId);if(!p||p.type==="mobile")return;const key=b.productId+"|"+b.location;const row=accessoryMap.get(key)||{productId:b.productId,location:b.location,qty:0};row.qty+=b.qty;accessoryMap.set(key,row);});
+  db.products=nextProducts;db.batches=nextBatches;db.accessories=[...accessoryMap.values()];
+  db.devices=(snapshot.devices||[]).map(d=>({id:d.id,productId:localIdBySqliteId.get(d.product_id)||d.product_id,imei:d.imei,location:d.location_name,batchId:d.batch_id,status:d.status,unitCost:Number(d.purchase_price_minor||0)/100,costVerified:Number(d.purchase_price_minor||0)>0}));
+  if(sqliteLocations.length){locations=sqliteLocations.map(l=>l.name);db.locations=locations.slice();db.locationTypes=Object.fromEntries(sqliteLocations.map(l=>[l.name,l.type]));db.gstNumbers=Object.fromEntries(sqliteLocations.map(l=>[l.name,l.gstin||""]));if(!locations.includes(activeLocation))activeLocation=locations.find(name=>db.locationTypes[name]==="shop")||locations[0];}
+  db.categories=[...new Set(nextProducts.map(p=>p.category).filter(Boolean))];db.categoryLocations={};
+  nextProducts.forEach(p=>(p.catalogLocations||[]).forEach(location=>{if(!Array.isArray(db.categoryLocations[p.category]))db.categoryLocations[p.category]=[];if(!db.categoryLocations[p.category].includes(location))db.categoryLocations[p.category].push(location);}));
+  save();return true;
+ })();
+ try{return await sqliteCatalogRefreshPromise;}finally{sqliteCatalogRefreshPromise=null;}
+}
+
 async function createSqliteProductRecord(p,locationName,opening){
  const token=window.shekhDesktopSession?.token;
  const locationId=await ensureSqliteLocation(locationName,db.locationTypes[locationName]||"shop");
@@ -2324,7 +2353,7 @@ function setupStaffManager(){
  });
  renderStaffManager();
 }
-function show(id){document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll("#sidebar button").forEach(b=>b.classList.toggle("nav-active",b.getAttribute("onclick")===`show('${id}')`));render()}
+function show(id){document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll("#sidebar button").forEach(b=>b.classList.toggle("nav-active",b.getAttribute("onclick")===`show('${id}')`));render();if(id==="productList"||id==="barcodes")void refreshSqliteCatalogCache().then(()=>render()).catch(error=>console.warn("SQLite catalog refresh failed:",error));}
 function setActiveLocation(location){if(!locations.includes(location))return;activeLocation=location;localStorage.setItem(ACTIVE_LOCATION_KEY,location);render()}
 
 function downloadBackup(){const payload={app:"Shekh Stock",version:1,createdAt:now(),data:db};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Shekh-Stock-Backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);$("backupInfo").textContent="Backup downloaded: "+new Date().toLocaleString();}
@@ -2547,14 +2576,14 @@ async function syncSqliteSaleProduct(){
  if(!p)return;
  $("sqliteSalePrice").value=(Number(p.selling_price_minor||0)/100).toFixed(2);$("sqliteSaleGst").value=Number(p.gst_percent||0);
  if(mobile){sqliteSaleDevices=(await window.shekhDesktop.getAvailableDevices({token:window.shekhDesktopSession.token,filters:{locationId,productId:p.id}})).filter(x=>x.status==="in_stock");$("sqliteSaleImei").innerHTML=sqliteSaleDevices.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.imei)+'</option>').join("")||'<option value="">No available IMEI</option>';if(sqliteSaleDevices.length)$("sqliteSalePrice").value=(Number(p.selling_price_minor||0)/100).toFixed(2);}
- else{sqliteSaleBatches=await window.shekhDesktop.getAvailableBatches({token:window.shekhDesktopSession.token,filters:{locationId,productId:p.id}});$("sqliteSaleBatch").innerHTML='<option value="">Automatic FIFO</option>'+sqliteSaleBatches.map(b=>'<option value="'+esc(b.id)+'" data-price="'+Number(b.sellingPriceMinor||0)+'" data-qty="'+Number(b.quantityRemaining)+'">'+esc(b.batchNumber||"Batch")+' · '+Number(b.quantityRemaining)+' units</option>').join("");}
+ else{sqliteSaleBatches=await window.shekhDesktop.getAvailableBatches({token:window.shekhDesktopSession.token,filters:{locationId,productId:p.id}});$("sqliteSaleBatch").innerHTML='<option value="">Automatic FIFO</option>'+sqliteSaleBatches.map(b=>'<option value="'+esc(b.id)+'" data-price="'+Number(b.sellingPriceMinor||0)+'" data-qty="'+Number(b.quantityRemaining)+'">'+esc(b.batchNumber||"Batch")+' · '+Number(b.quantityRemaining)+' units'+(b.barcode?' · '+esc(b.barcode):'')+'</option>').join("");}
 }
 async function bindNormalizedSaleEntry(){
  const form=$("sqliteSaleEntryForm");if(!form||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
  if(!form.dataset.bound){
   form.dataset.bound="1";$("sqliteSaleProduct").addEventListener("change",syncSqliteSaleProduct);$("sqliteSaleLocation").addEventListener("change",syncSqliteSaleProduct);
   $("sqliteSaleBatch").addEventListener("change",()=>{const option=$("sqliteSaleBatch").selectedOptions[0],price=Number(option?.dataset.price||0);if($("sqliteSaleBatch").value&&price>=0)$("sqliteSalePrice").value=(price/100).toFixed(2);});
-  const processNormalizedSaleBarcode=async()=>{const field=$("sqliteSaleBarcode"),code=field.value.trim();if(!code)return;const status=$("sqliteSaleEntryStatus");try{if(/^\d{15}$/.test(code)){const devices=await window.shekhDesktop.getAvailableDevices({token:window.shekhDesktopSession.token,filters:{locationId:$("sqliteSaleLocation").value}}),device=devices.find(x=>x.imei===code&&x.status==="in_stock");if(!device)throw new Error("This IMEI is not available at the selected shop.");$("sqliteSaleProduct").value=device.product_id;await syncSqliteSaleProduct();$("sqliteSaleImei").value=device.id;}else{const product=sqliteSaleProducts.find(x=>x.barcode&&String(x.barcode).toLowerCase()===code.toLowerCase());if(!product)throw new Error("Product barcode not found in normalized catalog.");if(product.product_type==="mobile")throw new Error("Scan the individual mobile IMEI, not the shared product barcode.");$("sqliteSaleProduct").value=product.id;await syncSqliteSaleProduct();}field.value="";$("sqliteSaleAddItem").click();}catch(error){if(status)status.textContent=error.message||"Barcode could not be added to the invoice.";field.select();}};
+  const processNormalizedSaleBarcode=async()=>{const field=$("sqliteSaleBarcode"),code=field.value.trim();if(!code)return;const status=$("sqliteSaleEntryStatus");try{if(/^\d{15}$/.test(code)){const devices=await window.shekhDesktop.getAvailableDevices({token:window.shekhDesktopSession.token,filters:{locationId:$("sqliteSaleLocation").value}}),device=devices.find(x=>x.imei===code&&x.status==="in_stock");if(!device)throw new Error("This IMEI is not available at the selected shop.");$("sqliteSaleProduct").value=device.product_id;await syncSqliteSaleProduct();$("sqliteSaleImei").value=device.id;}else{const batch=await window.shekhDesktop.getBatchByBarcode({token:window.shekhDesktopSession.token,filters:{locationId:$("sqliteSaleLocation").value,barcode:code}});if(batch){const product=sqliteSaleProducts.find(x=>x.id===batch.product_id);if(!product||product.product_type==="mobile")throw new Error("This batch barcode is not linked to a sellable accessory.");$("sqliteSaleProduct").value=product.id;await syncSqliteSaleProduct();$("sqliteSaleBatch").value=batch.id;$("sqliteSalePrice").value=(Number(batch.unit_selling_price_minor||0)/100).toFixed(2);}else{const product=sqliteSaleProducts.find(x=>x.barcode&&String(x.barcode).toLowerCase()===code.toLowerCase());if(!product)throw new Error("Product or batch barcode not found in normalized catalog.");if(product.product_type==="mobile")throw new Error("Scan the individual mobile IMEI, not the shared product barcode.");$("sqliteSaleProduct").value=product.id;await syncSqliteSaleProduct();}}field.value="";$("sqliteSaleAddItem").click();}catch(error){if(status)status.textContent=error.message||"Barcode could not be added to the invoice.";field.select();}};
   $("sqliteSaleBarcode").addEventListener("change",processNormalizedSaleBarcode);
   $("sqliteSaleBarcode").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();processNormalizedSaleBarcode();}});
   form.addEventListener("input",()=>delete form.dataset.requestKey);
@@ -3106,16 +3135,20 @@ const p=product(ps.value);let items=p&&p.type==="mobile"?db.devices.filter(d=>d.
 it.innerHTML=items.map(x=>"<option value='"+esc(x.id)+"' data-kind='"+x.kind+"' data-code='"+esc(x.code)+"' data-qty='"+x.qty+"'>"+esc(x.kind==="sku"?"Product SKU: "+x.code+" · "+x.qty+" units in stock":x.kind==="imei"?"IMEI: "+x.code:"Batch: "+(x.code||"Barcode missing")+" · "+x.qty+" units")+"</option>").join("");if(items.some(x=>x.id===oldItem))it.value=oldItem;
 if($("barcodeItemHint"))$("barcodeItemHint").textContent=p&&p.type==="mobile"?"Mobile labels use each device's unique IMEI.":"Product SKU is shared by the product; batch barcodes identify individual purchase/stock batches. The unit count beside a SKU is total stock, not a separate one-unit batch.";
 }
-function generateMissingBarcode(){
+async function generateMissingBarcode(){
 const p=product($("barcodeProduct").value);if(!p||p.type==="mobile")return appNotify("Mobile devices use their original IMEI as the barcode.");
 const selectedId=$("barcodeItem").value;
 let b=db.batches.find(x=>x.id===selectedId&&x.productId===p.id&&x.location===activeLocation);
-if(!b||b.barcode){
- b=db.batches.find(x=>x.productId===p.id&&x.location===activeLocation&&Number(x.qty)>0&&!x.barcode);
-}
+if(!b||b.barcode)b=db.batches.find(x=>x.productId===p.id&&x.location===activeLocation&&Number(x.qty)>0&&!x.barcode);
 if(!b)return appNotify("All available stock batches for this product already have barcodes. No new barcode is required.");
 let code;do{code="SHB"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();}while(db.batches.some(x=>x.barcode===code)||db.products.some(x=>x.barcode===code));
-b.barcode=code;save();renderBarcodeOptions();$("barcodeItem").value=b.id;appNotify("The missing batch barcode has been generated and saved.");
+try{
+ if(window.shekhDesktopSession?.token&&window.shekhDesktop?.setBatchBarcode){
+  const result=await window.shekhDesktop.setBatchBarcode({token:window.shekhDesktopSession.token,batchId:b.id,barcode:code});
+  code=result.barcode;
+ }
+ b.barcode=code;save();renderBarcodeOptions();renderBatchInventory();$("barcodeItem").value=b.id;appNotify("The missing batch barcode has been saved to the database.");
+}catch(error){appNotify(error.message||"Batch barcode could not be saved.");}
 }
 function setBarcodeCopiesToBatchQty(){
 const p=product($("barcodeProduct").value),o=$("barcodeItem").selectedOptions[0];if(!p||!o)return appNotify("Select a product and barcode item.");const qty=p.type==="mobile"?1:Number(o.dataset.qty||1);$("barcodeCopies").value=Math.min(qty,500);if(qty>500)appNotify("Maximum 500 labels per print. Repeat for remaining labels.");if(o.dataset.kind==="sku")appNotify("Product SKU selected: printing labels for total current stock. Each scan adds one unit to a sale.");
