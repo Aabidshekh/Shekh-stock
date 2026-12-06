@@ -1432,7 +1432,7 @@ body.ss-desktop-mode #suppliers .panel:has(#supplierPaymentForm){display:none!im
             }
             const actions=document.createElement("div");actions.style.cssText="display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap";
             const template=document.createElement("button");template.type="button";template.textContent="Download sample template";template.style.cssText="padding:10px 14px;border:1px solid #d7d4df;border-radius:8px;background:white";template.addEventListener("click",()=>{
-              const csvCell=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
+              const csvCell=value=>{const raw=String(value??"");const safe=/^\\s*[=+\\-@]/.test(raw)?"'"+raw:raw;return '"'+safe.replace(/"/g,'""')+'"';};
               const fields=preview.availableFields||[],csv="\uFEFF"+[fields,fields.map(()=> "")].map(row=>row.map(csvCell).join(",")).join("\r\n");
               const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
               const link=document.createElement("a");link.href=url;link.download="shekh-stock-"+profile.id+"-template.csv";document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
@@ -1466,7 +1466,7 @@ body.ss-desktop-mode #suppliers .panel:has(#supplierPaymentForm){display:none!im
             if(!preview.ready){
               alert(lines.join("\n")+"\n\nCorrect the file/mapping and try again. No data was imported.");
               if(confirm("Download a CSV error report for this import preview?")){
-                const csvCell=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
+                const csvCell=value=>{const raw=String(value??"");const safe=/^\\s*[=+\\-@]/.test(raw)?"'"+raw:raw;return '"'+safe.replace(/"/g,'""')+'"';};
                 const errorRows=[["Line","Type","Message"]];
                 for(const row of (preview.rowErrors||[]))for(const message of row.errors||[])errorRows.push([row.line,"Row error",message]);
                 for(const row of (preview.referenceErrors||[]))errorRows.push([row.line,"Database reference",row.message]);
