@@ -66,7 +66,8 @@ function createCommerceService(db, auth) {
     const fingerprint = JSON.stringify({
       locationId: input.locationId,
       createdBy: user.id,
-      supplierName: String(input.supplierName || ""),
+      supplierName: String(input.supplierName || "").trim(),
+      purchaseNumber: String(input.purchaseNumber || "").trim(),
       subtotal,
       tax,
       items: prepared.map(item => ({
