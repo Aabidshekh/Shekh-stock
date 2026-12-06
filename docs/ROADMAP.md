@@ -13,13 +13,13 @@
 ## Phase 1 — Windows desktop foundation
 - [x] Electron desktop shell with context isolation, sandboxing, navigation restrictions, and CSP.
 - [x] Windows NSIS installer configuration and GitHub Actions build workflow.
-- [x] Per-user app data directory, SQLite WAL mode, foreign keys, and versioned schema migrations through version 22.
+- [x] Per-user app data directory, SQLite WAL mode, foreign keys, and versioned schema migrations through version 23, including unique Code 39 barcodes for stock batches.
 - [x] SQLite-backed persistence for the existing app-state key.
 - [x] First-owner setup, owner sign-in, scrypt password hashing, expiring in-memory sessions, and temporary lockout after repeated failed sign-ins.
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
-- [x] Windows x64 installer built successfully in GitHub Actions on 6 December 2026 (run #585); 123/123 automated tests passed and installer artifact `15975689430` was uploaded, including owner-configurable automatic backup destination/retention, latest verified backup status, owner/staff read-only invoice printing, product type label correction, schema v22 damaged-return handling, good/damaged return counts in invoice details, and correct cost-credit handling for damaged returns.
+- [x] Windows x64 installer built successfully in GitHub Actions on 6 December 2026 (run #609); 127/127 automated tests passed and installer artifact `15979205130` was uploaded, including schema v23 unique batch barcodes, normalized Stock In barcode/IMEI scanning, owner-configurable backups, read-only invoice printing, and damaged-return handling.
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
 
 ## Phase 2 — Data migration and source-of-truth transition (internal compatibility work, not a fresh-install requirement)
@@ -95,6 +95,7 @@
 - [x] Show category boxes and product icons clearly; categories remain visible even when stock is zero.
 - [x] Keep per-product low-stock thresholds and show owner alerts plus godown availability through the location-scoped inventory overview and owner notification inbox.
 - [x] Complete barcode generation for missing codes, reject duplicate/conflicting product and batch barcodes, and keep barcode scan-to-cart behavior consistent.
+- [x] Normalized Stock In supports scanning a product barcode to select the product and scanning 15-digit mobile IMEIs into the purchase entry; manual quantity/IMEI entry remains available.
 - [x] Support both agreed label sizes, copy counts, and direct printing from the software without requiring a PDF download; physical scanner/printer testing remains pending.
 - [ ] Test barcode scanner and printer hardware on Windows.
 
@@ -106,7 +107,7 @@
 - [x] Browser regression covers protected-page navigation, accessory opening stock and Stock In, mobile IMEI opening stock, barcode generation, sales barcode auto-add to invoice cart, Stock Out barcode scanning, both label sizes, dashboard calendar-week/month/year totals, manual DD-MM-YY date lookup, and purchase valuation from actual remaining batch costs.
 - [x] Add focused tests for automatic backup concurrency, daily cadence, retention pruning, same-day restart behavior, retry after backup failure, destination changes, and status reporting; passed in Windows CI run #560/#562.
 - [x] Latest branch CI verified on commit `66816017909a342a2fb3dc777e914bb717de75c1` (run #564): 118/118 automated tests pass, dependency review succeeds, and the Windows x64 NSIS installer builds and uploads successfully (artifact `15975354250`, 14-day retention). IPC contract tests verify all 58 preload invoke channels have exactly one trusted main-process handler. Continue adding coverage for full migration cutover, dashboard reconciliation, external imports, barcode hardware and Android.
-- [x] Latest branch CI run #599 on commit `f9c694d3b2a7239e5f534247ae5d78295c89b562`: 125/125 tests passed, dependency audit reported 0 vulnerabilities, Windows x64 installer built and uploaded (artifact `15978116911`), and browser smoke run #225 passed. This run includes the saved-invoice print-window load fix.
+- [x] Latest branch CI run #609 on commit `51e408c41c2fc6656d0f8a5798e147d1d2510ce1`: 127/127 tests passed, dependency audit reported 0 vulnerabilities, Windows x64 installer built and uploaded (artifact `15979205130`), and browser smoke run #229 passed with normalized Stock In barcode/IMEI scanning.
 - [x] Add automatic daily local SQLite backup on app startup and while running (six-hour checks), atomic temporary-file promotion, same-day restart protection, and configurable retention.
 - [x] Add owner-only automatic backup destination selection, configurable 7/14/30/60/90/180/365-day retention, persisted settings, and a status view showing the latest integrity-verified snapshot; Windows/second-drive acceptance testing remains pending.
 - [x] Wait for an in-progress automatic backup to finish before closing SQLite during app shutdown; add a focused regression test (awaiting full CI).
@@ -147,7 +148,7 @@ The dashboard is now bound to normalized SQLite summaries/inventory while retain
 The old browser testing dataset is not required for a fresh installation. Legacy migration is optional and must remain backup-protected and reconciliation-gated. Do not use this development build as the only live-business record system until remaining cutover and real Windows acceptance checks are complete.
 
 ## Code audit findings — 6 December 2026
-- [x] Confirmed current desktop branch and schema version 22.
+- [x] Confirmed current desktop branch and schema version 23.
 - [x] Confirmed normalized SQLite dashboard summary and inventory APIs are exposed through the preload bridge and trusted IPC handlers.
 - [x] Confirmed the visible approved dashboard refreshes its KPIs, stock overview, sales/profit chart, low-stock rows, top products and recent invoices from normalized SQLite data; a compatibility calculation still runs first and should be removed after final cutover.
 - [x] Added normalized dashboard-versus-invoice-history reconciliation tests for overall and shop-scoped date ranges.
