@@ -147,3 +147,31 @@ test("legacy transaction planner blocks invalid purchase and sale GST percentage
   assert.ok(report.blockers.some(x => x.includes("Purchase row 1 has an invalid GST percentage")));
   assert.ok(report.blockers.some(x => x.includes("Sale sale-tax item 1 has an invalid GST percentage")));
 });
+
+
+test("legacy transaction planner reconciles GST-inclusive invoice totals without adding GST twice", () => {
+  const report = planLegacyTransactions({
+    locations:["Shop 1"],
+    products:[{id:"p1",type:"accessory"}],
+    sales:[{
+      id:"inclusive-sale",invoiceNo:"GST-IN-1",location:"Shop 1",invoiceType:"gst",
+      subtotal:118,discount:0,gstAmount:18,taxableTotal:100,total:118,
+      items:[{productId:"p1",qty:1,unitPrice:118,amount:118,gstRate:18,taxType:"inclusive"}]
+    }]
+  });
+  assert.equal(report.ready,true,report.blockers.join("\n"));
+});
+
+test("legacy transaction planner blocks invoice totals inconsistent with discount or GST treatment", () => {
+  const report = planLegacyTransactions({
+    locations:["Shop 1"],
+    products:[{id:"p1",type:"accessory"}],
+    sales:[{
+      id:"bad-total",invoiceNo:"GST-BAD-1",location:"Shop 1",invoiceType:"gst",
+      subtotal:100,discount:10,gstAmount:18,taxableTotal:90,total:108,
+      items:[{productId:"p1",qty:1,unitPrice:100,amount:100,gstRate:18,taxType:"exclusive"}]
+    }]
+  });
+  assert.equal(report.ready,false);
+  assert.ok(report.blockers.some(message=>message.includes("total does not reconcile")));
+});
