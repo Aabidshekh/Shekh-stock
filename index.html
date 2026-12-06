@@ -3542,26 +3542,14 @@ async function deleteCategoryByName(category){
   appNotify("'"+category+"' category at '"+activeLocation+"' has been deleted. Product and stock data remain safe.");
  }catch(error){appNotify(error.message||"Category could not be deleted.");}
 }
-function deleteUnusedCategory(){
-const currentCategories=catalogCategories(activeLocation);
-if(!currentCategories.length)return appNotify("No categories are available at this location.");
-const choice=prompt(activeLocation+": Select a category to delete from \n"+currentCategories.map((c,i)=>(i+1)+". "+c).join("\n")+"\nEnter the category number:");
-if(choice===null)return;
-const n=Number(choice);
-if(!Number.isInteger(n)||n<1||n>currentCategories.length)return appNotify("Enter a valid category number.");
-const category=currentCategories[n-1];
-const assignedProducts=catalogProducts(activeLocation).filter(p=>productCategory(p)===category);
-if(assignedProducts.length){
-  const inStock=assignedProducts.filter(p=>productLocationQty(p,activeLocation)>0);
-  if(inStock.length)return appNotify('"'+category+'" cannot be deleted because '+inStock.length+' product(s) in this category still have stock at this location. Transfer the stock or clear it first.');
-  return appNotify('"'+category+'" has '+assignedProducts.length+' product(s) listed in this location. Remove those products or change their category before deleting this category.');
-}
-if(!confirm('"'+category+'" category only from '+activeLocation+'? Data at other locations will not be affected.'))return;
-if(Array.isArray(db.categoryLocations?.[category])){
-  db.categoryLocations[category]=db.categoryLocations[category].filter(loc=>loc!==activeLocation);
-  if(!db.categoryLocations[category].length)delete db.categoryLocations[category];
-}
-save();render();appNotify('"'+category+'" has been deleted from '+activeLocation+'.');
+async function deleteUnusedCategory(){
+ const currentCategories=catalogCategories(activeLocation);
+ if(!currentCategories.length)return appNotify("No categories are available at this location.");
+ const choice=prompt(activeLocation+": Select a category to delete from \n"+currentCategories.map((category,index)=>(index+1)+". "+category).join("\n")+"\nEnter the category number:");
+ if(choice===null)return;
+ const index=Number(choice);
+ if(!Number.isInteger(index)||index<1||index>currentCategories.length)return appNotify("Enter a valid category number.");
+ await deleteCategoryByName(currentCategories[index-1]);
 }
 function toggleProductCategory(category){
 if(expandedProductCategories.has(category))expandedProductCategories.delete(category);else expandedProductCategories.add(category);
