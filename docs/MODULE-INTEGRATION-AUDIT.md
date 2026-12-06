@@ -2,14 +2,14 @@
 
 Current snapshot: 6 December 2026  
 Branch: `desktop-foundation`  
-Latest verified Windows product build: run #634, commit `f97599a2c45b46f9eea400984a55b8dbb00ddbfe`  
-Latest browser smoke test: run #234, commit `90b7465318626fc24f79c9c9a6efa6a68fa42536`
+Latest verified Windows product build: run #725, commit `13b7685cf8c466d91fb06eafe67061b9950144ef`  
+Latest browser smoke test: run #265, commit `295f39244e7dc286c42d12eb4e65a8c08c965381`
 
 ## Release baseline
 
-- Windows CI run #634 completed successfully: **136/136 automated tests passed**, dependency review reported **0 vulnerabilities**, and the Windows x64 NSIS installer was built and uploaded as artifact `15983181635` (14-day retention).
-- Browser smoke run #234 completed successfully after the restore-hydration fixture was corrected. It covers navigation and interaction across the renderer, normalized Stock In barcode/IMEI entry, product editing, batch-barcode sale scanning, mobile opening stock, barcode labels, dashboard date ranges, and SQLite catalog hydration after restore.
-- The restore-hydration smoke test verifies that products, locations, batches, accessory balances, IMEI devices, and category-location visibility are reloaded from SQLite.
+- Windows CI run #725 completed successfully: **155/155 automated tests passed**, dependency review reported **0 vulnerabilities**, and the Windows x64 NSIS installer was built and uploaded as artifact `15985288054` (14-day retention).
+- Browser smoke run #265 completed successfully. It covers navigation and interaction across the renderer, normalized Stock In barcode/IMEI entry, product editing, batch-barcode sale scanning, mobile opening stock, barcode labels, dashboard date ranges, and SQLite catalog hydration after restore.
+- Restore hydration verifies that products, locations, batches, accessory balances, IMEI devices, and category-location visibility are reloaded from SQLite.
 - The installer is unsigned because no code-signing certificate is configured.
 - CI and browser tests do not replace real-PC acceptance testing. Do not describe the software as production-ready until the remaining cutover and Windows acceptance gates pass.
 
@@ -17,28 +17,28 @@ Latest browser smoke test: run #234, commit `90b7465318626fc24f79c9c9a6efa6a68fa
 
 | Area | Current implementation | Remaining verification |
 |---|---|---|
-| Desktop foundation | Electron shell, isolated preload, trusted IPC, SQLite persistence, schema migrations through v23 | Real Windows install, first-run setup, offline restart and persistence |
+| Desktop foundation | Electron shell, isolated preload, trusted IPC, SQLite persistence, schema migrations through v24 | Real Windows install, first-run setup, offline restart and persistence |
 | Authentication | Owner setup/login, hashed passwords, lockout, session expiry, staff accounts and session revocation | Full role audit for every visible workflow |
 | Staff workspace | Dedicated shop-scoped workspace; backend restricts stock and hides purchase cost/profit | Real two-shop PC acceptance |
 | Catalog | SQLite product/location APIs, owner product editing, opening-stock bridge, batch barcode uniqueness | Full catalog source-of-truth cutover and category/edit/delete parity |
 | Stock In | Normalized purchase entry; barcode selects product and mobile IMEI scan captures device identity | Physical scanner and complete purchase workflow acceptance |
-| Sales | Normalized multi-item invoice entry, batch/FIFO price selection, barcode-to-cart, GST/non-GST snapshots, immutable invoice history and print | Ensure all ordinary sale entry paths use the normalized service; GST edge-case parity |
+| Sales | Normalized multi-item invoice entry, batch/FIFO price selection, barcode-to-cart, GST/non-GST snapshots, immutable invoice history and print; Windows sales-history view hides the legacy compatibility table and filters normalized SQLite invoices | Full role/location parity and real-PC GST/printing acceptance |
 | Stock Out | Normalized accessory FIFO/manual batch removal and exact IMEI-based mobile removal | End-to-end operational acceptance on Windows |
 | Returns | Normalized customer returns linked to original invoices; good/damaged item conditions | Full legacy/normalized parity and correction scenarios |
 | Supplier ledger | Normalized supplier records, payments and purchase returns | Reconcile all visible legacy supplier screens and reports |
 | Damage/replacement | Normalized damage records and replacement receipts; partial accessory replacement and new mobile IMEI handling | Full legacy parity and Windows workflow acceptance |
 | Transfers | Owner approval/rejection, dispatch, partial receipt, IMEI-level device assignment and batch-layer preservation | Full multi-location end-to-end parity and two-PC acceptance |
 | Inventory | Normalized batch inventory overview, shop/godown scoping, cost visibility restrictions | Ensure all visible inventory totals use the same normalized source |
-| Dashboard | Approved layout retained; normalized SQLite summary/inventory API is bound to dashboard KPIs and stock summary | Remove compatibility first-paint calculation only after all operational workflows are cut over and reconciled |
+| Dashboard | Approved layout retained; Windows desktop mode loads KPIs, stock, profit and charts only from normalized SQLite with no legacy first-paint fallback; browser compatibility mode remains unchanged | Finish remaining catalog/operational parity and real-PC validation |
 | Notifications | Persistent owner inbox, low-stock and staff transfer-request alerts | Live delivery/recovery acceptance across two Windows PCs |
 | Barcode labels | Batch/product barcode generation, scan-to-cart, both agreed label sizes and direct print flow | Physical scanner/printer testing |
 | Backups | Daily SQLite backups, owner-selected destination, retention settings and integrity-verified status | Restore to a second drive and recovery after primary-disk failure |
-| External imports | Owner-only CSV/TSV/TXT preflight and transactional imports for products, suppliers, customers, locations and opening stock | XLSX, polished field mapping, downloadable row-error report and optional reconciled transaction history |
-| Legacy migration | Read-only preview and separate, backup-protected catalog/stock/transaction staging; transaction preflight rejects duplicate IMEIs, multi-unit IMEI sale lines, and invalid GST percentages | Optional reconciliation only if legacy data is ever needed; old browser test data is not required for a fresh install |
+| External imports | Owner-only CSV/TSV/TXT/XLSX preflight, workbook sheet selection, in-app field-mapping dialog, sample templates, downloadable row-error CSV and transactional imports for products, suppliers, customers, locations and opening stock | Optional purchase/sales history adapter only when an external source can be reconciled safely |
+| Legacy migration | Read-only preview and separate, backup-protected catalog/stock/transaction staging; post-stage checks reconcile source IDs, purchase/sale headers and items, batch layers, exact IMEI identities, quantities and totals without applying stock twice | Run the owner-controlled preview/stage/reconcile process only if real legacy business data is intentionally migrated; fresh install does not need old browser test data |
 
 ## Source-of-truth cutover — critical release gate
 
-The renderer still contains a compatibility state model (`shekh-stock-v3`) alongside normalized SQLite business tables. Some normalized workflows are available in dedicated panels while older compatibility workflows remain in the interface.
+The renderer still contains a compatibility state model (`shekh-stock-v3`) alongside normalized SQLite business tables. In installed Windows mode, legacy transaction entry forms are hidden, the old sales-history table is hidden, and the dashboard/reports/invoice history use normalized SQLite. Catalog screens still hydrate a compatibility cache from SQLite and a few master-data/legacy paths remain, so this is a staged cutover rather than a declaration that every screen has completed parity.
 
 Rules:
 - Never add legacy and normalized quantities or financial totals together.
@@ -52,9 +52,9 @@ Rules:
 
 1. Audit every visible renderer form and button against its trusted IPC handler, backend authorization, shop/location scope, and normalized service.
 2. Build parity tests for each operational module: catalog, opening stock, purchase, sale/invoice, customer return, purchase return, supplier payment, stock-out, adjustment, damage/replacement, transfer, inventory and reports.
-3. Resolve remaining dual-write/dual-read paths one module at a time. Do not switch a screen until parity tests pass.
-4. Remove compatibility fallback calculations and duplicated write paths only after normalized source-of-truth reconciliation succeeds.
-5. Finish external import enhancements that are required for the first commercial release.
+3. Continue catalog and remaining master-data parity audits; keep each write transactional and backend-authorized.
+4. Resolve remaining dual-write/dual-read paths one module at a time. Dashboard and Windows invoice history are already cut over; do not switch another screen until parity tests pass.
+5. CSV/XLSX mapping, sample templates and row-error export are implemented. Keep external purchase/sales history adapters out of the first release unless a real source export can be reconciled.
 6. After software-side gates pass, install on the owner's Windows PC and verify offline use, database persistence, backup/restore, second-drive recovery, multi-location isolation, scanner and printer.
 
 ## Windows acceptance still required
@@ -66,7 +66,6 @@ Rules:
 - Restore a verified backup and confirm products, locations, batches, accessories, IMEIs and transaction history.
 - Verify shop/godown access boundaries with separate staff logins.
 - Test the actual barcode scanner and both physical label sizes/printer settings.
-- Configure a branded Windows application icon; the latest build log still reports fallback to the default Electron icon.
 - Confirm no data loss or duplicated stock movement after restart/retry.
 
 ## Commercial expansion — approved but later
@@ -75,3 +74,14 @@ Rules:
 - **Multi-Business Profiles:** activation-time business selection for Mobile, Medical, Grocery, Clothing, Electronics or Other. Keep the core inventory/commerce engine business-neutral and enable industry-specific modules such as IMEI/repairing, medical batch/expiry, grocery weight/expiry and clothing size/colour.
 - Plan the architecture now, but start implementing these modules only after the Mobile Shop release is stable. They must not delay the current release.
 - Central server, Android and later iPhone support remain separate future phases.
+
+
+## Verification update — 6 December 2026 (run #725)
+- Commit `13b7685cf8c466d91fb06eafe67061b9950144ef` on `desktop-foundation` passed **155/155 automated tests** (0 failures, 0 skips).
+- Dependency advisory review reported **0 vulnerabilities**.
+- Windows x64 NSIS installer built and uploaded as artifact `15985288054` (14-day retention); the branded `build/icon.png` is configured for the Windows installer.
+- The sale calculation now allocates invoice discounts cumulatively in integer paise, then derives each line total from its allocated taxable value and rounded GST. Regression tests cover tiny multi-line discounts and exact header/line reconciliation.
+- Opening-stock import preflight now requires every supplied barcode/SKU/name to resolve to the same active product and rejects ambiguous location names.
+- Windows desktop dashboard no longer paints compatibility-cache figures before normalized SQLite loads. Windows sales history hides the legacy compatibility table and filters the normalized SQLite invoice records, including the selected-date total.
+- Browser smoke run #265 passed on the parent UI commit, including dashboard calendar ranges, manual date lookup and restored SQLite catalog hydration.
+- Remaining software gates are full catalog/master-data parity and the complete role/location audit; real Windows install, offline persistence, second-drive recovery and physical scanner/printer checks remain owner-side acceptance work.
