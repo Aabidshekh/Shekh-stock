@@ -20,7 +20,9 @@ test("migration 024 backfills taxable revenue from legacy inclusive GST snapshot
   db.prepare("INSERT INTO sale_items(id,sale_id,product_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor) VALUES ('item-exclusive','sale-exclusive','p1',1,10000,0,18,10620)").run();
   db.prepare("INSERT INTO sales(id,invoice_number,location_id,subtotal_minor,discount_minor,tax_minor,total_minor,status,legacy_metadata_json,invoice_type) VALUES ('sale-bad-json','GST-BAD-JSON','shop-1',10000,1000,1620,10620,'draft','not-json','gst')").run();
   db.prepare("INSERT INTO sale_items(id,sale_id,product_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,legacy_metadata_json) VALUES ('item-bad-json','sale-bad-json','p1',1,10000,0,18,10620,'not-json')").run();
-  db.prepare("UPDATE sales SET status='completed' WHERE id IN ('sale-inclusive','sale-exclusive','sale-bad-json')").run();
+  db.prepare("INSERT INTO sales(id,invoice_number,location_id,subtotal_minor,discount_minor,tax_minor,total_minor,status,legacy_metadata_json,invoice_type) VALUES ('sale-nongst-inclusive','NON-GST-IN','shop-1',11800,0,0,11800,'draft',?,'non_gst')").run(JSON.stringify({invoiceType:"non-gst",source:{invoiceType:"non-gst"}}));
+  db.prepare("INSERT INTO sale_items(id,sale_id,product_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,legacy_metadata_json) VALUES ('item-nongst-inclusive','sale-nongst-inclusive','p1',1,11800,0,18,11800,?)").run(JSON.stringify({source:{taxType:"inclusive"}}));
+  db.prepare("UPDATE sales SET status='completed' WHERE id IN ('sale-inclusive','sale-exclusive','sale-bad-json','sale-nongst-inclusive')").run();
  }finally{opened.close();}
  opened=openDatabase(dir);db=opened.db;
  try{
@@ -31,12 +33,16 @@ test("migration 024 backfills taxable revenue from legacy inclusive GST snapshot
   const exclusiveItem=db.prepare("SELECT taxable_line_minor FROM sale_items WHERE id='item-exclusive'").get();
   const malformed=db.prepare("SELECT taxable_total_minor FROM sales WHERE id='sale-bad-json'").get();
   const malformedItem=db.prepare("SELECT taxable_line_minor FROM sale_items WHERE id='item-bad-json'").get();
+  const nonGst=db.prepare("SELECT taxable_total_minor FROM sales WHERE id='sale-nongst-inclusive'").get();
+  const nonGstItem=db.prepare("SELECT taxable_line_minor FROM sale_items WHERE id='item-nongst-inclusive'").get();
   assert.equal(inclusive.taxable_total_minor,10000);
   assert.equal(inclusiveItem.taxable_line_minor,10000);
   assert.equal(exclusive.taxable_total_minor,9000);
   assert.equal(exclusiveItem.taxable_line_minor,9000);
   assert.equal(malformed.taxable_total_minor,9000);
   assert.equal(malformedItem.taxable_line_minor,9000);
+  assert.equal(nonGst.taxable_total_minor,11800);
+  assert.equal(nonGstItem.taxable_line_minor,11800);
   assert.throws(()=>db.prepare("UPDATE sales SET taxable_total_minor=1 WHERE id='sale-inclusive'").run(),/Completed sales are read-only/);
   assert.throws(()=>db.prepare("UPDATE sale_items SET taxable_line_minor=1 WHERE id='item-inclusive'").run(),/Completed sale items are read-only/);
  }finally{opened.close();fs.rmSync(dir,{recursive:true,force:true});}
