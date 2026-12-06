@@ -18,18 +18,18 @@ Latest browser smoke test: run #290, commit `8031464d1a49c2eec43be55c3b5d62d7d01
 | Area | Current implementation | Remaining verification |
 |---|---|---|
 | Desktop foundation | Electron shell, isolated preload, trusted IPC, SQLite persistence, schema migrations through v24 | Real Windows install, first-run setup, offline restart and persistence |
-| Authentication | Owner setup/login, hashed passwords, lockout, session expiry, staff accounts and session revocation | Full role audit for every visible workflow |
-| Staff workspace | Dedicated shop-scoped workspace; backend restricts stock and hides purchase cost/profit | Real two-shop PC acceptance |
-| Catalog | SQLite product/location APIs, owner product editing, opening-stock bridge, batch barcode uniqueness | Full catalog source-of-truth cutover and category/edit/delete parity |
+| Authentication | Owner setup/login, hashed passwords, lockout, session expiry, staff accounts and session revocation; owner-only mutations and staff shop scope are covered by regression tests | Real two-shop Windows acceptance |
+| Staff workspace | Dedicated assigned-shop workspace; staff sales/returns/damage are shop-scoped; owner-only purchase, supplier, replacement and manual stock-out actions are not exposed or authorized; no purchase-cost/profit exposure | Real two-shop PC acceptance |
+| Catalog | SQLite product/location/category/supplier APIs, owner product editing, atomic opening stock, location-scoped categories, GSTIN and barcode metadata; renderer catalog cache hydrates from SQLite | Real Windows catalog and multi-location acceptance |
 | Stock In | Normalized purchase entry; barcode selects product and mobile IMEI scan captures device identity | Physical scanner and complete purchase workflow acceptance |
 | Sales | Normalized multi-item invoice entry, batch/FIFO price selection, barcode-to-cart, GST/non-GST snapshots, immutable invoice history and print; Windows sales-history view hides the legacy compatibility table and filters normalized SQLite invoices | Full role/location parity and real-PC GST/printing acceptance |
-| Stock Out | Normalized accessory FIFO/manual batch removal and exact IMEI-based mobile removal | End-to-end operational acceptance on Windows |
+| Stock Out | Normalized accessory FIFO/manual batch removal and exact IMEI-based mobile removal; manual stock-out is owner-only | End-to-end operational acceptance on Windows |
 | Returns | Normalized customer returns linked to original invoices; good/damaged item conditions | Full legacy/normalized parity and correction scenarios |
 | Supplier ledger | Normalized supplier records, payments and purchase returns | Reconcile all visible legacy supplier screens and reports |
-| Damage/replacement | Normalized damage records and replacement receipts; partial accessory replacement and new mobile IMEI handling | Full legacy parity and Windows workflow acceptance |
+| Damage/replacement | Staff can report damage only at their assigned shop; company replacement receipts and replacement cost/price entry are owner-only; partial accessory and new mobile IMEI receipts are supported | Windows workflow acceptance |
 | Transfers | Owner approval/rejection, dispatch, partial receipt, IMEI-level device assignment and batch-layer preservation | Full multi-location end-to-end parity and two-PC acceptance |
 | Inventory | Normalized batch inventory overview, shop/godown scoping, cost visibility restrictions | Ensure all visible inventory totals use the same normalized source |
-| Dashboard | Approved layout retained; Windows desktop mode loads KPIs, stock, profit and charts only from normalized SQLite with no legacy first-paint fallback; browser compatibility mode remains unchanged | Finish remaining catalog/operational parity and real-PC validation |
+| Dashboard | Approved layout retained; Windows desktop mode loads KPIs, stock, profit and charts only from normalized SQLite with no legacy first-paint fallback; browser compatibility mode remains unchanged | Real-PC validation |
 | Notifications | Persistent owner inbox, low-stock and staff transfer-request alerts | Live delivery/recovery acceptance across two Windows PCs |
 | Barcode labels | Batch/product barcode generation, scan-to-cart, both agreed label sizes and direct print flow | Physical scanner/printer testing |
 | Backups | Daily SQLite backups, owner-selected destination, retention settings and integrity-verified status | Restore to a second drive and recovery after primary-disk failure |
