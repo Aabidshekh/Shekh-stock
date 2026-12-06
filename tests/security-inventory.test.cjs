@@ -1507,7 +1507,6 @@ test("staff temporary passwords must be changed before any shop API can be used"
   assert.equal(firstLogin.user.role,"staff");
   assert.equal(firstLogin.user.mustChangePassword,true);
   const commerce=createCommerceService(db,auth);
-  const inventory=createInventoryService(db,auth);
   assert.throws(()=>commerce.getProducts(firstLogin.token),/change your temporary password/);
   assert.throws(()=>commerce.getInventoryOverview(firstLogin.token),/change your temporary password/);
   const changed=await auth.changePassword(firstLogin.token,"Temporary-Password-42!","New-Staff-Password-42!");
@@ -1519,6 +1518,6 @@ test("staff temporary passwords must be changed before any shop API can be used"
   assert.equal(products.length,1);
   assert.equal(Object.hasOwn(products[0],"purchase_price_minor"),false);
   assert.equal(commerce.getLocations(nextLogin.token).find(row=>row.id==="shop-a").name,"Shop A");
-  assert.equal(inventory.getInventoryOverview(nextLogin.token).every(row=>row.location_id==="shop-a"),true);
+  assert.equal(commerce.getInventoryOverview(nextLogin.token).every(row=>row.location_id==="shop-a"),true);
   db.close();
 });
