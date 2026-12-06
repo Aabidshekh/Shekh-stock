@@ -136,3 +136,33 @@ test("database-aware preview reports existing master records without overwriting
   assert.equal(preview.existingConflicts.length,1);
   assert.equal(preview.counts.existingConflicts,1);
 });
+
+
+test("opening-stock preview requires every supplied product identifier to resolve to the same product", t => {
+  const {db,user,service}=fixture(t);
+  db.prepare("INSERT INTO products(id,sku,barcode,name,product_type) VALUES ('p1','SKU-1','BAR-1','Cable One','accessory')").run();
+  db.prepare("INSERT INTO products(id,sku,barcode,name,product_type) VALUES ('p2','SKU-2','BAR-2','Cable Two','accessory')").run();
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-1','Shop 1','shop')").run();
+
+  const missingIdentifier=parseDelimitedText("Barcode,SKU,Location,Qty\\nBAR-1,DOES-NOT-EXIST,Shop 1,2");
+  const missing=service.preview(user,{parsed:missingIdentifier,profile:"opening_stock"});
+  assert.equal(missing.ready,false);
+  assert.ok(missing.referenceErrors.some(row=>row.message.includes("Provided product sku does not match")));
+
+  const conflictingIdentifiers=parseDelimitedText("Barcode,SKU,Location,Qty\\nBAR-1,SKU-2,Shop 1,2");
+  const conflict=service.preview(user,{parsed:conflictingIdentifiers,profile:"opening_stock"});
+  assert.equal(conflict.ready,false);
+  assert.ok(conflict.referenceErrors.some(row=>row.message.includes("do not all match the same active product")));
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchases").get().n,0);
+});
+
+test("opening-stock preview blocks ambiguous active location names", t => {
+  const {db,user,service}=fixture(t);
+  db.prepare("INSERT INTO products(id,barcode,name,product_type) VALUES ('p1','BAR-1','Cable','accessory')").run();
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-1','Shop 1','shop')").run();
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-2',' shop 1 ','shop')").run();
+  const parsed=parseDelimitedText("Barcode,Location,Qty\\nBAR-1,SHOP 1,2");
+  const preview=service.preview(user,{parsed,profile:"opening_stock"});
+  assert.equal(preview.ready,false);
+  assert.ok(preview.referenceErrors.some(row=>row.message.includes("Location name is ambiguous")));
+});
