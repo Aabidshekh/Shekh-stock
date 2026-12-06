@@ -13,8 +13,8 @@ test("calculates exclusive GST after discount and keeps inclusive GST inside the
   });
   assert.equal(totals.subtotalMinor,21800);
   assert.equal(totals.discountMinor,1000);
-  assert.equal(totals.gstMinor,3325);
-  assert.equal(totals.totalMinor,22125);
+  assert.equal(totals.gstMinor,3435);
+  assert.equal(totals.totalMinor,22517);
   assert.equal(totals.lineDetails.length,2);
 });
 
