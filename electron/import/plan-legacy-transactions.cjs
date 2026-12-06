@@ -101,8 +101,8 @@ function planLegacyTransactions(data) {
       for (const allocation of rows(item?.batchAllocations ?? item?.costLayers)) checkBatch(allocation?.batchId, itemLabel);
       const itemImei = item?.imei ?? item?.IMEI;
       if (itemImei) {
-        const normalizedImei = text(itemImei).replace(/\\s/g, "");
-        if (!/^\\d{15}$/.test(normalizedImei)) blockers.push(itemLabel + " has an invalid IMEI.");
+        const normalizedImei = text(itemImei).replace(/\s/g, "");
+        if (!/^\d{15}$/.test(normalizedImei)) blockers.push(itemLabel + " has an invalid IMEI.");
         if (qty !== null && qty !== 1) blockers.push(itemLabel + " has an IMEI but quantity is not exactly one.");
         if (soldImeis.has(normalizedImei)) blockers.push(itemLabel + " duplicates an IMEI already used in sales history.");
         soldImeis.add(normalizedImei);
