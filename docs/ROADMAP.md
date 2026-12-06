@@ -19,7 +19,7 @@
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
-- [x] Windows x64 installer built successfully in GitHub Actions on 6 December 2026 (run #564); 118/118 automated tests passed and installer artifact `15975354250` was uploaded, including owner-configurable automatic backup destination/retention, latest verified backup status, normalized invoice printing, and product type label correction.
+- [x] Windows x64 installer built successfully in GitHub Actions on 6 December 2026 (run #566); 119/119 automated tests passed and installer artifact `15975328622` was uploaded, including owner-configurable automatic backup destination/retention, latest verified backup status, owner/staff read-only invoice printing, and product type label correction.
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
 
 ## Phase 2 — Data migration and source-of-truth transition (internal compatibility work, not a fresh-install requirement)
@@ -57,7 +57,7 @@
 - [x] Add a separate owner-only normalized SQLite purchase-entry form: supplier master auto-create/reuse, location, product, purchase/selling price, GST, quantity/IMEIs, batch and stock movement in one transaction. Legacy purchase form remains separate until source-of-truth transition.
 - [x] Add normalized multi-item SQLite invoice entry with product barcode / IMEI scan-to-cart, manual product selection, batch selection, FIFO default, per-item GST, discount and duplicate-submit protection. Legacy sales form remains separate until source-of-truth cutover.
 - [x] Finish normalized invoice requirements: optional GST/non-GST mode, shop GSTIN snapshot, payment mode, customer-state tax split, immutable details and printed normalized invoice. Batch price, manual batch selection, FIFO, discounts and per-product GST are implemented.
-- [x] Sales: legacy and normalized invoice history View/Print are read-only; completed invoices never reopen in an editable sale form. Normalized SQLite invoice details include a print action.
+- [x] Sales: legacy and normalized invoice history View/Print are read-only; completed invoices never reopen in an editable sale form. Normalized SQLite owner and staff invoice details include a read-only print action.
 - [x] Add normalized SQLite stock-out form with FIFO/manual accessory batch selection and exact IMEI-based mobile removal, cost layers, idempotency, immutable IMEI history, and audit records.
 - [x] Add normalized SQLite customer-return form tied to the original completed invoice, remaining-quantity checks and exact IMEI matching; original sales remain immutable. Good-vs-damaged condition workflow and active-screen cutover remain pending.
 - [x] Add normalized SQLite purchase-return form tied to original purchase/batch/IMEI, supplier payment form, supplier master auto-create/reuse, and transactional accessory stock adjustments with FIFO/manual batch removal. Replacement receipt workflow is now normalized and IMEI-aware; legacy active-screen cutover remains pending.
