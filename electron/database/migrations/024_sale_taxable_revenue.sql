@@ -1,5 +1,8 @@
 -- Store revenue excluding GST separately from the invoice grand total.
 -- Legacy inclusive-GST snapshots carry taxableTotal in their preserved source payload.
+-- Temporarily remove only the completed-record update guards while backfilling new derived columns.
+DROP TRIGGER IF EXISTS completed_sales_readonly_update;
+DROP TRIGGER IF EXISTS completed_sale_items_readonly_update;
 ALTER TABLE sales ADD COLUMN taxable_total_minor INTEGER NOT NULL DEFAULT 0
   CHECK (taxable_total_minor >= 0);
 ALTER TABLE sale_items ADD COLUMN taxable_line_minor INTEGER NOT NULL DEFAULT 0
@@ -46,3 +49,13 @@ SET taxable_total_minor = CASE
   THEN COALESCE((SELECT SUM(si.taxable_line_minor) FROM sale_items si WHERE si.sale_id=sales.id),0)
   ELSE MAX(0,subtotal_minor-discount_minor)
 END;
+
+
+CREATE TRIGGER IF NOT EXISTS completed_sales_readonly_update
+BEFORE UPDATE ON sales WHEN OLD.status = 'completed'
+BEGIN SELECT RAISE(ABORT, 'Completed sales are read-only'); END;
+
+CREATE TRIGGER IF NOT EXISTS completed_sale_items_readonly_update
+BEFORE UPDATE ON sale_items
+WHEN (SELECT status FROM sales WHERE id = OLD.sale_id) = 'completed'
+BEGIN SELECT RAISE(ABORT, 'Completed sale items are read-only'); END;
