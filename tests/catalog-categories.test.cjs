@@ -20,7 +20,7 @@ test("location-scoped categories persist in SQLite and enforce owner-only safe e
   const opened = openDatabase(directory);
   const db = opened.db;
   try {
-    assert.equal(opened.schemaVersion, 26);
+    assert.equal(opened.schemaVersion, 27);
     const auth = createAuthService(db);
     const commerce = createCommerceService(db, auth);
     await auth.setupFirstOwner({ username: "owner", displayName: "Owner", password: "Correct-Horse-42!" });
