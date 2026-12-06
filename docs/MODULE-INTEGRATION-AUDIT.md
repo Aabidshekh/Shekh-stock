@@ -2,12 +2,12 @@
 
 Current snapshot: 6 December 2026  
 Branch: `desktop-foundation`  
-Latest verified Windows product build: run #612, commit `907a933156ad8a2fb59b38d8778cce234fd5f874`  
+Latest verified Windows product build: run #634, commit `f97599a2c45b46f9eea400984a55b8dbb00ddbfe`  
 Latest browser smoke test: run #234, commit `90b7465318626fc24f79c9c9a6efa6a68fa42536`
 
 ## Release baseline
 
-- Windows CI run #612 completed successfully: **127/127 automated tests passed**, dependency review passed, and the Windows x64 NSIS installer was built and uploaded as artifact `15978792597`.
+- Windows CI run #634 completed successfully: **136/136 automated tests passed**, dependency review reported **0 vulnerabilities**, and the Windows x64 NSIS installer was built and uploaded as artifact `15983181635` (14-day retention).
 - Browser smoke run #234 completed successfully after the restore-hydration fixture was corrected. It covers navigation and interaction across the renderer, normalized Stock In barcode/IMEI entry, product editing, batch-barcode sale scanning, mobile opening stock, barcode labels, dashboard date ranges, and SQLite catalog hydration after restore.
 - The restore-hydration smoke test verifies that products, locations, batches, accessory balances, IMEI devices, and category-location visibility are reloaded from SQLite.
 - The installer is unsigned because no code-signing certificate is configured.
@@ -34,7 +34,7 @@ Latest browser smoke test: run #234, commit `90b7465318626fc24f79c9c9a6efa6a68fa
 | Barcode labels | Batch/product barcode generation, scan-to-cart, both agreed label sizes and direct print flow | Physical scanner/printer testing |
 | Backups | Daily SQLite backups, owner-selected destination, retention settings and integrity-verified status | Restore to a second drive and recovery after primary-disk failure |
 | External imports | Owner-only CSV/TSV/TXT preflight and transactional imports for products, suppliers, customers, locations and opening stock | XLSX, polished field mapping, downloadable row-error report and optional reconciled transaction history |
-| Legacy migration | Read-only preview and separate, backup-protected catalog/stock/transaction staging | Optional reconciliation only if legacy data is ever needed; old browser test data is not required for a fresh install |
+| Legacy migration | Read-only preview and separate, backup-protected catalog/stock/transaction staging; transaction preflight rejects duplicate IMEIs, multi-unit IMEI sale lines, and invalid GST percentages | Optional reconciliation only if legacy data is ever needed; old browser test data is not required for a fresh install |
 
 ## Source-of-truth cutover — critical release gate
 
@@ -66,6 +66,7 @@ Rules:
 - Restore a verified backup and confirm products, locations, batches, accessories, IMEIs and transaction history.
 - Verify shop/godown access boundaries with separate staff logins.
 - Test the actual barcode scanner and both physical label sizes/printer settings.
+- Configure a branded Windows application icon; the latest build log still reports fallback to the default Electron icon.
 - Confirm no data loss or duplicated stock movement after restart/retry.
 
 ## Commercial expansion — approved but later
