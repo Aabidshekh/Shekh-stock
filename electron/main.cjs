@@ -11,6 +11,7 @@ const { createAutomaticBackupService, verifySQLiteBackup } = require("./backup/a
 const { restoreDatabaseFromBackup } = require("./backup/restore.cjs");
 const { validateLegacyBackup } = require("./import/validate-backup.cjs");
 const { parseDelimitedText } = require("./import/external-import.cjs");
+const { parseXlsxWorkbook, parseXlsxSheet } = require("./import/external-import-xlsx.cjs");
 const { PROFILES } = require("./import/import-profiles.cjs");
 const { createExternalImportService } = require("./import/external-import-service.cjs");
 const { archiveLegacyData } = require("./import/archive-legacy.cjs");
@@ -284,30 +285,48 @@ function registerHandlers() {
     const picked = await dialog.showOpenDialog({
       title: "Choose data exported from your previous software",
       properties: ["openFile"],
-      filters: [{ name: "CSV / tabular export", extensions: ["csv", "tsv", "txt"] }]
+      filters: [{ name: "Excel and tabular exports", extensions: ["xlsx", "csv", "tsv", "txt"] }]
     });
     if (picked.canceled || !picked.filePaths[0]) return { canceled: true };
     const fileInfo = await fs.stat(picked.filePaths[0]);
     if (!fileInfo.isFile() || fileInfo.size > 20 * 1024 * 1024) throw new Error("Choose a CSV/TSV/TXT file smaller than 20 MB.");
-    const raw = await fs.readFile(picked.filePaths[0], "utf8");
-    const parsed = parseDelimitedText(raw);
+    const extension = path.extname(picked.filePaths[0]).toLowerCase();
     const importToken = require("node:crypto").randomUUID();
-    pendingExternalImport = {
-      token: importToken,
-      sourcePath: picked.filePaths[0],
-      parsed,
-      createdAt: Date.now()
-    };
+    let parsed = null, workbook = null;
+    if (extension === ".xlsx") {
+      workbook = parseXlsxWorkbook(await fs.readFile(picked.filePaths[0]));
+    } else {
+      parsed = parseDelimitedText(await fs.readFile(picked.filePaths[0], "utf8"));
+    }
+    pendingExternalImport = { token:importToken, sourcePath:picked.filePaths[0], parsed, workbook, createdAt:Date.now() };
     return {
-      canceled: false,
-      token: importToken,
-      fileName: path.basename(picked.filePaths[0]),
-      delimiter: parsed.delimiter === "\t" ? "tab" : parsed.delimiter,
-      headers: parsed.headers,
-      sample: parsed.rows.slice(0, 5).map(row => row.values),
-      sourceRows: parsed.rows.length,
-      issues: parsed.issues,
-      profiles: Object.entries(PROFILES).map(([id, profile]) => ({ id, label: profile.label }))
+      canceled:false, token:importToken, fileName:path.basename(picked.filePaths[0]),
+      sheets:workbook?.sheets.map(sheet=>sheet.name)||[],
+      delimiter:parsed?.delimiter==="\\t"?"tab":parsed?.delimiter||"xlsx",
+      headers:parsed?.headers||[], sample:parsed?.rows.slice(0,5).map(row=>row.values)||[],
+      sourceRows:parsed?.rows.length||0, issues:parsed?.issues||[],
+      profiles:Object.entries(PROFILES).map(([id,profile])=>({id,label:profile.label}))
+    };
+  });
+
+  handleTrusted("import:select-external-sheet", (_event, input) => {
+    const owner = auth.requireOwner(input?.token);
+    if (!pendingExternalImport || input?.importToken !== pendingExternalImport.token || !pendingExternalImport.workbook) {
+      throw new Error("Choose an Excel workbook again before selecting a worksheet.");
+    }
+    if (Date.now() - pendingExternalImport.createdAt > 30 * 60 * 1000) {
+      pendingExternalImport = null;
+      throw new Error("The import preview expired. Choose the file again.");
+    }
+    const parsed = parseXlsxSheet(pendingExternalImport.workbook, String(input.sheetName || ""));
+    pendingExternalImport.parsed = parsed;
+    pendingExternalImport.sheetName = parsed.sheetName;
+    return {
+      canceled:false, token:pendingExternalImport.token, importToken:pendingExternalImport.token,
+      fileName:path.basename(pendingExternalImport.sourcePath), sheetName:parsed.sheetName,
+      headers:parsed.headers, sample:parsed.rows.slice(0,5).map(row=>row.values),
+      sourceRows:parsed.rows.length, issues:parsed.issues,
+      profiles:Object.entries(PROFILES).map(([id,profile])=>({id,label:profile.label}))
     };
   });
 
@@ -320,6 +339,7 @@ function registerHandlers() {
       pendingExternalImport = null;
       throw new Error("The import preview expired. Choose the file again.");
     }
+    if (!pendingExternalImport.parsed) throw new Error("Select a worksheet before mapping Excel columns.");
     const profile = String(input.profile || "");
     const plan = externalImport.preview(owner, {
       parsed: pendingExternalImport.parsed,
@@ -344,6 +364,7 @@ function registerHandlers() {
       pendingExternalImport = null;
       throw new Error("The import preview expired. Choose the file again.");
     }
+    if (!pendingExternalImport.parsed) throw new Error("Select a worksheet before importing Excel data.");
     const preview = externalImport.preview(owner, {
       parsed: pendingExternalImport.parsed,
       profile: String(input.profile || ""),
