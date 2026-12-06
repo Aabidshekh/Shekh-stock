@@ -150,3 +150,11 @@ Do not delete or bypass the compatibility `db` model, do not switch Dashboard KP
 - All **122/122 automated tests passed**, with zero failures and zero skips.
 - Dependency advisory review passed; Windows x64 NSIS installer uploaded as artifact `15976098168` (14-day retention).
 - Schema v22 good/damaged customer return handling passed accessory, mobile IMEI, idempotent replay, supplier-return compatibility, restore and migration tests.
+
+
+## CI verification update — 6 December 2026 (run #581)
+
+- Commit `ab8d9ad99fd5ebe64e37f06da5c7f4ad8218bd92` completed Windows workflow run #581 successfully.
+- All **123/123 automated tests passed**, with zero failures and zero skips.
+- Dependency advisory review passed; Windows x64 NSIS installer uploaded as artifact `15976082693` (14-day retention).
+- Browser smoke run #219 passed after adding returned-good/damaged quantities to read-only SQLite invoice details.
