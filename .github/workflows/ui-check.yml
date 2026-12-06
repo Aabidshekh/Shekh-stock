@@ -468,13 +468,15 @@ jobs:
             return {
               legacySales: hidden('#sales .sales-step-panel'), sqliteSales: shown('#sqliteSaleEntryPanel'),
               legacyPurchase: hidden('#purchaseForm'), sqlitePurchase: shown('#sqlitePurchaseEntryPanel'),
-              legacyReturns: hidden('#returnForm'), sqliteReturns: shown('#sqliteCustomerReturnPanel'),
-              legacyDamage: hidden('#damageForm'), sqliteDamage: shown('#sqliteDamagePanel'),
+              legacyPurchaseHistory: hidden('#purchaseRows'), sqlitePurchaseHistory: shown('#sqlitePurchaseHistoryPanel'),
+              legacyReturns: hidden('#returnForm'), sqliteReturns: shown('#sqliteCustomerReturnPanel'), legacyReturnHistory: hidden('#returnRows'),
+              legacyDamage: hidden('#damageForm'), sqliteDamage: shown('#sqliteDamagePanel'), legacyDamageHistory: hidden('#damageRows'),
               legacyTransfer: hidden('#transferForm'), sqliteTransfer: shown('#sqliteTransferPanel'),
-              legacyAdjustment: hidden('#adjustmentForm'), sqliteAdjustment: shown('#sqliteStockAdjustmentPanel'),
+              legacyAdjustment: hidden('#adjustmentForm'), sqliteAdjustment: shown('#sqliteStockAdjustmentPanel'), legacyAdjustmentHistory: hidden('#adjustRows'),
               legacyStockOut: hidden('#stockOutForm'), sqliteStockOut: shown('#sqliteStockOutPanel'),
               legacyPurchaseReturn: hidden('#purchaseReturnForm'), sqlitePurchaseReturn: shown('#sqlitePurchaseReturnPanel'),
               legacySupplierPayment: hidden('#supplierPaymentForm'), sqliteSupplierPayment: shown('#sqliteSupplierPaymentPanel'),
+              legacySupplierAccounts: hidden('#supplierAccountRows'), normalizedSupplierDirectory: shown('#supplierRows'),
               sqliteOperations: shown('#sqliteOperationalHistoryPanel'), sqliteSalesHistory: shown('#sqliteSalesHistoryPanel'),
               oldStockScreenHidden: hidden('#stock'), oldHistoryScreenHidden: hidden('#history'), oldOutHistoryHidden: hidden('#outHistory')
             };
