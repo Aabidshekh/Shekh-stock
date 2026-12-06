@@ -382,8 +382,8 @@ jobs:
           // Windows desktop mode must hide localStorage-only transaction forms and keep normalized SQLite forms visible.
           await page.evaluate(() => document.body.classList.add('ss-desktop-mode'));
           const desktopCutover = await page.evaluate(() => {
-            const hidden = selector => { const element = document.querySelector(selector); return !element || getComputedStyle(element).display === 'none'; };
-            const shown = selector => { const element = document.querySelector(selector); return !!element && getComputedStyle(element).display !== 'none'; };
+            const hidden = selector => { const element = document.querySelector(selector); const panel = element?.closest('.panel'); return !element || getComputedStyle(panel || element).display === 'none'; };
+            const shown = selector => { const element = document.querySelector(selector); const panel = element?.closest('.panel'); return !!element && getComputedStyle(panel || element).display !== 'none'; };
             return {
               legacySales: hidden('#sales .sales-step-panel'), sqliteSales: shown('#sqliteSaleEntryPanel'),
               legacyPurchase: hidden('#purchaseForm'), sqlitePurchase: shown('#sqlitePurchaseEntryPanel'),
