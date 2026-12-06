@@ -873,7 +873,11 @@ function createCommerceService(db, auth) {
       sp.payment_mode,sp.reference,sp.note,sp.created_at,s.name AS supplier_name
       FROM supplier_payments sp LEFT JOIN suppliers s ON s.id=sp.supplier_id
       WHERE ${dateWhere("sp")} ORDER BY sp.created_at DESC LIMIT 500`).all(from,from,to,to);
-    return {customerReturns,purchaseReturns,damages,replacements,transfers,stockAdjustments,stockOuts,supplierPayments};
+    const counts={
+      customerReturns:db.prepare(`SELECT COUNT(*) AS count FROM sale_returns r WHERE (? IS NULL OR r.location_id=?) AND ${dateWhere("r")}`).get(...args(true)).count,
+      damages:db.prepare(`SELECT COUNT(*) AS count FROM damage_records d WHERE (? IS NULL OR d.location_id=?) AND ${dateWhere("d")}`).get(...args(true)).count
+    };
+    return {counts,customerReturns,purchaseReturns,damages,replacements,transfers,stockAdjustments,stockOuts,supplierPayments};
   }
   function getSupplierAccountSummary(token) {
     const user=auth.requireSession(token);
