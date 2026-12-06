@@ -413,6 +413,57 @@ function createCommerceService(db, auth) {
     audit.run(randomUUID(),user.id,"product_created","product",id,JSON.stringify({name,type,barcode:input.barcode||null}));
     return {id,name,productType:type};
   }
+  function updateProduct(token,productId,input={}) {
+    const user=auth.requireOwner(token);
+    if(typeof productId!=="string"||!productId.trim()) throw new Error("Select a valid product.");
+    const current=db.prepare("SELECT * FROM products WHERE id=? AND is_active=1").get(productId);
+    if(!current) throw new Error("Active product was not found.");
+    const name=String(input.name??current.name).trim();
+    const brand=String(input.brand??current.brand??"").trim();
+    const model=String(input.model??current.model??"").trim();
+    const category=String(input.category??current.category??"").trim();
+    const barcode=input.barcode===undefined?current.barcode:(String(input.barcode||"").trim()||null);
+    const purchase=input.purchasePriceMinor==null?current.purchase_price_minor:input.purchasePriceMinor;
+    const selling=input.sellingPriceMinor==null?current.selling_price_minor:input.sellingPriceMinor;
+    const gst=input.gstPercent==null?current.gst_percent:input.gstPercent;
+    const low=input.lowStockLimit==null?current.low_stock_limit:input.lowStockLimit;
+    if(name.length<2||name.length>160) throw new Error("Product name must contain 2 to 160 characters.");
+    if(brand.length>120||model.length>120||category.length>100||String(barcode||"").length>120) throw new Error("Product details exceed the allowed length.");
+    if(!Number.isSafeInteger(purchase)||purchase<0||!Number.isSafeInteger(selling)||selling<0||!Number.isFinite(gst)||gst<0||gst>100||!Number.isFinite(low)||low<0) throw new Error("Product price, GST or low-stock limit is invalid.");
+    if(barcode&&db.prepare("SELECT id FROM products WHERE barcode=? AND id<>?").get(barcode,productId)) throw new Error("This barcode is already assigned to another product.");
+    db.prepare(`UPDATE products SET barcode=?,name=?,brand=?,model=?,category=?,purchase_price_minor=?,selling_price_minor=?,gst_percent=?,low_stock_limit=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
+      .run(barcode,name,brand,model,category,purchase,selling,gst,low,productId);
+    audit.run(randomUUID(),user.id,"product_updated","product",productId,JSON.stringify({name,barcode,category,purchasePriceMinor:purchase,sellingPriceMinor:selling,gstPercent:gst,lowStockLimit:low}));
+    return {id:productId,name,productType:current.product_type};
+  }
+  function deactivateProduct(token,productId) {
+    const user=auth.requireOwner(token);
+    if(typeof productId!=="string"||!productId.trim()) throw new Error("Select a valid product.");
+    const current=db.prepare("SELECT id,name FROM products WHERE id=? AND is_active=1").get(productId);
+    if(!current) throw new Error("Active product was not found.");
+    const stock=db.prepare(`SELECT
+      (SELECT COALESCE(SUM(quantity),0) FROM inventory_balances WHERE product_id=?) AS balance,
+      (SELECT COALESCE(SUM(quantity_remaining),0) FROM batches WHERE product_id=?) AS batch_units,
+      (SELECT COUNT(*) FROM devices d WHERE d.product_id=? AND d.status IN ('in_stock','returned')
+        AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=d.id)) AS active_devices`)
+      .get(productId,productId,productId);
+    if(Number(stock.balance)>0||Number(stock.batch_units)>0||Number(stock.active_devices)>0) throw new Error("This product still has usable stock. Clear or transfer its stock before deactivating it.");
+    const history=db.prepare(`SELECT EXISTS(
+      SELECT 1 FROM stock_movements WHERE product_id=?
+      UNION ALL SELECT 1 FROM purchase_items WHERE product_id=?
+      UNION ALL SELECT 1 FROM sale_items WHERE product_id=?
+      UNION ALL SELECT 1 FROM transfer_items WHERE product_id=?
+      UNION ALL SELECT 1 FROM stock_out_items WHERE product_id=?
+      UNION ALL SELECT 1 FROM stock_adjustment_items WHERE product_id=?
+      UNION ALL SELECT 1 FROM damage_records WHERE product_id=?
+      UNION ALL SELECT 1 FROM replacement_receipts WHERE product_id=?
+    ) AS used`).get(productId,productId,productId,productId,productId,productId,productId,productId).used;
+    if(history) throw new Error("This product has transaction history and cannot be deactivated.");
+    db.prepare("UPDATE products SET is_active=0,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(productId);
+    audit.run(randomUUID(),user.id,"product_deactivated","product",productId,JSON.stringify({name:current.name}));
+    return {id:productId,deactivated:true};
+  }
+
   function createProductWithOpeningStock(token,input){
     const user=auth.requireOwner(token);
     return db.transaction(()=>{
@@ -785,6 +836,6 @@ function createCommerceService(db, auth) {
         WHERE sp.supplier_id=s.id OR (sp.supplier_id IS NULL AND lower(trim(sp.supplier_name_snapshot))=lower(trim(s.name)))) AS payment_count
       FROM suppliers s WHERE s.is_active=1 ORDER BY lower(s.name),s.id`).all();
   }
-  return {createLocation,updateLocationGstin,createProduct,createProductWithOpeningStock,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,createReplacement,getSalesHistory,getInventoryOverview,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
+  return {createLocation,updateLocationGstin,createProduct,updateProduct,deactivateProduct,createProductWithOpeningStock,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,createReplacement,getSalesHistory,getInventoryOverview,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
 }
 module.exports={createCommerceService};

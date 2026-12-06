@@ -41,6 +41,8 @@ contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
   updateLocationGstin: input => ipcRenderer.invoke("location:update-gstin", input),
   getLocations: input => ipcRenderer.invoke("locations:list", input),
   createProduct: input => ipcRenderer.invoke("product:create", input),
+  updateProduct: input => ipcRenderer.invoke("product:update", input),
+  deactivateProduct: input => ipcRenderer.invoke("product:deactivate", input),
   createProductWithOpeningStock: input => ipcRenderer.invoke("product:create-with-opening-stock", input),
   getProducts: input => ipcRenderer.invoke("products:list", input),
   getAvailableDevices: input => ipcRenderer.invoke("devices:available", input),

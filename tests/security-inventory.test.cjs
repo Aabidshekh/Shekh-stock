@@ -486,6 +486,42 @@ test("product creation and opening stock are atomic, with IMEIs validated before
 });
 
 
+test("product edits update the normalized catalog without changing existing batch costs and unused products are archived", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  const commerce=createCommerceService(db,auth);
+  const created=commerce.createProductWithOpeningStock(owner,{
+    locationId:"shop-a",
+    product:{name:"USB Cable",productType:"accessory",barcode:"CABLE-001",purchasePriceMinor:100,sellingPriceMinor:200,gstPercent:18,lowStockLimit:2},
+    openingStock:{quantity:2}
+  });
+  const batchBefore=db.prepare("SELECT unit_cost_minor,unit_selling_price_minor FROM batches WHERE product_id=?").get(created.product.id);
+  const updated=commerce.updateProduct(owner,created.product.id,{
+    name:"Fast USB Cable",brand:"Shekh",model:"Type-C",category:"Cables",barcode:"CABLE-002",
+    purchasePriceMinor:150,sellingPriceMinor:250,gstPercent:12,lowStockLimit:3
+  });
+  assert.equal(updated.name,"Fast USB Cable");
+  const stored=db.prepare("SELECT name,brand,model,category,barcode,purchase_price_minor,selling_price_minor,gst_percent,low_stock_limit FROM products WHERE id=?").get(created.product.id);
+  assert.deepEqual(stored,{name:"Fast USB Cable",brand:"Shekh",model:"Type-C",category:"Cables",barcode:"CABLE-002",purchase_price_minor:150,selling_price_minor:250,gst_percent:12,low_stock_limit:3});
+  const batchAfter=db.prepare("SELECT unit_cost_minor,unit_selling_price_minor FROM batches WHERE product_id=?").get(created.product.id);
+  assert.deepEqual(batchAfter,batchBefore,"editing product defaults must not rewrite historical purchase batches");
+  assert.throws(()=>commerce.updateProduct(owner,created.product.id,{barcode:"CABLE-002",name:"Conflict"}),/already assigned/);
+  assert.equal(db.prepare("SELECT name FROM products WHERE id=?").get(created.product.id).name,"Fast USB Cable");
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>commerce.updateProduct(staff,created.product.id,{name:"Staff Edit"}),/Owner permission/);
+  assert.throws(()=>commerce.deactivateProduct(owner,created.product.id),/still has usable stock/);
+  const unused=commerce.createProduct(owner,{name:"Unused Accessory",productType:"accessory",barcode:"UNUSED-001"});
+  assert.deepEqual(commerce.deactivateProduct(owner,unused.id),{id:unused.id,deactivated:true});
+  assert.equal(db.prepare("SELECT is_active FROM products WHERE id=?").get(unused.id).is_active,0);
+  assert.equal(commerce.getProducts(owner).some(product=>product.id===unused.id),false);
+  assert.ok(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE entity_id=? AND action='product_deactivated'").get(unused.id).n===1);
+  db.close();
+});
+
+
 test("all privileged IPC handlers reject frames outside the trusted local application", () => {
   const mainSource=fs.readFileSync(path.join(__dirname,"../electron/main.cjs"),"utf8");
   assert.match(mainSource,/const isTrustedAppFrame\s*=\s*event\s*=>/);

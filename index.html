@@ -3134,17 +3134,19 @@ $("editProductMinStock").value=Number(p.minStock||0);$("editProductBarcode").val
 $("productEditPanel").style.display="block";$("productEditPanel").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function cancelProductEdit(){$("productEditForm").reset();$("productEditPanel").style.display="none";}
-function deleteProduct(id){
+async function deleteProduct(id){
 const p=product(id);if(!p)return;
 const qty=p.type==="mobile"?db.devices.some(d=>d.productId===id):db.accessories.some(x=>x.productId===id&&Number(x.qty||0)>0);
 if(qty)return appNotify("This product still has stock. Sell, transfer, or otherwise clear the stock before deleting the product.");
 const historyKeys=["transfers","stockOuts","sales","returns","damages","adjustments","purchases"];
 const hasHistory=historyKeys.some(k=>Array.isArray(db[k])&&db[k].some(x=>x&&(x.productId===id||(Array.isArray(x.items)&&x.items.some(it=>it&&it.productId===id)))));
 if(hasHistory)return appNotify("This product has transaction history and cannot be deleted to preserve your records.");
-if(!confirm('"'+pname(p)+'" will be permanently deleted. Continue?'))return;
-db.products=db.products.filter(x=>x.id!==id);db.accessories=db.accessories.filter(x=>x.productId!==id);save();cancelProductEdit();render();
-}
-$("productEditForm").onsubmit=e=>{
+if(!p.sqliteId)return appNotify("This product is not linked to the SQLite catalog and cannot be safely deactivated.");
+if(!confirm('"'+pname(p)+'" will be archived from active products. Historical records will be preserved. Continue?'))return;
+try{await window.shekhDesktop.deactivateProduct({token:window.shekhDesktopSession?.token,productId:p.sqliteId});}
+catch(error){return appNotify("SQLite product archive failed: "+error.message);}
+db.products=db.products.filter(x=>x.id!==id);db.accessories=db.accessories.filter(x=>x.productId!==id);save();cancelProductEdit();render();appNotify("Product archived. Historical records have been preserved.");
+}$("productEditForm").onsubmit=async e=>{
 e.preventDefault();const p=product($("editProductId").value);if(!p)return appNotify("Product not found");
 const name=$("editProductName").value.trim(),barcode=$("editProductBarcode").value.trim(),salePrice=Number($("editProductSalePrice").value),purchaseRaw=$("editProductPurchasePrice").value.trim(),purchasePrice=purchaseRaw===""?null:Number(purchaseRaw),minStock=Number($("editProductMinStock").value);
 if(!name)return appNotify("Enter a product name.");
@@ -3152,8 +3154,16 @@ if(!Number.isFinite(salePrice)||salePrice<0)return appNotify("Enter a valid sell
 if(purchasePrice!==null&&(!Number.isFinite(purchasePrice)||purchasePrice<0))return appNotify("Enter a valid purchase price.");
 if(!Number.isInteger(minStock)||minStock<0)return appNotify("Minimum stock must be zero or a positive whole number.");
 if(barcode&&db.products.some(x=>x.id!==p.id&&x.barcode&&x.barcode.toLowerCase()===barcode.toLowerCase()))return appNotify("This barcode is already assigned to another product.");
-const category=$("editProductCategory").value.trim();if(!category)return appNotify("Enter a category.");const selectedIcon=$("editProductIcon").value,customIcon=$("editCustomIcon").value.trim();if(selectedIcon==="custom"&&!customIcon)return appNotify("Enter a custom emoji icon.");p.name=name;p.brand=$("editProductBrand").value.trim();p.model=$("editProductModel").value.trim();p.category=category;if(!db.categories.includes(category))db.categories.push(category);const gr=$("editProductGstRate").value.trim();p.gstRate=gr===""?null:Number(gr);p.saleTaxType=$("editProductTaxType").value;p.hsn=$("editProductHsn").value.trim();p.salePrice=salePrice;p.purchasePrice=purchasePrice;p.minStock=minStock;p.barcode=barcode;p.icon=selectedIcon==="custom"?customIcon:selectedIcon;
-save();cancelProductEdit();render();appNotify("Product details have been updated.");
+const category=$("editProductCategory").value.trim();if(!category)return appNotify("Enter a category.");const selectedIcon=$("editProductIcon").value,customIcon=$("editCustomIcon").value.trim();if(selectedIcon==="custom"&&!customIcon)return appNotify("Enter a custom emoji icon.");
+const gr=$("editProductGstRate").value.trim(),gstRate=gr===""?null:Number(gr);
+if(gstRate!==null&&(!Number.isFinite(gstRate)||gstRate<0||gstRate>100))return appNotify("Enter a valid GST rate between 0 and 100.");
+if(!p.sqliteId)return appNotify("This product is not linked to the SQLite catalog. Update is blocked to prevent mismatched stock data.");
+const productUpdate={name,brand:$("editProductBrand").value.trim(),model:$("editProductModel").value.trim(),category,barcode:barcode||null,sellingPriceMinor:Math.round(salePrice*100),gstPercent:gstRate===null?undefined:gstRate,lowStockLimit:minStock};
+if(purchasePrice!==null)productUpdate.purchasePriceMinor=Math.round(purchasePrice*100);
+try{await window.shekhDesktop.updateProduct({token:window.shekhDesktopSession?.token,productId:p.sqliteId,product:productUpdate});}
+catch(error){return appNotify("SQLite product update failed: "+error.message);}
+p.name=name;p.brand=productUpdate.brand;p.model=productUpdate.model;p.category=category;if(!db.categories.includes(category))db.categories.push(category);p.gstRate=gstRate===null?p.gstRate:gstRate;p.saleTaxType=$("editProductTaxType").value;p.hsn=$("editProductHsn").value.trim();p.salePrice=salePrice;if(purchasePrice!==null)p.purchasePrice=purchasePrice;p.minStock=minStock;p.barcode=barcode;p.icon=selectedIcon==="custom"?customIcon:selectedIcon;
+save();cancelProductEdit();render();appNotify("Product details updated in SQLite.");
 };
 let editingCategoryName=null;
 function renderCategoryManager(){
