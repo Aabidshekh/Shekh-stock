@@ -63,6 +63,10 @@ jobs:
             window.shekhDesktopSession = { token: 'browser-smoke-test' };
             window.shekhDesktop = {
               getLocations: async () => [{ id: 'test-shop-1', name: 'Shop 1', type: 'shop' }],
+              getProducts: async () => [
+                { id: 'scan-accessory', name: 'CI Scan Accessory', product_type: 'accessory', barcode: 'CI-STOCK-IN-001', purchase_price_minor: 10000, selling_price_minor: 15000, gst_percent: 18 },
+                { id: 'scan-mobile', name: 'CI Scan Mobile', product_type: 'mobile', barcode: 'CI-MOBILE-001', purchase_price_minor: 1000000, selling_price_minor: 1200000, gst_percent: 18 }
+              ],
               createProductWithOpeningStock: async () => ({ product: { id: 'sqlite-test-' + crypto.randomUUID() } }),
               updateProduct: async input => { window.__productUpdateInput = input; return { id: input.productId, name: input.product.name, productType: 'accessory' }; }
             };
@@ -76,6 +80,18 @@ jobs:
           if (shopOption) { await page.locator('#locationFilter').evaluate((node, value) => { node.value = value; node.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(150); }
           await page.evaluate(() => { const shop = [...document.querySelectorAll('#locationFilter option')].find(option => /shop/i.test(option.textContent)); if (shop) setActiveLocation(shop.value); });
           const sectionIds = await page.locator('main > section[id]').evaluateAll(nodes => nodes.map(node => node.id));
+          // Normalized stock-in scanner: a product barcode selects an accessory; a 15-digit scan
+          // appends an IMEI only after a mobile product is selected.
+          await page.evaluate(() => bindNormalizedPurchase());
+          await page.locator('#sqlitePurchaseScanCode').fill('CI-STOCK-IN-001');
+          await page.locator('#sqlitePurchaseScanCode').dispatchEvent('change');
+          await page.waitForFunction(() => document.querySelector('#sqlitePurchaseProduct')?.value === 'scan-accessory');
+          await page.locator('#sqlitePurchaseProduct').selectOption('scan-mobile');
+          await page.locator('#sqlitePurchaseScanCode').fill('356789012345671');
+          await page.locator('#sqlitePurchaseScanCode').dispatchEvent('change');
+          await page.waitForFunction(() => document.querySelector('#sqlitePurchaseImeis')?.value === '356789012345671');
+          if (!(await page.locator('#sqlitePurchaseEntryStatus').innerText()).includes('IMEI added')) throw new Error('Normalized Stock In did not confirm scanned mobile IMEI.');
+          console.log('NORMALIZED STOCK-IN SCANNER TEST PASSED: product barcode selection and mobile IMEI capture.');
           if (!sectionIds.includes('dashboard')) throw new Error('Dashboard section missing');
           // Test the reported broken page first; only test navigation controls exposed in the current role/location.
           const orderedIds = ['productList', ...sectionIds.filter(id => id !== 'dashboard' && id !== 'transfer' && id !== 'productList')];
