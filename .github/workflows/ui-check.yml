@@ -360,6 +360,25 @@ jobs:
           }
           console.log('SQLITE RESTORE HYDRATION TEST PASSED: Products, locations, batches, accessories and IMEIs reloaded from SQLite.');
 
+          // The barcode page must print the batch barcode recovered from SQLite, not a stale browser-only record.
+          await page.evaluate(() => show('barcodes'));
+          await setSelect('#barcodeProduct', 'scan-accessory');
+          await page.waitForFunction(() => Array.from(document.querySelector('#barcodeItem').options).some(option => option.value === 'batch-old-price'));
+          const sqliteBatchOption = await page.locator('#barcodeItem option[value="batch-old-price"]').textContent();
+          if (!sqliteBatchOption.includes('CI-BATCH-OLD-001')) throw new Error('SQLite batch barcode is missing from the barcode label selector: ' + sqliteBatchOption);
+          await setSelect('#barcodeItem', 'batch-old-price');
+          await page.locator('#barcodeCopies').fill('1');
+          const sqliteBarcodePrint = await page.evaluate(() => {
+            let output = '';
+            window.open = () => ({ document: { write: html => { output = html; }, close: () => {} } });
+            printBarcodeLabel();
+            return output;
+          });
+          if (!sqliteBarcodePrint.includes('CI-BATCH-OLD-001') || (sqliteBarcodePrint.match(/class='label'/g) || []).length !== 1) {
+            throw new Error('Barcode printing did not use the restored SQLite batch barcode.');
+          }
+          console.log('SQLITE BARCODE PRINT TEST PASSED: Restored batch barcode appears in the direct-print label.');
+
           await page.screenshot({ path: 'shekh-stock-pages-smoke.png', fullPage: true });
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
           console.log(`Checked navigation across ${sectionIds.length} sections; dashboard excluded from styling assertions.`);
