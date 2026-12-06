@@ -101,10 +101,10 @@ test("legacy transaction staging imports immutable sale and purchase history wit
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_out_items WHERE legacy_source_id='out-old-1'").get().n,1);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustment_items WHERE legacy_source_id='adjust-old-1'").get().n,1);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchase_return_items WHERE legacy_source_id='pr-old-1'").get().n,1);
- assert.equal(reconcileLegacyTransactions(db,data).ready,true);
+ const reconciliation=reconcileLegacyTransactions(db,data);assert.equal(reconciliation.ready,true,reconciliation.blockers.join("\n"));
  // An unrelated imported payment must not contaminate this snapshot's reconciliation.
  db.prepare("INSERT INTO supplier_payments(id,supplier_name_snapshot,amount_minor,legacy_source_id) VALUES (?,?,?,?)").run("unrelated-payment","Other Supplier",99900,"another-import-payment");
- assert.equal(reconcileLegacyTransactions(db,data).ready,true);
+ const gstReconciliation=reconcileLegacyTransactions(db,data);assert.equal(gstReconciliation.ready,true,gstReconciliation.blockers.join("\n"));
  db.exec("DROP TRIGGER completed_sale_items_readonly_update; DROP TRIGGER immutable_legacy_damage_update;");
  db.prepare("UPDATE sale_items SET quantity=2 WHERE legacy_source_id='sale-old-1:0'").run();
  const changedSaleQuantity=reconcileLegacyTransactions(db,data);
