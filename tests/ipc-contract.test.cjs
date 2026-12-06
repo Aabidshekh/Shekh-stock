@@ -148,3 +148,13 @@ test("normalized customer returns require and send good-versus-damaged condition
   assert.match(migration,/item_condition TEXT NOT NULL DEFAULT 'good'/);
   assert.match(migration,/sale_return_item_id/);
 });
+
+
+test("normalized invoice details show returned good and damaged quantities",()=>{
+  const renderer=read("index.html");
+  const commerce=read("electron/commerce/service.cjs");
+  assert.match(renderer,/Returned Good \/ Damaged/);
+  assert.match(renderer,/returned_good_quantity/);
+  assert.match(renderer,/returned_damaged_quantity/);
+  assert.match(commerce,/AS returned_damaged_quantity/);
+});
