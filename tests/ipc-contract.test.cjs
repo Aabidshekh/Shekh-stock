@@ -168,5 +168,6 @@ test("approved dashboard uses normalized SQLite summaries and daily profit witho
   assert.match(renderer,/Damage loss \(separate\)/);
   assert.match(renderer,/summary\.dailyProfit/);
   assert.match(commerce,/dailyProfit=db\.prepare/);
-  assert.match(commerce,/dailyProfit,topProducts,recentSales,inventory/);
+  assert.match(commerce,/const summary=\{from,to,locationId,totals,dailySales,topProducts,recentSales,inventory\}/);
+  assert.match(commerce,/summary\.dailyProfit=dailyProfit/);
 });
