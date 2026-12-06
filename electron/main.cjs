@@ -289,7 +289,7 @@ function registerHandlers() {
     });
     if (picked.canceled || !picked.filePaths[0]) return { canceled: true };
     const fileInfo = await fs.stat(picked.filePaths[0]);
-    if (!fileInfo.isFile() || fileInfo.size > 20 * 1024 * 1024) throw new Error("Choose a CSV/TSV/TXT file smaller than 20 MB.");
+    if (!fileInfo.isFile() || fileInfo.size > 20 * 1024 * 1024) throw new Error("Choose a CSV, TSV, TXT or XLSX file smaller than 20 MB.");
     const extension = path.extname(picked.filePaths[0]).toLowerCase();
     const importToken = require("node:crypto").randomUUID();
     let parsed = null, workbook = null;
