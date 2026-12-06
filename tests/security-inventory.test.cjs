@@ -1494,3 +1494,31 @@ test("owner inventory valuation reconciles remaining batches after sale, damage 
   assert.equal(row.selling_value_minor,batchTotals.selling_value);
   db.close();
 });
+
+
+test("staff temporary passwords must be changed before any shop API can be used", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('p1','Cable','accessory',200,500)").run();
+  await auth.createStaff(owner,{username:"staff-first-login",displayName:"Shop Staff",password:"Temporary-Password-42!",locationId:"shop-a"});
+  const firstLogin=await auth.login({username:"staff-first-login",password:"Temporary-Password-42!"});
+  assert.equal(firstLogin.user.role,"staff");
+  assert.equal(firstLogin.user.mustChangePassword,true);
+  const commerce=createCommerceService(db,auth);
+  const inventory=createInventoryService(db,auth);
+  assert.throws(()=>commerce.getProducts(firstLogin.token),/change your temporary password/);
+  assert.throws(()=>commerce.getInventoryOverview(firstLogin.token),/change your temporary password/);
+  const changed=await auth.changePassword(firstLogin.token,"Temporary-Password-42!","New-Staff-Password-42!");
+  assert.equal(changed.signInAgain,true);
+  assert.throws(()=>commerce.getProducts(firstLogin.token),/Session expired/);
+  const nextLogin=await auth.login({username:"staff-first-login",password:"New-Staff-Password-42!"});
+  assert.equal(nextLogin.user.mustChangePassword,false);
+  const products=commerce.getProducts(nextLogin.token);
+  assert.equal(products.length,1);
+  assert.equal(Object.hasOwn(products[0],"purchase_price_minor"),false);
+  assert.equal(commerce.getLocations(nextLogin.token).find(row=>row.id==="shop-a").name,"Shop A");
+  assert.equal(inventory.getInventoryOverview(nextLogin.token).every(row=>row.location_id==="shop-a"),true);
+  db.close();
+});
