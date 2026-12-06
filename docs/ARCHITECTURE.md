@@ -26,7 +26,7 @@ The renderer does not receive direct Node.js or SQLite access. Privileged IPC ca
 | electron/preload.cjs | Explicit renderer API exposed as window.shekhDesktop |
 | electron/database/database.cjs | SQLite file location, WAL/foreign-key settings, sequential migrations, schema version |
 | electron/database/schema.sql | Initial relational schema |
-| electron/database/migrations/*.sql | Incremental schema upgrades (currently through v18) |
+| electron/database/migrations/*.sql | Incremental schema upgrades (currently through v21) |
 | electron/security/auth.cjs | Owner/staff accounts, scrypt password hashes, login lockout, sessions, shop assignment and deactivation |
 | electron/commerce/service.cjs | Locations, products, purchase receipt, sales, invoice snapshots, customer returns, damage, sales history, inventory overview, Dashboard/profit summaries |
 | electron/inventory/service.cjs | Stock movement primitives, stock-out, stock adjustment, transfer request/dispatch/partial receipt, FIFO batch layers, IMEI transfer |
