@@ -2,7 +2,7 @@
 
 Last reviewed: 6 December 2026  
 Branch: desktop-foundation  
-Current database schema: 22; latest verified Windows build #579 (122/122 tests)
+Current database schema: 23; latest verified Windows build #613 (127/127 tests on commit a74b0bae40289a50895a758494074e97a81c0650). Branch tip additionally contains catalog-cache refresh and restored-batch-barcode print smoke-test commits.
 
 ## 1. Runtime architecture
 
@@ -26,7 +26,7 @@ The renderer does not receive direct Node.js or SQLite access. Privileged IPC ca
 | electron/preload.cjs | Explicit renderer API exposed as window.shekhDesktop |
 | electron/database/database.cjs | SQLite file location, WAL/foreign-key settings, sequential migrations, schema version |
 | electron/database/schema.sql | Initial relational schema |
-| electron/database/migrations/*.sql | Incremental schema upgrades (currently through v22) |
+| electron/database/migrations/*.sql | Incremental schema upgrades (currently through v23) |
 | electron/security/auth.cjs | Owner/staff accounts, scrypt password hashes, login lockout, sessions, shop assignment and deactivation |
 | electron/commerce/service.cjs | Locations, products, purchase receipt, sales, invoice snapshots, customer returns, damage, sales history, inventory overview, Dashboard/profit summaries |
 | electron/inventory/service.cjs | Stock movement primitives, stock-out, stock adjustment, transfer request/dispatch/partial receipt, FIFO batch layers, IMEI transfer |
@@ -63,9 +63,9 @@ The application is in a deliberate transition state:
 1. The legacy renderer model in index.html still uses localStorage compatibility key shekh-stock-v3 for many original screens and workflows.
 2. In Electron, that compatibility key is stored in SQLite table app_kv; this is not the same thing as the normalized business tables.
 3. Normalized business services write relational tables such as products, locations, batches, inventory_balances, devices, purchases, sales, sale_items, stock_movements, transfers, sale_returns, and damage_records.
-4. New normalized forms are present in the renderer, but original compatibility forms remain. Product/location creation has a bridge that writes to normalized SQLite while the legacy renderer cache is still maintained.
-5. The visible compatibility Dashboard still calculates from legacy renderer state. The normalized getDashboardSummary API exists in the preload/backend but is not yet the visible Dashboard data source.
-6. Normalized sales history and inventory overview are separate read-only panels; they explicitly state that legacy history/stock has not been merged.
+4. New normalized forms are present in the renderer. Owner login hydrates the renderer catalog, location list, batches, batch barcodes, accessory balances and mobile IMEIs from SQLite; product creation/edit and location creation bridge into normalized SQLite while the compatibility renderer cache remains available.
+5. The approved visible Dashboard refreshes its KPIs, stock overview, sales/profit chart, low-stock rows, top products and recent invoices from normalized SQLite summary/inventory APIs. A compatibility calculation still runs during initial renderer setup; remove that fallback only after all operational workflows have been reconciled and cut over.
+6. Normalized purchase, sales, returns, supplier, damage/replacement, stock-out, adjustment and transfer forms coexist with legacy compatibility forms. Normalized sales history and inventory overview are separate read-only panels; do not merge legacy and normalized totals or permit competing writes to become authoritative.
 
 **Do not switch the visible Dashboard or hide legacy workflows until migration reconciliation and business-workflow parity are complete.** A blind cutover would risk showing incomplete totals or leaving some operations outside the normalized ledger.
 
@@ -82,12 +82,12 @@ The application is in a deliberate transition state:
 
 ## 6. Remaining integration gates
 
-1. Reconcile catalog, location stock, batch quantities/costs, IMEI counts and transaction history before normalized activation.
-2. Trace every visible renderer form and mutation path to exactly one authoritative backend write.
-3. Complete normalized workflow parity for replacement handling and any remaining legacy-only operations.
-4. Bind Dashboard, reports and inventory summaries to normalized data only after cutover reconciliation.
+1. Trace every visible renderer form and mutation path to exactly one authoritative backend write, including role checks and location scope. Identify legacy compatibility writes that still run beside normalized SQLite forms.
+2. Reconcile catalog, location stock, batch quantities/costs, IMEI counts and transaction history before normalized activation; do not restore the old browser testing dataset into a fresh install.
+3. Complete feature/permission parity for each normalized workflow, then retire its duplicate legacy write path one module at a time.
+4. Remove compatibility first-paint Dashboard calculations only after every contributing operational workflow is reconciled and normalized-only.
 5. Finish Excel import, polished mapping UI and downloadable row-error reports.
-6. Continue regression testing of every staff workspace action and backend IPC permission boundary; staff sign-in is already restricted to the dedicated shop workspace.
+6. Continue end-to-end regression testing of every staff workspace action and backend IPC permission boundary; staff sign-in is already restricted to the dedicated shop workspace.
 7. Run automated tests and install/runtime/backup/restore/hardware checks on a real Windows PC.
 
 ## 7. Release boundary
