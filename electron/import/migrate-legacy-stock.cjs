@@ -124,6 +124,16 @@ function reconcileLegacyStock(db,data){
  const sourceProducts=new Map(rows(data.products).map(product=>[String(product?.id||""),product]));
  const sourceBatches=rows(data.batches).filter(batch=>Number(batch?.qty??batch?.quantity)>0);
  const rowsOut=[],blockers=[];
+ const expectedPairs=new Set(source.totals.map(item=>String(item.productId)+"|"+norm(item.location)));
+ const sourceProductIds=[...sourceProducts.keys()].filter(Boolean);
+ const sourceLocationIds=rows(data.locations).map(name=>locations.get(norm(name))).filter(Boolean);
+ if(sourceProductIds.length&&sourceLocationIds.length){
+  const productMarks=sourceProductIds.map(()=>"?").join(","),locationMarks=sourceLocationIds.map(()=>"?").join(",");
+  const actualPairs=db.prepare("SELECT product_id,location_id FROM inventory_balances WHERE product_id IN ("+productMarks+") AND location_id IN ("+locationMarks+") AND quantity<>0 UNION SELECT product_id,location_id FROM batches WHERE product_id IN ("+productMarks+") AND location_id IN ("+locationMarks+") AND quantity_remaining<>0")
+   .all(...sourceProductIds,...sourceLocationIds,...sourceProductIds,...sourceLocationIds);
+  const locationNames=new Map([...locations.entries()].map(([name,id])=>[id,name]));
+  for(const pair of actualPairs)if(!expectedPairs.has(String(pair.product_id)+"|"+norm(locationNames.get(pair.location_id))))blockers.push("Unexpected SQLite stock found for "+pair.product_id+" at "+(locationNames.get(pair.location_id)||pair.location_id)+".");
+ }
  for(const item of source.totals){
   const locationId=locations.get(norm(item.location));
   const balance=db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id=?").get(item.productId,locationId)?.quantity||0;
