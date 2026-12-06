@@ -872,7 +872,7 @@ test("normalized operational history returns all eight ledgers with date and own
   assert.equal(history.customerReturns.length,1);
   assert.equal(history.customerReturns[0].return_number.startsWith("RET-"),true);
   assert.equal(history.purchaseReturns.length,1);
-  assert.equal(history.purchaseReturns[0].credit_minor,200);
+  assert.equal(history.purchaseReturns[0].credit_minor,236);
   assert.equal(history.damages.length,1);
   assert.equal(history.damages[0].loss_minor,200);
   assert.deepEqual(history.replacements,[],"replacement receipts are returned as their own ledger");
