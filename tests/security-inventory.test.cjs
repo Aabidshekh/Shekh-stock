@@ -860,7 +860,7 @@ test("normalized operational history returns all eight ledgers with date and own
   const purchase=db.prepare("SELECT id FROM purchases WHERE supplier_name='Supplier A'").get();
   const purchaseItem=db.prepare("SELECT id,batch_id FROM purchase_items WHERE purchase_id=?").get(purchase.id);
   db.prepare("INSERT INTO purchase_returns(id,return_number,purchase_id,supplier_id,supplier_name_snapshot,location_id,reason,reference) VALUES ('pr1','PR-1',?,'sup-a','Supplier A','shop-a','Defective','DN-1')").run(purchase.id);
-  db.prepare("INSERT INTO purchase_return_items(id,purchase_return_id,purchase_item_id,batch_id,product_id,quantity,unit_cost_minor) VALUES ('pri1','pr1',?,?,'p1',1,200)").run(purchaseItem.id,purchaseItem.batch_id);
+  db.prepare("INSERT INTO purchase_return_items(id,purchase_return_id,purchase_item_id,batch_id,product_id,quantity,unit_cost_minor,tax_minor) VALUES ('pri1','pr1',?,?,'p1',1,200,36)").run(purchaseItem.id,purchaseItem.batch_id);
   db.prepare("INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor,payment_mode,reference) VALUES ('sp1','sup-a','Supplier A',100,'UPI','TXN-1')").run();
   db.prepare("INSERT INTO stock_adjustments(id,location_id,reason,note) VALUES ('adj1','shop-a','Count correction','Cycle count')").run();
   db.prepare("INSERT INTO stock_adjustment_items(id,adjustment_id,product_id,quantity_before,quantity_after,quantity_delta) VALUES ('adji1','adj1','p1',3,4,1)").run();
