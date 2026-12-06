@@ -125,3 +125,12 @@ test("product cards label mobile, accessory and other product types accurately",
   assert.match(renderer,/p\.type==="accessory"\?"Accessory":"Other"/);
   assert.match(renderer,/kindIcon=mobile\?"📱":p\.type==="accessory"\?"🎧":"📦"/);
 });
+
+ 
+test("staff sale completion and read-only history provide scoped invoice printing",()=>{
+  const renderer=read("index.html");
+  assert.match(renderer,/function showStaffInvoice\(detail,target\)/);
+  assert.match(renderer,/getSaleDetails\(\{token:staffToken,saleId:result\.saleId\}\)/);
+  assert.match(renderer,/printSqliteInvoice\(sale,items,taxSummary\)/);
+  assert.match(renderer,/View \/ Print/);
+});
