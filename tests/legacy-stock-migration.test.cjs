@@ -149,10 +149,10 @@ test("legacy transaction migration preserves GST-inclusive prices and GST-exclus
  const {planLegacyTransactionImport,migrateLegacyTransactions,reconcileLegacyTransactions}=require("../electron/import/migrate-legacy-transactions.cjs");
  const plan=planLegacyTransactionImport(db,data);assert.equal(plan.ready,true,plan.blockers.join("\n"));
  migrateLegacyTransactions(db,data);
- const inclusive=db.prepare("SELECT s.tax_minor,s.total_minor,i.line_total_minor FROM sales s JOIN sale_items i ON i.sale_id=s.id WHERE s.invoice_number='GST-IN-OLD'").get();
- const exclusive=db.prepare("SELECT s.tax_minor,s.total_minor,i.line_total_minor FROM sales s JOIN sale_items i ON i.sale_id=s.id WHERE s.invoice_number='GST-EX-OLD'").get();
- assert.deepEqual(inclusive,{tax_minor:1800,total_minor:11800,line_total_minor:11800});
- assert.deepEqual(exclusive,{tax_minor:1620,total_minor:10620,line_total_minor:10620});
+ const inclusive=db.prepare("SELECT s.tax_minor,s.total_minor,s.taxable_total_minor,i.line_total_minor,i.taxable_line_minor FROM sales s JOIN sale_items i ON i.sale_id=s.id WHERE s.invoice_number='GST-IN-OLD'").get();
+ const exclusive=db.prepare("SELECT s.tax_minor,s.total_minor,s.taxable_total_minor,i.line_total_minor,i.taxable_line_minor FROM sales s JOIN sale_items i ON i.sale_id=s.id WHERE s.invoice_number='GST-EX-OLD'").get();
+ assert.deepEqual(inclusive,{tax_minor:1800,total_minor:11800,taxable_total_minor:10000,line_total_minor:11800,taxable_line_minor:10000});
+ assert.deepEqual(exclusive,{tax_minor:1620,total_minor:10620,taxable_total_minor:9000,line_total_minor:10620,taxable_line_minor:9000});
  assert.equal(reconcileLegacyTransactions(db,data).ready,true);
  close();
 });
