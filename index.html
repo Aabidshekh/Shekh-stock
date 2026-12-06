@@ -1264,7 +1264,8 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
         button.disabled=true;status.textContent="Saving invoice…";
         try{
           const result=await window.shekhDesktop.createSale({token:staffToken,sale:{customerName:byId("swCustomer").value.trim(),customerPhone:byId("swPhone").value.trim(),invoiceType,customerStateCode,paymentMethod:byId("swPayment").value,items:cart.map(({imei,...item})=>item),discountMinor:0,idempotencyKey:crypto.randomUUID()}});
-          status.textContent="Invoice "+result.invoiceNumber+" saved · "+money(result.totalMinor);
+          const detail=await window.shekhDesktop.getSaleDetails({token:staffToken,saleId:result.saleId});
+          showStaffInvoice(detail,status);
           cart=[];renderCart();byId("swSaleForm").reset();await loadBase();await loadSales();
         }catch(error){status.textContent=error.message||"Sale could not be saved.";}
         finally{button.disabled=false;}
@@ -1285,13 +1286,25 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
         }catch(error){status.textContent=error.message||"Stock request could not be sent.";}
         finally{button.disabled=false;}
       });
+      function showStaffInvoice(detail,target){
+        const sale=detail.sale,items=detail.items||[],taxMinor=Number(sale.tax_minor||0);
+        let taxSummary="GST not applied";
+        if(sale.invoice_type==="gst"){
+          if(sale.seller_state_code&&sale.customer_state_code&&sale.seller_state_code!==sale.customer_state_code)taxSummary="IGST: "+formatMoney(taxMinor/100);
+          else{const cgst=Math.round(taxMinor/2);taxSummary="CGST: "+formatMoney(cgst/100)+" · SGST: "+formatMoney((taxMinor-cgst)/100);}
+        }
+        target.textContent=sale.invoice_number+" · "+items.map(item=>item.product_name+" × "+item.quantity+(item.imei?" · IMEI "+item.imei:"")).join(" | ")+" · Total "+money(sale.total_minor);
+        const printButton=document.createElement("button");printButton.type="button";printButton.textContent="Print Invoice";
+        printButton.addEventListener("click",()=>printSqliteInvoice(sale,items,taxSummary));
+        target.appendChild(printButton);
+      }
       async function loadSales(){
         const body=byId("swSalesRows");body.innerHTML='<tr><td colspan="6">Loading…</td></tr>';
         try{
           const rows=await window.shekhDesktop.getSalesHistory({token:staffToken});
-          body.innerHTML=(rows||[]).map(row=>'<tr><td>'+esc(row.invoice_number)+'</td><td>'+esc(row.created_at)+'</td><td>'+esc(row.customer_name||"Walk-in")+'</td><td>'+money(row.total_minor)+'</td><td>'+esc(row.payment_method||"—")+'</td><td><button type="button" data-sale="'+esc(row.id)+'">View</button></td></tr>').join("")||'<tr><td colspan="6">No completed sales yet.</td></tr>';
+          body.innerHTML=(rows||[]).map(row=>'<tr><td>'+esc(row.invoice_number)+'</td><td>'+esc(row.created_at)+'</td><td>'+esc(row.customer_name||"Walk-in")+'</td><td>'+money(row.total_minor)+'</td><td>'+esc(row.payment_method||"—")+'</td><td><button type="button" data-sale="'+esc(row.id)+'">View / Print</button></td></tr>').join("")||'<tr><td colspan="6">No completed sales yet.</td></tr>';
           body.querySelectorAll("[data-sale]").forEach(button=>button.addEventListener("click",async()=>{
-            try{const detail=await window.shekhDesktop.getSaleDetails({token:staffToken,saleId:button.dataset.sale});byId("swHistoryStatus").textContent=detail.sale.invoice_number+" · "+detail.items.map(item=>item.product_name+" × "+item.quantity+(item.imei?" · IMEI "+item.imei:"")).join(" | ")+" · Total "+money(detail.sale.total_minor);}
+            try{const detail=await window.shekhDesktop.getSaleDetails({token:staffToken,saleId:button.dataset.sale});showStaffInvoice(detail,byId("swHistoryStatus"));}
             catch(error){byId("swHistoryStatus").textContent=error.message;}
           }));
         }catch(error){body.innerHTML='<tr><td colspan="6">Sales history could not be loaded.</td></tr>';byId("swHistoryStatus").textContent=error.message;}
