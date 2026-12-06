@@ -75,6 +75,8 @@ function planLegacyTransactions(data) {
     positiveQuantity(item?.qty ?? item?.quantity, label, blockers);
     const price = amount(item?.unitPrice ?? item?.unitCost, label + " unit cost", blockers, true);
     if (price !== null) purchaseValueMinor += price * Number(item?.qty ?? item?.quantity);
+    const purchaseGst = Number(item?.gstPercent ?? item?.gstRate ?? 0);
+    if (!Number.isFinite(purchaseGst) || purchaseGst < 0 || purchaseGst > 100) blockers.push(label + " has an invalid GST percentage.");
     checkBatch(item?.batchId, label);
     if (item?.supplierId && suppliers.size && !suppliers.has(text(item.supplierId))) blockers.push(label + " references unknown supplier " + item.supplierId + ".");
     if (item?.purchaseId && !purchaseIds.has(text(item.purchaseId))) blockers.push(label + " references unknown purchase " + item.purchaseId + ".");
@@ -82,6 +84,7 @@ function planLegacyTransactions(data) {
 
   let salesValueMinor = 0;
   let salesInvoiceTotalMinor = 0;
+  const soldImeis = new Set();
   for (const [index, sale] of sales.entries()) {
     const label = "Sale " + (text(sale?.invoiceNo) || text(sale?.id) || (index + 1));
     checkLocation(sale, label); checkDate(sale?.at??sale?.createdAt,label,blockers);
