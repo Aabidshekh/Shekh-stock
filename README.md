@@ -35,14 +35,14 @@ Excel workbook support, polished in-app mapping controls, downloadable error rep
 
 ## Verified build baseline
 
-The latest verified Windows CI run is **#564**, commit `66816017909a342a2fb3dc777e914bb717de75c1` (6 December 2026):
-- Automated tests: **118/118 passed**, with 0 failures and 0 skips.
+The latest verified Windows CI run is **#566**, commit `e509a03da9396e332a386db2910c2ac0f3528d08` (6 December 2026):
+- Automated tests: **119/119 passed**, with 0 failures and 0 skips.
 - Dependency security review: **passed**.
-- Windows x64 NSIS installer: built successfully and uploaded as artifact `15975354250` (14-day retention).
+- Windows x64 NSIS installer: built successfully and uploaded as artifact `15975328622` (14-day retention).
 - Browser smoke test for the staff workspace and recent UI changes also passed in the preceding UI workflow.
 - The installer is **unsigned** because no code-signing certificate is configured.
 
-The run includes owner-only configurable automatic backup destination/retention, latest verified backup status, staff GST customer-state handling, read-only normalized invoice printing, and accurate product type labels. Browser smoke test also passed. This confirms CI tests and packaging, not installation/runtime on the owner's Windows PC. First-run setup, offline operation, persistence, backup/restore, and hardware workflows still require real-PC verification before live business use.
+The run includes owner-only configurable automatic backup destination/retention, latest verified backup status, staff GST customer-state handling, owner/staff read-only invoice printing, and accurate product type labels. Browser smoke test also passed. This confirms CI tests and packaging, not installation/runtime on the owner's Windows PC. First-run setup, offline operation, persistence, backup/restore, and hardware workflows still require real-PC verification before live business use.
 
 ## Work remaining before release
 
