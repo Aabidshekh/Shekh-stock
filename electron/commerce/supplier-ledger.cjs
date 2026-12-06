@@ -43,7 +43,8 @@ function createSupplierLedgerService(db, auth) {
     });
     const returnId = randomUUID();
     const returnNumber = String(input.returnNumber || "").trim() || "PR-" + Date.now().toString(36).toUpperCase() + "-" + randomUUID().slice(0,6).toUpperCase();
-    const supplierId = input.supplierId || null;
+    if(input.supplierId&&purchase.supplier_id&&String(input.supplierId)!==purchase.supplier_id)throw new Error("Purchase return supplier must match the supplier on the original purchase.");
+    const supplierId = input.supplierId || purchase.supplier_id || null;
     const supplier = supplierId ? db.prepare("SELECT id,name FROM suppliers WHERE id=? AND is_active=1").get(supplierId) : null;
     if (supplierId && !supplier) throw new Error("Select a valid active supplier.");
     const supplierName = supplier?.name || purchase.supplier_name || "";
