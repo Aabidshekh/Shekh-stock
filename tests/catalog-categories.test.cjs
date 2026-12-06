@@ -12,7 +12,7 @@ test("location-scoped categories persist in SQLite and enforce owner-only safe e
   const opened = openDatabase(directory);
   const db = opened.db;
   try {
-    assert.equal(opened.schemaVersion, 25);
+    assert.equal(opened.schemaVersion, 26);
     const auth = createAuthService(db);
     const commerce = createCommerceService(db, auth);
     await auth.setupFirstOwner({ username: "owner", displayName: "Owner", password: "Correct-Horse-42!" });
@@ -114,7 +114,7 @@ test("schema v25 backfills location scopes and category names for existing produ
   opened = openDatabase(directory);
   db = opened.db;
   try {
-    assert.equal(opened.schemaVersion, 25);
+    assert.equal(opened.schemaVersion, 26);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM catalog_categories WHERE location_id='shop-a' AND name='Glass'").get().n, 1);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM catalog_categories WHERE location_id='shop-b' AND name='Glass'").get().n, 0);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM product_location_catalog WHERE product_id='unscoped'").get().n, 2);
