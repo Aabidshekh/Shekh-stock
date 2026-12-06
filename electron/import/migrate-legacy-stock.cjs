@@ -138,7 +138,13 @@ function reconcileLegacyStock(db,data){
   const locationId=locations.get(norm(item.location));
   const balance=db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id=?").get(item.productId,locationId)?.quantity||0;
   const actual=db.prepare("SELECT COALESCE(SUM(quantity_remaining),0) AS quantity,COALESCE(SUM(quantity_remaining*unit_cost_minor),0) AS purchase_value_minor,COALESCE(SUM(quantity_remaining*COALESCE(unit_selling_price_minor,0)),0) AS selling_value_minor FROM batches WHERE product_id=? AND location_id=?").get(item.productId,locationId);
-  const devices=db.prepare("SELECT COUNT(*) AS n FROM devices WHERE product_id=? AND location_id=? AND status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id)").get(item.productId,locationId).n;
+  const actualDeviceRows=db.prepare("SELECT id,imei FROM devices WHERE product_id=? AND location_id=? AND status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id) ORDER BY imei").all(item.productId,locationId);
+  const devices=actualDeviceRows.length;
+  const expectedImeis=rows(data.devices).filter(device=>{
+   const status=String(device?.status||"in_stock").toLowerCase(),deviceLocation=String(device?.location||device?.shop||device?.godown||"");
+   return String(device?.productId||"")===String(item.productId)&&norm(deviceLocation)===norm(item.location)&&!["sold","damaged","transferred"].includes(status);
+  }).map(device=>String(device?.imei??device?.IMEI??"").replace(/\s+/g,"")).sort();
+  const actualImeis=actualDeviceRows.map(device=>String(device.imei||"")).sort();
   const product=sourceProducts.get(String(item.productId))||{};
   const pairBatches=sourceBatches.filter(batch=>String(batch.productId)===String(item.productId)&&norm(batch.location)===norm(item.location));
   let expectedPurchaseValueMinor=0,expectedSellingValueMinor=0;
@@ -154,12 +160,14 @@ function reconcileLegacyStock(db,data){
    expectedPurchaseValueMinor=item.onHand*(moneyToMinor(product.purchasePrice)??0);
    expectedSellingValueMinor=item.onHand*(moneyToMinor(product.salePrice)??0);
   }
-  const row={productId:item.productId,location:item.location,expectedOnHand:item.onHand,actualBalance:balance,remainingBatchUnits:actual.quantity,activeImeis:devices,expectedPurchaseValueMinor,actualPurchaseValueMinor:actual.purchase_value_minor,expectedSellingValueMinor,actualSellingValueMinor:actual.selling_value_minor};
+  const row={productId:item.productId,location:item.location,expectedOnHand:item.onHand,actualBalance:balance,remainingBatchUnits:actual.quantity,activeImeis:devices,expectedImeis,actualImeis,expectedPurchaseValueMinor,actualPurchaseValueMinor:actual.purchase_value_minor,expectedSellingValueMinor,actualSellingValueMinor:actual.selling_value_minor};
   if(balance!==item.onHand)blockers.push("SQLite balance mismatch for "+item.productId+" at "+item.location+": expected "+item.onHand+", found "+balance+".");
   if(actual.quantity!==item.onHand)blockers.push("SQLite batch mismatch for "+item.productId+" at "+item.location+": expected "+item.onHand+", found "+actual.quantity+".");
   if(expectedPurchaseValueMinor!==actual.purchase_value_minor)blockers.push("SQLite purchase valuation mismatch for "+item.productId+" at "+item.location+": expected "+expectedPurchaseValueMinor+", found "+actual.purchase_value_minor+".");
   if(expectedSellingValueMinor!==actual.selling_value_minor)blockers.push("SQLite selling valuation mismatch for "+item.productId+" at "+item.location+": expected "+expectedSellingValueMinor+", found "+actual.selling_value_minor+".");
   if(item.productType==="mobile"&&devices!==item.onHand)blockers.push("IMEI count mismatch for "+item.productId+" at "+item.location+": expected "+item.onHand+", found "+devices+".");
+  if(item.productType==="mobile"&&(expectedImeis.length!==actualImeis.length||expectedImeis.some((imei,index)=>imei!==actualImeis[index])))blockers.push("IMEI identity mismatch for "+item.productId+" at "+item.location+": the staged IMEI set differs from SQLite.");
+  if(item.productType!=="mobile"&&devices>0)blockers.push("Unexpected mobile IMEI records exist for non-mobile product "+item.productId+" at "+item.location+".");
   rowsOut.push(row);
  }
  const counts=JSON.parse(phase.details_json||"{}");
