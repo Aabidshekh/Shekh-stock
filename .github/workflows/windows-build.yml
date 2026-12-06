@@ -14,7 +14,8 @@ on:
       - ".github/workflows/windows-build.yml"
 
 concurrency:
-  group: windows-build-${{ github.ref }}
+  # A delayed push event for an older commit must not cancel the current commit's release build.
+  group: windows-build-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -49,6 +50,10 @@ jobs:
           git add package-lock.json
           if ! git diff --cached --quiet; then
             git commit -m "Lock resolved desktop dependencies"
+            # A delayed workflow may have checked out an older push than the branch tip.
+            # Rebase the lockfile commit onto the current branch before pushing it.
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
 
