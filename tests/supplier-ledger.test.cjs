@@ -266,3 +266,50 @@ test("tiny multi-line discounts never create negative allocations or inflate an 
   assert.equal(lines.reduce((sum,row)=>sum+row.taxable_line_minor,0),header.taxable_total_minor);
   assert.equal(lines.reduce((sum,row)=>sum+row.line_total_minor,0),header.total_minor);
 });
+
+
+test("supplier purchase return GST is allocated cumulatively without losing paise across partial returns", async () => {
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner-gst-return",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner-gst-return",password:TEST_PASSWORD})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-gst','GST Shop','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('gst-item','GST Item','accessory',18,200)").run();
+  const commerce=createCommerceService(db,auth);
+  const ledger=createSupplierLedgerService(db,auth);
+  const purchase=commerce.createPurchase(owner,{locationId:"shop-gst",supplierName:"GST Supplier",items:[{productId:"gst-item",quantity:3,unitCostMinor:101,unitSellingPriceMinor:200}]});
+  assert.equal(purchase.totalMinor,358);
+  const purchaseItem=db.prepare("SELECT id FROM purchase_items WHERE purchase_id=?").get(purchase.purchaseId);
+  const credits=[];
+  for(let i=0;i<3;i++){
+    const result=ledger.createPurchaseReturn(owner,{
+      purchaseId:purchase.purchaseId,
+      reason:"Partial GST return "+i,
+      idempotencyKey:"gst-return-"+i,
+      items:[{purchaseItemId:purchaseItem.id,quantity:1}]
+    });
+    credits.push(result.creditMinor);
+  }
+  assert.deepEqual(credits,[119,120,119]);
+  assert.equal(db.prepare("SELECT SUM(tax_minor) AS tax FROM purchase_return_items WHERE purchase_item_id=?").get(purchaseItem.id).tax,55);
+  const summary=commerce.getSupplierAccountSummary(owner).find(row=>row.name==="GST Supplier");
+  assert.equal(summary.purchases_minor,358);
+  assert.equal(summary.returns_minor,358);
+  assert.equal(summary.purchases_minor-summary.returns_minor-summary.payments_minor,0);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='gst-item' AND location_id='shop-gst'").get().quantity,0);
+  db.close();
+});
+
+test("schema v27 backfills partial supplier return GST with cumulative paise allocation", () => {
+  const db=new Database(":memory:");
+  db.exec(`
+    CREATE TABLE purchase_items(id TEXT PRIMARY KEY,quantity REAL NOT NULL,line_total_minor INTEGER NOT NULL,gst_percent REAL NOT NULL);
+    CREATE TABLE purchase_returns(id TEXT PRIMARY KEY,created_at TEXT NOT NULL);
+    CREATE TABLE purchase_return_items(id TEXT PRIMARY KEY,purchase_return_id TEXT NOT NULL,purchase_item_id TEXT,quantity REAL NOT NULL,unit_cost_minor INTEGER NOT NULL);
+    INSERT INTO purchase_items VALUES ('pi-1',3,303,18);
+    INSERT INTO purchase_returns VALUES ('pr-1','2026-01-01'),('pr-2','2026-01-02'),('pr-3','2026-01-03');
+    INSERT INTO purchase_return_items VALUES ('pri-1','pr-1','pi-1',1,101),('pri-2','pr-2','pi-1',1,101),('pri-3','pr-3','pi-1',1,101);
+  `);
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/027_purchase_return_gst.sql"),"utf8"));
+  assert.deepEqual(db.prepare("SELECT tax_minor FROM purchase_return_items ORDER BY id").all().map(row=>row.tax_minor),[18,19,18]);
+  db.close();
+});
