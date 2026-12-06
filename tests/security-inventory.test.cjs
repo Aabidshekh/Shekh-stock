@@ -961,7 +961,7 @@ test("normalized SQLite sales history and invoice details are read-only and shop
 });
 
 
-test("normalized stock out consumes FIFO or selected batch, is replay-safe and shop-scoped", async () => {
+test("normalized stock out is owner-only, consumes FIFO or selected batch, and is replay-safe", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
   const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
@@ -988,7 +988,7 @@ test("normalized stock out consumes FIFO or selected batch, is replay-safe and s
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_type='stock_out'").get().n,2);
   await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
   const staff=await loginStaff(auth,"staff-a","Staff-Password-42!");
-  assert.throws(()=>inventory.createStockOut(staff,{locationId:"shop-b",reason:"Wrong shop",items:[{productId:"case",quantity:1}]}),/assigned shop/);
+  assert.throws(()=>inventory.createStockOut(staff,{locationId:"shop-a",reason:"Unapproved removal",items:[{productId:"case",quantity:1}]}),/Only the owner can record manual stock out/);
   assert.throws(()=>inventory.getAvailableBatches(staff,{locationId:"shop-b",productId:"case"}),/assigned shop/);
   assert.equal(inventory.getAvailableBatches(staff,{locationId:"shop-a",productId:"case"}).length,2);
   assert.throws(()=>inventory.createStockOut(owner,{locationId:"shop-a",reason:"Wrong key",removalMethod:"manual",items:[{productId:"case",quantity:1,batchId:secondBatch}],idempotencyKey:"stock-out-manual-1"}),/different request/);
