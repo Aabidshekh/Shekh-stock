@@ -1582,3 +1582,47 @@ test("staff damage write-offs can affect only their assigned shop", async () => 
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-b'").get().quantity,2);
   db.close();
 });
+
+
+test("SQLite product metadata persists and GST-inclusive sale prices extract tax correctly after discount", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner-inclusive-tax",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner-inclusive-tax",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type,gstin) VALUES ('shop-tax','Tax Shop','shop','08ABCDE1234F1Z5')").run();
+  const commerce=createCommerceService(db,auth);
+  const created=commerce.createProductWithOpeningStock(owner,{
+    locationId:"shop-tax",
+    product:{name:"Power Adapter",productType:"accessory",icon:"🔌",hsnCode:"85044090",saleTaxType:"inclusive",purchasePriceMinor:10000,sellingPriceMinor:11800,gstPercent:18},
+    openingStock:{quantity:2}
+  });
+  const productId=created.product.id;
+  let product=commerce.getProducts(owner).find(row=>row.id===productId);
+  assert.equal(product.icon,"🔌");
+  assert.equal(product.hsn_code,"85044090");
+  assert.equal(product.sale_tax_type,"inclusive");
+  commerce.updateProduct(owner,productId,{icon:"🔋",hsnCode:"85044090",saleTaxType:"inclusive"});
+  product=commerce.getProducts(owner).find(row=>row.id===productId);
+  assert.equal(product.icon,"🔋");
+  const saleInput={
+    locationId:"shop-tax",
+    invoiceType:"gst",
+    customerStateCode:"08",
+    discountMinor:1180,
+    idempotencyKey:"inclusive-gst-discount-once",
+    items:[{productId,quantity:1,unitPriceMinor:11800}]
+  };
+  const sale=commerce.createSale(owner,saleInput);
+  assert.equal(sale.subtotalMinor,11800);
+  assert.equal(sale.discountMinor,1180);
+  assert.equal(sale.taxMinor,1620);
+  assert.equal(sale.totalMinor,10620);
+  const detail=commerce.getSaleDetails(owner,sale.saleId);
+  assert.equal(detail.sale.taxable_total_minor,9000);
+  assert.equal(detail.items[0].line_total_minor,10620);
+  assert.equal(detail.items[0].taxable_line_minor,9000);
+  assert.equal(detail.items[0].price_includes_gst,1);
+  const replay=commerce.createSale(owner,saleInput);
+  assert.equal(replay.replayed,true);
+  assert.throws(()=>commerce.createSale(owner,{...saleInput,items:[{productId,quantity:1,unitPriceMinor:11800,priceIncludesGst:false}]}),/different sale/);
+  db.close();
+});
