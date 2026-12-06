@@ -156,3 +156,23 @@ test("legacy transaction migration preserves GST-inclusive prices and GST-exclus
  assert.equal(reconcileLegacyTransactions(db,data).ready,true);
  close();
 });
+
+
+test("legacy stock reconciliation compares exact IMEI identities, not only device counts",()=>{
+ const {db,close}=fixture(),data=sample();migrateLegacyCatalog(db,data);migrateLegacyStock(db,data);
+ db.prepare("UPDATE devices SET imei='987654321098765' WHERE id='device-1'").run();
+ const changed=reconcileLegacyStock(db,data);
+ assert.equal(changed.ready,false);
+ assert.match(changed.blockers.join(" "),/IMEI identity mismatch/);
+ close();
+});
+
+test("legacy stock reconciliation rejects device IMEIs attached to accessory products",()=>{
+ const {db,close}=fixture(),data=sample();migrateLegacyCatalog(db,data);migrateLegacyStock(db,data);
+ const shop=db.prepare("SELECT id FROM locations WHERE name='Shop 1'").get().id;
+ db.prepare("INSERT INTO devices(id,imei,product_id,location_id,status) VALUES ('wrong-type-device','987654321098765','case-1',?,'in_stock')").run(shop);
+ const result=reconcileLegacyStock(db,data);
+ assert.equal(result.ready,false);
+ assert.match(result.blockers.join(" "),/non-mobile product case-1/);
+ close();
+});
