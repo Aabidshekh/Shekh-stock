@@ -162,6 +162,7 @@ test("staff cannot perform owner-only stock adjustments", async () => {
   await auth.createStaff(owner,{username:"staff",displayName:"Shop Staff",password:"Staff-Password-42!",locationId:"shop-a"});
   const staff=await loginStaff(auth,"staff","Staff-Password-42!");
   assert.throws(()=>inventory.adjustStock(staff,{productId:"p1",toLocationId:"shop-a",quantity:2,movementType:"opening"}),/owner/);
+  assert.throws(()=>inventory.createStockOut(staff,{locationId:"shop-a",reason:"Unapproved removal",items:[{productId:"p1",quantity:1}]}),/Only the owner can record manual stock out/);
   inventory.adjustStock(owner,{productId:"p1",toLocationId:"shop-a",quantity:5,movementType:"opening"});
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,5);
   db.close();
