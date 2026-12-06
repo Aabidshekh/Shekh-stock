@@ -68,6 +68,7 @@ test("supplier directory and ledger are normalized, audited and owner-only", asy
   const {db,auth}=setup();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:TEST_PASSWORD});
   const owner=(await auth.login({username:"owner",password:TEST_PASSWORD})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   const ledger=createSupplierLedgerService(db,auth);
   const created=ledger.createSupplier(owner,{name:"Vendor A",phone:"9876543210",gstin:"27AAPFU0939F1ZV",address:"Jaipur",note:"Primary vendor"});
   assert.equal(created.name,"Vendor A");
