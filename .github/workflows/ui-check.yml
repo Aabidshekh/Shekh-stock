@@ -429,7 +429,7 @@ jobs:
               chart: document.getElementById('salesProfitChart').innerText
             };
           });
-          if (emptyDashboard.sales !== '₹0.00' || emptyDashboard.units !== '0' || emptyDashboard.stockValue !== '₹0.00' || emptyDashboard.profit !== '₹0.00' || !emptyDashboard.chart.includes('Sales and profit trend')) {
+          if (emptyDashboard.sales !== '₹0' || emptyDashboard.units !== '0' || emptyDashboard.stockValue !== '₹0' || emptyDashboard.profit !== '₹0' || !emptyDashboard.chart.includes('Sales and profit trend')) {
             throw new Error('Empty SQLite dashboard retained compatibility values: ' + JSON.stringify(emptyDashboard));
           }
           const unknownCostDashboard = await page.evaluate(async () => {
