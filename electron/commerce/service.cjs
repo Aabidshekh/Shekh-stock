@@ -117,8 +117,6 @@ function createCommerceService(db, auth) {
             VALUES (?,?,?,?,?,'in_stock',?,?)`).run(randomUUID(),imei,item.productId,input.locationId,batchId,item.unitCostMinor,item.unitSellingPriceMinor);
         }
       }
-      db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(item.productId,input.locationId);
-      ensureCatalogCategory(user,input.locationId,product.get(item.productId).category||"Uncategorized");
       db.prepare("UPDATE products SET purchase_price_minor=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(item.unitCostMinor,item.productId);
     }
     audit.run(randomUUID(),user.id,"purchase_received","purchase",purchaseId,JSON.stringify({purchaseNumber,itemCount:prepared.length,totalMinor:subtotal+tax}));
@@ -530,7 +528,7 @@ function createCommerceService(db, auth) {
       (SELECT COUNT(*) FROM stock_adjustments WHERE location_id=?) AS adjustments,
       (SELECT COUNT(*) FROM stock_outs WHERE location_id=?) AS stock_outs`)
       .get(locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId);
-    const activeStaff=db.prepare("SELECT COUNT(*) AS count FROM users WHERE location_id=? AND is_active=1 AND role='staff'").get(locationId).count;
+    const activeStaff=db.prepare("SELECT COUNT(*) AS count FROM users WHERE assigned_location_id=? AND is_active=1 AND role='staff'").get(locationId).count;
     if(Number(activeStaff)>0)throw new Error("This location still has active staff assigned. Reassign or deactivate those staff accounts first.");
     if(Object.values(usage).some(value=>Number(value)>0))throw new Error("This location has stock or transaction history and cannot be deactivated. Transfer or resolve its records first.");
     db.prepare("UPDATE locations SET is_active=0 WHERE id=?").run(locationId);
