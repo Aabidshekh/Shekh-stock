@@ -101,20 +101,16 @@ test("new products and purchases automatically establish their location category
 
 test("schema v25 backfills location scopes and category names for existing products", () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "shekh-category-backfill-"));
-  let opened = openDatabase(directory);
-  let db = opened.db;
+  const opened = openDatabase(directory);
+  const db = opened.db;
   try {
-    db.exec("DROP TABLE catalog_categories; DELETE FROM schema_migrations WHERE version=25;");
+    assert.equal(opened.schemaVersion, 26);
+    db.exec("DROP TABLE catalog_categories;");
     db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
     db.prepare("INSERT INTO products(id,name,category,product_type) VALUES ('scoped','Tempered Glass','Glass','accessory'),('unscoped','Old Cable','Cables','accessory')").run();
     db.prepare("INSERT INTO product_location_catalog(product_id,location_id) VALUES ('scoped','shop-a')").run();
-  } finally {
-    opened.close();
-  }
-  opened = openDatabase(directory);
-  db = opened.db;
-  try {
-    assert.equal(opened.schemaVersion, 26);
+    const migration = fs.readFileSync(path.join(__dirname, "../electron/database/migrations/025_location_categories.sql"), "utf8");
+    db.exec(migration);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM catalog_categories WHERE location_id='shop-a' AND name='Glass'").get().n, 1);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM catalog_categories WHERE location_id='shop-b' AND name='Glass'").get().n, 0);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM product_location_catalog WHERE product_id='unscoped'").get().n, 2);
