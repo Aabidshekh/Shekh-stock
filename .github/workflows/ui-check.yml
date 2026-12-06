@@ -406,6 +406,58 @@ jobs:
           if (stockRedirect !== 'purchase' || historyRedirect !== 'reports') throw new Error('Legacy navigation did not redirect to SQLite workspaces.');
           console.log('DESKTOP WORKSPACE CUTOVER TEST PASSED: SQLite forms visible; legacy transaction screens hidden and redirected.');
 
+          // Desktop dashboard must never leave browser-compatibility figures visible when
+          // normalized SQLite has no records, and unverified COGS must create a graph gap.
+          const emptyDashboard = await page.evaluate(async () => {
+            document.getElementById('dashTodaySales').textContent = '₹999';
+            document.getElementById('dashTotalStock').textContent = '999';
+            document.getElementById('dashStockValue').textContent = '₹999';
+            document.getElementById('dashTodayProfit').textContent = '₹999';
+            window.shekhDesktop.getDashboardSummary = async () => ({
+              totals: { invoice_count: 0, sales_minor: 0 },
+              inventory: { units: 0, purchase_value_minor: 0, selling_value_minor: 0 },
+              topProducts: [], recentSales: [], dailySales: [], dailyProfit: [],
+              profit: { cost_data_complete: true, gross_profit_minor: 0, damage_loss_minor: 0 }
+            });
+            window.shekhDesktop.getInventoryOverview = async () => [];
+            await refreshNormalizedDashboardSummary();
+            return {
+              sales: document.getElementById('dashTodaySales').textContent,
+              units: document.getElementById('dashTotalStock').textContent,
+              stockValue: document.getElementById('dashStockValue').textContent,
+              profit: document.getElementById('dashTodayProfit').textContent,
+              chart: document.getElementById('salesProfitChart').innerText
+            };
+          });
+          if (emptyDashboard.sales !== '₹0.00' || emptyDashboard.units !== '0' || emptyDashboard.stockValue !== '₹0.00' || emptyDashboard.profit !== '₹0.00' || !emptyDashboard.chart.includes('Sales and profit trend')) {
+            throw new Error('Empty SQLite dashboard retained compatibility values: ' + JSON.stringify(emptyDashboard));
+          }
+          const unknownCostDashboard = await page.evaluate(async () => {
+            const today = localDateKey(new Date());
+            window.shekhDesktop.getDashboardSummary = async () => ({
+              totals: { invoice_count: 1, sales_minor: 11800 },
+              inventory: { units: 1, purchase_value_minor: 10000, selling_value_minor: 15000 },
+              topProducts: [], recentSales: [],
+              dailySales: [{ day: today, invoice_count: 1, sales_minor: 11800 }],
+              dailyProfit: [{ day: today, profit_minor: null }],
+              profit: { cost_data_complete: false, gross_profit_minor: null, damage_loss_minor: 0 }
+            });
+            window.shekhDesktop.getInventoryOverview = async () => [{
+              id: 'scan-accessory', location_id: 'test-shop-1', location_name: 'Shop 1',
+              name: 'CI Scan Accessory', category: 'Accessories', product_type: 'accessory',
+              quantity: 1, purchase_value_minor: 10000, selling_value_minor: 15000, is_low_stock: 0, low_stock_limit: 0
+            }];
+            await refreshNormalizedDashboardSummary();
+            return {
+              profit: document.getElementById('dashTodayProfit').textContent,
+              chart: document.getElementById('salesProfitChart').innerHTML
+            };
+          });
+          if (unknownCostDashboard.profit !== '—' || unknownCostDashboard.chart.includes('stroke="#18b94c"') || !unknownCostDashboard.chart.includes('Profit line has gaps')) {
+            throw new Error('Unverified purchase cost was displayed as zero profit: ' + JSON.stringify(unknownCostDashboard));
+          }
+          console.log('NORMALIZED DASHBOARD SOURCE-OF-TRUTH TEST PASSED: empty SQLite clears stale values; unknown cost is shown as a chart gap.');
+
           await page.screenshot({ path: 'shekh-stock-pages-smoke.png', fullPage: true });
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
           console.log(`Checked navigation across ${sectionIds.length} sections; dashboard excluded from styling assertions.`);
