@@ -26,7 +26,7 @@ test("migration 024 backfills taxable revenue from legacy inclusive GST snapshot
  }finally{opened.close();}
  opened=openDatabase(dir);db=opened.db;
  try{
-  assert.equal(opened.schemaVersion,26);
+  assert.equal(opened.schemaVersion,27);
   const inclusive=db.prepare("SELECT taxable_total_minor FROM sales WHERE id='sale-inclusive'").get();
   const inclusiveItem=db.prepare("SELECT taxable_line_minor FROM sale_items WHERE id='item-inclusive'").get();
   const exclusive=db.prepare("SELECT taxable_total_minor FROM sales WHERE id='sale-exclusive'").get();
