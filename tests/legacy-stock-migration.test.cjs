@@ -139,7 +139,7 @@ test("legacy stock reconciliation detects unexpected stock in a source catalog l
 });
 
 
-test("legacy transaction migration preserves GST-inclusive prices and GST-exclusive totals after discounts",()=>{
+test("legacy transaction migration preserves GST-inclusive prices and GST-exclusive totals after discounts",async()=>{
  const {db,close}=fixture(),data=sample();
  data.sales=[
   {id:"sale-gst-inclusive",invoiceNo:"GST-IN-OLD",location:"Shop 1",invoiceType:"gst",subtotal:118,discount:0,gstAmount:18,taxableTotal:100,total:118,items:[{productId:"case-1",qty:1,unitPrice:118,amount:118,gstRate:18,taxType:"inclusive"}]},
@@ -154,6 +154,14 @@ test("legacy transaction migration preserves GST-inclusive prices and GST-exclus
  assert.deepEqual(inclusive,{tax_minor:1800,total_minor:11800,taxable_total_minor:10000,line_total_minor:11800,taxable_line_minor:10000});
  assert.deepEqual(exclusive,{tax_minor:1620,total_minor:10620,taxable_total_minor:9000,line_total_minor:10620,taxable_line_minor:9000});
  assert.equal(reconcileLegacyTransactions(db,data).ready,true);
+ const auth=createAuthService(db);
+ await auth.setupFirstOwner({username:"migration-owner",displayName:"Owner",password:["Correct","Horse","42!"].join("-")});
+ const owner=(await auth.login({username:"migration-owner",password:["Correct","Horse","42!"].join("-")})).token;
+ const commerce=createCommerceService(db,auth);
+ const profit=commerce.getProfitSummary(owner);
+ assert.equal(profit.sales_revenue_minor,19000,"profit revenue must exclude GST embedded in inclusive invoice prices");
+ const dashboard=commerce.getDashboardSummary(owner);
+ assert.equal(dashboard.dailyProfit.reduce((sum,row)=>sum+Number(row.net_revenue_minor||0),0),19000);
  close();
 });
 
