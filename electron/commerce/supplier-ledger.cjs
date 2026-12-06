@@ -98,7 +98,65 @@ function createSupplierLedgerService(db, auth) {
     return { paymentId, supplierId: supplier.id, amountMinor: input.amountMinor };
   });
 
+  function validateSupplierInput(input={},current={}) {
+    const name=String(input.name??current.name??"").trim();
+    const phone=String(input.phone??current.phone??"").trim();
+    const gstin=String(input.gstin??current.gstin??"").trim().toUpperCase();
+    const address=String(input.address??current.address??"").trim();
+    const note=String(input.note??current.note??"").trim();
+    const gstinPattern=/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+    if(name.length<2||name.length>120)throw new Error("Supplier name must contain 2 to 120 characters.");
+    if(phone.length>20||address.length>300||note.length>500)throw new Error("Supplier contact details exceed the allowed length.");
+    if(gstin&&!gstinPattern.test(gstin))throw new Error("Enter a valid 15-character GSTIN.");
+    return {name,phone:phone||null,gstin:gstin||null,address:address||null,note:note||null};
+  }
+  function listSuppliers(token) {
+    auth.requireOwner(token);
+    return db.prepare("SELECT id,name,phone,gstin,address,note,is_active,created_at FROM suppliers WHERE is_active=1 ORDER BY lower(name),id").all();
+  }
+  function createSupplier(token,input={}) {
+    const user=auth.requireOwner(token),supplier=validateSupplierInput(input);
+    if(db.prepare("SELECT id FROM suppliers WHERE is_active=1 AND lower(trim(name))=lower(trim(?))").get(supplier.name))throw new Error("A supplier with this name already exists.");
+    const id=randomUUID();
+    db.prepare("INSERT INTO suppliers(id,name,phone,gstin,address,note) VALUES (?,?,?,?,?,?)").run(id,supplier.name,supplier.phone,supplier.gstin,supplier.address,supplier.note);
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+      .run(randomUUID(),user.id,"supplier_created","supplier",id,JSON.stringify({name:supplier.name}));
+    return {id,...supplier,is_active:1};
+  }
+  function updateSupplier(token,input={}) {
+    const user=auth.requireOwner(token),id=String(input.supplierId||"");
+    const current=db.prepare("SELECT * FROM suppliers WHERE id=? AND is_active=1").get(id);
+    if(!current)throw new Error("Active supplier was not found.");
+    const supplier=validateSupplierInput(input,current);
+    if(db.prepare("SELECT id FROM suppliers WHERE is_active=1 AND id<>? AND lower(trim(name))=lower(trim(?))").get(id,supplier.name))throw new Error("A supplier with this name already exists.");
+    db.prepare("UPDATE suppliers SET name=?,phone=?,gstin=?,address=?,note=? WHERE id=?").run(supplier.name,supplier.phone,supplier.gstin,supplier.address,supplier.note,id);
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+      .run(randomUUID(),user.id,"supplier_updated","supplier",id,JSON.stringify({name:supplier.name}));
+    return {id,...supplier,is_active:1};
+  }
+  function getSupplierLedger(token,supplierId) {
+    auth.requireOwner(token);
+    const supplier=db.prepare("SELECT id,name FROM suppliers WHERE id=? AND is_active=1").get(supplierId);
+    if(!supplier)throw new Error("Active supplier was not found.");
+    const purchases=db.prepare("SELECT p.id,p.purchase_number,p.created_at,p.total_minor,l.name AS location_name FROM purchases p JOIN locations l ON l.id=p.location_id WHERE lower(trim(p.supplier_name))=lower(trim(?)) ORDER BY p.created_at,p.id").all(supplier.name);
+    const returns=db.prepare(`SELECT pr.id,pr.return_number,pr.created_at,l.name AS location_name,
+      COALESCE((SELECT SUM(pri.quantity*pri.unit_cost_minor) FROM purchase_return_items pri WHERE pri.purchase_return_id=pr.id),0) AS credit_minor
+      FROM purchase_returns pr JOIN locations l ON l.id=pr.location_id
+      WHERE pr.supplier_id=? OR lower(trim(COALESCE(pr.supplier_name_snapshot,'')))=lower(trim(?))
+      ORDER BY pr.created_at,pr.id`).all(supplier.id,supplier.name);
+    const payments=db.prepare("SELECT id,created_at,amount_minor,payment_mode,reference FROM supplier_payments WHERE supplier_id=? ORDER BY created_at,id").all(supplier.id);
+    return [
+      ...purchases.map(row=>({id:row.id,at:row.created_at,type:"Purchase",reference:row.purchase_number,location:row.location_name,debit_minor:row.total_minor,credit_minor:0})),
+      ...returns.map(row=>({id:row.id,at:row.created_at,type:"Purchase Return",reference:row.return_number,location:row.location_name,debit_minor:0,credit_minor:row.credit_minor})),
+      ...payments.map(row=>({id:row.id,at:row.created_at,type:"Payment",reference:[row.payment_mode,row.reference].filter(Boolean).join(" · "),location:"All Locations",debit_minor:0,credit_minor:row.amount_minor}))
+    ].sort((a,b)=>String(a.at).localeCompare(String(b.at))||a.id.localeCompare(b.id));
+  }
+
   return {
+    listSuppliers(token) { return listSuppliers(token); },
+    createSupplier(token,input) { return createSupplier(token,input||{}); },
+    updateSupplier(token,input) { return updateSupplier(token,input||{}); },
+    getSupplierLedger(token,supplierId) { return getSupplierLedger(token,supplierId); },
     createPurchaseReturn(token, input) {
       return createPurchaseReturnTx(auth.requireSession(token), input || {});
     },
