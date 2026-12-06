@@ -182,3 +182,14 @@ test("approved dashboard uses normalized SQLite summaries and daily profit witho
   assert.match(commerce,/const summary=\{from,to,locationId,totals,dailySales,topProducts,recentSales,inventory\}/);
   assert.match(commerce,/summary\.dailyProfit=dailyProfit/);
 });
+
+
+test("Windows sales history shows only normalized SQLite invoices and filters their totals",()=>{
+  const renderer=read("index.html");
+  assert.match(renderer,/body\.ss-desktop-mode #salesHistory > \.panel:first-of-type[^{}]*display:none!important/);
+  assert.match(renderer,/body\.ss-desktop-mode #salesHistory > #invoicePreview\{display:none!important\}/);
+  assert.match(renderer,/id="sqliteSalesSearch"[^>]*oninput="renderSqliteSalesHistory\(\)"/);
+  assert.match(renderer,/getSalesHistory\(\{token:window\.shekhDesktopSession\.token,filters\}\)/);
+  assert.match(renderer,/filtered\.reduce\(\(sum,row\)=>sum\+Number\(row\.total_minor\|\|0\)\/100,0\)/);
+  assert.match(renderer,/Read-only authoritative Windows invoice history/);
+});
