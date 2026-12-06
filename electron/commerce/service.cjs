@@ -558,6 +558,37 @@ function createCommerceService(db, auth) {
       COALESCE(SUM(s.total_minor),0) AS sales_minor
       FROM sales s WHERE s.status='completed' AND ${scope}
       GROUP BY date(s.created_at) ORDER BY day`).all(...args);
+    const dailyProfit=db.prepare(`WITH daily_sales AS (
+        SELECT date(s.created_at) AS day,
+          COALESCE(SUM(s.subtotal_minor-s.discount_minor),0) AS revenue_minor,
+          COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN si.quantity*si.unit_cost_minor ELSE 0 END),0) AS cogs_minor,
+          COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN 0 ELSE si.quantity END),0) AS unverified_units
+        FROM sales s LEFT JOIN sale_items si ON si.sale_id=s.id
+        WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))
+        GROUP BY date(s.created_at)
+      ), daily_returns AS (
+        SELECT date(sr.created_at) AS day,
+          COALESCE(SUM(sri.quantity*si.unit_price_minor),0) AS revenue_credit_minor,
+          COALESCE(SUM(CASE WHEN si.cost_status='verified' AND sri.item_condition='good' THEN sri.quantity*si.unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
+          COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN 0 ELSE sri.quantity END),0) AS unverified_units
+        FROM sale_returns sr
+        JOIN sale_return_items sri ON sri.return_id=sr.id
+        JOIN sale_items si ON si.id=sri.sale_item_id
+        WHERE (? IS NULL OR sr.location_id=?) AND (? IS NULL OR date(sr.created_at)>=date(?)) AND (? IS NULL OR date(sr.created_at)<=date(?))
+        GROUP BY date(sr.created_at)
+      ), days AS (
+        SELECT day FROM daily_sales UNION SELECT day FROM daily_returns
+      )
+      SELECT days.day,
+        COALESCE(ds.revenue_minor,0)-COALESCE(dr.revenue_credit_minor,0) AS net_revenue_minor,
+        COALESCE(ds.cogs_minor,0)-COALESCE(dr.cost_credit_minor,0) AS net_cogs_minor,
+        COALESCE(ds.unverified_units,0)+COALESCE(dr.unverified_units,0) AS unverified_units
+      FROM days LEFT JOIN daily_sales ds ON ds.day=days.day
+      LEFT JOIN daily_returns dr ON dr.day=days.day
+      ORDER BY days.day`).all(...args,...args).map(row=>({
+        ...row,
+        profit_minor:Number(row.unverified_units)>0?null:Number(row.net_revenue_minor)-Number(row.net_cogs_minor)
+      }));
     const topProducts=db.prepare(`SELECT p.id,p.name,p.brand,p.model,p.product_type,
       SUM(si.quantity) AS units_sold,SUM(si.line_total_minor) AS sales_minor
       FROM sale_items si JOIN sales s ON s.id=si.sale_id JOIN products p ON p.id=si.product_id
@@ -577,7 +608,7 @@ function createCommerceService(db, auth) {
       inventory.purchase_value_minor=inventoryRows.reduce((sum,row)=>sum+Number(row.purchase_value_minor||0),0);
       inventory.selling_value_minor=inventoryRows.reduce((sum,row)=>sum+Number(row.selling_value_minor||0),0);
     }
-    const summary={from,to,locationId,totals,dailySales,topProducts,recentSales,inventory};
+    const summary={from,to,locationId,totals,dailySales,dailyProfit,topProducts,recentSales,inventory};
     if(user.role==="owner")summary.profit=getProfitSummary(token,{from,to,locationId});
     return summary;
   }
