@@ -509,6 +509,33 @@ function createCommerceService(db, auth) {
     audit.run(randomUUID(),user.id,"location_created","location",id,JSON.stringify({name,type,gstin:gstin||null}));
     return {id,name,type,gstin:gstin||null};
   }
+  function deactivateLocation(token,locationId) {
+    const user=auth.requireOwner(token);
+    const target=location.get(locationId);
+    if(!target)throw new Error("Select a valid active location.");
+    const remaining=db.prepare("SELECT COUNT(*) AS count FROM locations WHERE type=? AND is_active=1 AND id<>?").get(target.type,locationId).count;
+    if(!remaining)throw new Error("At least one active "+(target.type==="shop"?"shop":"godown")+" must remain.");
+    const usage=db.prepare(`SELECT
+      (SELECT COUNT(*) FROM inventory_balances WHERE location_id=? AND quantity>0) AS balances,
+      (SELECT COUNT(*) FROM batches WHERE location_id=? AND quantity_remaining>0) AS batches,
+      (SELECT COUNT(*) FROM devices WHERE location_id=? AND status IN ('in_stock','returned')) AS devices,
+      (SELECT COUNT(*) FROM purchases WHERE location_id=?) AS purchases,
+      (SELECT COUNT(*) FROM sales WHERE location_id=?) AS sales,
+      (SELECT COUNT(*) FROM sale_returns WHERE location_id=?) AS sale_returns,
+      (SELECT COUNT(*) FROM purchase_returns WHERE location_id=?) AS purchase_returns,
+      (SELECT COUNT(*) FROM damage_records WHERE location_id=?) AS damages,
+      (SELECT COUNT(*) FROM replacement_receipts WHERE location_id=?) AS replacements,
+      (SELECT COUNT(*) FROM transfers WHERE from_location_id=? OR to_location_id=?) AS transfers,
+      (SELECT COUNT(*) FROM stock_movements WHERE from_location_id=? OR to_location_id=?) AS movements,
+      (SELECT COUNT(*) FROM stock_adjustments WHERE location_id=?) AS adjustments,
+      (SELECT COUNT(*) FROM stock_outs WHERE location_id=?) AS stock_outs`)
+      .get(locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId,locationId);
+    if(Object.values(usage).some(value=>Number(value)>0))throw new Error("This location has stock or transaction history and cannot be deactivated. Transfer or resolve its records first.");
+    db.prepare("UPDATE locations SET is_active=0 WHERE id=?").run(locationId);
+    audit.run(randomUUID(),user.id,"location_deactivated","location",locationId,JSON.stringify({name:db.prepare("SELECT name FROM locations WHERE id=?").get(locationId).name,type:target.type}));
+    return {locationId,deactivated:true};
+  }
+
   function updateLocationGstin(token,locationId,value){
     const user=auth.requireOwner(token);
     const target=db.prepare("SELECT id,type FROM locations WHERE id=? AND is_active=1").get(locationId);
@@ -615,7 +642,7 @@ function createCommerceService(db, auth) {
 
   function getLocations(token){
     const user=auth.requireSession(token);
-    if(user.role==="owner") return db.prepare("SELECT id,name,type,is_active,gstin FROM locations ORDER BY type,name").all();
+    if(user.role==="owner") return db.prepare("SELECT id,name,type,is_active,gstin FROM locations WHERE is_active=1 ORDER BY type,name").all();
     // Staff need source-location names to submit a request to their assigned shop.
     // Do not expose GSTINs or any other shop's inventory or valuation.
     return db.prepare("SELECT id,name,type,is_active FROM locations WHERE is_active=1 ORDER BY type,name").all();
@@ -993,6 +1020,6 @@ function createCommerceService(db, auth) {
         WHERE sp.supplier_id=s.id OR (sp.supplier_id IS NULL AND lower(trim(sp.supplier_name_snapshot))=lower(trim(s.name)))) AS payment_count
       FROM suppliers s WHERE s.is_active=1 ORDER BY lower(s.name),s.id`).all();
   }
-  return {createLocation,updateLocationGstin,createProduct,updateProduct,deactivateProduct,createProductWithOpeningStock,listCatalogCategories,syncCatalogCategories,createCatalogCategory,renameCatalogCategory,deleteCatalogCategory,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,createReplacement,getSalesHistory,getInventoryOverview,getBatchInventoryOverview,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
+  return {createLocation,deactivateLocation,updateLocationGstin,createProduct,updateProduct,deactivateProduct,createProductWithOpeningStock,listCatalogCategories,syncCatalogCategories,createCatalogCategory,renameCatalogCategory,deleteCatalogCategory,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,createReplacement,getSalesHistory,getInventoryOverview,getBatchInventoryOverview,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
 }
 module.exports={createCommerceService};
