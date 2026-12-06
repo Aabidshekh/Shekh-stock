@@ -2091,7 +2091,7 @@ async function refreshSqliteCatalogCache(){
   (snapshot.scopes||[]).forEach(scope=>{if(!scopesByProduct.has(scope.product_id))scopesByProduct.set(scope.product_id,[]);const location=locationById.get(scope.location_id);if(location)scopesByProduct.get(scope.product_id).push(location.name);});
   const nextProducts=products.map(p=>{
    const old=oldBySqliteId.get(p.id),catalogLocations=scopesByProduct.get(p.id)||sqliteLocations.map(l=>l.name);
-   return {...old,id:old?.id||p.id,sqliteId:p.id,sku:p.sku||"",name:p.name,brand:p.brand||"",model:p.model||"",category:p.category||"",type:p.product_type,barcode:p.barcode||"",purchasePrice:Number(p.purchase_price_minor||0)/100,salePrice:Number(p.selling_price_minor||0)/100,gstRate:Number(p.gst_percent||0),minStock:Number(p.low_stock_limit||0),icon:old?.icon||(p.product_type==="mobile"?"smartphone":"box"),catalogLocations,createdLocation:catalogLocations[0]||sqliteLocations[0]?.name||""};
+   return {...old,id:old?.id||p.id,sqliteId:p.id,sku:p.sku||"",name:p.name,brand:p.brand||"",model:p.model||"",category:p.category||"",type:p.product_type,barcode:p.barcode||"",purchasePrice:Number(p.purchase_price_minor||0)/100,salePrice:Number(p.selling_price_minor||0)/100,gstRate:Number(p.gst_percent||0),minStock:Number(p.low_stock_limit||0),icon:p.icon||old?.icon||(p.product_type==="mobile"?"smartphone":"box"),hsn:p.hsn_code||old?.hsn||"",saleTaxType:p.sale_tax_type||old?.saleTaxType||"exclusive",catalogLocations,createdLocation:catalogLocations[0]||sqliteLocations[0]?.name||""};
   });
   const localIdBySqliteId=new Map(nextProducts.map(p=>[p.sqliteId,p.id]));
   const nextBatches=(snapshot.batches||[]).map(b=>({id:b.id,productId:localIdBySqliteId.get(b.product_id)||b.product_id,location:b.location_name,qty:Number(b.quantity_remaining||0),unitCost:Number(b.unit_cost_minor||0)/100,sellingPrice:Number(b.unit_selling_price_minor||0)/100,costVerified:Number(b.unit_cost_minor||0)>0,barcode:b.barcode||"",source:b.batch_number||b.supplier_name||"SQLite batch",createdAt:b.received_at,sqliteId:b.id}));
@@ -2139,7 +2139,7 @@ async function createSqliteProductRecord(p,locationName,opening){
  const locationId=await ensureSqliteLocation(locationName,db.locationTypes[locationName]||"shop");
  const result=await window.shekhDesktop.createProductWithOpeningStock({token,locationId,product:{
   name:p.name,brand:p.brand,model:p.model,category:p.category,productType:p.type,
-  barcode:p.barcode,sellingPriceMinor:Math.round(Number(p.salePrice||0)*100),
+  barcode:p.barcode,icon:p.icon||"box",hsnCode:p.hsn||"",saleTaxType:p.saleTaxType||"exclusive",sellingPriceMinor:Math.round(Number(p.salePrice||0)*100),
   purchasePriceMinor:Math.round(Number(p.purchasePrice||0)*100),gstPercent:Number(p.gstRate??0),
   lowStockLimit:Number(p.minStock||0)
  },openingStock:opening});
@@ -3522,7 +3522,7 @@ const category=$("editProductCategory").value.trim();if(!category)return appNoti
 const gr=$("editProductGstRate").value.trim(),gstRate=gr===""?null:Number(gr);
 if(gstRate!==null&&(!Number.isFinite(gstRate)||gstRate<0||gstRate>100))return appNotify("Enter a valid GST rate between 0 and 100.");
 if(!p.sqliteId)return appNotify("This product is not linked to the SQLite catalog. Update is blocked to prevent mismatched stock data.");
-const productUpdate={name,brand:$("editProductBrand").value.trim(),model:$("editProductModel").value.trim(),category,barcode:barcode||null,sellingPriceMinor:Math.round(salePrice*100),gstPercent:gstRate===null?undefined:gstRate,lowStockLimit:minStock};
+const productUpdate={name,brand:$("editProductBrand").value.trim(),model:$("editProductModel").value.trim(),category,barcode:barcode||null,icon:selectedIcon==="custom"?customIcon:selectedIcon,hsnCode:$("editProductHsn").value.trim(),saleTaxType:$("editProductTaxType").value,sellingPriceMinor:Math.round(salePrice*100),gstPercent:gstRate===null?undefined:gstRate,lowStockLimit:minStock};
 if(purchasePrice!==null)productUpdate.purchasePriceMinor=Math.round(purchasePrice*100);
 try{await window.shekhDesktop.updateProduct({token:window.shekhDesktopSession?.token,productId:p.sqliteId,product:productUpdate});}
 catch(error){return appNotify("SQLite product update failed: "+error.message);}
