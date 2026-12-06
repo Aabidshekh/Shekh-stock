@@ -152,12 +152,14 @@ function createCommerceService(db, auth) {
       if(!Number.isSafeInteger(unitPriceMinor)||unitPriceMinor<0) throw new Error("Sale contains an invalid product, quantity or price.");
       const gst=item.gstPercent===undefined?p.gst_percent:item.gstPercent;
       if (!Number.isFinite(gst)||gst<0||gst>100) throw new Error("GST rate must be between 0 and 100.");
-      return {...item,unitPriceMinor,gst,line:Math.round(item.quantity*unitPriceMinor)};
+      const priceIncludesGst=item.priceIncludesGst===undefined?p.sale_tax_type==="inclusive":item.priceIncludesGst;
+      if(typeof priceIncludesGst!=="boolean")throw new Error("Choose whether the selling price includes GST.");
+      return {...item,unitPriceMinor,gst,priceIncludesGst,line:Math.round(item.quantity*unitPriceMinor)};
     });
     const subtotal=prepared.reduce((sum,item)=>sum+item.line,0);
     const discount=input.discountMinor===undefined?0:input.discountMinor;
     if (!Number.isSafeInteger(discount)||discount<0||discount>subtotal) throw new Error("Discount must be a valid amount not greater than the subtotal.");
-    const taxable=subtotal-discount;
+    const discountedSubtotal=subtotal-discount;
     let allocatedDiscount=0,allocatedSubtotal=0;
     const taxableLines=prepared.map((item,index)=>{
       allocatedSubtotal+=item.line;
@@ -179,9 +181,16 @@ function createCommerceService(db, auth) {
     if(paymentMethod&&!["Cash","UPI","Card","Bank Transfer","Credit / Due"].includes(paymentMethod)) throw new Error("Choose a valid payment method.");
     const paymentReference=String(input.paymentReference||"").trim();
     if(paymentReference.length>120) throw new Error("Payment reference is too long.");
-    if(invoiceType==="non_gst") for(const item of prepared)item.gst=0;
-    const tax=prepared.reduce((sum,item,index)=>sum+Math.round(taxableLines[index]*item.gst/100),0);
-    const total=taxable+tax;
+    if(invoiceType==="non_gst") for(const item of prepared){item.gst=0;item.priceIncludesGst=false;}
+    const taxLines=prepared.map((item,index)=>{
+      const discountedLine=taxableLines[index];
+      const taxableLine=item.priceIncludesGst&&item.gst>0?Math.round(discountedLine*100/(100+item.gst)):discountedLine;
+      const lineTax=item.priceIncludesGst?discountedLine-taxableLine:Math.round(taxableLine*item.gst/100);
+      return {taxableLine,tax:lineTax,total:taxableLine+lineTax};
+    });
+    const taxableTotal=taxLines.reduce((sum,line)=>sum+line.taxableLine,0);
+    const tax=taxLines.reduce((sum,line)=>sum+line.tax,0);
+    const total=taxableTotal+tax;
     const idempotencyKey=input.idempotencyKey===undefined||input.idempotencyKey===null?"":String(input.idempotencyKey).trim();
     if(idempotencyKey.length>160) throw new Error("Sale request key is too long.");
     if(idempotencyKey){
@@ -189,13 +198,13 @@ function createCommerceService(db, auth) {
       if(existing){
         const sameHeader=existing.location_id===locationId && existing.created_by===user.id &&
           existing.customer_name===String(input.customerName||"") && existing.customer_phone===String(input.customerPhone||"") &&
-          existing.subtotal_minor===subtotal && existing.discount_minor===discount && existing.tax_minor===tax && existing.total_minor===total && existing.taxable_total_minor===taxable &&
+          existing.subtotal_minor===subtotal && existing.discount_minor===discount && existing.tax_minor===tax && existing.total_minor===total && existing.taxable_total_minor===taxableTotal &&
           existing.invoice_type===invoiceType && existing.seller_gstin_snapshot===(invoiceType==="gst"?sellerGstin:null) &&
           existing.customer_state_code===(customerStateCode||null) && existing.payment_method===(paymentMethod||null) &&
           existing.payment_reference===(paymentReference||null) && existing.status==="completed";
-        const priorItems=db.prepare("SELECT product_id,device_id,quantity,unit_price_minor,gst_percent FROM sale_items WHERE sale_id=? ORDER BY product_id,COALESCE(device_id,''),unit_price_minor,quantity,gst_percent").all(existing.id);
-        const requestedItems=prepared.map(item=>({product_id:item.productId,device_id:item.deviceId||null,quantity:item.quantity,unit_price_minor:item.unitPriceMinor,gst_percent:item.gst})).sort((a,b)=>a.product_id.localeCompare(b.product_id)||(a.device_id||"").localeCompare(b.device_id||"")||a.unit_price_minor-b.unit_price_minor||a.quantity-b.quantity||a.gst_percent-b.gst_percent);
-        if(!sameHeader||priorItems.length!==requestedItems.length||priorItems.some((item,index)=>item.product_id!==requestedItems[index].product_id||item.device_id!==requestedItems[index].device_id||item.quantity!==requestedItems[index].quantity||item.unit_price_minor!==requestedItems[index].unit_price_minor||item.gst_percent!==requestedItems[index].gst_percent)){
+        const priorItems=db.prepare("SELECT product_id,device_id,quantity,unit_price_minor,gst_percent,price_includes_gst FROM sale_items WHERE sale_id=? ORDER BY product_id,COALESCE(device_id,''),unit_price_minor,quantity,gst_percent,price_includes_gst").all(existing.id);
+        const requestedItems=prepared.map(item=>({product_id:item.productId,device_id:item.deviceId||null,quantity:item.quantity,unit_price_minor:item.unitPriceMinor,gst_percent:item.gst,price_includes_gst:item.priceIncludesGst?1:0})).sort((a,b)=>a.product_id.localeCompare(b.product_id)||(a.device_id||"").localeCompare(b.device_id||"")||a.unit_price_minor-b.unit_price_minor||a.quantity-b.quantity||a.gst_percent-b.gst_percent||a.price_includes_gst-b.price_includes_gst);
+        if(!sameHeader||priorItems.length!==requestedItems.length||priorItems.some((item,index)=>item.product_id!==requestedItems[index].product_id||item.device_id!==requestedItems[index].device_id||item.quantity!==requestedItems[index].quantity||item.unit_price_minor!==requestedItems[index].unit_price_minor||item.gst_percent!==requestedItems[index].gst_percent||item.price_includes_gst!==requestedItems[index].price_includes_gst)){
           throw new Error("This sale request key was already used for a different sale.");
         }
         return {saleId:existing.id,invoiceNumber:existing.invoice_number,subtotalMinor:existing.subtotal_minor,discountMinor:existing.discount_minor,taxMinor:existing.tax_minor,totalMinor:existing.total_minor,replayed:true};
@@ -203,7 +212,7 @@ function createCommerceService(db, auth) {
     }
     db.prepare(`INSERT INTO sales(id,invoice_number,location_id,customer_name,customer_phone,subtotal_minor,discount_minor,tax_minor,total_minor,taxable_total_minor,status,created_by,idempotency_key,completed_at,invoice_type,seller_gstin_snapshot,seller_state_code,customer_state_code,payment_method,payment_reference)
       VALUES (?,?,?,?,?,?,?,?,?,?,'draft',?,?,CURRENT_TIMESTAMP,?,?,?,?,?,?)`)
-      .run(saleId,invoiceNumber,locationId,String(input.customerName||""),String(input.customerPhone||""),subtotal,discount,tax,total,taxable,user.id,idempotencyKey||null,invoiceType,invoiceType==="gst"?sellerGstin:null,sellerStateCode||null,customerStateCode||null,paymentMethod||null,paymentReference||null);
+      .run(saleId,invoiceNumber,locationId,String(input.customerName||""),String(input.customerPhone||""),subtotal,discount,tax,total,taxableTotal,user.id,idempotencyKey||null,invoiceType,invoiceType==="gst"?sellerGstin:null,sellerStateCode||null,customerStateCode||null,paymentMethod||null,paymentReference||null);
     for (const [itemIndex,item] of prepared.entries()) {
       const current=balance.get(item.productId,locationId)?.quantity||0;
       if (current<item.quantity) throw new Error("Insufficient stock for product: "+product.get(item.productId).name);
@@ -231,9 +240,9 @@ function createCommerceService(db, auth) {
         }
         unitCost=Math.round(unitCost/item.quantity);
       }
-      const lineTotal=taxableLines[itemIndex]+Math.round(taxableLines[itemIndex]*item.gst/100);
-      db.prepare(`INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,taxable_line_minor)
-        VALUES (?,?,?,?,?,?,?,?,?,?)`).run(randomUUID(),saleId,item.productId,item.deviceId||null,item.quantity,item.unitPriceMinor,unitCost,item.gst,lineTotal,taxableLines[itemIndex]);
+      const lineTotal=taxLines[itemIndex].total;
+      db.prepare(`INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,taxable_line_minor,price_includes_gst)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(randomUUID(),saleId,item.productId,item.deviceId||null,item.quantity,item.unitPriceMinor,unitCost,item.gst,lineTotal,taxLines[itemIndex].taxableLine,item.priceIncludesGst?1:0);
       setBalance.run(item.productId,locationId,current-item.quantity);
       movement.run(randomUUID(),item.productId,locationId,null,item.quantity,"sale","sale",saleId,user.id,"Sale completed");
     }
@@ -890,7 +899,7 @@ function createCommerceService(db, auth) {
         ELSE (si.quantity-COALESCE((SELECT SUM(sri.quantity) FROM sale_return_items sri WHERE sri.sale_item_id=si.id),0)) END AS returnable_quantity,
       COALESCE((SELECT SUM(sri.quantity) FROM sale_return_items sri WHERE sri.sale_item_id=si.id AND sri.item_condition='good'),0) AS returned_good_quantity,
       COALESCE((SELECT SUM(sri.quantity) FROM sale_return_items sri WHERE sri.sale_item_id=si.id AND sri.item_condition='damaged'),0) AS returned_damaged_quantity,
-      si.unit_price_minor,si.unit_cost_minor,si.gst_percent,si.line_total_minor,si.taxable_line_minor
+      si.unit_price_minor,si.unit_cost_minor,si.gst_percent,si.line_total_minor,si.taxable_line_minor,si.price_includes_gst
       FROM sale_items si JOIN products p ON p.id=si.product_id
       LEFT JOIN devices d ON d.id=si.device_id
       WHERE si.sale_id=? ORDER BY si.rowid`).all(saleId).map(item=>{
