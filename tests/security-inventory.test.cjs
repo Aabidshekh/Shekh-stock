@@ -36,6 +36,7 @@ function fixture() {
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/020_replacement_receipts.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/021_owner_notifications.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/022_damaged_customer_returns.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/023_batch_barcodes.sql"),"utf8"));
   const auth = createAuthService(db);
   const inventory = createInventoryService(db,auth);
   return {db,auth,inventory};
@@ -486,6 +487,44 @@ test("product creation and opening stock are atomic, with IMEIs validated before
 });
 
 
+test("SQLite purchase batches receive unique Code 39 barcodes and can be looked up at the correct shop", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,barcode,selling_price_minor) VALUES ('p1','USB Cable','accessory','SKU-CABLE',200)").run();
+  const commerce=createCommerceService(db,auth);
+  const purchase=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"p1",quantity:3,unitCostMinor:100,unitSellingPriceMinor:200}]});
+  const batch=db.prepare("SELECT id,barcode FROM batches WHERE reference_id=?").get(purchase.purchaseId);
+  assert.match(batch.barcode,/^SHB[A-F0-9]{12}$/);
+  const available=inventory.getAvailableBatches(owner,{locationId:"shop-a",productId:"p1"});
+  assert.equal(available.length,1);
+  assert.equal(available[0].barcode,batch.barcode);
+  const lookup=inventory.getBatchByBarcode(owner,{locationId:"shop-a",barcode:batch.barcode});
+  assert.equal(lookup.id,batch.id);
+  assert.equal(lookup.product_id,"p1");
+  assert.equal(inventory.getBatchByBarcode(owner,{locationId:"shop-b",barcode:batch.barcode}),null);
+  const relabeled=inventory.setBatchBarcode(owner,{batchId:batch.id,barcode:"MANUAL-001"});
+  assert.equal(relabeled.barcode,"MANUAL-001");
+  assert.equal(inventory.getBatchByBarcode(owner,{locationId:"shop-a",barcode:"MANUAL-001"}).id,batch.id);
+  assert.throws(()=>inventory.setBatchBarcode(owner,{batchId:batch.id,barcode:"SKU-CABLE"}),/already assigned/);
+  assert.throws(()=>inventory.setBatchBarcode(owner,{batchId:batch.id,barcode:"bad@code"}),/Code 39/);
+  const replay=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",idempotencyKey:"batch-barcode-replay",items:[{productId:"p1",quantity:1,unitCostMinor:100,unitSellingPriceMinor:200}]});
+  const replayed=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",idempotencyKey:"batch-barcode-replay",items:[{productId:"p1",quantity:1,unitCostMinor:100,unitSellingPriceMinor:200}]});
+  assert.equal(replayed.replayed,true);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM batches WHERE reference_id=?").get(replay.purchaseId).n,1);
+  const barcodes=db.prepare("SELECT barcode FROM batches ORDER BY rowid").all().map(row=>row.barcode);
+  assert.equal(new Set(barcodes).size,barcodes.length);
+  assert.equal(commerce.getBatchInventoryOverview(owner).batches.length,2);
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Staff A",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=(await auth.login({username:"staff-a",password:"Staff-Password-42!"})).token;
+  assert.throws(()=>inventory.setBatchBarcode(staff,{batchId:batch.id,barcode:"STAFF-001"}),/Owner permission/);
+  assert.equal(inventory.getBatchByBarcode(staff,{locationId:"shop-a",barcode:"MANUAL-001"}).id,batch.id);
+  assert.throws(()=>inventory.getBatchByBarcode(staff,{locationId:"shop-b",barcode:"MANUAL-001"}),/assigned shop/);
+  db.close();
+});
+
+
 test("product edits update the normalized catalog without changing existing batch costs and unused products are archived", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
@@ -535,7 +574,7 @@ test("all privileged IPC handlers reject frames outside the trusted local applic
 });
 
 
-test("schema version 5 upgrades to version 22 without losing existing locations or invoice fields", () => {
+test("schema version 5 upgrades to version 23 without losing existing locations or invoice fields", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-v5-upgrade-"));
   const file=path.join(folder,"shekh-stock.sqlite");
   const legacy=new Database(file);
@@ -550,16 +589,20 @@ test("schema version 5 upgrades to version 22 without losing existing locations 
     legacy.prepare("INSERT INTO schema_migrations(version) VALUES (?)").run(version);
   }
   legacy.prepare("INSERT INTO locations(id,name,type) VALUES ('legacy-shop','Legacy Shop','shop')").run();
+  legacy.prepare("INSERT INTO products(id,name,product_type) VALUES ('legacy-product','Legacy Product','accessory')").run();
+  legacy.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor) VALUES ('legacy-batch','legacy-product','legacy-shop','OLD-BATCH',2,2,100)").run();
   legacy.close();
 
   const upgraded=openDatabase(folder);
-  assert.equal(upgraded.schemaVersion, 22);
+  assert.equal(upgraded.schemaVersion, 23);
   assert.equal(upgraded.db.prepare("SELECT name FROM locations WHERE id='legacy-shop'").get().name,"Legacy Shop");
   const purchaseColumns=upgraded.db.pragma("table_info(purchases)").map(column=>column.name);
   assert.ok(purchaseColumns.includes("idempotency_key"));
   assert.ok(purchaseColumns.includes("request_fingerprint"));
   const batchColumns=upgraded.db.pragma("table_info(batches)").map(column=>column.name);
   assert.ok(batchColumns.includes("unit_selling_price_minor"));
+  assert.ok(batchColumns.includes("barcode"));
+  assert.match(upgraded.db.prepare("SELECT barcode FROM batches WHERE id='legacy-batch'").get().barcode,/^SHB[A-F0-9]{12}$/);
   const transferColumns=upgraded.db.pragma("table_info(transfer_items)").map(column=>column.name);
   assert.ok(transferColumns.includes("batch_layers_json"));
   const saleColumns=upgraded.db.pragma("table_info(sales)").map(column=>column.name);

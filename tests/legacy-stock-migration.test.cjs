@@ -40,17 +40,20 @@ test("legacy stock staging creates balances, IMEIs, opening layers and is idempo
  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone-1'").get().quantity,1);
  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case-1'").get().quantity,3);
  assert.equal(db.prepare("SELECT status FROM devices WHERE imei='123456789012345'").get().status,"in_stock");
+ const generatedBarcode=db.prepare("SELECT barcode FROM batches WHERE product_id='phone-1'").get().barcode;
+ assert.match(generatedBarcode,/^SHB[A-F0-9]{12}$/);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE movement_type='opening' AND reference_type='legacy_import'").get().n,2);
  assert.equal(migrateLegacyStock(db,data).replayed,true);assert.equal(planLegacyStockImport(db,data).replayed,true);assert.equal(planLegacyStockImport(db,data).ready,true);assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices").get().n,1);
  db.prepare("UPDATE inventory_balances SET quantity=2 WHERE product_id='phone-1'").run();
  assert.equal(reconcileLegacyStock(db,data).ready,false);close();
 });
 test("legacy batch layers and explicit IMEI batch links are preserved",()=>{
- const {db,close}=fixture(),data=sample();data.batches=[{id:"batch-phone",productId:"phone-1",location:"Shop 1",qty:1,unitCost:9000,costVerified:true}];data.devices[0].batchId="batch-phone";
+ const {db,close}=fixture(),data=sample();data.batches=[{id:"batch-phone",productId:"phone-1",location:"Shop 1",qty:1,unitCost:9000,costVerified:true,barcode:"LEGACY-BATCH-001"}];data.devices[0].batchId="batch-phone";
  migrateLegacyCatalog(db,data);const result=migrateLegacyStock(db,data);assert.equal(result.counts.legacyBatches,1);
  assert.equal(db.prepare("SELECT batch_id FROM devices WHERE imei='123456789012345'").get().batch_id,"batch-phone");
  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone-1'").get().quantity,1);
  assert.equal(db.prepare("SELECT unit_selling_price_minor FROM batches WHERE id='batch-phone'").get().unit_selling_price_minor,1200000);
+ assert.equal(db.prepare("SELECT barcode FROM batches WHERE id='batch-phone'").get().barcode,"LEGACY-BATCH-001");
  const check=reconcileLegacyStock(db,data);assert.equal(check.ready,true);
  assert.equal(check.rows.find(row=>row.productId==="phone-1").expectedPurchaseValueMinor,900000);
  db.prepare("UPDATE batches SET unit_cost_minor=800000 WHERE id='batch-phone'").run();

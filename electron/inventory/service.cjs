@@ -1,5 +1,26 @@
 const { randomUUID } = require("node:crypto");
 
+function normalizeBatchBarcode(value) {
+  const code=String(value||"").trim().toUpperCase();
+  if(!/^[A-Z0-9 .$/+%-]{3,32}$/.test(code)) throw new Error("Batch barcode must use 3 to 32 Code 39 characters.");
+  return code;
+}
+function assertBatchBarcodeAvailable(db,value,excludeBatchId=null) {
+  const code=normalizeBatchBarcode(value);
+  const batch=excludeBatchId
+    ? db.prepare("SELECT id FROM batches WHERE barcode=? AND id<>?").get(code,excludeBatchId)
+    : db.prepare("SELECT id FROM batches WHERE barcode=?").get(code);
+  if(batch||db.prepare("SELECT id FROM products WHERE barcode=?").get(code)) throw new Error("This barcode is already assigned to another product or stock batch.");
+  return code;
+}
+function generateBatchBarcode(db) {
+  for(let attempt=0;attempt<12;attempt++){
+    const code="SHB"+randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();
+    if(!db.prepare("SELECT id FROM batches WHERE barcode=?").get(code)&&!db.prepare("SELECT id FROM products WHERE barcode=?").get(code)) return code;
+  }
+  throw new Error("A unique batch barcode could not be generated. Please try again.");
+}
+
 function createInventoryService(db, auth) {
   const getLocation = db.prepare("SELECT id, type FROM locations WHERE id = ? AND is_active = 1");
   const getProduct = db.prepare("SELECT id, product_type, purchase_price_minor, selling_price_minor FROM products WHERE id = ? AND is_active = 1");
@@ -33,9 +54,9 @@ function createInventoryService(db, auth) {
     }
     if (["opening","adjustment"].includes(movementType)) {
       if (toLocationId) {
-        db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id)
-          VALUES (?,?,?, ?,?,?,?,?,?)`).run(randomUUID(),productId,toLocationId,movementType.toUpperCase(),quantity,quantity,
-            product.purchase_price_minor ?? 0,product.selling_price_minor ?? null,referenceId);
+        db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode)
+          VALUES (?,?,?, ?,?,?,?,?,?,?)`).run(randomUUID(),productId,toLocationId,movementType.toUpperCase(),quantity,quantity,
+            product.purchase_price_minor ?? 0,product.selling_price_minor ?? null,referenceId,generateBatchBarcode(db));
       } else if (fromLocationId) {
         let remaining=quantity;
         const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(productId,fromLocationId);
@@ -223,8 +244,8 @@ function createInventoryService(db, auth) {
             const device=db.prepare("SELECT * FROM devices WHERE id=? AND status='transferred' AND location_id IS NULL").get(deviceId);
             if(!device)throw new Error("Selected mobile IMEI is not in transit.");
             const batchId=randomUUID();
-            db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id)
-              VALUES (?,?,?,'TRANSFER-IMEI',1,1,?,?,?)`).run(batchId,item.product_id,transfer.to_location_id,device.purchase_price_minor,device.selling_price_minor,transferId);
+            db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode)
+              VALUES (?,?,?,'TRANSFER-IMEI',1,1,?,?,?,?)`).run(batchId,item.product_id,transfer.to_location_id,device.purchase_price_minor,device.selling_price_minor,transferId,generateBatchBarcode(db));
             db.prepare("UPDATE devices SET location_id=?,batch_id=?,status='in_stock',updated_at=CURRENT_TIMESTAMP WHERE id=?").run(transfer.to_location_id,batchId,deviceId);
             db.prepare("UPDATE transfer_device_items SET status='received' WHERE transfer_item_id=? AND device_id=?").run(item.id,deviceId);
           }
@@ -238,8 +259,8 @@ function createInventoryService(db, auth) {
             if(skipReceived>=layerQuantity){skipReceived-=layerQuantity;continue;}
             const available=layerQuantity-skipReceived,take=Math.min(remainingToReceive,available);
             if(take>0){
-              db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id)
-                VALUES (?,?,?,'TRANSFER',?,?,?,?,?)`).run(randomUUID(),item.product_id,transfer.to_location_id,take,take,layer.unitCostMinor,layer.unitSellingPriceMinor,transferId);
+              db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode)
+                VALUES (?,?,?,'TRANSFER',?,?,?,?,?,?)`).run(randomUUID(),item.product_id,transfer.to_location_id,take,take,layer.unitCostMinor,layer.unitSellingPriceMinor,transferId,generateBatchBarcode(db));
               remainingToReceive-=take;
             }
             skipReceived=0;
@@ -248,8 +269,8 @@ function createInventoryService(db, auth) {
           if(remainingToReceive>0)throw new Error("Transfer batch layers do not cover the received quantity.");
         }else{
           const product=getProduct.get(item.product_id);
-          db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id)
-            VALUES (?,?,?,'TRANSFER',?,?,?,?,?)`).run(randomUUID(),item.product_id,transfer.to_location_id,qty,qty,item.unit_cost_minor,product.selling_price_minor,transferId);
+          db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode)
+            VALUES (?,?,?,'TRANSFER',?,?,?,?,?,?)`).run(randomUUID(),item.product_id,transfer.to_location_id,qty,qty,item.unit_cost_minor,product.selling_price_minor,transferId,generateBatchBarcode(db));
         }
         db.prepare("UPDATE transfer_items SET received_quantity=received_quantity+? WHERE id=?").run(qty,item.id);
       }
@@ -389,8 +410,8 @@ function createInventoryService(db, auth) {
       let batchId=null;
       if(item.delta>0){
         batchId=randomUUID();
-        db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id) VALUES (?,?,?,'ADJUSTMENT',?,?,?,?,?)")
-          .run(batchId,item.product.id,locationId,item.delta,item.delta,item.layers[0].unitCostMinor,item.product.selling_price_minor,adjustmentId);
+        db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode) VALUES (?,?,?,'ADJUSTMENT',?,?,?,?,?,?)")
+          .run(batchId,item.product.id,locationId,item.delta,item.delta,item.layers[0].unitCostMinor,item.product.selling_price_minor,adjustmentId,generateBatchBarcode(db));
       }else{
         for(const layer of item.layers)db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(layer.quantity,layer.batchId);
       }
@@ -404,6 +425,28 @@ function createInventoryService(db, auth) {
     return {adjustmentId,replayed:false,itemCount:prepared.length,totalDelta:prepared.reduce((n,x)=>n+x.delta,0)};
   });
   function createStockAdjustment(token,input){return createStockAdjustmentTx(auth.requireSession(token),input||{});}
+
+  function getBatchByBarcode(token,filters={}) {
+    const user=auth.requireSession(token),locationId=String(filters.locationId||""),barcode=normalizeBatchBarcode(filters.barcode);
+    if(!locationId||!getLocation.get(locationId)) throw new Error("Select a valid stock location.");
+    if(user.role!=="owner"&&user.locationId!==locationId) throw new Error("Staff can scan batch barcodes only at their assigned shop.");
+    return db.prepare(`SELECT b.id,b.product_id,p.name AS product_name,p.product_type,b.location_id,b.barcode,b.batch_number,
+      b.quantity_remaining,b.unit_selling_price_minor
+      FROM batches b JOIN products p ON p.id=b.product_id
+      WHERE b.barcode=? AND b.location_id=? AND b.quantity_remaining>0 AND p.is_active=1`).get(barcode,locationId)||null;
+  }
+
+  function setBatchBarcode(token,input={}) {
+    const user=auth.requireOwner(token),batchId=String(input.batchId||"");
+    if(!batchId) throw new Error("Select a valid stock batch.");
+    const current=db.prepare("SELECT id,product_id,location_id FROM batches WHERE id=?").get(batchId);
+    if(!current) throw new Error("Stock batch was not found.");
+    const barcode=assertBatchBarcodeAvailable(db,input.barcode,batchId);
+    db.prepare("UPDATE batches SET barcode=? WHERE id=?").run(barcode,batchId);
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+      .run(randomUUID(),user.id,"batch_barcode_assigned","batch",batchId,JSON.stringify({barcode,productId:current.product_id,locationId:current.location_id}));
+    return {batchId,barcode};
+  }
 
   function getTransferDetails(token,transferId){
     const user=auth.requireSession(token);
@@ -419,11 +462,11 @@ function createInventoryService(db, auth) {
     if(!locationId||!productId) throw new Error("Select a location and product.");
     if(user.role!=="owner"&&user.locationId!==locationId) throw new Error("Staff can view batches only for their assigned shop.");
     if(!getLocation.get(locationId)||!getProduct.get(productId)) throw new Error("Select a valid active location and product.");
-    return db.prepare("SELECT id,batch_number,quantity_remaining,unit_selling_price_minor,received_at FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid")
-      .all(productId,locationId).map(batch=>({id:batch.id,batchNumber:batch.batch_number,quantityRemaining:batch.quantity_remaining,sellingPriceMinor:batch.unit_selling_price_minor,receivedAt:batch.received_at}));
+    return db.prepare("SELECT id,batch_number,barcode,quantity_remaining,unit_selling_price_minor,received_at FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid")
+      .all(productId,locationId).map(batch=>({id:batch.id,batchNumber:batch.batch_number,barcode:batch.barcode,quantityRemaining:batch.quantity_remaining,sellingPriceMinor:batch.unit_selling_price_minor,receivedAt:batch.received_at}));
   }
 
-  return { createStockOut, createStockAdjustment, getAvailableBatches, getTransferDetails, adjustStock, createTransfer:(token,input)=>{const user=auth.requireSession(token);return createTransfer({...input,user});}, approveTransfer, rejectTransfer, dispatchTransfer, receiveTransfer };
+  return { createStockOut, createStockAdjustment, getAvailableBatches, getBatchByBarcode, setBatchBarcode, getTransferDetails, adjustStock, createTransfer:(token,input)=>{const user=auth.requireSession(token);return createTransfer({...input,user});}, approveTransfer, rejectTransfer, dispatchTransfer, receiveTransfer };
 }
 
 module.exports = { createInventoryService };

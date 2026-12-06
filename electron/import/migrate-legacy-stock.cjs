@@ -1,4 +1,4 @@
-const { createHash } = require("node:crypto");
+const { createHash, randomUUID } = require("node:crypto");
 const { createLegacyImportId } = require("./archive-legacy.cjs");
 const { moneyToMinor } = require("./preview-legacy-migration.cjs");
 const { planLegacyStock } = require("./plan-legacy-stock.cjs");
@@ -50,10 +50,19 @@ function migrateLegacyStock(db,data){
  if(!plan.ready)throw new Error("Legacy stock migration is blocked: "+plan.blockers.join(" "));
  const locations=new Map(db.prepare("SELECT id,name FROM locations").all().map(x=>[norm(x.name),x.id]));
  const products=new Map(db.prepare("SELECT id,purchase_price_minor,selling_price_minor FROM products").all().map(x=>[x.id,x]));
+ const allocatedBarcodes=new Set();
+ const allocateBarcode=raw=>{
+  let code=String(raw||"").trim().toUpperCase();
+  if(code&&!/^[A-Z0-9 .$/+%-]{3,32}$/.test(code))throw new Error("Legacy batch barcode must use 3 to 32 Code 39 characters: "+code);
+  const used=()=>allocatedBarcodes.has(code)||db.prepare("SELECT id FROM batches WHERE barcode=?").get(code)||db.prepare("SELECT id FROM products WHERE barcode=?").get(code);
+  if(code&&used())throw new Error("Legacy batch barcode is already in use: "+code);
+  if(!code){do{code="SHB"+randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();}while(used());}
+  allocatedBarcodes.add(code);return code;
+ };
  const batchesByPair=new Map();
  const legacyBatches=rows(data.batches).filter(b=>Number(b?.qty??b?.quantity)>0).map(b=>{
   const key=String(b.productId)+"\u0000"+norm(b.location),product=products.get(String(b.productId)),cost=b.unitCost===undefined||b.unitCost===null||b.unitCost===""?(product?.purchase_price_minor||0):moneyToMinor(b.unitCost),selling=b.sellingPrice===undefined||b.sellingPrice===null||b.sellingPrice===""?(product?.selling_price_minor??null):moneyToMinor(b.sellingPrice);
-  const row={id:String(b.id).trim(),productId:String(b.productId),locationId:locations.get(norm(b.location)),batchNumber:String(b.batchNumber||b.number||b.id||""),qty:Number(b.qty??b.quantity),cost:cost??0,selling,receivedAt:b.receivedAt||b.createdAt||null,supplier:String(b.supplierName||""),reference:String(b.purchaseId||b.referenceId||b.id||"")};
+  const row={id:String(b.id).trim(),productId:String(b.productId),locationId:locations.get(norm(b.location)),batchNumber:String(b.batchNumber||b.number||b.id||""),qty:Number(b.qty??b.quantity),cost:cost??0,selling,barcode:allocateBarcode(b.barcode??b.batchBarcode??b.batch_barcode),receivedAt:b.receivedAt||b.createdAt||null,supplier:String(b.supplierName||""),reference:String(b.purchaseId||b.referenceId||b.id||"")};
   if(!batchesByPair.has(key))batchesByPair.set(key,[]);
   batchesByPair.get(key).push(row);return row;
  });
@@ -63,7 +72,7 @@ function migrateLegacyStock(db,data){
   const key=String(item.productId)+"\u0000"+norm(item.location);
   if(batchesByPair.has(key))continue;
   const p=products.get(item.productId);
-  const row={id:stableId("legacy-opening-batch",importId+":"+key),productId:item.productId,locationId:locations.get(norm(item.location)),batchNumber:"LEGACY-OPENING",qty:item.onHand,cost:p?.purchase_price_minor||0,selling:p?.selling_price_minor??null,receivedAt:null,supplier:"",reference:"legacy-opening"};
+  const row={id:stableId("legacy-opening-batch",importId+":"+key),productId:item.productId,locationId:locations.get(norm(item.location)),batchNumber:"LEGACY-OPENING",qty:item.onHand,cost:p?.purchase_price_minor||0,selling:p?.selling_price_minor??null,barcode:allocateBarcode(null),receivedAt:null,supplier:"",reference:"legacy-opening"};
   synthetic.push(row);batchesByPair.set(key,[row]);
  }
  const allBatches=[...legacyBatches,...synthetic],capacity=new Map(allBatches.map(b=>[b.id,b.qty])),deviceBatch=new Map();
@@ -81,8 +90,8 @@ function migrateLegacyStock(db,data){
   deviceBatch.set(d,b.id);capacity.set(b.id,capacity.get(b.id)-1);
  }
  const run=db.transaction(()=>{
-  const insertBatch=db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,received_at,supplier_name,reference_id) VALUES (?,?,?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP),?,?)");
-  for(const b of allBatches)insertBatch.run(b.id,b.productId,b.locationId,b.batchNumber,b.qty,b.qty,b.cost,b.selling,b.receivedAt,b.supplier,b.reference);
+  const insertBatch=db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,received_at,supplier_name,reference_id,barcode) VALUES (?,?,?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP),?,?,?)");
+  for(const b of allBatches)insertBatch.run(b.id,b.productId,b.locationId,b.batchNumber,b.qty,b.qty,b.cost,b.selling,b.receivedAt,b.supplier,b.reference,b.barcode);
   const insertDevice=db.prepare("INSERT INTO devices(id,imei,product_id,location_id,batch_id,status,purchase_price_minor,selling_price_minor,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP),CURRENT_TIMESTAMP)");
   for(const d of rows(data.devices)){
    const imei=String(d?.imei??d?.IMEI??"").replace(/\s+/g,""),id=String(d?.id||imei),loc=String(d?.location||d?.shop||d?.godown||"").trim(),p=products.get(String(d.productId));

@@ -1,5 +1,29 @@
 const { randomUUID } = require("node:crypto");
 
+function normalizeBatchBarcode(value) {
+  const code=String(value||"").trim().toUpperCase();
+  if(!/^[A-Z0-9 .$/+%-]{3,32}$/.test(code)) throw new Error("Batch barcode must use 3 to 32 Code 39 characters.");
+  return code;
+}
+function batchBarcodeInUse(db,code,excludeBatchId=null) {
+  const batch=excludeBatchId
+    ? db.prepare("SELECT id FROM batches WHERE barcode=? AND id<>?").get(code,excludeBatchId)
+    : db.prepare("SELECT id FROM batches WHERE barcode=?").get(code);
+  return Boolean(batch||db.prepare("SELECT id FROM products WHERE barcode=?").get(code));
+}
+function assertBatchBarcodeAvailable(db,value,excludeBatchId=null) {
+  const code=normalizeBatchBarcode(value);
+  if(batchBarcodeInUse(db,code,excludeBatchId)) throw new Error("This barcode is already assigned to another product or stock batch.");
+  return code;
+}
+function generateBatchBarcode(db) {
+  for(let attempt=0;attempt<12;attempt++){
+    const code="SHB"+randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();
+    if(!batchBarcodeInUse(db,code)) return code;
+  }
+  throw new Error("A unique batch barcode could not be generated. Please try again.");
+}
+
 function createCommerceService(db, auth) {
   const location = db.prepare("SELECT id,type FROM locations WHERE id=? AND is_active=1");
   const product = db.prepare("SELECT * FROM products WHERE id=? AND is_active=1");
@@ -22,6 +46,7 @@ function createCommerceService(db, auth) {
           !Number.isSafeInteger(item.unitCostMinor) || item.unitCostMinor < 0) {
         throw new Error("Purchase contains an invalid product, quantity or purchase price.");
       }
+      const batchBarcode = item.batchBarcode===undefined||item.batchBarcode===null||String(item.batchBarcode).trim()===""?null:normalizeBatchBarcode(item.batchBarcode);
       const gst = item.gstPercent === undefined ? p.gst_percent : item.gstPercent;
       const unitSellingPriceMinor = item.unitSellingPriceMinor === undefined || item.unitSellingPriceMinor === null
         ? p.selling_price_minor : item.unitSellingPriceMinor;
@@ -32,7 +57,7 @@ function createCommerceService(db, auth) {
           new Set(item.imeis).size !== item.imeis.length)) {
         throw new Error("Every purchased mobile phone must have one unique 15-digit IMEI.");
       }
-      return { ...item, unitSellingPriceMinor, gst, line: Math.round(item.quantity * item.unitCostMinor) };
+      return { ...item, batchBarcode, unitSellingPriceMinor, gst, line: Math.round(item.quantity * item.unitCostMinor) };
     });
     const subtotal = prepared.reduce((sum,item)=>sum+item.line,0);
     const tax = prepared.reduce((sum,item)=>sum+Math.round(item.line*item.gst/100),0);
@@ -51,7 +76,8 @@ function createCommerceService(db, auth) {
         unitSellingPriceMinor: item.unitSellingPriceMinor,
         gst: item.gst,
         imeis: Array.isArray(item.imeis) ? [...item.imeis].sort() : [],
-        batchNumber: String(item.batchNumber || "")
+        batchNumber: String(item.batchNumber || ""),
+        batchBarcode: item.batchBarcode || null
       })).sort((a,b)=>a.productId.localeCompare(b.productId)||a.unitCostMinor-b.unitCostMinor||a.unitSellingPriceMinor-b.unitSellingPriceMinor||a.quantity-b.quantity||a.gst-b.gst||a.batchNumber.localeCompare(b.batchNumber))
     });
     if (idempotencyKey) {
@@ -74,8 +100,9 @@ function createCommerceService(db, auth) {
     if (idempotencyKey) db.prepare("UPDATE purchases SET idempotency_key=?,request_fingerprint=? WHERE id=?").run(idempotencyKey,fingerprint,purchaseId);
     for (const item of prepared) {
       const batchId = randomUUID(), purchaseItemId = randomUUID();
-      db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,supplier_name,reference_id)
-        VALUES (?,?,?,?,?,?,?,?,?,?)`).run(batchId,item.productId,input.locationId,String(item.batchNumber||""),item.quantity,item.quantity,item.unitCostMinor,item.unitSellingPriceMinor,String(input.supplierName||""),purchaseId);
+      const batchBarcode = item.batchBarcode ? assertBatchBarcodeAvailable(db,item.batchBarcode) : generateBatchBarcode(db);
+      db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,supplier_name,reference_id,barcode)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(batchId,item.productId,input.locationId,String(item.batchNumber||""),item.quantity,item.quantity,item.unitCostMinor,item.unitSellingPriceMinor,String(input.supplierName||""),purchaseId,batchBarcode);
       db.prepare(`INSERT INTO purchase_items(id,purchase_id,product_id,batch_id,quantity,unit_cost_minor,gst_percent,line_total_minor)
         VALUES (?,?,?,?,?,?,?,?)`).run(purchaseItemId,purchaseId,item.productId,batchId,item.quantity,item.unitCostMinor,item.gst,item.line);
       const current=balance.get(item.productId,input.locationId)?.quantity||0;
@@ -251,8 +278,8 @@ function createCommerceService(db, auth) {
         }
       } else if(!damaged){
         const batchId=randomUUID();
-        db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id)
-          VALUES (?,?,?,'RETURN',?,?,?,?,?)`).run(batchId,sold.product_id,sale.location_id,entry.quantity,entry.quantity,sold.unit_cost_minor ?? 0,sold.unit_price_minor,returnId);
+        db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode)
+          VALUES (?,?,?,'RETURN',?,?,?,?,?,?)`).run(batchId,sold.product_id,sale.location_id,entry.quantity,entry.quantity,sold.unit_cost_minor ?? 0,sold.unit_price_minor,returnId,generateBatchBarcode(db));
       }
       const returnItemId=randomUUID();
       db.prepare("INSERT INTO sale_return_items(id,return_id,sale_item_id,product_id,device_id,quantity,unit_cost_minor,item_condition) VALUES (?,?,?,?,?,?,?,?)")
@@ -351,8 +378,8 @@ function createCommerceService(db, auth) {
     const replacementId=randomUUID();
     const replacementNumber="REP-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
     const batchId=randomUUID();
-    db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,supplier_name,reference_id)
-      VALUES (?,?,?,?,?,?,?,?,?,?)`).run(batchId,p.id,locationId,replacementNumber,quantity,quantity,unitCostMinor,sellingPriceMinor,companyName,replacementId);
+    db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,supplier_name,reference_id,barcode)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(batchId,p.id,locationId,replacementNumber,quantity,quantity,unitCostMinor,sellingPriceMinor,companyName,replacementId,generateBatchBarcode(db));
     let deviceId=null;
     if(p.product_type==="mobile"){
       deviceId=randomUUID();
@@ -408,8 +435,10 @@ function createCommerceService(db, auth) {
     if(name.length<2||name.length>160||!["mobile","accessory","service","other"].includes(type)) throw new Error("Enter a valid product name and type.");
     if(!Number.isSafeInteger(purchase)||purchase<0||!Number.isSafeInteger(selling)||selling<0||!Number.isFinite(gst)||gst<0||gst>100||!Number.isFinite(low)||low<0) throw new Error("Product price, GST or low-stock limit is invalid.");
     const id=randomUUID();
+    const barcode=String(input.barcode||"").trim().toUpperCase()||null;
+    if(barcode&&db.prepare("SELECT id FROM batches WHERE barcode=?").get(barcode)) throw new Error("This barcode is already assigned to a stock batch.");
     db.prepare(`INSERT INTO products(id,sku,barcode,name,brand,model,category,product_type,purchase_price_minor,selling_price_minor,gst_percent,low_stock_limit)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(id,input.sku||null,input.barcode||null,name,String(input.brand||""),String(input.model||""),String(input.category||""),type,purchase,selling,gst,low);
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(id,input.sku||null,barcode,name,String(input.brand||""),String(input.model||""),String(input.category||""),type,purchase,selling,gst,low);
     audit.run(randomUUID(),user.id,"product_created","product",id,JSON.stringify({name,type,barcode:input.barcode||null}));
     return {id,name,productType:type};
   }
@@ -422,7 +451,7 @@ function createCommerceService(db, auth) {
     const brand=String(input.brand??current.brand??"").trim();
     const model=String(input.model??current.model??"").trim();
     const category=String(input.category??current.category??"").trim();
-    const barcode=input.barcode===undefined?current.barcode:(String(input.barcode||"").trim()||null);
+    const barcode=input.barcode===undefined?current.barcode:(String(input.barcode||"").trim().toUpperCase()||null);
     const purchase=input.purchasePriceMinor==null?current.purchase_price_minor:input.purchasePriceMinor;
     const selling=input.sellingPriceMinor==null?current.selling_price_minor:input.sellingPriceMinor;
     const gst=input.gstPercent==null?current.gst_percent:input.gstPercent;
@@ -430,7 +459,7 @@ function createCommerceService(db, auth) {
     if(name.length<2||name.length>160) throw new Error("Product name must contain 2 to 160 characters.");
     if(brand.length>120||model.length>120||category.length>100||String(barcode||"").length>120) throw new Error("Product details exceed the allowed length.");
     if(!Number.isSafeInteger(purchase)||purchase<0||!Number.isSafeInteger(selling)||selling<0||!Number.isFinite(gst)||gst<0||gst>100||!Number.isFinite(low)||low<0) throw new Error("Product price, GST or low-stock limit is invalid.");
-    if(barcode&&db.prepare("SELECT id FROM products WHERE barcode=? AND id<>?").get(barcode,productId)) throw new Error("This barcode is already assigned to another product.");
+    if(barcode&&(db.prepare("SELECT id FROM products WHERE barcode=? AND id<>?").get(barcode,productId)||db.prepare("SELECT id FROM batches WHERE barcode=?").get(barcode))) throw new Error("This barcode is already assigned to another product or stock batch.");
     db.prepare(`UPDATE products SET barcode=?,name=?,brand=?,model=?,category=?,purchase_price_minor=?,selling_price_minor=?,gst_percent=?,low_stock_limit=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
       .run(barcode,name,brand,model,category,purchase,selling,gst,low,productId);
     audit.run(randomUUID(),user.id,"product_updated","product",productId,JSON.stringify({name,barcode,category,purchasePriceMinor:purchase,sellingPriceMinor:selling,gstPercent:gst,lowStockLimit:low}));
@@ -581,6 +610,21 @@ function createCommerceService(db, auth) {
       damage_record_count:damage.record_count,
       damage_is_separate:true
     };
+  }
+
+  function getBatchInventoryOverview(token) {
+    auth.requireOwner(token);
+    const batches=db.prepare(`SELECT b.id,b.product_id,b.location_id,b.batch_number,b.quantity_received,b.quantity_remaining,
+      b.unit_cost_minor,b.unit_selling_price_minor,b.barcode,b.received_at,b.supplier_name,
+      p.name AS product_name,p.product_type,p.category,l.name AS location_name
+      FROM batches b JOIN products p ON p.id=b.product_id JOIN locations l ON l.id=b.location_id
+      WHERE b.quantity_remaining>0 AND p.is_active=1 AND l.is_active=1
+      ORDER BY b.received_at,b.rowid`).all();
+    const devices=db.prepare(`SELECT d.id,d.imei,d.product_id,d.location_id,d.batch_id,d.status,l.name AS location_name
+      FROM devices d JOIN products p ON p.id=d.product_id JOIN locations l ON l.id=d.location_id
+      WHERE p.is_active=1 AND l.is_active=1 AND d.status IN ('in_stock','returned')
+      ORDER BY l.name,p.name,d.imei`).all();
+    return {batches,devices};
   }
 
   function getDashboardSummary(token,filters={}) {
@@ -836,6 +880,6 @@ function createCommerceService(db, auth) {
         WHERE sp.supplier_id=s.id OR (sp.supplier_id IS NULL AND lower(trim(sp.supplier_name_snapshot))=lower(trim(s.name)))) AS payment_count
       FROM suppliers s WHERE s.is_active=1 ORDER BY lower(s.name),s.id`).all();
   }
-  return {createLocation,updateLocationGstin,createProduct,updateProduct,deactivateProduct,createProductWithOpeningStock,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,createReplacement,getSalesHistory,getInventoryOverview,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
+  return {createLocation,updateLocationGstin,createProduct,updateProduct,deactivateProduct,createProductWithOpeningStock,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,createReplacement,getSalesHistory,getInventoryOverview,getBatchInventoryOverview,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
 }
 module.exports={createCommerceService};

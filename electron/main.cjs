@@ -123,6 +123,8 @@ function registerHandlers() {
   handleTrusted("stock-out:create", (_event, input) => inventory.createStockOut(input.token,input.stockOut));
   handleTrusted("stock-adjustment:create", (_event, input) => inventory.createStockAdjustment(input.token,input.adjustment));
   handleTrusted("inventory:batches", (_event, input) => inventory.getAvailableBatches(input.token,input.filters));
+  handleTrusted("inventory:batch-by-barcode", (_event, input) => inventory.getBatchByBarcode(input.token,input.filters));
+  handleTrusted("inventory:set-batch-barcode", (_event, input) => inventory.setBatchBarcode(input.token,input));
   handleTrusted("transfer:details", (_event, input) => inventory.getTransferDetails(input.token,input.transferId));
   handleTrusted("inventory:adjust", (_event, input) => inventory.adjustStock(input.token,input.movement));
   handleTrusted("transfer:create", (_event, input) => inventory.createTransfer(input.token,input.transfer));
@@ -157,6 +159,7 @@ function registerHandlers() {
   handleTrusted("purchase-return:create", (_event, input) => supplierLedger.createPurchaseReturn(input.token,input.purchaseReturn));
   handleTrusted("supplier-payment:create", (_event, input) => supplierLedger.recordSupplierPayment(input.token,input.payment));
   handleTrusted("inventory:overview", (_event, input) => commerce.getInventoryOverview(input.token));
+  handleTrusted("inventory:batch-overview", (_event, input) => commerce.getBatchInventoryOverview(input.token));
   handleTrusted("dashboard:summary", (_event, input) => commerce.getDashboardSummary(input.token,input.filters));
 
   handleTrusted("migration:commit-catalog", async (_event, token) => {
