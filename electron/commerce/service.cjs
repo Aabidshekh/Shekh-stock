@@ -209,7 +209,17 @@ function createCommerceService(db, auth) {
     if(!Array.isArray(input.items)||input.items.length===0) throw new Error("Select at least one item to return.");
     const idempotencyKey=String(input.idempotencyKey||"").trim();
     if(idempotencyKey.length>160)throw new Error("Customer return request key is too long.");
-    const requestFingerprint=JSON.stringify({saleId:sale.id,reason:String(input.reason||""),items:input.items.map(x=>({saleItemId:x.saleItemId,quantity:x.quantity,deviceId:x.deviceId||null})).sort((a,b)=>String(a.saleItemId).localeCompare(String(b.saleItemId)))});
+    const normalizedItems=input.items.map(entry=>({
+      saleItemId:entry.saleItemId,
+      quantity:entry.quantity,
+      deviceId:entry.deviceId||null,
+      condition:entry.condition||"good"
+    }));
+    if(normalizedItems.some(entry=>!["good","damaged"].includes(entry.condition)))throw new Error("Choose whether each returned item is good or damaged.");
+    const hasDamagedItems=normalizedItems.some(entry=>entry.condition==="damaged");
+    const fingerprintItems=normalizedItems.map(({condition,...entry})=>hasDamagedItems?{...entry,condition}:entry)
+      .sort((a,b)=>String(a.saleItemId).localeCompare(String(b.saleItemId)));
+    const requestFingerprint=JSON.stringify({saleId:sale.id,reason:String(input.reason||""),items:fingerprintItems});
     if(idempotencyKey){
       const existing=db.prepare("SELECT id,return_number,legacy_metadata_json FROM sale_returns WHERE legacy_source_id=?").get(idempotencyKey);
       if(existing){
@@ -221,30 +231,46 @@ function createCommerceService(db, auth) {
     const returnId=randomUUID(), returnNumber=String(input.returnNumber||"").trim()||"RET-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
     db.prepare("INSERT INTO sale_returns(id,return_number,sale_id,location_id,reason,created_by,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?)")
       .run(returnId,returnNumber,sale.id,sale.location_id,String(input.reason||""),user.id,idempotencyKey||null,JSON.stringify({requestFingerprint}));
-    for(const entry of input.items){
+    let goodItemCount=0,damagedItemCount=0;
+    for(const entry of normalizedItems){
       const sold=db.prepare("SELECT si.*,p.product_type FROM sale_items si JOIN products p ON p.id=si.product_id WHERE si.id=? AND si.sale_id=?").get(entry.saleItemId,sale.id);
       if(!sold||!Number.isInteger(entry.quantity)||entry.quantity<=0) throw new Error("Invalid return item or quantity.");
       const already=db.prepare("SELECT COALESCE(SUM(quantity),0) AS q FROM sale_return_items WHERE sale_item_id=?").get(sold.id).q;
       if(already+entry.quantity>sold.quantity) throw new Error("Return quantity cannot exceed the quantity sold.");
+      const damaged=entry.condition==="damaged";
       if(sold.product_type==="mobile"){
         if(entry.quantity!==1||!sold.device_id||entry.deviceId!==sold.device_id) throw new Error("Mobile return must match the original sold IMEI.");
         const device=db.prepare("SELECT * FROM devices WHERE id=? AND status='sold'").get(sold.device_id);
         if(!device) throw new Error("This IMEI has already been returned or is not marked sold.");
-        db.prepare("UPDATE devices SET status='returned',location_id=?,selling_price_minor=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(sale.location_id,sold.unit_price_minor,device.id);
-        if(device.batch_id) db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining+1 WHERE id=?").run(device.batch_id);
-      } else {
+        if(damaged){
+          db.prepare("UPDATE devices SET status='damaged',location_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(device.id);
+        }else{
+          db.prepare("UPDATE devices SET status='returned',location_id=?,selling_price_minor=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(sale.location_id,sold.unit_price_minor,device.id);
+          if(device.batch_id) db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining+1 WHERE id=?").run(device.batch_id);
+        }
+      } else if(!damaged){
         const batchId=randomUUID();
         db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id)
           VALUES (?,?,?,'RETURN',?,?,?,?,?)`).run(batchId,sold.product_id,sale.location_id,entry.quantity,entry.quantity,sold.unit_cost_minor ?? 0,sold.unit_price_minor,returnId);
       }
-      const current=balance.get(sold.product_id,sale.location_id)?.quantity||0;
-      setBalance.run(sold.product_id,sale.location_id,current+entry.quantity);
-      db.prepare("INSERT INTO sale_return_items(id,return_id,sale_item_id,product_id,device_id,quantity,unit_cost_minor) VALUES (?,?,?,?,?,?,?)")
-        .run(randomUUID(),returnId,sold.id,sold.product_id,sold.device_id,entry.quantity,sold.unit_cost_minor);
-      movement.run(randomUUID(),sold.product_id,null,sale.location_id,entry.quantity,"return","sale_return",returnId,user.id,"Customer return");
+      const returnItemId=randomUUID();
+      db.prepare("INSERT INTO sale_return_items(id,return_id,sale_item_id,product_id,device_id,quantity,unit_cost_minor,item_condition) VALUES (?,?,?,?,?,?,?,?)")
+        .run(returnItemId,returnId,sold.id,sold.product_id,sold.device_id,entry.quantity,sold.unit_cost_minor,entry.condition);
+      if(damaged){
+        const damageId=randomUUID(),damageNumber="DMG-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
+        const damageReason="Customer return damaged: "+String(input.reason||"Item received damaged");
+        db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,reason,created_by,sale_return_id,sale_return_item_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+          .run(damageId,damageNumber,sale.location_id,sold.product_id,sold.device_id,entry.quantity,sold.unit_cost_minor??0,damageReason,user.id,returnId,returnItemId);
+        damagedItemCount++;
+      }else{
+        const current=balance.get(sold.product_id,sale.location_id)?.quantity||0;
+        setBalance.run(sold.product_id,sale.location_id,current+entry.quantity);
+        movement.run(randomUUID(),sold.product_id,null,sale.location_id,entry.quantity,"return","sale_return",returnId,user.id,"Customer return");
+        goodItemCount++;
+      }
     }
-    audit.run(randomUUID(),user.id,"customer_return_received","sale_return",returnId,JSON.stringify({saleId:sale.id,itemCount:input.items.length}));
-    return {returnId,returnNumber,status:"recorded"};
+    audit.run(randomUUID(),user.id,"customer_return_received","sale_return",returnId,JSON.stringify({saleId:sale.id,itemCount:normalizedItems.length,goodItemCount,damagedItemCount}));
+    return {returnId,returnNumber,status:"recorded",goodItemCount,damagedItemCount};
   });
 
   const createDamageTx = db.transaction((user,input) => {
