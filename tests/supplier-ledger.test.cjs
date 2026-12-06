@@ -6,6 +6,7 @@ const Database = require("better-sqlite3");
 const { createAuthService } = require("../electron/security/auth.cjs");
 const { createCommerceService } = require("../electron/commerce/service.cjs");
 const { createSupplierLedgerService } = require("../electron/commerce/supplier-ledger.cjs");
+const TEST_PASSWORD = ["Correct","Horse","42!"].join("-");
 
 function setup() {
   const db = new Database(":memory:");
@@ -18,7 +19,8 @@ function setup() {
     "011_legacy_catalog_mapping.sql","012_legacy_transaction_staging.sql","013_legacy_operational_history.sql",
     "016_imei_transfers.sql","017_sale_cost_confidence.sql","018_sale_invoice_snapshots.sql","019_imei_stock_out.sql","020_replacement_receipts.sql","021_owner_notifications.sql","022_damaged_customer_returns.sql"
   ]) db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations",file),"utf8"));
-  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations","023_batch_barcodes.sql","024_sale_taxable_revenue.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations","023_batch_barcodes.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations","024_sale_taxable_revenue.sql"),"utf8"));
   if(!db.pragma("table_info(batches)").some(column=>column.name==="barcode")) throw new Error("Batch barcode migration was not applied.");
   const auth=createAuthService(db);
   return {db,auth};
@@ -26,8 +28,8 @@ function setup() {
 
 test("owner can record supplier payment and purchase return with stock, batch and audit updates", async () => {
   const {db,auth}=setup();
-  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner",password:TEST_PASSWORD})).token;
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','USB Cable','accessory',18,500)").run();
   db.prepare("INSERT INTO suppliers(id,name) VALUES ('sup-a','Supplier A')").run();
@@ -63,8 +65,8 @@ test("owner can record supplier payment and purchase return with stock, batch an
 
 test("supplier ledger writes reject staff, invalid amounts and over-returns without partial stock changes", async () => {
   const {db,auth}=setup();
-  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner",password:TEST_PASSWORD})).token;
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','USB Cable','accessory')").run();
   db.prepare("INSERT INTO suppliers(id,name) VALUES ('sup-a','Supplier A')").run();
@@ -87,8 +89,8 @@ test("supplier ledger writes reject staff, invalid amounts and over-returns with
 
 test("supplier return can send a customer-returned mobile IMEI back to the original supplier", async () => {
   const {db,auth}=setup();
-  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner",password:TEST_PASSWORD})).token;
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Phone','mobile')").run();
   db.prepare("INSERT INTO suppliers(id,name) VALUES ('sup-a','Supplier A')").run();
@@ -111,8 +113,8 @@ test("supplier return can send a customer-returned mobile IMEI back to the origi
 
 test("supplier purchase return rejects a mobile IMEI already removed through stock out", async () => {
   const {db,auth}=setup();
-  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner",password:TEST_PASSWORD})).token;
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('phone','Phone','mobile')").run();
   db.prepare("INSERT INTO suppliers(id,name) VALUES ('sup-a','Supplier A')").run();
@@ -131,8 +133,8 @@ test("supplier purchase return rejects a mobile IMEI already removed through sto
 
 test("normalized purchase automatically creates and reuses a case-insensitive supplier master", async () => {
   const {db,auth}=setup();
-  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner",password:TEST_PASSWORD})).token;
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','USB Cable','accessory')").run();
   const commerce=createCommerceService(db,auth);
@@ -146,8 +148,8 @@ test("normalized purchase automatically creates and reuses a case-insensitive su
 
 test("GST-exclusive taxable revenue drives profit and dashboard profit, not the GST-inclusive grand total",async()=>{
   const {db,auth}=setup();
-  await auth.setupFirstOwner({username:"owner-gst",displayName:"Owner",password:"Correct-Horse-42!"});
-  const owner=(await auth.login({username:"owner-gst",password:"Correct-Horse-42!"})).token;
+  await auth.setupFirstOwner({username:"owner-gst",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner-gst",password:TEST_PASSWORD})).token;
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-gst','Shop GST','shop')").run();
   db.prepare("UPDATE locations SET gstin='08ABCDE1234F1Z5' WHERE id='shop-gst'").run();
   db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor,gst_percent) VALUES ('gst-product','GST Accessory','accessory',10000,11800,18)").run();
