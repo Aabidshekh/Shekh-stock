@@ -2789,7 +2789,76 @@ function bindSqliteOperationalHistory(){
  if(button&&!button.dataset.bound){button.dataset.bound="1";button.addEventListener("click",renderSqliteOperationalHistory);}
  renderSqliteOperationalHistory();
 }
+let normalizedReportsRequestId=0;
+async function renderNormalizedReports(){
+ const token=window.shekhDesktopSession?.token;if(!token||!window.shekhDesktop)return;
+ const requestId=++normalizedReportsRequestId,from=$("reportFrom")?.value||null,to=$("reportTo")?.value||null;
+ const owner=window.shekhDesktopSession.role==="owner",allView=isGodownView();
+ try{
+  const locations=await window.shekhDesktop.getLocations({token});
+  const visible=allView?locations:locations.filter(location=>location.name===activeLocation);
+  const selectedId=allView?null:(visible[0]?.id||null),filters={from,to,...(selectedId?{locationId:selectedId}:{})};
+  const [inventoryRows,summaryAll,operations]=await Promise.all([
+   window.shekhDesktop.getInventoryOverview({token}),
+   window.shekhDesktop.getDashboardSummary({token,filters}),
+   owner?window.shekhDesktop.getOperationalHistory({token,filters}):Promise.resolve({counts:{customerReturns:0,damages:0}})
+  ]);
+  const locationSummaries=await Promise.all(visible.map(async location=>({
+   location,summary:await window.shekhDesktop.getDashboardSummary({token,filters:{from,to,locationId:location.id}})
+  })));
+  if(requestId!==normalizedReportsRequestId)return;
+  const money=value=>"₹"+(Number(value||0)/100).toFixed(2);
+  const profitOf=summary=>summary?.profit?.gross_profit_minor==null?null:Number(summary.profit.gross_profit_minor);
+  const stockRows=visible.map(location=>{
+   const rows=inventoryRows.filter(row=>row.location_id===location.id);
+   const mobile=rows.filter(row=>row.product_type==="mobile").reduce((sum,row)=>sum+Number(row.quantity||0),0);
+   const accessories=rows.filter(row=>row.product_type!=="mobile").reduce((sum,row)=>sum+Number(row.quantity||0),0);
+   return '<tr><td>'+esc(location.name)+'</td><td>'+mobile+'</td><td>'+accessories+'</td></tr>';
+  });
+  $("reportStockRows").innerHTML=stockRows.join("")||'<tr><td colspan="3">No normalized stock records</td></tr>';
+  const salesRows=locationSummaries.map(({location,summary})=>'<tr><td>'+esc(location.name)+'</td><td>'+Number(summary.totals.invoice_count||0)+'</td><td>'+money(summary.totals.sales_minor)+'</td></tr>');
+  $("reportLocationSales").innerHTML=salesRows.join("")||'<tr><td colspan="3">No normalized sales</td></tr>';
+  const businessRows=locationSummaries.map(({location,summary})=>{
+   const profit=summary.profit||{},verified=profitOf(summary),unknown=Number(profit.unverified_sale_item_count||0)+Number(profit.unverified_return_item_count||0);
+   return '<tr><td>'+esc(location.name)+'</td><td>'+Number(summary.totals.units_sold||0)+'</td><td>'+money(summary.totals.discount_minor)+'</td><td>'+(owner?(verified===null?"—*":money(verified)):"—")+'</td><td>'+(owner?unknown:"—")+'</td><td>'+(owner?money(profit.damage_loss_minor):"—")+'</td></tr>';
+  });
+  if(allView&&owner){
+   const p=summaryAll.profit||{},unknown=Number(p.unverified_sale_item_count||0)+Number(p.unverified_return_item_count||0),verified=profitOf(summaryAll);
+   businessRows.push('<tr><th>ALL LOCATIONS TOTAL</th><th>'+Number(summaryAll.totals.units_sold||0)+'</th><th>'+money(summaryAll.totals.discount_minor)+'</th><th>'+(verified===null?"—*":money(verified))+'</th><th>'+unknown+'</th><th>'+money(p.damage_loss_minor)+'</th></tr>');
+  }
+  $("reportBusinessRows").innerHTML=businessRows.join("")||'<tr><td colspan="6">No normalized report data</td></tr>';
+  $("reportSales").textContent=money(summaryAll.totals.sales_minor);
+  $("reportInvoices").textContent=Number(summaryAll.totals.invoice_count||0);
+  $("reportUnitsSold").textContent=Number(summaryAll.totals.units_sold||0);
+  $("reportDiscount").textContent=money(summaryAll.totals.discount_minor);
+  $("reportReturns").textContent=owner?Number(operations.counts?.customerReturns||0):"—";
+  $("reportDamages").textContent=owner?Number(operations.counts?.damages||0):"—";
+  const profit=summaryAll.profit||{},verifiedProfit=profitOf(summaryAll);
+  $("reportProfit").textContent=owner?(verifiedProfit===null?"—":money(verifiedProfit)):"—";
+  $("reportDamageLoss").textContent=owner?money(profit.damage_loss_minor):"—";
+  $("reportProfitNote").textContent=owner
+   ? "Profit is hidden when any sale or return item has unverified purchase cost ("+(Number(profit.unverified_sale_item_count||0)+Number(profit.unverified_return_item_count||0))+" item(s)). Damage loss is shown separately and is not deducted from profit."
+   : "Profit and damage valuation are owner-only. Sales and stock quantities are read from SQLite.";
+  const daily=new Map();
+  for(const {location,summary} of locationSummaries){
+   const getRow=day=>{const key=day+"|"+location.id;if(!daily.has(key))daily.set(key,{day,location:location.name,locationId:location.id,invoices:0,units:0,sales:0,discount:0,profit:0,profitKnown:true,damage:0});return daily.get(key);};
+   for(const row of summary.dailySales||[]){const item=getRow(row.day);item.invoices+=Number(row.invoice_count||0);item.units+=Number(row.units_sold||0);item.sales+=Number(row.sales_minor||0);item.discount+=Number(row.discount_minor||0);}
+   for(const row of summary.dailyProfit||[]){const item=getRow(row.day);if(row.profit_minor===null)item.profitKnown=false;else item.profit+=Number(row.profit_minor||0);item.damage+=Number(row.damage_loss_minor||0);}
+  }
+  const dayRows=[...daily.values()].sort((a,b)=>a.day.localeCompare(b.day)||a.location.localeCompare(b.location));
+  const html=dayRows.map(row=>'<tr><td>'+esc(row.day)+'</td><td>'+esc(row.location)+'</td><td>'+row.invoices+'</td><td>'+row.units+'</td><td>'+money(row.sales)+'</td><td>'+money(row.discount)+'</td><td>'+(owner?(row.profitKnown?money(row.profit):"—*"):"—")+'</td><td>'+(owner?money(row.damage):"—")+'</td></tr>');
+  if(allView&&owner){
+   const days=[...new Set(dayRows.map(row=>row.day))];
+   for(const day of days){const group=dayRows.filter(row=>row.day===day),unknown=group.some(row=>!row.profitKnown);html.push('<tr><th>'+esc(day)+'</th><th>ALL LOCATIONS TOTAL</th><th>'+group.reduce((n,row)=>n+row.invoices,0)+'</th><th>'+group.reduce((n,row)=>n+row.units,0)+'</th><th>'+money(group.reduce((n,row)=>n+row.sales,0))+'</th><th>'+money(group.reduce((n,row)=>n+row.discount,0))+'</th><th>'+(unknown?"—*":money(group.reduce((n,row)=>n+row.profit,0)))+'</th><th>'+money(group.reduce((n,row)=>n+row.damage,0))+'</th></tr>');}
+  }
+  $("reportDailyRows").innerHTML=html.join("")||'<tr><td colspan="8">No normalized sales or damage data in this date range</td></tr>';
+ }catch(error){
+  if(requestId!==normalizedReportsRequestId)return;
+  $("reportDailyRows").innerHTML='<tr><td colspan="8">Could not load SQLite reports: '+esc(error.message)+'</td></tr>';
+ }
+}
 function renderReports(){
+if(window.shekhDesktopSession?.token){void renderNormalizedReports();return;}
 let from=$("reportFrom").value,to=$("reportTo").value;
 let inRange=x=>{let d=String(x.at||"").slice(0,10);return(!from||d>=from)&&(!to||d<=to);};
 let sales=db.sales.filter(x=>inRange(x)&&locationVisible(x.location)),returns=db.returns.filter(x=>inRange(x)&&locationVisible(x.location)),damages=db.damages.filter(x=>inRange(x)&&locationVisible(x.location));
