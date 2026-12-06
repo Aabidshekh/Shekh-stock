@@ -19,7 +19,7 @@
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
-- [x] Windows x64 installer built successfully in GitHub Actions on 5 December 2026 (run #549); 112/112 automated tests passed and the installer artifact was uploaded.
+- [x] Windows x64 installer built successfully in GitHub Actions on 5 December 2026 (run #551); 113/113 automated tests passed and installer artifact `15937153147` was uploaded. New automatic-backup configuration changes are awaiting their own CI verification.
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
 
 ## Phase 2 — Data migration and source-of-truth transition (internal compatibility work, not a fresh-install requirement)
@@ -107,8 +107,9 @@
 - [x] Add focused tests for automatic backup concurrency, daily cadence, retention pruning, same-day restart behavior, and retry after backup failure (awaiting CI verification).
 - [x] Latest branch CI verified on commit `5545da7bc0a403265cfbf0b701b663e9bf636431` (run #549): 112/112 automated tests pass, dependency review succeeds, and the Windows x64 NSIS installer builds and uploads successfully (artifact `15936703790`, 14-day retention). IPC contract tests verify all 56 preload invoke channels have exactly one trusted main-process handler, and renderer bridge calls are checked against methods exposed by preload. Continue adding coverage for full migration cutover, dashboard reconciliation, external imports, barcode hardware and Android.
 - [x] Add automatic daily local SQLite backup on app startup and while running (six-hour checks), atomic temporary-file promotion, same-day restart protection, and 30-day retention.
+- [x] Add owner-only automatic backup destination selection, configurable 7/14/30/60/90/180/365-day retention, persisted settings, and a status view showing the latest integrity-verified snapshot; Windows/second-drive acceptance testing remains pending.
 - [x] Wait for an in-progress automatic backup to finish before closing SQLite during app shutdown; add a focused regression test (awaiting full CI).
-- [ ] Add configurable backup destination/retention and visible last-backup status; verify automatic backup/restore on Windows and second HDD / external drive.
+- [ ] Verify configurable backup destination, retention, automatic backup/restore on Windows and second HDD / external drive.
 - [ ] Verify restore from a second HDD / external backup and recovery after primary disk failure.
 - [ ] Verify offline operation with no public server or cloud hosting.
 - [ ] Real Windows smoke tests: install, update, first-run owner setup, restart persistence, backup/restore, barcode scanner, printer, and multi-location data isolation.
