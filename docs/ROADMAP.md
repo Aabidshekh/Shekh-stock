@@ -19,7 +19,7 @@
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
-- [x] Windows x64 installer built successfully in GitHub Actions on 6 December 2026 (run #566); 119/119 automated tests passed and installer artifact `15975328622` was uploaded, including owner-configurable automatic backup destination/retention, latest verified backup status, owner/staff read-only invoice printing, and product type label correction.
+- [x] Windows x64 installer built successfully in GitHub Actions on 6 December 2026 (run #579); 122/122 automated tests passed and installer artifact `15976098168` was uploaded, including owner-configurable automatic backup destination/retention, latest verified backup status, owner/staff read-only invoice printing, product type label correction, and schema v22 damaged-return handling.
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
 
 ## Phase 2 — Data migration and source-of-truth transition (internal compatibility work, not a fresh-install requirement)
