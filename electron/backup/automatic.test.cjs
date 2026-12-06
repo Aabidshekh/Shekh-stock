@@ -172,3 +172,52 @@ test("SQLite backup verifier accepts healthy databases and rejects corrupt files
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test("automatic backup destination and retention can be changed safely", async () => {
+  const first = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-config-a-"));
+  const second = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-config-b-"));
+  const calls = [];
+  const service = createAutomaticBackupService({
+    database: { backup: async target => { calls.push(target); await fs.writeFile(target, "valid"); } },
+    backupDirectory: first,
+    retentionDays: 30,
+    verifyBackup: async target => (await fs.readFile(target, "utf8")) === "valid",
+    clock: () => new Date("2026-12-07T10:00:00.000Z")
+  });
+  try {
+    await service.runIfDue();
+    const before = await service.getStatus();
+    assert.equal(before.backupDirectory, first);
+    assert.equal(before.retentionDays, 30);
+    assert.equal(before.latestBackup.date, "2026-12-07");
+    assert.ok(before.latestBackup.sizeBytes > 0);
+
+    const after = await service.configure({ directory: second, retentionDays: 90 });
+    assert.equal(after.backupDirectory, second);
+    assert.equal(after.retentionDays, 90);
+    assert.equal(after.latestBackup, null);
+    await service.runIfDue();
+    assert.equal(calls.length, 2);
+    assert.equal(path.dirname(calls[1]), second);
+    assert.equal((await service.getStatus()).latestBackup.date, "2026-12-07");
+  } finally {
+    await fs.rm(first, { recursive: true, force: true });
+    await fs.rm(second, { recursive: true, force: true });
+  }
+});
+
+test("automatic backup configuration rejects relative paths and unsafe retention", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-config-invalid-"));
+  const service = createAutomaticBackupService({
+    database: { backup: async () => {} },
+    backupDirectory: directory,
+    verifyBackup: async () => true
+  });
+  try {
+    await assert.rejects(service.configure({ directory: "relative/backups", retentionDays: 30 }), /absolute backup folder/i);
+    await assert.rejects(service.configure({ directory, retentionDays: 0 }), /retention/i);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
