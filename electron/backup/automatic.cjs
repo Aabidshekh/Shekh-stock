@@ -3,7 +3,7 @@ const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const Database = require("better-sqlite3");
 
-const BACKUP_NAME = /^automatic-\\d{4}-\\d{2}-\\d{2}\\.sqlite$/;
+const BACKUP_NAME = /^automatic-\d{4}-\d{2}-\d{2}\.sqlite$/;
 
 function verifySQLiteBackup(filePath) {
   let snapshot;
