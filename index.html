@@ -1734,42 +1734,146 @@ body.ss-desktop-mode #backup .panel p{color:#778295;font-size:11px;line-height:1
  body.ss-desktop-mode section[id] .panel:has(> form[id^="sqlite"]) form[id^="sqlite"] button[type="submit"]{max-width:none}
 }
 
-/* Shekh Stock UI consistency pass — non-dashboard modules use the Sale workspace design language.
-   Keep Dashboard, Sale, Product List and Add Product approved layouts untouched. */
+
+/* Unified operational workspace design. Dashboard and approved Sale/Product/Add Product layouts remain untouched. */
 body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct){color:#202b3d}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct)>h2{margin:2px 0 5px!important;color:#172235!important;font-size:24px!important;font-weight:850!important;letter-spacing:-.45px}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct)>p.muted{margin:0 0 18px!important;color:#778397!important;font-size:12px!important;line-height:1.6}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct)>.panel{margin:14px 0!important;padding:20px!important;border:1px solid #e5eaf1!important;border-radius:15px!important;background:#fff!important;box-shadow:0 3px 12px rgba(20,35,55,.045)!important}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel h3{margin:0 0 7px!important;color:#1d293b!important;font-size:15px!important;font-weight:800!important}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>p.muted{margin:3px 0 14px;color:#7b8798;font-size:11px;line-height:1.6}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel form:not(#staffCreateForm){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 16px;align-items:end;max-width:100%!important;margin-top:12px}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel form:not(#staffCreateForm)>label{align-self:end;margin:7px 0 4px!important;color:#465266!important;font-size:11px!important;font-weight:750!important;letter-spacing:.05px}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel form:not(#staffCreateForm)>input,
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel form:not(#staffCreateForm)>select,
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel form:not(#staffCreateForm)>textarea{width:100%;min-width:0;min-height:42px;margin:0 0 7px!important;padding:10px 12px!important;border:1px solid #dce3ec!important;border-radius:9px!important;background:#fbfcfe!important;color:#202b3d!important;font-size:12px!important;box-shadow:none!important}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel form:not(#staffCreateForm)>input:focus,
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel form:not(#staffCreateForm)>select:focus,
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel form:not(#staffCreateForm)>textarea:focus{border-color:#9b83e2!important;box-shadow:0 0 0 3px rgba(101,65,200,.10)!important;background:#fff!important}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel form:not(#staffCreateForm)>button{grid-column:1/-1;justify-self:start;min-width:170px;min-height:43px!important;margin-top:7px;padding:10px 18px!important;border-radius:10px!important;background:#6541c8!important;color:#fff!important;font-size:12px!important;font-weight:800!important;box-shadow:0 4px 10px rgba(101,65,200,.15)}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel form:not(#staffCreateForm)>button:hover{background:#5532b2!important;transform:translateY(-1px)}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel form .row,
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel form>div{min-width:0}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .tablewrap{margin-top:10px;border:1px solid #e8edf3!important;border-radius:11px!important;background:#fff;overflow:auto}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) table{border-collapse:separate;border-spacing:0;min-width:680px}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) th{padding:12px 13px!important;background:#f6f8fb!important;color:#647187!important;border-bottom:1px solid #e8edf3!important;font-size:10px!important;font-weight:850!important;white-space:nowrap}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) td{padding:12px 13px!important;color:#344155!important;border-bottom:1px solid #edf0f4!important;font-size:11px!important;vertical-align:middle}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct)>h2{
+ margin:2px 0 5px!important;color:#172235!important;font-size:25px!important;font-weight:850!important;letter-spacing:-.55px;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct)>h2:before{
+ display:block;margin:0 0 7px;color:#7655c5;font-size:9px;font-weight:850;letter-spacing:1.25px;
+}
+body.ss-desktop-mode #locations>h2:before{content:"LOCATION MANAGEMENT"}
+body.ss-desktop-mode #adjustment>h2:before{content:"INVENTORY CONTROL"}
+body.ss-desktop-mode #purchase>h2:before{content:"PURCHASE WORKSPACE"}
+body.ss-desktop-mode #suppliers>h2:before{content:"SUPPLIER WORKSPACE"}
+body.ss-desktop-mode #purchaseReturns>h2:before{content:"PURCHASE MANAGEMENT"}
+body.ss-desktop-mode #notifications>h2:before{content:"ACTIVITY CENTRE"}
+body.ss-desktop-mode #reports>h2:before{content:"BUSINESS INTELLIGENCE"}
+body.ss-desktop-mode #settings>h2:before{content:"PREFERENCES & ACCESS"}
+body.ss-desktop-mode #backup>h2:before{content:"DATA SAFETY"}
+body.ss-desktop-mode #barcodes>h2:before{content:"LABEL & SCANNING"}
+body.ss-desktop-mode #categories>h2:before{content:"CATALOG MANAGEMENT"}
+body.ss-desktop-mode #stock>h2:before{content:"INVENTORY IN"}
+body.ss-desktop-mode #transfer>h2:before{content:"LOCATION MOVEMENT"}
+body.ss-desktop-mode #history>h2:before{content:"MOVEMENT HISTORY"}
+body.ss-desktop-mode #stockout>h2:before{content:"INVENTORY OUT"}
+body.ss-desktop-mode #returns>h2:before{content:"RETURNS WORKSPACE"}
+body.ss-desktop-mode #damage>h2:before{content:"DAMAGE CONTROL"}
+body.ss-desktop-mode #salesHistory>h2:before{content:"TRANSACTION HISTORY"}
+body.ss-desktop-mode #outHistory>h2:before{content:"INVENTORY HISTORY"}
+body.ss-desktop-mode #sw-stock>h2:before{content:"STAFF WORKSPACE"}
+body.ss-desktop-mode #sw-sale>h2:before{content:"STAFF WORKSPACE"}
+body.ss-desktop-mode #sw-history>h2:before{content:"STAFF WORKSPACE"}
+body.ss-desktop-mode #sw-request>h2:before{content:"STAFF WORKSPACE"}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct)>p.muted{
+ margin:0 0 18px!important;color:#778397!important;font-size:12px!important;line-height:1.65;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct)>.panel{
+ margin:14px 0!important;padding:20px!important;border:1px solid #e5eaf1!important;border-radius:15px!important;
+ background:#fff!important;box-shadow:0 3px 12px rgba(20,35,55,.045)!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel h3{
+ margin:0 0 7px!important;color:#1d293b!important;font-size:15px!important;font-weight:800!important;letter-spacing:-.1px;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>p.muted{
+ margin:3px 0 14px!important;color:#7b8798!important;font-size:11px!important;line-height:1.6;
+}
+/* Familiar label-to-field rows keep long operational forms readable without changing field order. */
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm){
+ display:grid!important;grid-template-columns:minmax(130px,180px) minmax(0,1fr)!important;
+ gap:10px 16px!important;align-items:center!important;max-width:100%!important;margin-top:12px!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm)>label{
+ grid-column:1!important;align-self:center!important;margin:0!important;color:#465266!important;
+ font-size:11px!important;font-weight:750!important;line-height:1.45!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm)>input,
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm)>select,
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm)>textarea{
+ grid-column:2!important;width:100%!important;min-width:0!important;min-height:42px!important;margin:0!important;
+ padding:10px 12px!important;border:1px solid #dce3ec!important;border-radius:9px!important;
+ background:#fbfcfe!important;color:#202b3d!important;font-size:12px!important;box-shadow:none!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm)>div{
+ grid-column:1/-1!important;min-width:0!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm)>div.row{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm)>div.row>div{
+ display:flex;flex-direction:column;gap:6px;min-width:0;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm)>div.row label{
+ margin:0;color:#465266;font-size:11px;font-weight:750;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm)>button{
+ grid-column:2!important;justify-self:end!important;min-width:175px;min-height:43px!important;margin:5px 0 0!important;
+ padding:10px 18px!important;border-radius:10px!important;background:#6541c8!important;color:#fff!important;
+ font-size:12px!important;font-weight:800!important;box-shadow:0 4px 10px rgba(101,65,200,.15);
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm)>button:hover{
+ background:#5532b2!important;transform:translateY(-1px);
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel input:not([type=checkbox]):not([type=radio]),
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel select,
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel textarea{
+ accent-color:#6541c8;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel input:focus,
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel select:focus,
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel textarea:focus{
+ border-color:#9b83e2!important;box-shadow:0 0 0 3px rgba(101,65,200,.10)!important;background:#fff!important;outline:0;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .tablewrap{
+ margin-top:10px;border:1px solid #e8edf3!important;border-radius:11px!important;background:#fff;overflow:auto;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) table{
+ width:100%;border-collapse:separate;border-spacing:0;min-width:680px;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) th{
+ padding:12px 13px!important;background:#f6f8fb!important;color:#647187!important;border-bottom:1px solid #e8edf3!important;
+ font-size:10px!important;font-weight:850!important;white-space:nowrap;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) td{
+ padding:12px 13px!important;color:#344155!important;border-bottom:1px solid #edf0f4!important;font-size:11px!important;vertical-align:middle;
+}
 body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) tbody tr:hover td{background:#faf9fe}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) input:not([type=checkbox]):not([type=radio]),
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) select,
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) textarea{accent-color:#6541c8}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct)>.panel>.cards{gap:12px;margin-top:12px}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct)>.panel>.cards>.card{border:1px solid #e7eaf1;border-radius:12px;background:linear-gradient(145deg,#fff,#faf9fe);box-shadow:0 2px 8px rgba(25,32,56,.035)}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel button.secondary{background:#f0edf8!important;color:#57447f!important;border:1px solid #e4def2!important}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .cards{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-top:12px;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .cards>.card{
+ min-width:0;padding:16px;border:1px solid #e7eaf1;border-radius:12px;
+ background:linear-gradient(145deg,#fff,#faf9fe);box-shadow:0 2px 8px rgba(25,32,56,.035);
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .cards>.card small{
+ color:#778397;font-size:10px;font-weight:750;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .cards>.card .num{
+ margin-top:7px;color:#202b3d;font-size:22px;font-weight:850;letter-spacing:-.4px;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel button.secondary{
+ background:#f0edf8!important;color:#57447f!important;border:1px solid #e4def2!important;
+}
+body.ss-desktop-mode #settings #staffCreateForm{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px!important;padding:14px;
+ border:1px solid #edf0f5;border-radius:12px;background:#fafbfe;
+}
+body.ss-desktop-mode #settings #staffCreateForm>div{min-width:0}
+body.ss-desktop-mode #settings #staffCreateForm label{display:block;margin:0 0 6px;color:#465266;font-size:11px;font-weight:750}
+body.ss-desktop-mode #settings #staffCreateForm input,body.ss-desktop-mode #settings #staffCreateForm select{width:100%;min-height:42px;border:1px solid #dce3ec;border-radius:9px;background:#fff;padding:10px 12px}
+body.ss-desktop-mode #settings #staffCreateForm button{min-height:42px;padding:10px 16px;border-radius:9px;background:#6541c8;color:#fff;font-weight:800}
 @media(max-width:760px){
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct)>.panel{padding:14px!important}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel form:not(#staffCreateForm){grid-template-columns:1fr}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel form:not(#staffCreateForm)>button{grid-column:1;width:100%}
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) table{min-width:620px}
+ body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct)>.panel{padding:14px!important}
+ body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm){grid-template-columns:1fr!important;gap:7px!important}
+ body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm)>label,
+ body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm)>input,
+ body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm)>select,
+ body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm)>textarea{grid-column:1!important}
+ body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm)>button{grid-column:1!important;width:100%;justify-self:stretch!important}
+ body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) .panel>form:not(#staffCreateForm)>div.row{grid-template-columns:1fr!important}
+ body.ss-desktop-mode main>section:not(#dashboard):not(#sales):not(#productList):not(#addProduct) table{min-width:620px}
+ body.ss-desktop-mode #settings #staffCreateForm{grid-template-columns:1fr}
 }
 
 </style>
