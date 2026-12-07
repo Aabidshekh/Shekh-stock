@@ -2,9 +2,9 @@
 
 Last reviewed: 7 December 2026  
 Branch: `desktop-foundation`  
-Branch head: `0d5e20db57104d13a1ff259a4da4b7368f33bad1` (latest change is browser-test diagnostics only); latest tested application/style commit: `cc2ea06c`.
+Branch head: `b54ff3936b6db0f9d020466760d6eeb241770e26` (latest application commit adds guided step headers to operational forms); latest verified browser-tested app commit: `f2ce7b52`.
 Database schema: **28**
-Latest verified Windows product-code build: run #930, commit `cc2ea06c` (183/183 tests; 0 dependency vulnerabilities); installer artifact `16089348795` uploaded. Latest browser smoke: run #316, branch head `0d5e20db` (passed; 23 sections navigated, 12 page screenshots captured, all renderer scripts parsed, no browser runtime errors). The installer remains unsigned because no code-signing certificate is configured.
+Latest verified Windows product-code build: run #932, commit `b54ff393` (183/183 tests; 0 dependency vulnerabilities); installer artifact `16091992209` uploaded. Latest successful browser smoke: run #317, commit `f2ce7b52` (23 sections navigated, 12 page screenshots captured, no browser runtime errors). A further small step-header addition is undergoing its own browser visual check.
 
 ## 1. Runtime architecture
 
