@@ -582,7 +582,8 @@ test("product edits update the normalized catalog without changing existing batc
 
 test("all privileged IPC handlers reject frames outside the trusted local application", () => {
   const mainSource=fs.readFileSync(path.join(__dirname,"../electron/main.cjs"),"utf8");
-  assert.match(mainSource,/const isTrustedAppFrame\s*=\s*event\s*=>/);
+  assert.match(mainSource,/const trustedAppUrl\s*=\s*pathToFileURL\(path\.join\(__dirname, "\.\.", "index\.html"\)\)\.href/);
+  assert.match(mainSource,/event\.senderFrame\s*===\s*event\.sender\.mainFrame\s*&&\s*event\.senderFrame\?\.url\s*===\s*trustedAppUrl/);
   assert.match(mainSource,/const handleTrusted\s*=\s*\(channel, handler\)\s*=>\s*ipcMain\.handle\(channel,\s*\(event,\s*\.\.\.args\)\s*=>\s*\{\s*if\s*\(!isTrustedAppFrame\(event\)\)/);
   const rawHandlers=mainSource.match(/ipcMain\.handle\(/g)||[];
   assert.equal(rawHandlers.length,1,"Only the trusted IPC wrapper may call ipcMain.handle directly");
