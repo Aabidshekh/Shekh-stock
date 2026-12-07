@@ -248,6 +248,8 @@ jobs:
           // Restore the original current-price fixture for the following barcode price-selection checks.
           await page.evaluate(productId => { const product = db.products.find(item => item.id === productId); product.salePrice = 250; save(); }, accessory.id);
 
+          // Enable desktop mode for normalized SQLite sale-entry checks.
+          await page.evaluate(() => document.body.classList.add('ss-desktop-mode'));
           // Batch barcode scan must add the exact batch and its saved price to the invoice cart.
           await page.evaluate(() => show('sales'));
           await page.evaluate(() => bindNormalizedSaleEntry());
