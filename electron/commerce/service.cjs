@@ -709,13 +709,27 @@ function createCommerceService(db, auth) {
       COALESCE(SUM((SELECT SUM(si.quantity*si.unit_cost_minor) FROM sale_items si WHERE si.sale_id=s.id AND si.cost_status='verified')),0) AS cogs_minor
       FROM sales s WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))`)
       .get(locationId,locationId,from,from,to,to);
-    const returns=db.prepare(`SELECT COUNT(*) AS return_count,
-      COALESCE(SUM(ROUND(ri.quantity*si.taxable_line_minor/si.quantity)),0) AS revenue_credit_minor,
-      COALESCE(SUM(CASE WHEN si.cost_status='verified' AND ri.item_condition='good' THEN ri.quantity*ri.unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
-      COALESCE(SUM(CASE WHEN si.cost_status<>'verified' THEN 1 ELSE 0 END),0) AS unverified_item_count
-      FROM sale_returns r JOIN sale_return_items ri ON ri.return_id=r.id
-      JOIN sale_items si ON si.id=ri.sale_item_id JOIN sales s ON s.id=r.sale_id
-      WHERE (? IS NULL OR r.location_id=?) AND (? IS NULL OR date(r.created_at)>=date(?)) AND (? IS NULL OR date(r.created_at)<=date(?))`)
+    const returns=db.prepare(`WITH allocated_returns AS (
+      SELECT ri.quantity,ri.item_condition,ri.unit_cost_minor,si.cost_status,
+        CAST(ROUND(1.0*SUM(ri.quantity) OVER (
+          PARTITION BY ri.sale_item_id ORDER BY ri.created_at,ri.rowid
+          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        )*si.taxable_line_minor/si.quantity) AS INTEGER)
+        - CAST(ROUND(1.0*(SUM(ri.quantity) OVER (
+          PARTITION BY ri.sale_item_id ORDER BY ri.created_at,ri.rowid
+          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        )-ri.quantity)*si.taxable_line_minor/si.quantity) AS INTEGER) AS revenue_credit_minor,
+        r.location_id,r.created_at
+      FROM sale_return_items ri
+      JOIN sale_returns r ON r.id=ri.return_id
+      JOIN sale_items si ON si.id=ri.sale_item_id
+    )
+    SELECT COUNT(*) AS return_count,
+      COALESCE(SUM(revenue_credit_minor),0) AS revenue_credit_minor,
+      COALESCE(SUM(CASE WHEN cost_status='verified' AND item_condition='good' THEN quantity*unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
+      COALESCE(SUM(CASE WHEN cost_status<>'verified' THEN 1 ELSE 0 END),0) AS unverified_item_count
+    FROM allocated_returns
+    WHERE (? IS NULL OR location_id=?) AND (? IS NULL OR date(created_at)>=date(?)) AND (? IS NULL OR date(created_at)<=date(?))`)
       .get(locationId,locationId,from,from,to,to);
     const unknown=db.prepare(`SELECT COUNT(*) AS item_count,COALESCE(SUM(si.quantity),0) AS units
       FROM sale_items si JOIN sales s ON s.id=si.sale_id
@@ -802,16 +816,27 @@ function createCommerceService(db, auth) {
         FROM sales s LEFT JOIN sale_items si ON si.sale_id=s.id
         WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))
         GROUP BY date(s.created_at)
-      ), daily_returns AS (
-        SELECT date(sr.created_at) AS day,
-          COALESCE(SUM(ROUND(sri.quantity*si.taxable_line_minor/si.quantity)),0) AS revenue_credit_minor,
-          COALESCE(SUM(CASE WHEN si.cost_status='verified' AND sri.item_condition='good' THEN sri.quantity*si.unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
-          COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN 0 ELSE sri.quantity END),0) AS unverified_units
-        FROM sale_returns sr
-        JOIN sale_return_items sri ON sri.return_id=sr.id
+      ), allocated_return_items AS (
+        SELECT sri.quantity,sri.item_condition,sri.unit_cost_minor,si.cost_status,
+          CAST(ROUND(1.0*SUM(sri.quantity) OVER (
+            PARTITION BY sri.sale_item_id ORDER BY sri.created_at,sri.rowid
+            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+          )*si.taxable_line_minor/si.quantity) AS INTEGER)
+          - CAST(ROUND(1.0*(SUM(sri.quantity) OVER (
+            PARTITION BY sri.sale_item_id ORDER BY sri.created_at,sri.rowid
+            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+          )-sri.quantity)*si.taxable_line_minor/si.quantity) AS INTEGER) AS revenue_credit_minor,
+          date(sr.created_at) AS day,sr.location_id,sr.created_at
+        FROM sale_return_items sri
+        JOIN sale_returns sr ON sr.id=sri.return_id
         JOIN sale_items si ON si.id=sri.sale_item_id
-        WHERE (? IS NULL OR sr.location_id=?) AND (? IS NULL OR date(sr.created_at)>=date(?)) AND (? IS NULL OR date(sr.created_at)<=date(?))
-        GROUP BY date(sr.created_at)
+      ), daily_returns AS (
+        SELECT day,COALESCE(SUM(revenue_credit_minor),0) AS revenue_credit_minor,
+          COALESCE(SUM(CASE WHEN cost_status='verified' AND item_condition='good' THEN quantity*unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
+          COALESCE(SUM(CASE WHEN cost_status='verified' THEN 0 ELSE quantity END),0) AS unverified_units
+        FROM allocated_return_items
+        WHERE (? IS NULL OR location_id=?) AND (? IS NULL OR date(created_at)>=date(?)) AND (? IS NULL OR date(created_at)<=date(?))
+        GROUP BY day
       ), daily_damage AS (
         SELECT date(d.created_at) AS day,COALESCE(SUM(d.quantity*d.unit_cost_minor),0) AS damage_loss_minor,COUNT(*) AS damage_record_count
         FROM damage_records d
