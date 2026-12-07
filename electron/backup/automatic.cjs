@@ -28,25 +28,49 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
   let activeRetentionDays = retentionDays;
   let running = null;
   let lastBackupDate = null;
+  let lastPruneDate = null;
+  let lastPruneRetentionDays = null;
   let lastError = null;
+
+  async function pruneOldSnapshots(today) {
+    const entries = await fileSystem.readdir(activeDirectory, { withFileTypes: true });
+    const valid = entries
+      .filter(entry => entry.isFile() && BACKUP_NAME.test(entry.name))
+      .map(entry => ({ name: entry.name, date: entry.name.slice("automatic-".length, -".sqlite".length) }))
+      .sort((a, b) => b.date.localeCompare(a.date));
+    for (const old of valid.slice(activeRetentionDays)) {
+      await fileSystem.unlink(path.join(activeDirectory, old.name));
+    }
+    lastPruneDate = today;
+    lastPruneRetentionDays = activeRetentionDays;
+    lastError = null;
+    return Math.min(valid.length, activeRetentionDays);
+  }
 
   async function runIfDue() {
     if (running) return running;
     const today = clock().toISOString().slice(0, 10);
-    if (lastBackupDate === today) return { skipped: true, reason: "already-backed-up-today" };
+    if (lastBackupDate === today && lastPruneDate === today && lastPruneRetentionDays === activeRetentionDays) {
+      return { skipped: true, reason: "already-backed-up-today" };
+    }
 
     running = (async () => {
       await fileSystem.mkdir(activeDirectory, { recursive: true });
       const finalPath = path.join(activeDirectory, `automatic-${today}.sqlite`);
       const temporaryPath = finalPath + ".partial";
       try {
+        if (lastBackupDate === today) {
+          await pruneOldSnapshots(today);
+          return { skipped: true, reason: "already-backed-up-today", filePath: finalPath };
+        }
+
         try {
           const existing = await fileSystem.stat(finalPath);
           if (existing.isFile() && existing.size > 0) {
             if (await verifyBackup(finalPath) === true) {
               lastBackupDate = today;
-              lastError = null;
-              return { skipped: true, reason: "today-backup-already-exists", filePath: finalPath };
+              const retained = await pruneOldSnapshots(today);
+              return { skipped: true, reason: "today-backup-already-exists", filePath: finalPath, retained };
             }
             const quarantinePath = finalPath + ".corrupt-" + clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID();
             await fileSystem.rename(finalPath, quarantinePath);
@@ -56,27 +80,19 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
         } catch (error) {
           if (error.code !== "ENOENT") throw error;
         }
+
         await database.backup(temporaryPath);
         const verified = await verifyBackup(temporaryPath);
         if (verified !== true) throw new Error("Automatic backup failed SQLite integrity verification.");
         await fileSystem.rename(temporaryPath, finalPath);
         lastBackupDate = today;
-        lastError = null;
+        const retained = await pruneOldSnapshots(today);
+        return { skipped: false, filePath: finalPath, retained };
       } catch (error) {
         try { await fileSystem.unlink(temporaryPath); } catch {}
         lastError = error.message || "Automatic backup failed.";
         throw error;
       }
-
-      const entries = await fileSystem.readdir(activeDirectory, { withFileTypes: true });
-      const valid = entries
-        .filter(entry => entry.isFile() && BACKUP_NAME.test(entry.name))
-        .map(entry => ({ name: entry.name, date: entry.name.slice("automatic-".length, -".sqlite".length) }))
-        .sort((a, b) => b.date.localeCompare(a.date));
-      for (const old of valid.slice(activeRetentionDays)) {
-        await fileSystem.unlink(path.join(activeDirectory, old.name));
-      }
-      return { skipped: false, filePath: finalPath, retained: Math.min(valid.length, activeRetentionDays) };
     })();
 
     try { return await running; }
@@ -92,6 +108,8 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
     activeDirectory = path.resolve(directory);
     activeRetentionDays = nextRetentionDays;
     lastBackupDate = null;
+    lastPruneDate = null;
+    lastPruneRetentionDays = null;
     lastError = null;
     return getStatus();
   }
