@@ -99,7 +99,7 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
 
   const insertCustomerReturn=db.prepare("INSERT INTO sale_returns(id,return_number,sale_id,location_id,reason,created_by,created_at,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP),?,?)");
   const insertCustomerReturnItem=db.prepare("INSERT INTO sale_return_items(id,return_id,sale_item_id,product_id,device_id,quantity,unit_cost_minor,item_condition,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?)");
-  const insertReturnedDamage=db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,reason,created_by,created_at,legacy_source_id,legacy_metadata_json,sale_return_id,sale_return_item_id) VALUES (?,?,?,?,?,?,?,?,NULL,?,?,?,?,?)");
+  const insertReturnedDamage=db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,reason,created_by,created_at,legacy_source_id,legacy_metadata_json,sale_return_id,sale_return_item_id) VALUES (?,?,?,?,?,?,?,?,NULL,COALESCE(?,CURRENT_TIMESTAMP),?,?,?,?)");
   let customerReturns=0,customerReturnItems=0;
   for(const r of rows(data.returns).filter(x=>x?.type==="customer")){
    let saleSourceId=String(r.saleId||""),itemIndex=Number(r.saleItemIndex);
