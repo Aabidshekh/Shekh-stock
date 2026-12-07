@@ -2062,7 +2062,7 @@ body.ss-desktop-mode #sales .sqlite-sale-status{margin:10px 2px 0;font-size:12px
 <div class="panel sqlite-sale-panel" id="sqliteSaleEntryPanel">
   <div class="sqlite-sale-page-heading"><div><span class="sqlite-sale-eyebrow">CREATE INVOICE</span><h3>New Sale</h3><p>Enter the bill details, add products and confirm the invoice.</p></div><span class="sqlite-sale-mode">Offline billing</span></div>
   <form id="sqliteSaleEntryForm">
-    <section class="sqlite-sale-section">
+    <div class="sqlite-sale-section">
       <div class="sales-step-heading"><span class="sales-step-number">1</span><div><h3>Bill Details</h3><p>Shop, customer and payment information</p></div></div>
       <div class="sqlite-sale-fields">
         <div><label for="sqliteSaleLocation">Sale Location</label><select id="sqliteSaleLocation" required></select></div>
@@ -2074,8 +2074,8 @@ body.ss-desktop-mode #sales .sqlite-sale-status{margin:10px 2px 0;font-size:12px
         <div class="sqlite-sale-field-wide"><label for="sqliteSalePaymentReference">Payment Reference <small>(optional)</small></label><input id="sqliteSalePaymentReference" maxlength="120" placeholder="UPI reference / transaction ID"></div>
         <p class="muted sqlite-sale-hint" id="sqliteSaleGstinHint">Choose a shop with a saved GSTIN to issue a GST invoice.</p>
       </div>
-    </section>
-    <section class="sqlite-sale-section">
+    </div>
+    <div class="sqlite-sale-section">
       <div class="sales-step-heading"><span class="sales-step-number">2</span><div><h3>Add Products</h3><p>Scan a barcode or select a product to add it to the bill</p></div></div>
       <div class="sqlite-sale-fields">
         <div class="sqlite-sale-field-wide"><label for="sqliteSaleBarcode">Scan Product Barcode <small>(optional)</small></label><input id="sqliteSaleBarcode" autocomplete="off" placeholder="Scan barcode here to select the product"></div>
@@ -2087,14 +2087,14 @@ body.ss-desktop-mode #sales .sqlite-sale-status{margin:10px 2px 0;font-size:12px
         <div><label for="sqliteSaleGst">GST (%)</label><input id="sqliteSaleGst" type="number" min="0" max="100" step="0.01" value="0" required></div>
       </div>
       <button type="button" class="sqlite-sale-add-button" id="sqliteSaleAddItem">＋ Add to Bill</button>
-    </section>
-    <section class="sqlite-sale-section">
+    </div>
+    <div class="sqlite-sale-section">
       <div class="sales-step-heading"><span class="sales-step-number">3</span><div><h3>Bill Items</h3><p>Check the products, quantities and prices before completing the sale</p></div></div>
       <div class="tablewrap sqlite-sale-cart-wrap"><table><thead><tr><th>Product</th><th>IMEI / Qty</th><th>Price</th><th>GST</th><th>Amount</th><th>Action</th></tr></thead><tbody id="sqliteSaleCartRows"><tr><td colspan="6">No items added yet.</td></tr></tbody></table></div>
       <div class="sqlite-sale-discount"><label for="sqliteSaleDiscount">Invoice Discount (₹)</label><input id="sqliteSaleDiscount" type="number" min="0" step="0.01" value="0"></div>
       <button type="submit" class="sqlite-sale-complete-button">Complete Sale &amp; Generate Invoice</button>
       <p class="sqlite-sale-footnote">Stock will be deducted only after the sale is confirmed.</p>
-    </section>
+    </div>
   </form>
   <p id="sqliteSaleEntryStatus" class="muted sqlite-sale-status" role="status"></p>
 </div></section>
@@ -2683,7 +2683,7 @@ function setupStaffManager(){
  });
  renderStaffManager();
 }
-function show(id){if(document.body.classList.contains("ss-desktop-mode")){if(id==="stock")id="purchase";if(id==="history"||id==="outHistory")id="reports";}document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll("#sidebar button").forEach(b=>b.classList.toggle("nav-active",b.getAttribute("onclick")===("show('"+id+"')")));render();if(id==="productList"||id==="barcodes")void refreshSqliteCatalogCache().then(()=>render()).catch(error=>console.warn("SQLite catalog refresh failed:",error));}
+function show(id){if(document.body.classList.contains("ss-desktop-mode")){if(id==="stock")id="purchase";if(id==="history"||id==="outHistory")id="reports";}document.querySelectorAll("main > section").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll("#sidebar button").forEach(b=>b.classList.toggle("nav-active",b.getAttribute("onclick")===("show('"+id+"')")));render();if(id==="productList"||id==="barcodes")void refreshSqliteCatalogCache().then(()=>render()).catch(error=>console.warn("SQLite catalog refresh failed:",error));}
 function setActiveLocation(location){if(!locations.includes(location))return;activeLocation=location;localStorage.setItem(ACTIVE_LOCATION_KEY,location);render()}
 
 function downloadBackup(){const payload={app:"Shekh Stock",version:1,createdAt:now(),data:db};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Shekh-Stock-Backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);$("backupInfo").textContent="Backup downloaded: "+new Date().toLocaleString();}
