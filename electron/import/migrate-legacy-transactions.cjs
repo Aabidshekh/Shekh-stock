@@ -281,6 +281,19 @@ function reconcileLegacyTransactions(db,data){
    }
   }catch(error){blockers.push("Imported invoice "+sourceId+" could not be reconciled: "+error.message);}
  }
+ for(const sourceReturn of rows(data.returns).filter(item=>item?.type==="customer")){
+  const sourceId=String(sourceReturn.id),condition=String(sourceReturn.condition||sourceReturn.itemCondition||"good").toLowerCase()==="damaged"?"damaged":"good";
+  const item=db.prepare("SELECT * FROM sale_return_items WHERE legacy_source_id=?").get(sourceId);
+  if(!item)continue;
+  const expectedQuantity=Number(sourceReturn.qty??sourceReturn.quantity??1);
+  if(item.item_condition!==condition)blockers.push("Imported customer return "+sourceId+" condition does not match its source snapshot.");
+  if(item.quantity!==expectedQuantity)blockers.push("Imported customer return "+sourceId+" quantity does not match its source snapshot.");
+  const damageSourceId="customer-return:"+sourceId,damage=db.prepare("SELECT * FROM damage_records WHERE legacy_source_id=?").get(damageSourceId);
+  if(condition==="damaged"){
+   if(!damage)blockers.push("Imported damaged customer return "+sourceId+" has no linked damage record.");
+   else if(damage.sale_return_item_id!==item.id||damage.sale_return_id!==item.return_id||damage.quantity!==expectedQuantity)blockers.push("Imported damaged customer return "+sourceId+" damage linkage does not match its return item.");
+  }else if(damage)blockers.push("Imported good customer return "+sourceId+" unexpectedly has a damage record.");
+ }
  return {ready:blockers.length===0,imported:true,importId,blockers,counts,actual,saleLineValueMinor,salesTotalMinor,purchaseLineValueMinor,purchaseTotalMinor,stockChanged:false};
 }
 module.exports={planLegacyTransactionImport,migrateLegacyTransactions,reconcileLegacyTransactions};
