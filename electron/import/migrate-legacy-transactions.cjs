@@ -97,7 +97,8 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
   }
 
   const insertCustomerReturn=db.prepare("INSERT INTO sale_returns(id,return_number,sale_id,location_id,reason,created_by,created_at,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP),?,?)");
-  const insertCustomerReturnItem=db.prepare("INSERT INTO sale_return_items(id,return_id,sale_item_id,product_id,device_id,quantity,unit_cost_minor,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?)");
+  const insertCustomerReturnItem=db.prepare("INSERT INTO sale_return_items(id,return_id,sale_item_id,product_id,device_id,quantity,unit_cost_minor,item_condition,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?)");
+  const insertReturnedDamage=db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,reason,created_by,created_at,legacy_source_id,legacy_metadata_json,sale_return_id,sale_return_item_id) VALUES (?,?,?,?,?,?,?,?,NULL,?,?,?,?,?)");
   let customerReturns=0,customerReturnItems=0;
   for(const r of rows(data.returns).filter(x=>x?.type==="customer")){
    let saleSourceId=String(r.saleId||""),itemIndex=Number(r.saleItemIndex);
@@ -112,7 +113,13 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
    if(!original)throw new Error("Customer return could not be linked to its original invoice item.");
    const location=locationId(r.location),returnId=stable("legacy-sale-return",r.id),number="LEGACY-RET-"+createHash("sha256").update(String(r.id)).digest("hex").slice(0,12).toUpperCase();
    insertCustomerReturn.run(returnId,number,stable("legacy-sale",saleSourceId),location,String(r.note||r.condition||""),null,timestamp(r.at),String(r.id),JSON.stringify(r));
-   insertCustomerReturnItem.run(stable("legacy-sale-return-item",r.id),returnId,original.id,original.product_id,original.device_id,Number(r.qty??r.quantity??1),original.unit_cost_minor,String(r.id),JSON.stringify({imei:r.imei||r.IMEI||null,condition:r.condition||"",source:r}));
+   const condition=String(r.condition||r.itemCondition||"good").toLowerCase()==="damaged"?"damaged":"good";
+   const returnItemId=stable("legacy-sale-return-item",r.id),returnQuantity=Number(r.qty??r.quantity??1);
+   insertCustomerReturnItem.run(returnItemId,returnId,original.id,original.product_id,original.device_id,returnQuantity,original.unit_cost_minor,condition,String(r.id),JSON.stringify({imei:r.imei||r.IMEI||null,condition,source:r}));
+   if(condition==="damaged"){
+    const damageId=stable("legacy-return-damage",r.id);
+    insertReturnedDamage.run(damageId,"LEGACY-RD-"+createHash("sha256").update(String(r.id)).digest("hex").slice(0,12).toUpperCase(),location,original.product_id,original.device_id,returnQuantity,original.unit_cost_minor,"Customer return damaged: "+String(r.note||"Item received damaged"),timestamp(r.at),String(r.id),JSON.stringify({sourceReturnId:r.id,source:r}),returnId,returnItemId);
+   }
    customerReturns++;customerReturnItems++;
   }
 
