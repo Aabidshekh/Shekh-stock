@@ -2,14 +2,15 @@
 
 Current snapshot: 7 December 2026  
 Branch: `desktop-foundation`  
-Branch head includes documentation-only audit updates after tested application/workflow commit `40b9e9f0df23089df0ea23184b7ce83920ac531f`  
-Latest verified Windows product-code build: run #921, commit `e70cbd255ed5f2830a8b50183bca2d12a76dfd3c`  
-Latest browser smoke test: run #301, application/workflow commit `40b9e9f0df23089df0ea23184b7ce83920ac531f`
+Branch head: `0d5e20db57104d13a1ff259a4da4b7368f33bad1` (browser-test diagnostics only); tested application/style commit: `cc2ea06c`  
+Latest verified Windows product-code build: run #930, commit `cc2ea06c`  
+Latest browser smoke test: run #316, branch head `0d5e20db`
 
 ## Release baseline
 
-- Windows CI run #921 completed successfully: **183/183 automated tests passed**, dependency advisory review reported 0 vulnerabilities, and the Windows x64 NSIS installer was built and uploaded as artifact `16058241372` (14-day retention; expires 21 December 2026).
-- Browser smoke run #301 completed successfully on branch head `40b9e9f0df23089df0ea23184b7ce83920ac531f`. The test-only compatibility-mode adjustment is limited to the browser workflow; the Windows application source was unchanged.
+- Windows CI run #930 completed successfully: **183/183 automated tests passed**, dependency advisory review reported **0 vulnerabilities**, and the Windows x64 NSIS installer was built and uploaded as artifact `16089348795` (14-day retention; expires 21 December 2026). The installer is unsigned because no code-signing certificate is configured.
+- Browser smoke run #316 completed successfully: all three renderer scripts parsed, no browser runtime errors were reported, navigation across 23 sections passed, and 12 major page designs were captured for visual review (artifact `16088919567`).
+- A shared modern styling pass was added for operational page headings, forms, cards, tables and responsive layouts. Dashboard styling remains excluded; the approved Sale, Product List and Add Product layouts are preserved. This is the shared visual baseline, not a claim that real-PC acceptance or every future page-specific refinement is complete.
 - Browser smoke run #290 completed successfully. It covers protected navigation, normalized Stock In barcode/IMEI entry, product creation/editing, batch-barcode sale scanning, mobile opening stock, barcode labels, location-scoped category CRUD, supplier directory, dashboard/report SQLite summaries, desktop transaction cutover and catalog hydration after restore.
 - Restore hydration verifies that products, locations, batches, accessory balances, IMEI devices, and category-location visibility are reloaded from SQLite.
 - The installer is unsigned because no code-signing certificate is configured.
@@ -143,3 +144,10 @@ Known hardening limitation: the renderer is still a single HTML file with embedd
 - Browser smoke run #301 passed at branch head `40b9e9f0df23089df0ea23184b7ce83920ac531f`.
 - The immediately preceding browser failures were traced to a test-only mismatch: a legacy barcode scan field is intentionally hidden in Windows desktop mode. The browser workflow now switches to compatibility mode for that legacy-only test; application code was not changed by this correction.
 - Current software-side release gates remain complete. The outstanding acceptance checks require a real Windows PC, separate shop logins, a second backup drive, and physical scanner/printer hardware.
+
+
+## Visual design audit
+
+- [x] Shared operational workspace styling added on `desktop-foundation`; dashboard untouched.
+- [x] Browser screenshot audit captured Sale, Add Product, Product List, Purchase, Transfer (Godown view), Stock Out, Returns, Damage, Suppliers, Reports, Settings and Backup.
+- [ ] Owner review on the installed Windows PC, including actual role/location visibility and real backup/transfer workflows.
