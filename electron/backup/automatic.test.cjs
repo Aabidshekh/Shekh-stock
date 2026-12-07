@@ -231,9 +231,10 @@ test("changing retention prunes old snapshots even when today's backup already e
     assert.equal(calls.length, 1, "Retention changes must not create a duplicate daily snapshot");
     const names = (await fs.readdir(directory)).sort();
     assert.deepEqual(names.filter(name => name.startsWith("automatic-")), [
+      "automatic-2026-11-26.sqlite",
       "automatic-2026-11-27.sqlite",
       "automatic-2026-12-08.sqlite"
-    ].slice(-3));
+    ]);
     assert.ok(names.includes("manual-backup.sqlite"));
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
