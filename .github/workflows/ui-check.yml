@@ -147,6 +147,9 @@ jobs:
           await page.waitForFunction(() => document.querySelector('#sqlitePurchaseImeis')?.value === '356789012345671');
           if (!(await page.locator('#sqlitePurchaseEntryStatus').innerText()).includes('IMEI added')) throw new Error('Normalized Stock In did not confirm scanned mobile IMEI.');
           console.log('NORMALIZED STOCK-IN SCANNER TEST PASSED: product barcode selection and mobile IMEI capture.');
+          // Return to browser compatibility mode for legacy page navigation and form smoke tests.
+          // Desktop mode is enabled again below for the explicit SQLite cutover assertions.
+          await page.evaluate(() => document.body.classList.remove('ss-desktop-mode'));
           if (!sectionIds.includes('dashboard')) throw new Error('Dashboard section missing');
           // Test the reported broken page first; only test navigation controls exposed in the current role/location.
           const orderedIds = ['productList', ...sectionIds.filter(id => id !== 'dashboard' && id !== 'transfer' && id !== 'productList')];
