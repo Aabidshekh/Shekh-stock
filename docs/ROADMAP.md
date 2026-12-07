@@ -19,7 +19,7 @@
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
-- [x] Latest Windows x64 installer built successfully in GitHub Actions on 6 December 2026 (run #870, commit `03c493ec7c3c564ac8e6c55d4fe919521df610e8`); 175/175 automated tests passed, dependency audit reported 0 vulnerabilities, and installer artifact `15990090264` was uploaded. The build includes schema v28, branded Windows icon, normalized SQLite business screens, external CSV/XLSX imports, and owner-only manual stock-out/replacement receipts.
+- [x] Latest Windows x64 installer built successfully in GitHub Actions on 7 December 2026 (run #921, product-code commit `e70cbd255ed5f2830a8b50183bca2d12a76dfd3c`); 183/183 automated tests passed, dependency audit reported 0 vulnerabilities, and installer artifact `16058241372` was uploaded (expires 21 December 2026). The latest browser smoke test #301 passed after a test-only compatibility-mode adjustment; `main` remains unchanged.
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
 
 ## Phase 2 — Data migration and source-of-truth transition (internal compatibility work, not a fresh-install requirement)
@@ -250,3 +250,12 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - Windows x64 NSIS installer built and uploaded as artifact `16048552233` (14-day retention; expires 21 December 2026).
 - SQLite backup verification now runs both `quick_check` and `foreign_key_check`; a regression test confirms that a database with orphaned foreign-key rows is rejected as an invalid backup.
 - Current release gates are owner-side Windows acceptance: install/first-run, offline persistence, second-drive backup/restore, two-shop staff isolation, and physical barcode scanner/printer checks. Installer is unsigned because no signing certificate is configured.
+
+
+## Latest verification — 7 December 2026 (run #921 / browser run #301)
+- Windows x64 NSIS build #921 passed on product-code commit `e70cbd255ed5f2830a8b50183bca2d12a76dfd3c`.
+- **183/183 automated tests passed**, with 0 failures and 0 skips; dependency advisory review reported **0 vulnerabilities**.
+- Installer artifact `16058241372` was uploaded and expires 21 December 2026.
+- Browser smoke run #301 passed on application/workflow commit `40b9e9f0df23089df0ea23184b7ce83920ac531f`. The only code change after the product-code build was to the browser test workflow; application source files were unchanged.
+- Audit documentation was refreshed afterward on `desktop-foundation`; `main` remains untouched.
+- Remaining current-release tasks are real Windows owner acceptance: installation/first-run, offline persistence, second-drive backup/restore, two-shop staff isolation and physical barcode scanner/printer checks. Installer remains unsigned until a code-signing certificate is configured.
