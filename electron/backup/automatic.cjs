@@ -10,7 +10,9 @@ function verifySQLiteBackup(filePath) {
   try {
     snapshot = new Database(filePath, { readonly: true, fileMustExist: true });
     const result = snapshot.pragma("quick_check");
-    return Array.isArray(result) && result.length === 1 && result[0].quick_check === "ok";
+    if (!Array.isArray(result) || result.length !== 1 || result[0].quick_check !== "ok") return false;
+    const foreignKeyViolations = snapshot.pragma("foreign_key_check");
+    return Array.isArray(foreignKeyViolations) && foreignKeyViolations.length === 0;
   } catch {
     return false;
   } finally {
