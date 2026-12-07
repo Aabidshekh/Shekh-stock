@@ -72,12 +72,12 @@ test("legacy transaction staging imports immutable sale and purchase history wit
  const {db,close}=fixture(),data=sample();
  data.purchases=[{id:"purchase-old-1",productId:"case-1",location:"Shop 1",supplier:"Supplier A",qty:2,unitPrice:100,reference:"BILL-1",at:"2026-01-02T10:00:00.000Z"}];
  data.sales=[{id:"sale-old-1",invoiceNo:"INV-OLD-1",location:"Shop 1",customer:"Customer A",phone:"9999999999",subtotal:400,discount:0,gstAmount:0,total:400,at:"2026-01-03T10:00:00.000Z",items:[{productId:"case-1",qty:2,unitPrice:200,amount:400,gstRate:0}]}];
- data.returns=[{id:"return-old-1",type:"customer",productId:"case-1",location:"Shop 1",saleId:"sale-old-1",saleItemIndex:0,qty:1,condition:"good"},{id:"return-old-2",type:"customer",productId:"case-1",location:"Shop 1",saleId:"sale-old-1",saleItemIndex:0,qty:1,condition:"damaged"}];
- data.damages=[{id:"damage-old-1",productId:"case-1",location:"Shop 1",qty:1,reason:"Broken",at:"2026-01-04T10:00:00.000Z"}];
+ data.returns=[{id:"return-old-1",type:"customer",productId:"case-1",shop:"Shop 1",saleId:"sale-old-1",saleItemIndex:0,qty:1,condition:"good"},{id:"return-old-2",type:"customer",productId:"case-1",location:"Shop 1",saleId:"sale-old-1",saleItemIndex:0,qty:1,condition:"damaged"}];
+ data.damages=[{id:"damage-old-1",productId:"case-1",shop:"Shop 1",qty:1,reason:"Broken",at:"2026-01-04T10:00:00.000Z"}];
  data.transfers=[{id:"transfer-old-1",productId:"case-1",from:"Shop 1",to:"Main Godown",qty:1,at:"2026-01-05T10:00:00.000Z"}];
- data.stockOuts=[{id:"out-old-1",productId:"case-1",location:"Shop 1",qty:1,method:"manual",at:"2026-01-06T10:00:00.000Z"}];
- data.adjustments=[{id:"adjust-old-1",productId:"case-1",location:"Shop 1",before:3,after:2,reason:"Correction",at:"2026-01-07T10:00:00.000Z"}];
- data.purchaseReturns=[{id:"pr-old-1",purchaseId:"purchase-old-1",productId:"case-1",location:"Shop 1",supplierId:"supplier-1",supplier:"Supplier A",qty:1,unitCost:100,at:"2026-01-08T10:00:00.000Z"}];
+ data.stockOuts=[{id:"out-old-1",productId:"case-1",shop:"Shop 1",qty:1,method:"manual",at:"2026-01-06T10:00:00.000Z"}];
+ data.adjustments=[{id:"adjust-old-1",productId:"case-1",shop:"Shop 1",before:3,after:2,reason:"Correction",at:"2026-01-07T10:00:00.000Z"}];
+ data.purchaseReturns=[{id:"pr-old-1",purchaseId:"purchase-old-1",productId:"case-1",godown:"Shop 1",supplierId:"supplier-1",supplier:"Supplier A",qty:1,unitCost:100,at:"2026-01-08T10:00:00.000Z"}];
  data.suppliers=[{id:"supplier-1",name:"Supplier A"}];
  data.supplierPayments=[{id:"payment-old-1",supplierId:"supplier-1",supplier:"Supplier A",amount:50,mode:"cash",at:"2026-01-04T10:00:00.000Z"}];
  migrateLegacyCatalog(db,data);migrateLegacyStock(db,data);
