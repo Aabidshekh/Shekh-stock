@@ -609,9 +609,25 @@ jobs:
           }
           console.log('NORMALIZED REPORT SOURCE-OF-TRUTH TEST PASSED: SQLite sales, stock, returns, damage and profit replace compatibility records.');
 
+          const leakedCss = await page.evaluate(() => document.body.innerText.includes('body.ss-desktop-mode') || document.body.innerText.includes('Unified operational workspace design.'));
+          if (leakedCss) throw new Error('Application CSS leaked into visible page text.');
+          const designAudit = await page.evaluate(() => ['sales','addProduct','productList','purchase','transfer','stockout','returns','damage','suppliers','reports','settings','backup'].map(id => {
+            const section = document.getElementById(id);
+            const panel = section?.querySelector('.panel');
+            const style = panel ? getComputedStyle(panel) : null;
+            return { id, present: !!section, panel: !!panel, radius: style?.borderRadius || null, background: style?.backgroundColor || null };
+          }));
+          console.log('PAGE DESIGN AUDIT ' + JSON.stringify(designAudit));
+          const visualPages = ['sales','addProduct','productList','purchase','transfer','stockout','returns','damage','suppliers','reports','settings','backup'];
+          for (const id of visualPages) {
+            await page.evaluate(pageId => show(pageId), id);
+            await page.waitForTimeout(80);
+            await page.screenshot({ path: 'shekh-stock-' + id + '.png', fullPage: true });
+          }
+          await page.evaluate(() => show('reports'));
           await page.screenshot({ path: 'shekh-stock-pages-smoke.png', fullPage: true });
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
-          console.log(`Checked navigation across ${sectionIds.length} sections; dashboard excluded from styling assertions.`);
+          console.log(`Checked navigation across ${sectionIds.length} sections and captured ${visualPages.length} page designs; dashboard excluded from styling assertions.`);
           await browser.close();
           NODE
       - name: Upload browser screenshot
@@ -619,5 +635,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: shekh-stock-browser-smoke
-          path: shekh-stock-pages-smoke.png
+          path: shekh-stock-*.png
           if-no-files-found: ignore
