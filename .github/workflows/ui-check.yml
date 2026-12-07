@@ -312,6 +312,8 @@ jobs:
           if (!generatedBatch?.barcode || !/^SHB[A-Z0-9]{12}$/.test(generatedBatch.barcode)) throw new Error('Missing batch barcode was not generated and saved.');
           const barcodeSvg = await page.evaluate(code => code39Svg(code), generatedBatch.barcode);
           if (!barcodeSvg.includes("viewBox='0 0 ") || !barcodeSvg.includes(" 120'") || !barcodeSvg.includes("height='120'")) throw new Error('Barcode bar height / SVG dimensions are not suitable for label printing.');
+          // Switch back to the legacy compatibility UI for this browser-only barcode flow.
+          await page.evaluate(() => document.body.classList.remove('ss-desktop-mode'));
           await page.evaluate(() => show('sales'));
           await page.waitForTimeout(150);
           const cartBeforeBarcodeScan = await page.evaluate(() => saleCart.length);
