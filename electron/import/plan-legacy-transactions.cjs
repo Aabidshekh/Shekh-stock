@@ -160,7 +160,7 @@ function planLegacyTransactions(data) {
       if(sale&&itemIndex>=0){
         const originalItem=rows(sale.items)[itemIndex];
         if(text(record.productId)!==text(originalItem?.productId))blockers.push(label+" product does not match its original sale item.");
-        const key=text(sale.id)+":"+itemIndex;
+        const key=JSON.stringify([text(sale.id),itemIndex]);
         returnedBySaleItem.set(key,(returnedBySaleItem.get(key)||0)+(returnQuantity||0));
       }
     }
@@ -169,9 +169,9 @@ function planLegacyTransactions(data) {
     for (const allocation of rows(record?.batchAllocations ?? record?.originalCostLayers)) checkBatch(allocation?.batchId, label);
   }
   for(const [key,returnedQuantity] of returnedBySaleItem){
-    const [saleId,indexText]=key.split(":");
-    const sale=sales.find(item=>text(item?.id)===saleId),soldQuantity=Number(rows(sale?.items)[Number(indexText)]?.qty??rows(sale?.items)[Number(indexText)]?.quantity);
-    if(returnedQuantity>soldQuantity)blockers.push("Customer returns exceed the quantity sold for sale "+saleId+" item "+(Number(indexText)+1)+".");
+    const [saleId,itemIndex]=JSON.parse(key);
+    const sale=sales.find(item=>text(item?.id)===saleId),soldQuantity=Number(rows(sale?.items)[itemIndex]?.qty??rows(sale?.items)[itemIndex]?.quantity);
+    if(returnedQuantity>soldQuantity)blockers.push("Customer returns exceed the quantity sold for sale "+saleId+" item "+(itemIndex+1)+".");
   }
 
   for (const field of ["damages", "transfers", "stockOuts", "adjustments"]) {
