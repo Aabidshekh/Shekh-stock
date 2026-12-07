@@ -92,7 +92,7 @@ test("legacy transaction staging imports immutable sale and purchase history wit
  assert.equal(db.prepare("SELECT amount_minor FROM supplier_payments WHERE legacy_source_id='payment-old-1'").get().amount_minor,5000);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_returns WHERE legacy_source_id='return-old-1'").get().n,1);
   assert.equal(db.prepare("SELECT item_condition FROM sale_return_items WHERE legacy_source_id='return-old-2'").get().item_condition,"damaged");
-  const returnedDamage=db.prepare("SELECT sale_return_id,sale_return_item_id,quantity FROM damage_records WHERE legacy_source_id='return-old-2'").get();
+  const returnedDamage=db.prepare("SELECT sale_return_id,sale_return_item_id,quantity FROM damage_records WHERE legacy_source_id='customer-return:return-old-2'").get();
   assert.equal(returnedDamage.sale_return_id,db.prepare("SELECT id FROM sale_returns WHERE legacy_source_id='return-old-2'").get().id);
   assert.equal(returnedDamage.quantity,1);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM damage_records WHERE legacy_source_id='damage-old-1'").get().n,1);
