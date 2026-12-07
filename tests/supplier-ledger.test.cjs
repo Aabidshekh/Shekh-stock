@@ -350,3 +350,18 @@ test("schema v27 backfills partial supplier return GST with cumulative paise all
   assert.deepEqual(db.prepare("SELECT tax_minor FROM purchase_return_items ORDER BY id").all().map(row=>row.tax_minor),[18,19,18]);
   db.close();
 });
+
+
+test("commerce rejects unsafe integer quantities before writing purchases or invoices", async () => {
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner",password:TEST_PASSWORD})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('p1','USB Cable','accessory',500)").run();
+  const commerce=createCommerceService(db,auth),unsafe=Number.MAX_SAFE_INTEGER+1;
+  assert.throws(()=>commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"p1",quantity:unsafe,unitCostMinor:1}]}),/invalid product, quantity or purchase price/i);
+  assert.throws(()=>commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"p1",quantity:unsafe,unitPriceMinor:500}]}),/invalid product, quantity or price/i);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchases").get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sales").get().n,0);
+  db.close();
+});
