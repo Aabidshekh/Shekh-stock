@@ -811,9 +811,11 @@ function createCommerceService(db, auth) {
       dailyProfit=db.prepare(`WITH daily_sales AS (
         SELECT date(s.created_at) AS day,
           COALESCE(SUM(s.taxable_total_minor),0) AS revenue_minor,
-          COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN si.quantity*si.unit_cost_minor ELSE 0 END),0) AS cogs_minor,
-          COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN 0 ELSE si.quantity END),0) AS unverified_units
-        FROM sales s LEFT JOIN sale_items si ON si.sale_id=s.id
+          COALESCE(SUM((SELECT COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN si.quantity*si.unit_cost_minor ELSE 0 END),0)
+            FROM sale_items si WHERE si.sale_id=s.id)),0) AS cogs_minor,
+          COALESCE(SUM((SELECT COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN 0 ELSE si.quantity END),0)
+            FROM sale_items si WHERE si.sale_id=s.id)),0) AS unverified_units
+        FROM sales s
         WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))
         GROUP BY date(s.created_at)
       ), allocated_return_items AS (
