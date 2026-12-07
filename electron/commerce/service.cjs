@@ -712,11 +712,11 @@ function createCommerceService(db, auth) {
     const returns=db.prepare(`WITH allocated_returns AS (
       SELECT ri.quantity,ri.item_condition,ri.unit_cost_minor,si.cost_status,
         CAST(ROUND(1.0*SUM(ri.quantity) OVER (
-          PARTITION BY ri.sale_item_id ORDER BY ri.created_at,ri.rowid
+          PARTITION BY ri.sale_item_id ORDER BY r.created_at,ri.rowid
           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
         )*si.taxable_line_minor/si.quantity) AS INTEGER)
         - CAST(ROUND(1.0*(SUM(ri.quantity) OVER (
-          PARTITION BY ri.sale_item_id ORDER BY ri.created_at,ri.rowid
+          PARTITION BY ri.sale_item_id ORDER BY r.created_at,ri.rowid
           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
         )-ri.quantity)*si.taxable_line_minor/si.quantity) AS INTEGER) AS revenue_credit_minor,
         r.location_id,r.created_at
@@ -819,11 +819,11 @@ function createCommerceService(db, auth) {
       ), allocated_return_items AS (
         SELECT sri.quantity,sri.item_condition,sri.unit_cost_minor,si.cost_status,
           CAST(ROUND(1.0*SUM(sri.quantity) OVER (
-            PARTITION BY sri.sale_item_id ORDER BY sri.created_at,sri.rowid
+            PARTITION BY sri.sale_item_id ORDER BY sr.created_at,sri.rowid
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
           )*si.taxable_line_minor/si.quantity) AS INTEGER)
           - CAST(ROUND(1.0*(SUM(sri.quantity) OVER (
-            PARTITION BY sri.sale_item_id ORDER BY sri.created_at,sri.rowid
+            PARTITION BY sri.sale_item_id ORDER BY sr.created_at,sri.rowid
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
           )-sri.quantity)*si.taxable_line_minor/si.quantity) AS INTEGER) AS revenue_credit_minor,
           date(sr.created_at) AS day,sr.location_id,sr.created_at
