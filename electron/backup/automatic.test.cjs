@@ -207,6 +207,40 @@ test("automatic backup destination and retention can be changed safely", async (
   }
 });
 
+test("changing retention prunes old snapshots even when today's backup already exists", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-retention-"));
+  const calls = [];
+  for (const date of ["2026-11-24","2026-11-25","2026-11-26","2026-11-27"]) {
+    await fs.writeFile(path.join(directory, `automatic-${date}.sqlite`), "valid");
+  }
+  await fs.writeFile(path.join(directory, "manual-backup.sqlite"), "manual");
+  const service = createAutomaticBackupService({
+    database: { backup: async target => { calls.push(target); await fs.writeFile(target, "valid"); } },
+    backupDirectory: directory,
+    retentionDays: 30,
+    verifyBackup: async target => (await fs.readFile(target, "utf8")) === "valid",
+    clock: () => new Date("2026-12-08T10:00:00.000Z")
+  });
+  try {
+    const first = await service.runIfDue();
+    assert.equal(first.skipped, false);
+    await service.configure({ directory, retentionDays: 3 });
+    const result = await service.runIfDue();
+    assert.equal(result.skipped, true);
+    assert.equal(result.reason, "today-backup-already-exists");
+    assert.equal(calls.length, 1, "Retention changes must not create a duplicate daily snapshot");
+    const names = (await fs.readdir(directory)).sort();
+    assert.deepEqual(names.filter(name => name.startsWith("automatic-")), [
+      "automatic-2026-11-27.sqlite",
+      "automatic-2026-12-08.sqlite"
+    ].slice(-3));
+    assert.ok(names.includes("manual-backup.sqlite"));
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+
 test("automatic backup configuration rejects relative paths and unsafe retention", async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-config-invalid-"));
   const service = createAutomaticBackupService({
