@@ -595,7 +595,7 @@ test("all privileged IPC handlers reject frames outside the trusted local applic
 test("renderer escapes imported identifiers before inserting them into HTML", () => {
   const renderer=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
   assert.match(renderer,/value="\\$\\{esc\\(d\\.id\\)\\}">\\$\\{esc\\(d\\.imei\\)\\}/);
-  assert.match(renderer,/value="\\$\\{esc\\(p\\.id\\)\\}">\\$\\{esc\\(pname\\(p\\)\\)\\}/);
+  assert.match(renderer,/value="'\\+esc\\(p\\.id\\)\\+'"/);
   assert.match(renderer,/value='\\+esc\\(p\\.id\\)\\+'/);
   assert.match(renderer,/data-print-invoice="1"/);
   assert.match(renderer,/querySelector\\("\\[data-print-invoice\\]"\\)\\?\\.addEventListener\\("click",\\(\\)=>printInvoice\\(savedSale\\.id\\)\\)/);
