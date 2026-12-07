@@ -44,12 +44,13 @@ function createInventoryService(db, auth) {
       const source = getLocation.get(fromLocationId);
       if (!source) throw new Error("Source location is invalid.");
       const current = getBalance.get(productId, fromLocationId)?.quantity || 0;
-      if (current < quantity) throw new Error("Insufficient stock at source location.");
+      if (!Number.isSafeInteger(current - quantity) || current < quantity) throw new Error("Insufficient stock at source location.");
       setBalance.run(productId, fromLocationId, current - quantity);
     }
     if (toLocationId) {
       if (!getLocation.get(toLocationId)) throw new Error("Destination location is invalid.");
       const current = getBalance.get(productId, toLocationId)?.quantity || 0;
+      if (!Number.isSafeInteger(current + quantity)) throw new Error("Destination stock exceeds the supported quantity limit.");
       setBalance.run(productId, toLocationId, current + quantity);
       db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(productId,toLocationId);
       db.prepare("INSERT OR IGNORE INTO catalog_categories(id,location_id,name,created_by) VALUES (?,?,?,?)")
