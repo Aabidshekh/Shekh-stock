@@ -52,7 +52,7 @@ Last fully verified Windows product build before the 7 December code-hardening u
 - Browser smoke run #290 passed on the associated UI commit.
 - Installer is unsigned because no code-signing certificate is configured.
 
-On 7 December, a follow-up code review tightened trusted IPC to the exact local main frame and escaped dynamic identifiers inserted into legacy HTML templates. Regression tests were added. The CI rerun for those changes must pass before treating that hardening update as verified. Check the [GitHub Actions history](https://github.com/Aabidshekh/Shekh-stock/actions) for the newest run.
+On 7 December, a follow-up code review tightened trusted IPC to the exact local main frame and escaped dynamic identifiers inserted into legacy HTML templates. Regression tests were added. GitHub Actions run #882 on commit `8a902235a568d8d9c0c6ab9d62e1b12fc81475e0` has passed automated tests and dependency review; the Windows installer build is still running. Treat the complete hardening update as verified only after installer packaging succeeds. Check the [GitHub Actions history](https://github.com/Aabidshekh/Shekh-stock/actions) for the final result.
 
 Automated CI and browser smoke tests do not replace real Windows PC acceptance.
 
