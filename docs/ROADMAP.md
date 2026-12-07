@@ -242,3 +242,11 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - Legacy migration fixes: damaged customer returns create linked damage records; shop/godown aliases are normalized; product mismatch, invalid IMEI return quantity, invalid condition and aggregate over-return are blocked; reconciliation checks the damaged-return link and quantity.
 - Restore safety regression: if the pre-restore safety backup cannot be verified, restore aborts while the active database remains open and unchanged.
 - Remaining release gates are real-PC acceptance only for this phase: Windows install/first-run, offline persistence, second-drive backup/restore, two-shop staff isolation, and physical scanner/printer checks. Do not claim production-ready until these pass.
+
+
+## Verification update — 7 December 2026 (run #916)
+- Latest verified commit: `4e13e0860d8294541b78dfb0e0efdf4382dc72e4` on `desktop-foundation`; `main` remains untouched.
+- **183/183 automated tests passed** (0 failures, 0 skipped); dependency advisory review reported **0 vulnerabilities**.
+- Windows x64 NSIS installer built and uploaded as artifact `16048552233` (14-day retention; expires 21 December 2026).
+- SQLite backup verification now runs both `quick_check` and `foreign_key_check`; a regression test confirms that a database with orphaned foreign-key rows is rejected as an invalid backup.
+- Current release gates are owner-side Windows acceptance: install/first-run, offline persistence, second-drive backup/restore, two-shop staff isolation, and physical barcode scanner/printer checks. Installer is unsigned because no signing certificate is configured.
