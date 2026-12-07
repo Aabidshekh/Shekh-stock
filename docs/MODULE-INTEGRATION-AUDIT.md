@@ -100,3 +100,15 @@ Rules:
 - New renderer regression coverage verifies the dedicated staff workspace does not expose owner-only mutation controls.
 - Browser smoke run #290 on commit `8031464d1a49c2eec43be55c3b5d62d7d0147733` passed.
 - Software-side source-of-truth cutover and current business-level role/location audit are complete. Real Windows PC acceptance remains outstanding and is intentionally left to the owner.
+
+
+## Code review update — 7 December 2026
+
+- [x] Tighten Electron IPC sender validation: privileged calls now require both the exact local `index.html` URL and identity with the WebContents main frame; child frames cannot satisfy the trusted-frame check.
+- [x] Escape dynamic product IDs, device IDs and IMEIs before inserting them into compatibility-renderer HTML templates; invoice print now binds the saved sale ID through a data attribute and event listener rather than interpolating it into inline JavaScript.
+- [x] Add regression coverage for the trusted main-frame guard and renderer identifier escaping.
+- [x] Fix automatic backup retention when the current day's verified snapshot already exists: a retention-setting change now prunes old automatic snapshots without creating a duplicate daily backup. Add a regression test for changing retention in the same backup directory.
+- [ ] Verify the combined IPC, renderer escaping and backup-retention changes in the latest Windows CI run before treating this audit patch as release-verified.
+- [ ] Real Windows PC acceptance remains outstanding: installation/first-run, offline persistence, second-drive backup/restore, two-shop isolation and physical barcode scanner/printer tests.
+
+Known hardening limitation: the renderer is still a single HTML file with embedded scripts/styles, so its CSP permits `unsafe-inline`. The Electron main-frame IPC boundary, sandbox and context isolation are enforced, but a stricter nonce/hash or external-script refactor remains a separate security improvement.
