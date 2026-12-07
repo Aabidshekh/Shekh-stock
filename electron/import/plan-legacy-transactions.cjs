@@ -73,9 +73,13 @@ function planLegacyTransactions(data) {
   for (const [index, item] of purchases.entries()) {
     const label = "Purchase row " + (index + 1);
     checkProduct(item, label); checkLocation(item, label); checkDate(item?.at??item?.createdAt,label,blockers);
-    positiveQuantity(item?.qty ?? item?.quantity, label, blockers);
+    const quantity=positiveQuantity(item?.qty ?? item?.quantity, label, blockers);
     const price = amount(item?.unitPrice ?? item?.unitCost, label + " unit cost", blockers, true);
-    if (price !== null) purchaseValueMinor += price * Number(item?.qty ?? item?.quantity);
+    if(price!==null&&quantity!==null){
+      const lineValue=price*quantity;
+      if(!Number.isSafeInteger(lineValue))blockers.push(label+" line value exceeds the safe invoice amount.");
+      else {purchaseValueMinor+=lineValue;if(!Number.isSafeInteger(purchaseValueMinor))blockers.push("Total purchase value exceeds the safe migration amount.");}
+    }
     const purchaseGst = Number(item?.gstPercent ?? item?.gstRate ?? 0);
     if (!Number.isFinite(purchaseGst) || purchaseGst < 0 || purchaseGst > 100) blockers.push(label + " has an invalid GST percentage.");
     checkBatch(item?.batchId, label);
@@ -90,7 +94,7 @@ function planLegacyTransactions(data) {
     const label = "Sale " + (text(sale?.invoiceNo) || text(sale?.id) || (index + 1));
     checkLocation(sale, label); checkDate(sale?.at??sale?.createdAt,label,blockers);
     const storedTotal=amount(sale?.total,label+" total",blockers);
-    if(storedTotal!==null)salesInvoiceTotalMinor+=storedTotal;
+    if(storedTotal!==null){salesInvoiceTotalMinor+=storedTotal;if(!Number.isSafeInteger(salesInvoiceTotalMinor))blockers.push("Total legacy sales invoice value exceeds the safe migration amount.");}
     const items = rows(sale?.items);
     if (!items.length) blockers.push(label + " has no sale items.");
     for (const [itemIndex, item] of items.entries()) {
@@ -98,7 +102,11 @@ function planLegacyTransactions(data) {
       checkProduct(item, itemLabel);
       const qty = positiveQuantity(item?.qty ?? item?.quantity, itemLabel, blockers);
       const price = amount(item?.unitPrice, itemLabel + " unit price", blockers, true);
-      if (qty !== null && price !== null) salesValueMinor += qty * price;
+      if(qty!==null&&price!==null){
+        const lineValue=qty*price;
+        if(!Number.isSafeInteger(lineValue))blockers.push(itemLabel+" line value exceeds the safe invoice amount.");
+        else {salesValueMinor+=lineValue;if(!Number.isSafeInteger(salesValueMinor))blockers.push("Total legacy sales line value exceeds the safe migration amount.");}
+      }
       if(item?.amount!==undefined&&item?.amount!==null&&item?.amount!==""){
         const storedLineAmount=amount(item.amount,itemLabel+" amount",blockers,true);
         if(qty!==null&&price!==null&&storedLineAmount!==null&&storedLineAmount!==qty*price)blockers.push(itemLabel+" amount does not match quantity multiplied by unit price.");
