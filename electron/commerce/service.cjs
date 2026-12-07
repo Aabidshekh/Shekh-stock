@@ -239,6 +239,7 @@ function createCommerceService(db, auth) {
           if (item.batchId && batch.id!==item.batchId) continue;
           db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(take,batch.id);
           unitCost += take*batch.unit_cost_minor;
+          if(!Number.isSafeInteger(unitCost))throw new Error("Sale cost total exceeds the supported money limit.");
           remaining -= take;
         }
         if (remaining>0) {
@@ -246,6 +247,7 @@ function createCommerceService(db, auth) {
           throw new Error("Stock batches are missing for this product. Reconcile opening stock before sale.");
         }
         unitCost=Math.round(unitCost/item.quantity);
+        if(!Number.isSafeInteger(unitCost))throw new Error("Sale unit cost exceeds the supported money limit.");
       }
       const lineTotal=taxLines[itemIndex].total;
       db.prepare(`INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,taxable_line_minor,price_includes_gst)
@@ -352,7 +354,7 @@ function createCommerceService(db, auth) {
     } else {
       let remaining=input.quantity,cost=0;
       const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(p.id,locationId);
-      for(const batch of batches){if(remaining<=0)break;const take=Math.min(remaining,batch.quantity_remaining);db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(take,batch.id);cost+=take*batch.unit_cost_minor;remaining-=take;}
+      for(const batch of batches){if(remaining<=0)break;const take=Math.min(remaining,batch.quantity_remaining);db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(take,batch.id);cost+=take*batch.unit_cost_minor;if(!Number.isSafeInteger(cost))throw new Error("Damage cost total exceeds the supported money limit.");remaining-=take;}
       if(remaining>0) throw new Error("Stock batches are missing. Reconcile opening stock before recording damage.");
       unitCost=Math.round(cost/input.quantity);
     }
