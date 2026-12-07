@@ -615,7 +615,7 @@ jobs:
             const section = document.getElementById(id);
             const panel = section?.querySelector('.panel');
             const style = panel ? getComputedStyle(panel) : null;
-            return { id, present: !!section, panel: !!panel, radius: style?.borderRadius || null, background: style?.backgroundColor || null };
+            const sectionStyle = section ? getComputedStyle(section) : null; const panelStyle = panel ? getComputedStyle(panel) : null; return { id, present: !!section, active: section?.classList.contains('active') || false, sectionDisplay: sectionStyle?.display || null, sectionVisibility: sectionStyle?.visibility || null, sectionHeight: section?.getBoundingClientRect().height || 0, text: (section?.innerText || '').slice(0,180), panel: !!panel, panelDisplay: panelStyle?.display || null, panelHeight: panel?.getBoundingClientRect().height || 0, radius: style?.borderRadius || null, background: style?.backgroundColor || null };
           }));
           console.log('PAGE DESIGN AUDIT ' + JSON.stringify(designAudit));
           const visualPages = ['sales','addProduct','productList','purchase','transfer','stockout','returns','damage','suppliers','reports','settings','backup'];
