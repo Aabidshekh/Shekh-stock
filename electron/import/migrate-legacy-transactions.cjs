@@ -187,7 +187,7 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
   const adjustmentNetQuantity=sumQuantity(data.adjustments,a=>Number(a.after)-Number(a.before));
   const purchaseReturnQuantity=sumQuantity(data.purchaseReturns,r=>r.qty??r.quantity??1);
   const supplierPaymentAmountMinor=sumQuantity(data.supplierPayments,p=>minor(p.amount));
-  const counts={purchases:rows(data.purchases).length,purchaseItems:rows(data.purchases).length,sales:rows(data.sales).length,saleItems:rows(data.sales).reduce((n,s)=>n+rows(s.items).length,0),supplierPayments:rows(data.supplierPayments).length,customerReturns,customerReturnItems,damages:rows(data.damages).length,transfers:rows(data.transfers).length,transferItems:rows(data.transfers).length,stockOuts:rows(data.stockOuts).length,stockOutItems:rows(data.stockOuts).length,adjustments:rows(data.adjustments).length,adjustmentItems:rows(data.adjustments).length,purchaseReturns:rows(data.purchaseReturns).length,purchaseReturnItems:rows(data.purchaseReturns).length,archivedRecords,purchaseLineValueMinor,purchaseTotalMinor,saleLineValueMinor,salesTotalMinor,salesTaxableTotalMinor,saleTaxableLineMinor,purchaseQuantity,saleQuantity,customerReturnQuantity,damageQuantity,transferQuantity,stockOutQuantity,adjustmentNetQuantity,purchaseReturnQuantity,supplierPaymentAmountMinor};
+  const counts={purchases:rows(data.purchases).length,purchaseItems:rows(data.purchases).length,sales:rows(data.sales).length,saleItems:rows(data.sales).reduce((n,s)=>n+rows(s.items).length,0),supplierPayments:rows(data.supplierPayments).length,customerReturns,customerReturnItems,damagedReturnDamage:rows(data.returns).filter(r=>r?.type==="customer"&&String(r.condition||r.itemCondition||"good").toLowerCase()==="damaged").length,damages:rows(data.damages).length,transfers:rows(data.transfers).length,transferItems:rows(data.transfers).length,stockOuts:rows(data.stockOuts).length,stockOutItems:rows(data.stockOuts).length,adjustments:rows(data.adjustments).length,adjustmentItems:rows(data.adjustments).length,purchaseReturns:rows(data.purchaseReturns).length,purchaseReturnItems:rows(data.purchaseReturns).length,archivedRecords,purchaseLineValueMinor,purchaseTotalMinor,saleLineValueMinor,salesTotalMinor,salesTaxableTotalMinor,saleTaxableLineMinor,purchaseQuantity,saleQuantity,customerReturnQuantity,damageQuantity,transferQuantity,stockOutQuantity,adjustmentNetQuantity,purchaseReturnQuantity,supplierPaymentAmountMinor};
   db.prepare("INSERT INTO legacy_normalization_phases(import_id,phase,source_hash,record_count,details_json) VALUES (?,'transactions',?,?,?)").run(importId,sourceHash,counts.purchases+counts.sales+counts.supplierPayments+archivedRecords,JSON.stringify(counts));
   db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,details_json) VALUES (?,?,?,?,?)").run(stable("legacy-transaction-audit",importId),actorUserId,"legacy_transactions_staged","legacy_transactions",JSON.stringify({importId,counts,stockUnchanged:true}));
   return counts;
@@ -206,6 +206,7 @@ function reconcileLegacyTransactions(db,data){
   supplierPayments:rows(data.supplierPayments).map(x=>String(x.id)),
   customerReturns:rows(data.returns).filter(x=>x?.type==="customer").map(x=>String(x.id)),
   customerReturnItems:rows(data.returns).filter(x=>x?.type==="customer").map(x=>String(x.id)),
+   damagedReturnDamage:rows(data.returns).filter(x=>x?.type==="customer"&&String(x.condition||x.itemCondition||"good").toLowerCase()==="damaged").map(x=>String(x.id)),
   damages:rows(data.damages).map(x=>String(x.id)),transfers:rows(data.transfers).map(x=>String(x.id)),
   transferItems:rows(data.transfers).map(x=>String(x.id)),stockOuts:rows(data.stockOuts).map(x=>String(x.id)),
   stockOutItems:rows(data.stockOuts).map(x=>String(x.id)),adjustments:rows(data.adjustments).map(x=>String(x.id)),
@@ -218,7 +219,7 @@ function reconcileLegacyTransactions(db,data){
   purchases:countBySource("purchases","purchases"),purchaseItems:countBySource("purchase_items","purchaseItems"),
   sales:countBySource("sales","sales"),saleItems:countBySource("sale_items","saleItems"),
   supplierPayments:countBySource("supplier_payments","supplierPayments"),
-  customerReturns:countBySource("sale_returns","customerReturns"),customerReturnItems:countBySource("sale_return_items","customerReturnItems"),
+  customerReturns:countBySource("sale_returns","customerReturns"),customerReturnItems:countBySource("sale_return_items","customerReturnItems"),damagedReturnDamage:countBySource("damage_records","damagedReturnDamage"),
   damages:countBySource("damage_records","damages"),transfers:countBySource("transfers","transfers"),transferItems:countBySource("transfer_items","transferItems"),
   stockOuts:countBySource("stock_outs","stockOuts"),stockOutItems:countBySource("stock_out_items","stockOutItems"),
   adjustments:countBySource("stock_adjustments","adjustments"),adjustmentItems:countBySource("stock_adjustment_items","adjustmentItems"),
