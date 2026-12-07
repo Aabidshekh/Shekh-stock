@@ -111,7 +111,7 @@ test("legacy transaction staging imports immutable sale and purchase history wit
  db.prepare("INSERT INTO supplier_payments(id,supplier_name_snapshot,amount_minor,legacy_source_id) VALUES (?,?,?,?)").run("unrelated-payment","Other Supplier",99900,"another-import-payment");
  const gstReconciliation=reconcileLegacyTransactions(db,data);assert.equal(gstReconciliation.ready,true,gstReconciliation.blockers.join("\n"));
  db.exec("DROP TRIGGER completed_sale_items_readonly_update; DROP TRIGGER immutable_legacy_damage_update;");
- db.prepare("UPDATE sale_items SET quantity=2 WHERE legacy_source_id='sale-old-1:0'").run();
+ db.prepare("UPDATE sale_items SET quantity=3 WHERE legacy_source_id='sale-old-1:0'").run();
  const changedSaleQuantity=reconcileLegacyTransactions(db,data);
  assert.equal(changedSaleQuantity.ready,false);
  assert.match(changedSaleQuantity.blockers.join(" "),/saleQuantity total mismatch/);
