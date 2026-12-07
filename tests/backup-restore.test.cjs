@@ -76,3 +76,19 @@ test("restore rolls back to the original database if activation of the verified 
  assert.equal(verifySQLiteBackup(path.join(backupDir,(await fs.readdir(backupDir)).find(name=>name.startsWith("before-restore-")))),true);
  reopened.close();await fs.rm(root,{recursive:true,force:true});
 });
+
+
+test("restore stops before closing the active database when its safety backup cannot be verified",async()=>{
+ const root=await temp(),activeDir=path.join(root,"active"),sourceDir=path.join(root,"source"),backupDir=path.join(root,"backups");
+ const active=openDatabase(activeDir),source=openDatabase(sourceDir);
+ active.db.prepare("INSERT INTO app_kv(key,value) VALUES ('restore-check','keep-active')").run();
+ source.db.prepare("INSERT INTO app_kv(key,value) VALUES ('restore-check','replacement')").run();
+ const sourcePath=path.join(root,"selected.sqlite");await source.backup(sourcePath);source.close();
+ let verification=0;
+ const verifyBackup=filePath=>++verification===4?false:verifySQLiteBackup(filePath);
+ await assert.rejects(restoreDatabaseFromBackup({sourcePath,database:active,backupDirectory:backupDir,verifyBackup}),/Safety backup.*failed verification/);
+ assert.equal(verification,4);
+ assert.equal(active.db.open,true);
+ assert.equal(active.db.prepare("SELECT value FROM app_kv WHERE key='restore-check'").get().value,"keep-active");
+ active.close();await fs.rm(root,{recursive:true,force:true});
+});
