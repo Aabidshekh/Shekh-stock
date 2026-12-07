@@ -2,9 +2,9 @@
 
 Last reviewed: 7 December 2026  
 Branch: `desktop-foundation`  
-Branch head includes documentation-only audit updates after tested application/workflow commit `40b9e9f0df23089df0ea23184b7ce83920ac531f`.  
-Database schema: **28**  
-Latest verified Windows product-code build: run #921, commit `e70cbd255ed5f2830a8b50183bca2d12a76dfd3c` (183/183 tests; 0 dependency vulnerabilities). Latest browser smoke: run #301, application/workflow commit `40b9e9f0df23089df0ea23184b7ce83920ac531f` (passed; subsequent commits only updated audit documentation). The only change after the Windows build commit was the browser-test workflow compatibility adjustment; application source files were unchanged.
+Branch head: `0d5e20db57104d13a1ff259a4da4b7368f33bad1` (latest change is browser-test diagnostics only); latest tested application/style commit: `cc2ea06c`.
+Database schema: **28**
+Latest verified Windows product-code build: run #930, commit `cc2ea06c` (183/183 tests; 0 dependency vulnerabilities); installer artifact `16089348795` uploaded. Latest browser smoke: run #316, branch head `0d5e20db` (passed; 23 sections navigated, 12 page screenshots captured, all renderer scripts parsed, no browser runtime errors). The installer remains unsigned because no code-signing certificate is configured.
 
 ## 1. Runtime architecture
 
@@ -119,3 +119,8 @@ Other known limitations:
 ## 7. Later phases
 
 Central-server connectivity, remote multi-shop synchronization, Android, iPhone, the separate Repairing Workspace and multi-business profiles are deliberately outside the current Windows release gate.
+
+
+## 7. UI design baseline
+
+The operational-page design pass now applies a consistent Windows workspace system to forms, cards, tables, page headings and responsive layouts. Dashboard styling is explicitly excluded. The approved Sale workspace, Product List and Add Product retain their dedicated layouts. Browser smoke captures cover Sale, Add Product, Product List, Purchase, Transfer, Stock Out, Returns, Damage, Suppliers, Reports, Settings and Backup. Page-specific interaction refinements and real-PC visual acceptance remain separate from this shared styling pass.
