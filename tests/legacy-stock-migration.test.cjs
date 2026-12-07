@@ -71,8 +71,8 @@ test("legacy stock migration refuses mismatched batches and leaves balances unto
 test("legacy transaction staging imports immutable sale and purchase history without changing stock",()=>{
  const {db,close}=fixture(),data=sample();
  data.purchases=[{id:"purchase-old-1",productId:"case-1",location:"Shop 1",supplier:"Supplier A",qty:2,unitPrice:100,reference:"BILL-1",at:"2026-01-02T10:00:00.000Z"}];
- data.sales=[{id:"sale-old-1",invoiceNo:"INV-OLD-1",location:"Shop 1",customer:"Customer A",phone:"9999999999",subtotal:200,discount:0,gstAmount:0,total:200,at:"2026-01-03T10:00:00.000Z",items:[{productId:"case-1",qty:1,unitPrice:200,amount:200,gstRate:0}]}];
- data.returns=[{id:"return-old-1",type:"customer",productId:"case-1",location:"Shop 1",saleId:"sale-old-1",saleItemIndex:0,qty:1,condition:"good"}];
+ data.sales=[{id:"sale-old-1",invoiceNo:"INV-OLD-1",location:"Shop 1",customer:"Customer A",phone:"9999999999",subtotal:400,discount:0,gstAmount:0,total:400,at:"2026-01-03T10:00:00.000Z",items:[{productId:"case-1",qty:2,unitPrice:200,amount:400,gstRate:0}]}];
+ data.returns=[{id:"return-old-1",type:"customer",productId:"case-1",location:"Shop 1",saleId:"sale-old-1",saleItemIndex:0,qty:1,condition:"good"},{id:"return-old-2",type:"customer",productId:"case-1",location:"Shop 1",saleId:"sale-old-1",saleItemIndex:0,qty:1,condition:"damaged"}];
  data.damages=[{id:"damage-old-1",productId:"case-1",location:"Shop 1",qty:1,reason:"Broken",at:"2026-01-04T10:00:00.000Z"}];
  data.transfers=[{id:"transfer-old-1",productId:"case-1",from:"Shop 1",to:"Main Godown",qty:1,at:"2026-01-05T10:00:00.000Z"}];
  data.stockOuts=[{id:"out-old-1",productId:"case-1",location:"Shop 1",qty:1,method:"manual",at:"2026-01-06T10:00:00.000Z"}];
@@ -91,12 +91,17 @@ test("legacy transaction staging imports immutable sale and purchase history wit
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchase_items WHERE legacy_source_id IS NOT NULL").get().n,1);
  assert.equal(db.prepare("SELECT amount_minor FROM supplier_payments WHERE legacy_source_id='payment-old-1'").get().amount_minor,5000);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_returns WHERE legacy_source_id='return-old-1'").get().n,1);
+  assert.equal(db.prepare("SELECT item_condition FROM sale_return_items WHERE legacy_source_id='return-old-2'").get().item_condition,"damaged");
+  const returnedDamage=db.prepare("SELECT sale_return_id,sale_return_item_id,quantity FROM damage_records WHERE legacy_source_id='return-old-2'").get();
+  assert.equal(returnedDamage.sale_return_id,db.prepare("SELECT id FROM sale_returns WHERE legacy_source_id='return-old-2'").get().id);
+  assert.equal(returnedDamage.quantity,1);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM damage_records WHERE legacy_source_id='damage-old-1'").get().n,1);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transfers WHERE legacy_source_id='transfer-old-1'").get().n,1);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_outs WHERE legacy_source_id='out-old-1'").get().n,1);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustments WHERE legacy_source_id='adjust-old-1'").get().n,1);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchase_returns WHERE legacy_source_id='pr-old-1'").get().n,1);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_return_items WHERE legacy_source_id='return-old-1'").get().n,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_return_items WHERE legacy_source_id IN ('return-old-1','return-old-2')").get().n,2);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transfer_items WHERE legacy_source_id='transfer-old-1'").get().n,1);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_out_items WHERE legacy_source_id='out-old-1'").get().n,1);
  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustment_items WHERE legacy_source_id='adjust-old-1'").get().n,1);
