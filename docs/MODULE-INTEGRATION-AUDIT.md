@@ -2,7 +2,7 @@
 
 Current snapshot: 7 December 2026  
 Branch: `desktop-foundation`  
-Branch head: `b54ff3936b6db0f9d020466760d6eeb241770e26` (guided operational form headings)  
+Latest application commit: `b54ff3936b6db0f9d020466760d6eeb241770e26` (guided operational form headings); documentation audit commits follow  
 Latest verified Windows product-code build: run #932, commit `b54ff393`  
 Latest successful browser smoke test: run #317, commit `f2ce7b52` (latest additional step headers are undergoing a further visual check)
 
