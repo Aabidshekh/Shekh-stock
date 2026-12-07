@@ -115,7 +115,7 @@ test("legacy transaction staging imports immutable sale and purchase history wit
  const changedSaleQuantity=reconcileLegacyTransactions(db,data);
  assert.equal(changedSaleQuantity.ready,false);
  assert.match(changedSaleQuantity.blockers.join(" "),/saleQuantity total mismatch/);
- db.prepare("UPDATE sale_items SET quantity=1 WHERE legacy_source_id='sale-old-1:0'").run();
+ db.prepare("UPDATE sale_items SET quantity=2 WHERE legacy_source_id='sale-old-1:0'").run();
  db.prepare("UPDATE damage_records SET quantity=2 WHERE legacy_source_id='damage-old-1'").run();
  const changedDamageQuantity=reconcileLegacyTransactions(db,data);
  assert.equal(changedDamageQuantity.ready,false);
