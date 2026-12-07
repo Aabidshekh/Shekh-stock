@@ -2,12 +2,14 @@
 
 Current snapshot: 7 December 2026  
 Branch: `desktop-foundation`  
-Latest verified Windows product build: run #916, commit `4e13e0860d8294541b78dfb0e0efdf4382dc72e4`  
-Latest browser smoke test: run #290, commit `8031464d1a49c2eec43be55c3b5d62d7d0147733`
+Latest branch head: `40b9e9f0df23089df0ea23184b7ce83920ac531f`  
+Latest verified Windows product-code build: run #921, commit `e70cbd255ed5f2830a8b50183bca2d12a76dfd3c`  
+Latest browser smoke test: run #301, branch head `40b9e9f0df23089df0ea23184b7ce83920ac531f`
 
 ## Release baseline
 
-- Windows CI run #916 completed successfully: **183/183 automated tests passed**, dependency advisory review reported 0 vulnerabilities, and the Windows x64 NSIS installer was built and uploaded as artifact `16048552233` (14-day retention).
+- Windows CI run #921 completed successfully: **183/183 automated tests passed**, dependency advisory review reported 0 vulnerabilities, and the Windows x64 NSIS installer was built and uploaded as artifact `16058241372` (14-day retention; expires 21 December 2026).
+- Browser smoke run #301 completed successfully on branch head `40b9e9f0df23089df0ea23184b7ce83920ac531f`. The test-only compatibility-mode adjustment is limited to the browser workflow; the Windows application source was unchanged.
 - Browser smoke run #290 completed successfully. It covers protected navigation, normalized Stock In barcode/IMEI entry, product creation/editing, batch-barcode sale scanning, mobile opening stock, barcode labels, location-scoped category CRUD, supplier directory, dashboard/report SQLite summaries, desktop transaction cutover and catalog hydration after restore.
 - Restore hydration verifies that products, locations, batches, accessory balances, IMEI devices, and category-location visibility are reloaded from SQLite.
 - The installer is unsigned because no code-signing certificate is configured.
@@ -132,3 +134,12 @@ Known hardening limitation: the renderer is still a single HTML file with embedd
 - Windows x64 NSIS installer built and uploaded as artifact `16048552233` (14-day retention; expires 21 December 2026).
 - SQLite backup verification now checks both `quick_check` and `foreign_key_check`; regression test proves a structurally sound SQLite file with orphaned foreign-key rows is rejected as an invalid backup.
 - Installer remains unsigned because no code-signing certificate is configured. Real Windows install/first-run, offline persistence, second-drive backup/restore, two-shop staff isolation, and physical barcode scanner/printer tests remain owner-side acceptance gates.
+
+
+## Verification update — 7 December 2026 (run #921 / browser run #301)
+
+- Latest branch head: `40b9e9f0df23089df0ea23184b7ce83920ac531f`; `main` remains unchanged.
+- Windows product-code build #921 used commit `e70cbd255ed5f2830a8b50183bca2d12a76dfd3c`: **183/183 automated tests passed**, dependency advisory review reported **0 vulnerabilities**, and Windows x64 NSIS installer artifact `16058241372` was uploaded (expires 21 December 2026).
+- Browser smoke run #301 passed at branch head `40b9e9f0df23089df0ea23184b7ce83920ac531f`.
+- The immediately preceding browser failures were traced to a test-only mismatch: a legacy barcode scan field is intentionally hidden in Windows desktop mode. The browser workflow now switches to compatibility mode for that legacy-only test; application code was not changed by this correction.
+- Current software-side release gates remain complete. The outstanding acceptance checks require a real Windows PC, separate shop logins, a second backup drive, and physical scanner/printer hardware.
