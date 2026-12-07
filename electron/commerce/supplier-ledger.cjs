@@ -64,7 +64,7 @@ function createSupplierLedgerService(db, auth) {
       creditMinor += lineCredit;
       db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(quantity, batch.id);
       const current = db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id=?").get(purchaseItem.product_id, purchase.location_id)?.quantity || 0;
-      if (current < quantity) throw new Error("Location stock is lower than the selected purchase return quantity.");
+      if (!Number.isSafeInteger(current - quantity) || current < quantity) throw new Error("Location stock is lower than the selected purchase return quantity.");
       db.prepare("UPDATE inventory_balances SET quantity=quantity-?,updated_at=CURRENT_TIMESTAMP WHERE product_id=? AND location_id=?")
         .run(quantity, purchaseItem.product_id, purchase.location_id);
       if (device) db.prepare("UPDATE devices SET status='transferred',location_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(device.id);
