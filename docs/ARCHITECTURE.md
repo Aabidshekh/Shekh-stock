@@ -2,8 +2,9 @@
 
 Last reviewed: 7 December 2026  
 Branch: `desktop-foundation`  
+Current branch head after audit documentation updates: `52593324762af466619d7f796cd787cf1ff1be80` (documentation-only commits after the tested application/workflow commit `40b9e9f0df23089df0ea23184b7ce83920ac531f`).  
 Database schema: **28**  
-Latest verified Windows product-code build: run #921, commit `e70cbd255ed5f2830a8b50183bca2d12a76dfd3c` (183/183 tests; 0 dependency vulnerabilities). Latest browser smoke: run #301, branch head `40b9e9f0df23089df0ea23184b7ce83920ac531f` (passed). The only change after the Windows build commit was the browser-test workflow compatibility adjustment; application source files were unchanged.
+Latest verified Windows product-code build: run #921, commit `e70cbd255ed5f2830a8b50183bca2d12a76dfd3c` (183/183 tests; 0 dependency vulnerabilities). Latest browser smoke: run #301, application/workflow commit `40b9e9f0df23089df0ea23184b7ce83920ac531f` (passed; subsequent commits only updated audit documentation). The only change after the Windows build commit was the browser-test workflow compatibility adjustment; application source files were unchanged.
 
 ## 1. Runtime architecture
 
