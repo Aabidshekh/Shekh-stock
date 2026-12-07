@@ -108,7 +108,7 @@ Rules:
 - [x] Escape dynamic product IDs, device IDs and IMEIs before inserting them into compatibility-renderer HTML templates; invoice print now binds the saved sale ID through a data attribute and event listener rather than interpolating it into inline JavaScript.
 - [x] Add regression coverage for the trusted main-frame guard and renderer identifier escaping.
 - [x] Fix automatic backup retention when the current day's verified snapshot already exists: a retention-setting change now prunes old automatic snapshots without creating a duplicate daily backup. Add a regression test for changing retention in the same backup directory.
-- [ ] Verify the combined IPC, renderer escaping and backup-retention changes in the latest Windows CI run before treating this audit patch as release-verified.
+- [x] Windows CI run #882 on commit `8a902235a568d8d9c0c6ab9d62e1b12fc81475e0` passed automated tests and dependency advisory review; Windows x64 installer packaging is still in progress.
 - [ ] Real Windows PC acceptance remains outstanding: installation/first-run, offline persistence, second-drive backup/restore, two-shop isolation and physical barcode scanner/printer tests.
 
 Known hardening limitation: the renderer is still a single HTML file with embedded scripts/styles, so its CSP permits `unsafe-inline`. The Electron main-frame IPC boundary, sandbox and context isolation are enforced, but a stricter nonce/hash or external-script refactor remains a separate security improvement.
