@@ -232,3 +232,13 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - Added a renderer regression test proving the dedicated staff workspace does not expose owner-only purchase, replacement, manual stock-out, stock adjustment, supplier payment/return, category, location or product-creation controls.
 - Browser smoke run #290 on commit `8031464d1a49c2eec43be55c3b5d62d7d0147733` passed.
 - Software-side active-screen SQLite cutover and current business-level role/location audit are complete. Owner-side Windows PC acceptance remains open: install/first-run, offline persistence, second-drive backup/restore, two-shop isolation, barcode scanner and printer.
+
+
+## Verification update — 7 December 2026 (run #905)
+- Latest verified commit: `5915834bf54ae80787ccef936f3fee671d8cb063` on `desktop-foundation`; `main` remains untouched.
+- **181/181 automated tests passed** (0 failures, 0 skipped); dependency advisory review passed.
+- Windows x64 NSIS installer built and uploaded as artifact `16041323773` (14-day retention; expires 21 December 2026).
+- Financial audit fixes: daily dashboard revenue no longer multiplies invoice revenue by item count; partial customer returns allocate rounded paise cumulatively so a full return exactly reverses the source line revenue.
+- Legacy migration fixes: damaged customer returns create linked damage records; shop/godown aliases are normalized; product mismatch, invalid IMEI return quantity, invalid condition and aggregate over-return are blocked; reconciliation checks the damaged-return link and quantity.
+- Restore safety regression: if the pre-restore safety backup cannot be verified, restore aborts while the active database remains open and unchanged.
+- Remaining release gates are real-PC acceptance only for this phase: Windows install/first-run, offline persistence, second-drive backup/restore, two-shop staff isolation, and physical scanner/printer checks. Do not claim production-ready until these pass.
