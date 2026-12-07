@@ -1,70 +1,76 @@
 # Shekh Stock
 
-Shekh Stock is being prepared as an offline-first Windows desktop inventory application. The current development branch is `desktop-foundation`; keep `main` untouched until the desktop release is complete and explicitly approved.
+Shekh Stock is an offline-first Windows desktop inventory application for mobile shops and retail inventory. Current development stays on `desktop-foundation`; keep `main` untouched until the desktop release is complete and explicitly approved.
 
-## Desktop foundation
+## Release target and project rules
 
-- Electron desktop shell with context isolation, sandboxing, navigation restrictions, and a restrictive content security policy.
-- SQLite database stored in the current Windows user's application-data directory, using WAL mode and foreign-key enforcement.
-- Database schema and migrations through version 23, including all prior ledgers plus unique batch barcodes, barcode lookup/assignment, and normalized batch inventory overview.
-- Batch-specific selling prices, explicit current-product-price override, barcode-to-batch price selection, and cost/selling-price layer preservation through partial transfers (SQLite schema version 8).
-- First-run owner account setup and owner-only sign-in. Passwords are hashed with scrypt, repeated failed sign-ins are temporarily locked, and sessions expire.
-- Verified manual SQLite backup and restore plus automatic daily SQLite snapshots, 30-day default retention, owner-configurable destination/retention, and visible latest-backup status. An optional compatibility import accepts genuine Shekh Stock JSON backups; the developer's old browser testing data is not required for a fresh installation.
-- Owner-controlled shop/godown and product master-data APIs; product creation with opening stock is committed atomically.
-- Normalized transactional backend services for purchases, sales, IMEI-tracked mobiles, FIFO accessory costing, customer returns, damage write-offs, stock transfers, inventory overview, read-only sales history, and a permission-scoped SQLite dashboard summary API.
-- Audit records and immutable completed-sale / stock-movement history.
-- Existing inventory interface and approved dashboard theme are retained.
+- Current release target: Windows desktop + local SQLite. No public server or cloud hosting is required for the single-PC workflow.
+- Preserve the approved Dashboard layout, colours and navigation. Do not redesign working screens without explicit approval.
+- Keep owner and staff permissions enforced in backend services, not only by hiding controls.
+- Staff see only their assigned shop and never see purchase cost, inventory valuation or owner profit.
+- Keep the normalized inventory core business-neutral. Mobile IMEI tracking is an optional product capability.
+- Do not store product/customer photos in the business database.
+- Keep all changes on `desktop-foundation`; do not merge into `main` without owner approval.
 
-## Current integration status
+## Desktop architecture
 
-The Electron/SQLite desktop foundation is in place. Owner sign-in, shop-scoped staff workspace, normalized inventory and transaction services, transfer approvals, notifications, backup controls, and read-only invoice history/printing are implemented.
+- Electron shell with isolated preload bridge, `contextIsolation`, renderer sandboxing and navigation restrictions.
+- SQLite database in the current Windows user's application-data folder, with WAL mode, foreign keys and sequential migrations through schema version **28**.
+- Passwords use scrypt hashing; owner/staff sessions expire and repeated failed logins are temporarily locked.
+- The renderer calls a narrow `window.shekhDesktop` API. The current preload bridge exposes **74 invoke methods**, each mapped to one trusted main-process IPC handler.
+- Windows desktop mode uses normalized SQLite services as the source of truth for active business operations. The old `shekh-stock-v3` value is retained only as a compatibility/UI cache; never add legacy and normalized stock or financial totals together.
+- Browser compatibility mode remains separate. Do not treat browser-mode legacy data as the installed Windows database.
 
-The visible dashboard now refreshes from normalized SQLite summary and inventory APIs while preserving the approved layout and theme. Owner sign-in also hydrates the renderer's catalog, stock batches, batch barcodes, and IMEIs from SQLite so barcode and stock views can recover from a database restore. It displays location-scoped stock, sales/profit summaries, damage loss separately, top products, recent invoices, and date-range trends. The compatibility renderer still has legacy calculations and several legacy operational write paths; those must be retired only after each normalized workflow has passed data and permission reconciliation.
+## Integrated business modules
 
-Normalized SQLite forms/services exist for purchases (including product-barcode and mobile-IMEI scanning), multi-item sales, returns, supplier payments/returns, damage, replacements, stock-out, adjustments, transfers, inventory overview, sales history, and dashboard summaries. Each new stock batch receives a unique Code 39 barcode. Some still coexist with legacy screens. Do not use this development build as the sole live-business record system until the remaining source-of-truth cutover and real Windows acceptance checks are complete.
+The Windows UI and backend currently include:
 
-Completed invoice history remains read-only. Owner/staff invoice details support printing saved invoice snapshots; the print window waits for document load before opening the print dialog.
+- Owner setup/login, staff accounts, assigned-shop access and temporary-password rotation.
+- Shops and godowns, product/category/supplier masters, per-shop GSTIN and product tax metadata.
+- Purchases and Stock In, batch-level purchase/selling prices, unique Code 39 batch barcodes and mobile IMEI capture.
+- Multi-item sales, barcode-to-cart, FIFO or selected-batch pricing, GST/non-GST invoices, discount allocation and immutable invoice history/printing.
+- Accessory FIFO/manual stock-out, exact-IMEI mobile stock-out, stock adjustments and movement history.
+- Customer returns tied to original invoices, including good/damaged conditions and exact mobile IMEI matching.
+- Damage records, owner-controlled replacement receipts and separate damage-loss reporting.
+- Owner-approved shop/godown transfers, partial receipt, batch cost layers and IMEI-level mobile assignment.
+- Supplier ledger, supplier payments and purchase returns with GST allocation.
+- Location-scoped inventory overview, dashboard/report summaries, low-stock alerts and owner notifications.
+- Guided CSV/TSV/TXT and XLSX import with worksheet selection, in-app field mapping, preview, duplicate handling, sample templates, row-error export and pre-import safety backup.
+- Optional, owner-controlled legacy JSON migration with preview, staging, source preservation and reconciliation gates.
+- Manual and automatic SQLite backups, configurable destination/retention, integrity verification and safe restore.
 
-Staff sign-in opens a dedicated shop workspace. Backend services enforce assigned-shop access, hide purchase cost/profit, and prevent unauthorized stock operations. Continue end-to-end UI/IPC role and location-scope auditing for all remaining workflows.
+The approved Dashboard design is retained. Windows desktop mode reads Dashboard KPIs, sales/profit trends, inventory and invoice history from normalized SQLite. Damage loss is reported separately from profit, and profit is not guessed when purchase-cost data is unverified.
 
-## External software data import
+## Latest verified build baseline
 
-The owner toolbar now has an initial guided import flow for CSV/TSV/TXT exports (20 MB limit). It supports automatic field suggestions and validation profiles for products, suppliers, customers, shops/godowns, and opening stock. Before committing, the owner sees row counts, mapped fields, and validation errors, then chooses whether to stop on existing records or explicitly skip them.
+Last fully verified Windows product build before the 7 December code-hardening updates:
 
-The transactional importer currently writes product, supplier, customer, and location master records. Opening-stock import creates per-location purchase records, FIFO cost/selling-price batches, inventory balances, stock movements, product-location visibility, and mobile IMEI device records. Every commit creates and verifies a SQLite safety backup first. Import content and mapping hashes prevent the same import from adding records or stock twice. Customer directory and import-run history were added in schema migrations 14 and 15.
+- GitHub Actions run **#870**, commit `03c493ec7c3c564ac8e6c55d4fe919521df610e8` (6 December 2026).
+- **175/175 automated tests passed**, with 0 failures and 0 skips.
+- Dependency advisory review reported **0 vulnerabilities**.
+- Windows x64 NSIS installer built and uploaded as artifact `15990090264` (14-day retention).
+- Browser smoke run #290 passed on the associated UI commit.
+- Installer is unsigned because no code-signing certificate is configured.
 
-Excel workbook support, polished in-app mapping controls, downloadable error reports/templates, and reconciled historical purchase/sales import remain pending. The current guided flow uses native prompts for profile/required-column choices; it is functional groundwork, not the final import-center design.
+On 7 December, a follow-up code review tightened trusted IPC to the exact local main frame and escaped dynamic identifiers inserted into legacy HTML templates. Regression tests were added. The CI rerun for those changes must pass before treating that hardening update as verified. Check the [GitHub Actions history](https://github.com/Aabidshekh/Shekh-stock/actions) for the newest run.
 
-## Verified build baseline
+Automated CI and browser smoke tests do not replace real Windows PC acceptance.
 
-Latest verified Windows CI run: **#612**, commit `907a933156ad8a2fb59b38d8778cce234fd5f874` (6 December 2026):
-- Automated tests: **127/127 passed**, 0 failures and 0 skips.
-- Dependency advisory review: passed with **0 vulnerabilities**.
-- Windows x64 NSIS installer: built and uploaded as artifact `15978792597` (14-day retention).
-- Browser smoke test #234 passed, including normalized Stock In scanning and SQLite catalog hydration after restore.
-- Installer is **unsigned** because no code-signing certificate is configured.
+## Remaining release gates
 
-This verifies automated tests and CI packaging, not installation/runtime on the owner's Windows PC. Offline operation, first-run setup, persistence, backup/restore, second-drive recovery, and physical barcode scanner/printer behavior still require Windows acceptance testing.
+1. Finish and pass the current post-audit Windows CI run, including the new IPC and HTML-escaping regression tests.
+2. Complete the remaining code review of transaction reconciliation, database migrations, import edge cases, backup/restore failure paths and security boundaries.
+3. Install the current Windows installer on the owner's PC; verify first-run owner setup, offline launch, restart persistence and normal daily use.
+4. Verify automatic backup to a second HDD/external drive, restore from that drive and recovery after primary-disk failure.
+5. Test two-shop staff isolation with real separate logins.
+6. Test the physical barcode scanner, direct label printing and both agreed label sizes.
+7. Decide whether to configure a Windows code-signing certificate before public distribution.
 
-## Work remaining before release
-
-1. Finish normalized SQLite source-of-truth cutover for the remaining visible catalog, purchase/stock-in, sale, return, supplier, transfer, stock-out, adjustment, damage, and replacement workflows. Retire legacy writes only after each workflow has parity and reconciliation tests.
-2. Reconcile imported catalog, location balances, batches/cost layers, IMEI identities, purchase/sales totals, and operational transaction counts before activating any migrated data. The old browser testing dataset is not required for a fresh installation.
-3. Complete the external import center: Excel workbook support, polished field mapping, downloadable row-error reports/templates, and optional historical purchase/sales import with safe reconciliation.
-4. Complete role/location authorization and end-to-end regression coverage for every visible owner/staff workflow.
-5. Final Windows acceptance: first-run setup, offline launch, restart persistence, automatic backup destination/retention, restore from external/second drive, and physical barcode scanner/label-printer tests. These checks require a Windows PC and are the final installation-stage gate.
-6. Update release documentation and create the final installer only after code-level gates pass.
-
-## Approved future product expansion
-
-These features are approved for planning but must not delay completion of the current Mobile Shop release:
-- **Repairing Workspace:** separate dashboard/navigation with one-click switching from Stock Management; repair jobs, parts inventory, customers, technicians, payments, bills, and reports, sharing the core inventory/customer system.
-- **Multi-Business Profiles:** activation-time selection for Mobile, Medical, Grocery, Clothing, Electronics, or Other. Use a business-neutral core plus optional industry modules and configurable settings. Examples include IMEI/repairing for mobile, batch/expiry for medical, weight/expiry for grocery, and size/colour for clothing.
-- Plan the architecture now; implement these modules after the current Mobile Shop version is stable and tested.
+Optional purchase/sales-history import from third-party software remains deferred until a real source export can be safely reconciled. A fresh desktop install does not need the old browser testing dataset. Do not use this development build as the only live-business record system until the Windows acceptance gates pass.
 
 ## Build on Windows
 
-1. Install Node.js 22 LTS.
+1. Install Node.js 22.
 2. Clone or download the `desktop-foundation` branch.
 3. Open a terminal in the project folder.
 4. Run:
@@ -80,24 +86,16 @@ To create the installer:
 npm run dist:win
 ```
 
-Dependency installation intentionally skips lifecycle scripts first. The project applies a compatibility patch to node-gyp's streaming extraction before rebuilding native SQLite dependencies against the installed Electron ABI. Use the commands above rather than running an unqualified `npm install`.
-
-The committed `package-lock.json` pins the tested dependency tree. Windows CI uses `npm ci`, reports npm advisories, and blocks installer builds while any dependency vulnerability remains.
-
-Legacy batches created before batch-level selling prices were recorded are initialized from the current product selling price; their historical old/new price cannot be reconstructed retroactively. New purchase batches preserve their selling price independently.
+Dependency installation intentionally skips lifecycle scripts first. The project applies a compatibility patch to node-gyp's streaming extraction before rebuilding native SQLite dependencies against the installed Electron ABI. Use the commands above rather than an unqualified `npm install`.
 
 The installer is written to the `release` folder. On first launch, create the owner account and use a strong password of at least 12 characters.
 
-## Automated build
+## Later phases — not current release scope
 
-GitHub Actions runs `npm test` and builds the Windows x64 NSIS installer on relevant pushes to `desktop-foundation`. The installer is uploaded as the `Shekh-Stock-Windows-Installer` workflow artifact.
+- Central server and secure private connectivity for remote shops.
+- Android application using the same business rules and permissions.
+- iPhone support after Windows and Android workflows are stable.
+- Separate Repairing Workspace.
+- Multi-Business Profiles for Mobile, Medical, Grocery, Clothing, Electronics and Other.
 
-## Data safety and rollout
-
-The SQLite database is stored separately from the installation folder in Electron's per-user application-data directory. Keep additional backups outside the PC to protect against hardware loss. Do not use this unfinished software for live business records until all business screens, external data import, backup/restore, permissions, and real Windows smoke tests are complete.
-
-Central-server connectivity, remote multi-shop synchronization, and the Android app are later phases; the current priority is a reliable offline Windows desktop application.
-
-
-### Schema v19 — IMEI stock-out
-Normalized stock-out now supports mobile phones by selecting the exact IMEI for each unit. It records an immutable device/IMEI snapshot and purchase-cost layer, reduces the location balance and batch quantity, and excludes removed devices from sale, damage, transfer, and available-device selection. Accessory stock-out retains FIFO or manually selected batch removal.
+These features must not delay the current Mobile Shop Windows release.
