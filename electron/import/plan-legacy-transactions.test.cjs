@@ -175,3 +175,36 @@ test("legacy transaction planner blocks invoice totals inconsistent with discoun
   assert.equal(report.ready,false);
   assert.ok(report.blockers.some(message=>message.includes("total does not reconcile")));
 });
+
+
+test("legacy transaction planner blocks over-returned quantities and return product mismatches",()=>{
+  const overReturned=planLegacyTransactions({
+    locations:["Shop 1"],products:[{id:"p1",type:"accessory"},{id:"p2",type:"accessory"}],
+    sales:[{id:"sale-return-limit",location:"Shop 1",items:[{productId:"p1",qty:1,unitPrice:100}]}],
+    returns:[
+      {id:"return-limit-1",type:"customer",productId:"p1",location:"Shop 1",saleId:"sale-return-limit",saleItemIndex:0,qty:1},
+      {id:"return-limit-2",type:"customer",productId:"p1",location:"Shop 1",saleId:"sale-return-limit",saleItemIndex:0,qty:1}
+    ]
+  });
+  assert.equal(overReturned.ready,false);
+  assert.ok(overReturned.blockers.some(message=>message.includes("exceed the quantity sold")));
+
+  const wrongProduct=planLegacyTransactions({
+    locations:["Shop 1"],products:[{id:"p1",type:"accessory"},{id:"p2",type:"accessory"}],
+    sales:[{id:"sale-return-product",location:"Shop 1",items:[{productId:"p1",qty:1,unitPrice:100}]}],
+    returns:[{id:"return-wrong-product",type:"customer",productId:"p2",location:"Shop 1",saleId:"sale-return-product",saleItemIndex:0,qty:1}]
+  });
+  assert.equal(wrongProduct.ready,false);
+  assert.ok(wrongProduct.blockers.some(message=>message.includes("product does not match its original sale item")));
+});
+
+test("legacy transaction planner blocks invalid IMEI return quantities and unknown return conditions",()=>{
+  const report=planLegacyTransactions({
+    locations:["Shop 1"],products:[{id:"mobile1",type:"mobile"}],
+    sales:[{id:"sale-imei-qty",location:"Shop 1",items:[{productId:"mobile1",qty:1,unitPrice:10000,imei:"123456789012345"}]}],
+    returns:[{id:"return-imei-qty",type:"customer",productId:"mobile1",location:"Shop 1",qty:2,imei:"123456789012345",condition:"unknown"}]
+  });
+  assert.equal(report.ready,false);
+  assert.ok(report.blockers.some(message=>message.includes("IMEI but quantity is not exactly one")));
+  assert.ok(report.blockers.some(message=>message.includes("invalid customer return condition")));
+});
