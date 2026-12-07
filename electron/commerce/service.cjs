@@ -114,6 +114,7 @@ function createCommerceService(db, auth) {
       db.prepare(`INSERT INTO purchase_items(id,purchase_id,product_id,batch_id,quantity,unit_cost_minor,gst_percent,line_total_minor)
         VALUES (?,?,?,?,?,?,?,?)`).run(purchaseItemId,purchaseId,item.productId,batchId,item.quantity,item.unitCostMinor,item.gst,item.line);
       const current=balance.get(item.productId,input.locationId)?.quantity||0;
+      if(!Number.isSafeInteger(current+item.quantity))throw new Error("Location stock exceeds the supported quantity limit.");
       setBalance.run(item.productId,input.locationId,current+item.quantity);
       movement.run(randomUUID(),item.productId,null,input.locationId,item.quantity,"purchase","purchase",purchaseId,user.id,"Purchase received");
       if (product.get(item.productId).product_type === "mobile") {
@@ -322,6 +323,7 @@ function createCommerceService(db, auth) {
         damagedItemCount++;
       }else{
         const current=balance.get(sold.product_id,sale.location_id)?.quantity||0;
+        if(!Number.isSafeInteger(current+entry.quantity))throw new Error("Returned stock exceeds the supported quantity limit.");
         setBalance.run(sold.product_id,sale.location_id,current+entry.quantity);
         movement.run(randomUUID(),sold.product_id,null,sale.location_id,entry.quantity,"return","sale_return",returnId,user.id,"Customer return");
         goodItemCount++;
@@ -424,6 +426,7 @@ function createCommerceService(db, auth) {
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
       .run(replacementId,replacementNumber,damage.id,locationId,p.id,deviceId,quantity,unitCostMinor,companyName,note,idempotencyKey||null,idempotencyKey?fingerprint:null,user.id);
     const current=balance.get(p.id,locationId)?.quantity||0;
+    if(!Number.isSafeInteger(current+quantity))throw new Error("Replacement stock exceeds the supported quantity limit.");
     setBalance.run(p.id,locationId,current+quantity);
     movement.run(randomUUID(),p.id,null,locationId,quantity,"replacement","replacement",replacementId,user.id,note||"Company replacement received");
     audit.run(randomUUID(),user.id,"replacement_received","replacement",replacementId,JSON.stringify({
