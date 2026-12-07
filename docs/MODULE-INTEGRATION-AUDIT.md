@@ -2,9 +2,9 @@
 
 Current snapshot: 7 December 2026  
 Branch: `desktop-foundation`  
-Latest branch head: `40b9e9f0df23089df0ea23184b7ce83920ac531f`  
+Current branch head after audit documentation updates: `c3b4de4fbfecc9dbd1ddb72513107022b5dc6a56` (documentation-only commits after tested application/workflow commit `40b9e9f0df23089df0ea23184b7ce83920ac531f`)  
 Latest verified Windows product-code build: run #921, commit `e70cbd255ed5f2830a8b50183bca2d12a76dfd3c`  
-Latest browser smoke test: run #301, branch head `40b9e9f0df23089df0ea23184b7ce83920ac531f`
+Latest browser smoke test: run #301, application/workflow commit `40b9e9f0df23089df0ea23184b7ce83920ac531f`
 
 ## Release baseline
 
@@ -138,7 +138,7 @@ Known hardening limitation: the renderer is still a single HTML file with embedd
 
 ## Verification update — 7 December 2026 (run #921 / browser run #301)
 
-- Latest branch head: `40b9e9f0df23089df0ea23184b7ce83920ac531f`; `main` remains unchanged.
+- Current branch head after audit documentation updates: `c3b4de4fbfecc9dbd1ddb72513107022b5dc6a56`; `main` remains unchanged. These latest commits update audit documentation only.
 - Windows product-code build #921 used commit `e70cbd255ed5f2830a8b50183bca2d12a76dfd3c`: **183/183 automated tests passed**, dependency advisory review reported **0 vulnerabilities**, and Windows x64 NSIS installer artifact `16058241372` was uploaded (expires 21 December 2026).
 - Browser smoke run #301 passed at branch head `40b9e9f0df23089df0ea23184b7ce83920ac531f`.
 - The immediately preceding browser failures were traced to a test-only mismatch: a legacy barcode scan field is intentionally hidden in Windows desktop mode. The browser workflow now switches to compatibility mode for that legacy-only test; application code was not changed by this correction.
