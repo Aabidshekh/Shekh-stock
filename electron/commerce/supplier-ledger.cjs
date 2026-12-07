@@ -24,12 +24,12 @@ function createSupplierLedgerService(db, auth) {
     const prepared = input.items.map(entry => {
       const purchaseItem = db.prepare(`SELECT pi.*,p.product_type FROM purchase_items pi
         JOIN products p ON p.id=pi.product_id WHERE pi.id=? AND pi.purchase_id=?`).get(entry.purchaseItemId, purchase.id);
-      if (!purchaseItem || !Number.isInteger(entry.quantity) || entry.quantity <= 0) {
+      if (!purchaseItem || !Number.isSafeInteger(entry.quantity) || entry.quantity <= 0) {
         throw new Error("Purchase return contains an invalid purchase item or quantity.");
       }
       const returnedSoFar = db.prepare("SELECT COALESCE(SUM(quantity),0) AS quantity,COALESCE(SUM(tax_minor),0) AS tax_minor FROM purchase_return_items WHERE purchase_item_id=?").get(purchaseItem.id);
       const alreadyReturned = returnedSoFar.quantity;
-      if (alreadyReturned + entry.quantity > purchaseItem.quantity) throw new Error("Purchase return quantity cannot exceed the quantity purchased.");
+      if (!Number.isSafeInteger(alreadyReturned + entry.quantity) || alreadyReturned + entry.quantity > purchaseItem.quantity) throw new Error("Purchase return quantity cannot exceed the quantity purchased.");
       const originalTaxMinor = Math.round(Number(purchaseItem.line_total_minor||0) * Number(purchaseItem.gst_percent||0) / 100);
       const cumulativeTaxMinor = Math.round(originalTaxMinor * (alreadyReturned + entry.quantity) / purchaseItem.quantity);
       const taxMinor = cumulativeTaxMinor - returnedSoFar.tax_minor;
