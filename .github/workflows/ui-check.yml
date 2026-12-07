@@ -253,6 +253,18 @@ jobs:
           // Batch barcode scan must add the exact batch and its saved price to the invoice cart.
           await page.evaluate(() => show('sales'));
           await page.evaluate(() => bindNormalizedSaleEntry());
+          const saleLocationDiagnostic = await page.locator('#sqliteSaleLocation').evaluate(node => {
+            const chain = [];
+            for (let current = node; current && chain.length < 8; current = current.parentElement) {
+              const style = getComputedStyle(current), rect = current.getBoundingClientRect();
+              chain.push({ tag: current.tagName, id: current.id, className: String(current.className || '').slice(0, 100), display: style.display, visibility: style.visibility, opacity: style.opacity, height: Math.round(rect.height) });
+            }
+            return { salesSection: document.querySelector('#sales')?.className, chain };
+          });
+          console.log('SQLITE SALE VISIBILITY DIAGNOSTIC ' + JSON.stringify(saleLocationDiagnostic));
+          if (saleLocationDiagnostic.chain.some(item => item.display === 'none' || item.visibility === 'hidden' || item.height === 0)) {
+            throw new Error('SQLite Sale form is hidden in desktop mode: ' + JSON.stringify(saleLocationDiagnostic));
+          }
           await page.locator('#sqliteSaleLocation').selectOption('test-shop-1');
           await page.locator('#sqliteSaleBarcode').fill('CI-BATCH-OLD-001');
           await page.locator('#sqliteSaleBarcode').dispatchEvent('change');
