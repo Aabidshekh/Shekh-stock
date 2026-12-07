@@ -19,9 +19,11 @@
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
-- [x] Latest Windows x64 installer built successfully in GitHub Actions on 7 December 2026 (run #930, tested application/style commit `cc2ea06c`); 183/183 automated tests passed, dependency audit reported 0 vulnerabilities, and installer artifact `16089348795` was uploaded (expires 21 December 2026). Installer is unsigned because no code-signing certificate is configured.
+- [x] Latest Windows x64 installer built successfully in GitHub Actions on 7 December 2026 (run #932, application commit `b54ff393`); 183/183 automated tests passed, dependency audit reported 0 vulnerabilities, and installer artifact `16091992209` was uploaded (expires 21 December 2026). Installer is unsigned because no code-signing certificate is configured.
 - [x] First shared modern design pass for operational pages: consistent headings, card panels, form rows, tables and responsive layouts. Dashboard is excluded; approved Sale, Product List and Add Product layouts are preserved.
-- [x] Browser visual audit run #316 passed: navigation across 23 sections, 12 major page screenshots captured, all renderer scripts parsed and no browser runtime errors; screenshot artifact `16088919567`.
+- [x] Browser visual audit run #317 passed: navigation across 23 sections, 12 major page screenshots captured, all renderer scripts parsed and no browser runtime errors; screenshot artifact `16089554979`.
+- [x] Add guided numbered step headers and short instructions to purchase, transfer, stock-out, returns, damage, replacement, supplier payment, stock adjustment, barcode, location, category and staff workflows.
+- [ ] Final browser visual verification of the additional step headers is still running; then review any remaining spacing or visibility issues.
 - [ ] Complete any remaining page-specific interaction/layout refinements after the screenshot audit and owner review. Keep Dashboard unchanged.
 - [ ] Install and visually accept the latest build on the real Windows PC; `main` remains unchanged.
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
