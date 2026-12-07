@@ -620,7 +620,7 @@ jobs:
           console.log('PAGE DESIGN AUDIT ' + JSON.stringify(designAudit));
           const visualPages = ['sales','addProduct','productList','purchase','transfer','stockout','returns','damage','suppliers','reports','settings','backup'];
           for (const id of visualPages) {
-            await page.evaluate(pageId => show(pageId), id);
+            await page.evaluate(pageId => { show(pageId); window.scrollTo(0, 0); }, id);
             await page.waitForTimeout(80);
             await page.screenshot({ path: 'shekh-stock-' + id + '.png', fullPage: true });
           }
