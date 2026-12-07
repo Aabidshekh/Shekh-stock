@@ -7,7 +7,7 @@ Latest browser smoke test: run #290, commit `8031464d1a49c2eec43be55c3b5d62d7d01
 
 ## Release baseline
 
-- Windows CI run #870 completed successfully: **175/175 automated tests passed**, dependency review reported **0 vulnerabilities**, and the Windows x64 NSIS installer was built and uploaded as artifact `15990090264` (14-day retention).
+- Windows CI run #905 completed successfully: **181/181 automated tests passed**, dependency advisory review passed, and the Windows x64 NSIS installer was built and uploaded as artifact `16041323773` (14-day retention).
 - Browser smoke run #290 completed successfully. It covers protected navigation, normalized Stock In barcode/IMEI entry, product creation/editing, batch-barcode sale scanning, mobile opening stock, barcode labels, location-scoped category CRUD, supplier directory, dashboard/report SQLite summaries, desktop transaction cutover and catalog hydration after restore.
 - Restore hydration verifies that products, locations, batches, accessory balances, IMEI devices, and category-location visibility are reloaded from SQLite.
 - The installer is unsigned because no code-signing certificate is configured.
