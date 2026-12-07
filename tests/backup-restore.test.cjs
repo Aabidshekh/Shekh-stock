@@ -92,3 +92,17 @@ test("restore stops before closing the active database when its safety backup ca
  assert.equal(active.db.prepare("SELECT value FROM app_kv WHERE key='restore-check'").get().value,"keep-active");
  active.close();await fs.rm(root,{recursive:true,force:true});
 });
+
+test("SQLite backup verification rejects foreign-key violations even when quick_check passes",async()=>{
+ const root=await temp(),filePath=path.join(root,"orphaned.sqlite");
+ const Database=require("better-sqlite3"),db=new Database(filePath);
+ db.pragma("foreign_keys = OFF");
+ db.exec("CREATE TABLE parent(id INTEGER PRIMARY KEY); CREATE TABLE child(parent_id INTEGER REFERENCES parent(id)); INSERT INTO child(parent_id) VALUES (404);");
+ db.close();
+ const check=new Database(filePath,{readonly:true,fileMustExist:true});
+ assert.deepEqual(check.pragma("quick_check"),[{quick_check:"ok"}]);
+ assert.equal(check.pragma("foreign_key_check").length,1);
+ check.close();
+ assert.equal(verifySQLiteBackup(filePath),false);
+ await fs.rm(root,{recursive:true,force:true});
+});
