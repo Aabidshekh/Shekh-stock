@@ -100,7 +100,7 @@ Last verified CI baseline: run #870, 6 December 2026:
 - IPC sender validation now requires the exact local main-frame URL and main-frame identity.
 - Dynamic product/device identifiers are HTML-escaped before insertion into compatibility templates.
 - Invoice print action uses a data attribute and an event listener rather than interpolating an ID into inline JavaScript.
-- Regression tests were added; the newest CI result is the release gate for these changes.
+- Regression tests and dependency advisory review passed in Windows CI run #882 on commit `8a902235a568d8d9c0c6ab9d62e1b12fc81475e0`; the Windows installer packaging step is still in progress.
 
 Remaining owner-PC acceptance:
 1. Install/update, first-run setup, offline launch and restart persistence.
