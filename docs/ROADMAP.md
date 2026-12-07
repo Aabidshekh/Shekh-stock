@@ -19,7 +19,11 @@
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
-- [x] Latest Windows x64 installer built successfully in GitHub Actions on 7 December 2026 (run #921, product-code commit `e70cbd255ed5f2830a8b50183bca2d12a76dfd3c`); 183/183 automated tests passed, dependency audit reported 0 vulnerabilities, and installer artifact `16058241372` was uploaded (expires 21 December 2026). The latest browser smoke test #301 passed after a test-only compatibility-mode adjustment; `main` remains unchanged.
+- [x] Latest Windows x64 installer built successfully in GitHub Actions on 7 December 2026 (run #930, tested application/style commit `cc2ea06c`); 183/183 automated tests passed, dependency audit reported 0 vulnerabilities, and installer artifact `16089348795` was uploaded (expires 21 December 2026). Installer is unsigned because no code-signing certificate is configured.
+- [x] First shared modern design pass for operational pages: consistent headings, card panels, form rows, tables and responsive layouts. Dashboard is excluded; approved Sale, Product List and Add Product layouts are preserved.
+- [x] Browser visual audit run #316 passed: navigation across 23 sections, 12 major page screenshots captured, all renderer scripts parsed and no browser runtime errors; screenshot artifact `16088919567`.
+- [ ] Complete any remaining page-specific interaction/layout refinements after the screenshot audit and owner review. Keep Dashboard unchanged.
+- [ ] Install and visually accept the latest build on the real Windows PC; `main` remains unchanged.
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
 
 ## Phase 2 — Data migration and source-of-truth transition (internal compatibility work, not a fresh-install requirement)
@@ -259,3 +263,9 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - Browser smoke run #301 passed on application/workflow commit `40b9e9f0df23089df0ea23184b7ce83920ac531f`. The only code change after the product-code build was to the browser test workflow; application source files were unchanged.
 - Audit documentation was refreshed afterward on `desktop-foundation`; `main` remains untouched.
 - Remaining current-release tasks are real Windows owner acceptance: installation/first-run, offline persistence, second-drive backup/restore, two-shop staff isolation and physical barcode scanner/printer checks. Installer remains unsigned until a code-signing certificate is configured.
+
+
+## UI design work
+- [x] Establish Sale Page as the visual/usability reference and preserve the approved Dashboard.
+- [x] Apply shared modern workspace styling to the remaining operational pages and verify with browser screenshots.
+- [ ] Continue page-by-page usability refinement where the real Windows owner workflow identifies friction; do not replace meaningful workflows with plain generic forms.
