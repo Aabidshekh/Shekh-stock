@@ -223,6 +223,38 @@ test("GST-exclusive taxable revenue drives profit and dashboard profit, not the 
 });
 
 
+test("partial customer returns allocate GST-inclusive taxable revenue cumulatively without losing paise",async()=>{
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner-partial-return-rounding",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner-partial-return-rounding",password:TEST_PASSWORD})).token;
+  db.prepare("INSERT INTO locations(id,name,type,gstin) VALUES ('shop-partial-return','Shop Partial Return','shop','08ABCDE1234F1Z5')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor,gst_percent) VALUES ('partial-return-item','Partial Return Item','accessory',1,5,18)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-partial-return",supplierName:"Supplier",items:[
+    {productId:"partial-return-item",quantity:3,unitCostMinor:1,unitSellingPriceMinor:5}
+  ]});
+  const sale=commerce.createSale(owner,{locationId:"shop-partial-return",invoiceType:"gst",customerStateCode:"08",items:[
+    {productId:"partial-return-item",quantity:3,unitPriceMinor:5,gstPercent:18,priceIncludesGst:true}
+  ]});
+  const saleItem=db.prepare("SELECT id,taxable_line_minor FROM sale_items WHERE sale_id=?").get(sale.saleId);
+  assert.equal(saleItem.taxable_line_minor,13);
+  for(let i=0;i<3;i++){
+    commerce.createReturn(owner,{saleId:sale.saleId,idempotencyKey:"partial-return-"+i,items:[
+      {saleItemId:saleItem.id,quantity:1,condition:"good"}
+    ]});
+  }
+  const profit=commerce.getProfitSummary(owner,{locationId:"shop-partial-return"});
+  assert.equal(profit.customer_return_revenue_minor,13);
+  assert.equal(profit.net_revenue_minor,0);
+  assert.equal(profit.returned_cost_credit_minor,3);
+  assert.equal(profit.net_cogs_minor,0);
+  const today=new Date().toISOString().slice(0,10);
+  const dashboard=commerce.getDashboardSummary(owner,{from:today,to:today,locationId:"shop-partial-return"});
+  assert.equal(dashboard.dailyProfit.reduce((sum,row)=>sum+Number(row.net_revenue_minor||0),0),0);
+  assert.equal(dashboard.dailyProfit.reduce((sum,row)=>sum+Number(row.net_cogs_minor||0),0),0);
+  db.close();
+});
+
 test("discount allocation keeps GST, taxable line values and invoice totals in exact paise balance",async()=>{
   const {db,auth}=setup();
   await auth.setupFirstOwner({username:"owner-rounding",displayName:"Owner",password:TEST_PASSWORD});
