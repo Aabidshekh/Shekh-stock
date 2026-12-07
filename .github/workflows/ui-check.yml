@@ -129,7 +129,8 @@ jobs:
           const syntaxCheck = await page.evaluate(() => { try { new Function(document.querySelector('script')?.textContent || ''); return 'OK'; } catch (e) { return e.name + ': ' + e.message; } });
           console.log('APP SCRIPT SYNTAX CHECK ' + syntaxCheck);
           if (syntaxCheck !== 'OK') throw new Error('App JavaScript syntax error: ' + syntaxCheck);
-          console.log('APP GLOBAL CHECK ' + JSON.stringify(await page.evaluate(() => ({show: typeof show, render: typeof render, scriptCount: document.scripts.length}))));
+          console.log('APP GLOBAL CHECK ' + JSON.stringify(await page.evaluate(() => ({show: typeof show, render: typeof render, scriptCount: document.scripts.length, scripts: Array.from(document.scripts).map((node,index)=>({index,type:node.type,chars:node.textContent.length}))}))));
+          console.log('EARLY BROWSER ERRORS ' + JSON.stringify(errors));
           const shopOption = await page.locator('#locationFilter option').evaluateAll(options => options.find(option => !/godown/i.test(option.textContent))?.value);
           if (shopOption) { await page.locator('#locationFilter').evaluate((node, value) => { node.value = value; node.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(150); }
           await page.evaluate(() => { const shop = [...document.querySelectorAll('#locationFilter option')].find(option => /shop/i.test(option.textContent)); if (shop) setActiveLocation(shop.value); });
