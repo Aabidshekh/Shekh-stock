@@ -2,15 +2,15 @@
 
 Current snapshot: 7 December 2026  
 Branch: `desktop-foundation`  
-Branch head: `0d5e20db57104d13a1ff259a4da4b7368f33bad1` (browser-test diagnostics only); tested application/style commit: `cc2ea06c`  
-Latest verified Windows product-code build: run #930, commit `cc2ea06c`  
-Latest browser smoke test: run #316, branch head `0d5e20db`
+Branch head: `b54ff3936b6db0f9d020466760d6eeb241770e26` (guided operational form headings)  
+Latest verified Windows product-code build: run #932, commit `b54ff393`  
+Latest successful browser smoke test: run #317, commit `f2ce7b52` (latest additional step headers are undergoing a further visual check)
 
 ## Release baseline
 
-- Windows CI run #930 completed successfully: **183/183 automated tests passed**, dependency advisory review reported **0 vulnerabilities**, and the Windows x64 NSIS installer was built and uploaded as artifact `16089348795` (14-day retention; expires 21 December 2026). The installer is unsigned because no code-signing certificate is configured.
-- Browser smoke run #316 completed successfully: all three renderer scripts parsed, no browser runtime errors were reported, navigation across 23 sections passed, and 12 major page designs were captured for visual review (artifact `16088919567`).
-- A shared modern styling pass was added for operational page headings, forms, cards, tables and responsive layouts. Dashboard styling remains excluded; the approved Sale, Product List and Add Product layouts are preserved. This is the shared visual baseline, not a claim that real-PC acceptance or every future page-specific refinement is complete.
+- Windows CI run #932 completed successfully: **183/183 automated tests passed**, dependency advisory review reported **0 vulnerabilities**, and the Windows x64 NSIS installer was built and uploaded as artifact `16091992209` (14-day retention; expires 21 December 2026). The installer is unsigned because no code-signing certificate is configured.
+- Browser smoke run #317 completed successfully: all three renderer scripts parsed, no browser runtime errors were reported, navigation across 23 sections passed, and 12 major page designs were captured for visual review (artifact `16089554979`).
+- A shared modern styling pass was added for operational page headings, forms, cards, tables and responsive layouts, with guided numbered step headers added to purchase, transfer, stock-out, return, damage, replacement, supplier payment, stock adjustment, barcode, location, category and staff workflows. Dashboard styling remains excluded; the approved Sale, Product List and Add Product layouts are preserved. This is the shared visual baseline, not a claim that real-PC acceptance or every future page-specific refinement is complete.
 - Browser smoke run #290 completed successfully. It covers protected navigation, normalized Stock In barcode/IMEI entry, product creation/editing, batch-barcode sale scanning, mobile opening stock, barcode labels, location-scoped category CRUD, supplier directory, dashboard/report SQLite summaries, desktop transaction cutover and catalog hydration after restore.
 - Restore hydration verifies that products, locations, batches, accessory balances, IMEI devices, and category-location visibility are reloaded from SQLite.
 - The installer is unsigned because no code-signing certificate is configured.
