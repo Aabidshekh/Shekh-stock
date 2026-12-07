@@ -42,7 +42,7 @@ function createCommerceService(db, auth) {
     if (!Array.isArray(input.items) || input.items.length === 0) throw new Error("Purchase must contain at least one item.");
     const prepared = input.items.map(item => {
       const p = product.get(item.productId);
-      if (!p || !Number.isInteger(item.quantity) || item.quantity <= 0 ||
+      if (!p || !Number.isSafeInteger(item.quantity) || item.quantity <= 0 ||
           !Number.isSafeInteger(item.unitCostMinor) || item.unitCostMinor < 0) {
         throw new Error("Purchase contains an invalid product, quantity or purchase price.");
       }
@@ -57,10 +57,13 @@ function createCommerceService(db, auth) {
           new Set(item.imeis).size !== item.imeis.length)) {
         throw new Error("Every purchased mobile phone must have one unique 15-digit IMEI.");
       }
-      return { ...item, batchBarcode, unitSellingPriceMinor, gst, line: Math.round(item.quantity * item.unitCostMinor) };
+      const line = item.quantity * item.unitCostMinor;
+      if (!Number.isSafeInteger(line)) throw new Error("Purchase line total exceeds the supported money limit.");
+      return { ...item, batchBarcode, unitSellingPriceMinor, gst, line };
     });
     const subtotal = prepared.reduce((sum,item)=>sum+item.line,0);
     const tax = prepared.reduce((sum,item)=>sum+Math.round(item.line*item.gst/100),0);
+    if (!Number.isSafeInteger(subtotal) || !Number.isSafeInteger(tax) || !Number.isSafeInteger(subtotal+tax)) throw new Error("Purchase total exceeds the supported money limit.");
     const idempotencyKey = input.idempotencyKey === undefined || input.idempotencyKey === null ? "" : String(input.idempotencyKey).trim();
     if (idempotencyKey.length > 160) throw new Error("Purchase request key is too long.");
     const fingerprint = JSON.stringify({
@@ -134,7 +137,7 @@ function createCommerceService(db, auth) {
     const invoiceNumber = String(input.invoiceNumber||"").trim() || "INV-" + Date.now().toString(36).toUpperCase() + "-" + randomUUID().slice(0,6).toUpperCase();
     const prepared = input.items.map(item => {
       const p=product.get(item.productId);
-      if (!p || !Number.isInteger(item.quantity) || item.quantity<=0) throw new Error("Sale contains an invalid product, quantity or price.");
+      if (!p || !Number.isSafeInteger(item.quantity) || item.quantity<=0) throw new Error("Sale contains an invalid product, quantity or price.");
       if (p.product_type==="mobile" && (!item.deviceId || item.quantity!==1)) throw new Error("Each mobile phone sale must include its unique IMEI and quantity must be 1.");
       if (p.product_type!=="mobile" && item.deviceId) throw new Error("IMEI/device selection is only valid for mobile phones.");
       let unitPriceMinor=item.unitPriceMinor;
@@ -154,9 +157,12 @@ function createCommerceService(db, auth) {
       if (!Number.isFinite(gst)||gst<0||gst>100) throw new Error("GST rate must be between 0 and 100.");
       const priceIncludesGst=item.priceIncludesGst===undefined?p.sale_tax_type==="inclusive":item.priceIncludesGst;
       if(typeof priceIncludesGst!=="boolean")throw new Error("Choose whether the selling price includes GST.");
-      return {...item,unitPriceMinor,gst,priceIncludesGst,line:Math.round(item.quantity*unitPriceMinor)};
+      const line=item.quantity*unitPriceMinor;
+      if(!Number.isSafeInteger(line))throw new Error("Sale line total exceeds the supported money limit.");
+      return {...item,unitPriceMinor,gst,priceIncludesGst,line};
     });
     const subtotal=prepared.reduce((sum,item)=>sum+item.line,0);
+    if(!Number.isSafeInteger(subtotal))throw new Error("Sale subtotal exceeds the supported money limit.");
     const discount=input.discountMinor===undefined?0:input.discountMinor;
     if (!Number.isSafeInteger(discount)||discount<0||discount>subtotal) throw new Error("Discount must be a valid amount not greater than the subtotal.");
     let allocatedDiscount=0,allocatedSubtotal=0;
@@ -190,6 +196,7 @@ function createCommerceService(db, auth) {
     const taxableTotal=taxLines.reduce((sum,line)=>sum+line.taxableLine,0);
     const tax=taxLines.reduce((sum,line)=>sum+line.tax,0);
     const total=taxableTotal+tax;
+    if(!Number.isSafeInteger(tax)||!Number.isSafeInteger(taxableTotal)||!Number.isSafeInteger(total))throw new Error("Sale total exceeds the supported money limit.");
     const idempotencyKey=input.idempotencyKey===undefined||input.idempotencyKey===null?"":String(input.idempotencyKey).trim();
     if(idempotencyKey.length>160) throw new Error("Sale request key is too long.");
     if(idempotencyKey){
@@ -283,11 +290,11 @@ function createCommerceService(db, auth) {
     let goodItemCount=0,damagedItemCount=0;
     for(const entry of normalizedItems){
       const sold=db.prepare("SELECT si.*,p.product_type FROM sale_items si JOIN products p ON p.id=si.product_id WHERE si.id=? AND si.sale_id=?").get(entry.saleItemId,sale.id);
-      if(!sold||!Number.isInteger(entry.quantity)||entry.quantity<=0) throw new Error("Invalid return item or quantity.");
+      if(!sold||!Number.isSafeInteger(entry.quantity)||entry.quantity<=0) throw new Error("Invalid return item or quantity.");
       db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(sold.product_id,sale.location_id);
       ensureCatalogCategory(user,sale.location_id,product.get(sold.product_id).category||"Uncategorized");
       const already=db.prepare("SELECT COALESCE(SUM(quantity),0) AS q FROM sale_return_items WHERE sale_item_id=?").get(sold.id).q;
-      if(already+entry.quantity>sold.quantity) throw new Error("Return quantity cannot exceed the quantity sold.");
+      if(!Number.isSafeInteger(already+entry.quantity)||already+entry.quantity>sold.quantity) throw new Error("Return quantity cannot exceed the quantity sold.");
       const damaged=entry.condition==="damaged";
       if(sold.product_type==="mobile"){
         if(entry.quantity!==1||!sold.device_id||entry.deviceId!==sold.device_id) throw new Error("Mobile return must match the original sold IMEI.");
@@ -329,7 +336,7 @@ function createCommerceService(db, auth) {
     if(!locationId||!location.get(locationId)) throw new Error("Select a valid assigned shop or godown.");
     if(user.role!=="owner"&&input.locationId&&input.locationId!==user.locationId) throw new Error("Staff can record damage only at their assigned shop.");
     const p=product.get(input.productId);
-    if(!p||!Number.isInteger(input.quantity)||input.quantity<=0) throw new Error("Invalid damaged product or quantity.");
+    if(!p||!Number.isSafeInteger(input.quantity)||input.quantity<=0) throw new Error("Invalid damaged product or quantity.");
     const current=balance.get(p.id,locationId)?.quantity||0;
     if(current<input.quantity) throw new Error("Insufficient stock to record this damage.");
     let unitCost=0;
@@ -372,7 +379,7 @@ function createCommerceService(db, auth) {
     db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(p.id,locationId);
     ensureCatalogCategory(user,locationId,p.category||"Uncategorized");
     const quantity=input.quantity;
-    if(!Number.isInteger(quantity)||quantity<=0) throw new Error("Enter a valid replacement quantity.");
+    if(!Number.isSafeInteger(quantity)||quantity<=0) throw new Error("Enter a valid replacement quantity.");
     const imei=input.imei===undefined||input.imei===null?"":String(input.imei).trim();
     if(p.product_type==="mobile"&&(quantity!==1||!/^[0-9]{15}$/.test(imei))) {
       throw new Error("A mobile replacement must have quantity 1 and a new 15-digit IMEI.");
@@ -383,6 +390,7 @@ function createCommerceService(db, auth) {
     const sellingPriceMinor=input.unitSellingPriceMinor===undefined||input.unitSellingPriceMinor===null
       ? p.selling_price_minor : input.unitSellingPriceMinor;
     if(!Number.isSafeInteger(sellingPriceMinor)||sellingPriceMinor<0) throw new Error("Replacement selling price is invalid.");
+    if(!Number.isSafeInteger(quantity*unitCostMinor)||!Number.isSafeInteger(quantity*sellingPriceMinor))throw new Error("Replacement total exceeds the supported money limit.");
     const companyName=String(input.companyName||"").trim();
     const note=String(input.note||"").trim();
     if(companyName.length>120||note.length>200) throw new Error("Company name or note is too long.");
