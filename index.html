@@ -2686,7 +2686,7 @@ async function editSupplier(id){
  s.name=name.trim();s.phone=phone.trim();s.gstin=gstin.trim().toUpperCase();s.address=address.trim();s.note=note.trim();save();renderSuppliers();renderPurchases();
 }
 function syncPurchaseReturn(){
-const supplierId=$("purchaseReturnSupplier").value,loc=$("purchaseReturnLocation").value,productSelect=$("purchaseReturnProduct"),previousProduct=productSelect.value,availableProducts=catalogProducts(loc);productSelect.innerHTML=availableProducts.map(p=>'<option value="'+p.id+'">'+esc(pname(p))+'</option>').join("");if(availableProducts.some(p=>p.id===previousProduct))productSelect.value=previousProduct;const p=product(productSelect.value),select=$("purchaseReturnBatch");
+const supplierId=$("purchaseReturnSupplier").value,loc=$("purchaseReturnLocation").value,productSelect=$("purchaseReturnProduct"),previousProduct=productSelect.value,availableProducts=catalogProducts(loc);productSelect.innerHTML=availableProducts.map(p=>'<option value="'+esc(p.id)+'">'+esc(pname(p))+'</option>').join("");if(availableProducts.some(p=>p.id===previousProduct))productSelect.value=previousProduct;const p=product(productSelect.value),select=$("purchaseReturnBatch");
 const prior=select.value;
 const batches=p?db.batches.filter(b=>b.productId===p.id&&b.location===loc&&Number(b.qty)>0&&db.purchases.some(x=>x.id===b.purchaseId&&x.supplierId===supplierId)).sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||""))):[];
 select.innerHTML=batches.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.barcode||b.id.slice(0,8))+' · Available '+Number(b.qty)+' · Cost '+(b.costVerified?'₹'+Number(b.unitCost).toFixed(2):'Unverified')+'</option>').join("")||'<option value="">No returnable purchase batch</option>';
@@ -3106,9 +3106,9 @@ try{
 function toggleType(){let m=$("pType").value==="mobile";$("mobileFields").style.display=m?"block":"none";$("accessoryFields").style.display=m?"none":"block";const c=$("pCategory");if(m&&(!c.value||c.value==="Accessories"))c.value="Mobile";else if(!m&&c.value==="Mobile")c.value="";}
 function toggleCustomIcon(){$("pCustomIconWrap").style.display=$("pIcon").value==="custom"?"block":"none";}
 function toggleEditCustomIcon(){$("editCustomIconWrap").style.display=$("editProductIcon").value==="custom"?"block":"none";}
-function addOptions(){let stockOpts=catalogProducts(activeLocation).map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");let from=$("fromLocation")?.value||activeLocation,transferOpts=catalogProducts(from).map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");$("stockProduct").innerHTML=stockOpts;$("transferProduct").innerHTML=transferOpts;syncStock();syncTransfer()}
+function addOptions(){let stockOpts=catalogProducts(activeLocation).map(p=>`<option value="${esc(p.id)}">${esc(pname(p))}</option>`).join("");let from=$("fromLocation")?.value||activeLocation,transferOpts=catalogProducts(from).map(p=>`<option value="${esc(p.id)}">${esc(pname(p))}</option>`).join("");$("stockProduct").innerHTML=stockOpts;$("transferProduct").innerHTML=transferOpts;syncStock();syncTransfer()}
 function syncStock(){let p=product($("stockProduct").value),m=p&&p.type==="mobile";$("stockMobile").style.display=m?"block":"none";$("stockAccessory").style.display=m?"none":"block";const cost=$("stockUnitCost");if(cost){cost.value=p&&Number(p.purchasePrice)>0?Number(p.purchasePrice).toFixed(2):"";}}
-function syncTransfer(){let p=product($("transferProduct").value),m=p&&p.type==="mobile";$("transferMobile").style.display=m?"block":"none";$("transferAccessory").style.display=m?"none":"block";let from=$("fromLocation").value;$("transferImei").innerHTML=db.devices.filter(d=>d.productId===p?.id&&d.location===from).map(d=>`<option value="${d.id}">${d.imei}</option>`).join("")}
+function syncTransfer(){let p=product($("transferProduct").value),m=p&&p.type==="mobile";$("transferMobile").style.display=m?"block":"none";$("transferAccessory").style.display=m?"none":"block";let from=$("fromLocation").value;$("transferImei").innerHTML=db.devices.filter(d=>d.productId===p?.id&&d.location===from).map(d=>`<option value="${esc(d.id)}">${esc(d.imei)}</option>`).join("")}
 function syncOut(){
 let manual=$("outMethod").value==="manual";
 $("outScanFields").style.display=manual?"none":"block";
@@ -3118,7 +3118,7 @@ $("outManualMobile").style.display=mobile?"block":"none";
 $("outManualAccessory").style.display=mobile?"none":"block";
 $("outScanAccessoryQty").style.display=!manual&&$("outScanCode").dataset.kind==="accessory"?"block":"none";
 let loc=$("outLocation").value;
-$("outImei").innerHTML=db.devices.filter(d=>d.productId===p?.id&&d.location===loc).map(d=>`<option value="${d.id}">${d.imei}</option>`).join("");
+$("outImei").innerHTML=db.devices.filter(d=>d.productId===p?.id&&d.location===loc).map(d=>`<option value="${esc(d.id)}">${esc(d.imei)}</option>`).join("");
 }
 function findSoldMobileByIMEI(imei){
 let matches=[];
@@ -3160,13 +3160,13 @@ if(cp&&!cm){const select=$("customerReturnSaleItem"),previous=select.value,opts=
 let sp=product($("shopReturnProduct").value),sm=sp&&sp.type==="mobile",from=$("shopReturnFrom").value;
 $("shopReturnMobile").style.display=sm?"block":"none";
 $("shopReturnAccessory").style.display=sm?"none":"block";
-$("shopReturnImei").innerHTML=db.devices.filter(d=>d.productId===sp?.id&&d.location===from).map(d=>'<option value="'+d.id+'">'+esc(d.imei)+'</option>').join("");
+$("shopReturnImei").innerHTML=db.devices.filter(d=>d.productId===sp?.id&&d.location===from).map(d=>'<option value="'+esc(d.id)+'">'+esc(d.imei)+'</option>').join("");
 }
 function syncDamage(){
 let p=product($("damageProduct").value),mobile=p&&p.type==="mobile",loc=$("damageLocation").value;
 $("damageMobile").style.display=mobile?"block":"none";
 $("damageAccessory").style.display=mobile?"none":"block";
-$("damageImei").innerHTML=db.devices.filter(d=>d.productId===p?.id&&d.location===loc).map(d=>'<option value="'+d.id+'">'+esc(d.imei)+'</option>').join("");
+$("damageImei").innerHTML=db.devices.filter(d=>d.productId===p?.id&&d.location===loc).map(d=>'<option value="'+esc(d.id)+'">'+esc(d.imei)+'</option>').join("");
 }
 
 function ensureDeviceBatch(device){
@@ -3221,7 +3221,7 @@ $("saleMobileFields").style.display=mobile?"block":"none";
 $("saleAccessoryFields").style.display=mobile?"none":"block";
 $("saleUnitPrice").value=p?Number(p.salePrice||0):0;
 $("saleProductIcon").innerHTML=p?iconMarkup(p.icon)+" <span class=muted>"+esc(pname(p))+"</span>":"";
-$("saleImei").innerHTML=db.devices.filter(d=>d.productId===p?.id&&d.location===loc).map(d=>`<option value="${d.id}">${d.imei}</option>`).join("");
+$("saleImei").innerHTML=db.devices.filter(d=>d.productId===p?.id&&d.location===loc).map(d=>`<option value="${esc(d.id)}">${esc(d.imei)}</option>`).join("");
 renderSaleBatchOptions();
 applySaleBatchPrice();
 updateSalePreview();
@@ -3318,7 +3318,8 @@ if(!s)return;
 const savedSale=db.sales.find(x=>x.id===s.id);if(!savedSale)return;
 if(!$("salesHistory").classList.contains("active"))show("salesHistory");
 const preview=$("invoicePreview");
-preview.innerHTML='<div class="panel" style="border-color:#ded8f2"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong>Saved Invoice · Read Only</strong><span class="muted">Completed sale details cannot be changed here.</span></div></div>'+invoiceMarkup(savedSale)+`<div class="invoice-actions"><button type="button" onclick="printInvoice('${savedSale.id}')">Print Invoice</button><button type="button" class="secondary" onclick="closeInvoicePreview()">Close</button></div>`;
+preview.innerHTML='<div class="panel" style="border-color:#ded8f2"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong>Saved Invoice · Read Only</strong><span class="muted">Completed sale details cannot be changed here.</span></div></div>'+invoiceMarkup(savedSale)+`<div class="invoice-actions"><button type="button" data-print-invoice="1">Print Invoice</button><button type="button" class="secondary" onclick="closeInvoicePreview()">Close</button></div>`;
+preview.querySelector("[data-print-invoice]")?.addEventListener("click",()=>printInvoice(savedSale.id));
 preview.style.display="block";
 requestAnimationFrame(()=>preview.scrollIntoView({behavior:"smooth",block:"start"}));
 }
@@ -3992,7 +3993,7 @@ if(!name)return appNotify("Enter a location name.");
 if(locations.some(x=>x.toLowerCase()===name.toLowerCase()))return appNotify("This location already exists.");
 let gstin=$("newLocationGstin").value.trim().toUpperCase();if(type==="shop"&&gstin&&!/^[0-9A-Z]{15}$/.test(gstin))return appNotify("GSTIN must contain exactly 15 letters/numbers");try{await ensureSqliteLocation(name,type,gstin);}catch(error){return appNotify("SQLite location save failed: "+error.message);}locations.push(name);db.locations=locations;db.locationTypes[name]=type;db.locationGstins=db.locationGstins||{};if(type==="shop"&&gstin)db.locationGstins[name]=gstin;save();e.target.reset();render();appNotify(name+" has been added successfully.");
 };
-$("adjustProduct").innerHTML=catalogProducts().map(p=>'<option value="'+p.id+'">'+esc(pname(p))+'</option>').join("");
+$("adjustProduct").innerHTML=catalogProducts().map(p=>'<option value="'+esc(p.id)+'">'+esc(pname(p))+'</option>').join("");
 $("adjustProduct").onchange=syncAdjustment;$("adjustLocation").onchange=syncAdjustmentBatches;$("adjustAccessoryAction").onchange=syncAdjustmentBatches;$("adjustBatchMethod").onchange=syncAdjustmentBatches;$("adjustBatchScan").onchange=()=>{const code=$("adjustBatchScan").value.trim(),b=db.batches.find(x=>x.productId===$("adjustProduct").value&&x.location===$("adjustLocation").value&&x.barcode===code&&Number(x.qty)>0);if(!b){appNotify("Batch barcode not found at this location");return;} $("adjustBatchSelect").value=b.id;$("adjustBatchMethod").value="manual";syncAdjustmentBatches();$("adjustBatchSelect").value=b.id;};
 $("purchaseProduct").onchange=syncPurchase;
 $("adjustmentForm").onsubmit=e=>{
@@ -4208,23 +4209,23 @@ function render(){
 renderLocationControls();
 if($("addProductLocationName"))$("addProductLocationName").textContent=activeLocation;
 renderBarcodeOptions();
-$("adjustProduct").innerHTML=db.products.map(p=>'<option value="'+p.id+'">'+esc(pname(p))+'</option>').join("");
-$("purchaseProduct").innerHTML=catalogProducts().map(p=>'<option value="'+p.id+'">'+esc(pname(p))+'</option>').join("");
+$("adjustProduct").innerHTML=db.products.map(p=>'<option value="'+esc(p.id)+'">'+esc(pname(p))+'</option>').join("");
+$("purchaseProduct").innerHTML=catalogProducts().map(p=>'<option value="'+esc(p.id)+'">'+esc(pname(p))+'</option>').join("");
 syncAdjustment();syncPurchase();
 $("locationFilter").value=activeLocation;
 $("saleLocation").value=activeLocation;
 if($("damageLocation")&&!isGodownView())$("damageLocation").value=activeLocation;
 addOptions();
-$("saleProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
-$("customerReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");syncReturnForms();
-$("shopReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
-$("damageProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
+$("saleProduct").innerHTML=catalogProducts().map(p=>`<option value="${esc(p.id)}">${esc(pname(p))}</option>`).join("");
+$("customerReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${esc(p.id)}">${esc(pname(p))}</option>`).join("");syncReturnForms();
+$("shopReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${esc(p.id)}">${esc(pname(p))}</option>`).join("");
+$("damageProduct").innerHTML=catalogProducts().map(p=>`<option value="${esc(p.id)}">${esc(pname(p))}</option>`).join("");
 syncSale();renderSaleCart();renderSalesHistory();bindSqliteSalesHistory();bindSqliteInventoryOverview();bindSqlitePurchaseHistory();bindNormalizedTransfer();bindNormalizedSaleEntry();bindNormalizedPurchase();bindSqliteSupplierSummary();bindSqlitePurchaseReturn();bindNormalizedCustomerReturn();bindSqliteOperationalHistory();bindNormalizedStockOut();bindNormalizedStockAdjustment();bindNormalizedDamage();bindNormalizedReplacement();bindOwnerNotifications();
-if($("outProduct")){$("outProduct").innerHTML=catalogProducts().map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");syncOut();}
+if($("outProduct")){$("outProduct").innerHTML=catalogProducts().map(p=>`<option value="${esc(p.id)}">${esc(pname(p))}</option>`).join("");syncOut();}
 let loc=activeLocation,scope=[activeLocation];
 let devices=db.devices.filter(d=>d.location===activeLocation),accessories=db.accessories.filter(a=>a.location===activeLocation);
 if($("totalProducts"))$("totalProducts").textContent=db.products.filter(p=>productLocationQty(p,activeLocation)>0).length;if($("totalMobiles"))$("totalMobiles").textContent=devices.length;if($("totalAccessories"))$("totalAccessories").textContent=accessories.reduce((s,a)=>s+a.qty,0);if($("totalTransfers"))$("totalTransfers").textContent=db.transfers.filter(t=>t.from===activeLocation||t.to===activeLocation).length;
-renderInventoryValuation();renderDashboardSummary();renderDashboardStock();renderCategoryManager();renderProductSummary();renderProductManager();renderBatchInventory();if($("productCategoryFilter")){const filter=$("productCategoryFilter"),previous=filter.value,categories=catalogCategories();filter.innerHTML='<option value="All Categories">All Categories</option>'+categories.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("");filter.value=categoryFilterInitialized&&categories.includes(previous)?previous:"All Categories";categoryFilterInitialized=true;}renderProducts();renderReturns();renderDamages();syncReturnForms();syncDamage();renderLocationManager();renderLowStock();renderAdjustments();renderPurchases();renderSuppliers();if($("supplierPaymentDate")&&!$("supplierPaymentDate").value)$("supplierPaymentDate").value=new Date().toISOString().slice(0,10);if($("purchaseReturnProduct")){$("purchaseReturnProduct").innerHTML=catalogProducts().map(p=>'<option value="'+p.id+'">'+esc(pname(p))+'</option>').join("");$("purchaseReturnLocation").innerHTML=locationOptions(activeLocation,false);syncPurchaseReturn();renderPurchaseReturns();}if($("reportStockRows"))renderReports();
+renderInventoryValuation();renderDashboardSummary();renderDashboardStock();renderCategoryManager();renderProductSummary();renderProductManager();renderBatchInventory();if($("productCategoryFilter")){const filter=$("productCategoryFilter"),previous=filter.value,categories=catalogCategories();filter.innerHTML='<option value="All Categories">All Categories</option>'+categories.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("");filter.value=categoryFilterInitialized&&categories.includes(previous)?previous:"All Categories";categoryFilterInitialized=true;}renderProducts();renderReturns();renderDamages();syncReturnForms();syncDamage();renderLocationManager();renderLowStock();renderAdjustments();renderPurchases();renderSuppliers();if($("supplierPaymentDate")&&!$("supplierPaymentDate").value)$("supplierPaymentDate").value=new Date().toISOString().slice(0,10);if($("purchaseReturnProduct")){$("purchaseReturnProduct").innerHTML=catalogProducts().map(p=>'<option value="'+esc(p.id)+'">'+esc(pname(p))+'</option>').join("");$("purchaseReturnLocation").innerHTML=locationOptions(activeLocation,false);syncPurchaseReturn();renderPurchaseReturns();}if($("reportStockRows"))renderReports();
 if($("locationRows"))$("locationRows").innerHTML=scopedLocations().map(l=>`<tr><td>${esc(l)}</td><td>${db.devices.filter(d=>d.location===l).length}</td><td>${db.accessories.filter(a=>a.location===l).reduce((n,a)=>n+Number(a.qty||0),0)}</td></tr>`).join("")||"<tr><td colspan=\"3\">No stock locations</td></tr>";
 if($("recent"))$("recent").innerHTML=db.transfers.filter(t=>isGodownView()||t.from===activeLocation||t.to===activeLocation).slice(-5).reverse().map(t=>`<p>${esc(t.imei||t.qty+" units")} · ${esc(t.from)} → ${esc(t.to)} · ${date(t.at)}</p>`).join("")||"No transfers yet";
 renderHistory();renderOutHistory();renderSalesHistory();
