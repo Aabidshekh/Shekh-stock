@@ -32,7 +32,7 @@ function createInventoryService(db, auth) {
     VALUES (?,?,?,?,?,?,?,?,?,?)`);
 
   const moveStock = db.transaction(({ productId, fromLocationId = null, toLocationId = null, quantity, movementType, userId, note = null, referenceType = null, referenceId = null }) => {
-    if (!Number.isInteger(quantity) || quantity <= 0) throw new Error("Quantity must be greater than zero.");
+    if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error("Quantity must be a positive safe whole number.");
     const product = getProduct.get(productId);
     if (!product) throw new Error("Product not found or inactive.");
     if (!fromLocationId && !toLocationId) throw new Error("A source or destination is required.");
@@ -107,7 +107,7 @@ function createInventoryService(db, auth) {
     const requestedDeviceIds = new Set();
     for (const item of items) {
       const product=getProduct.get(item.productId);
-      if (!product || !Number.isInteger(item.quantity) || item.quantity <= 0) throw new Error("Invalid transfer item.");
+      if (!product || !Number.isSafeInteger(item.quantity) || item.quantity <= 0) throw new Error("Invalid transfer item.");
       const deviceIds=Array.isArray(item.deviceIds)?item.deviceIds:[];
       if (product.product_type === "mobile") {
         if (item.deviceId || (user.role === "owner" && deviceIds.length!==item.quantity) || (user.role !== "owner" && deviceIds.length!==0) || deviceIds.some(id=>typeof id!=="string"||!id.trim()) || new Set(deviceIds).size!==deviceIds.length) throw new Error(user.role === "owner" ? "Owner-created mobile transfers require one unique IMEI per unit." : "Staff mobile requests must specify quantity only; the owner assigns IMEIs during approval.");
@@ -309,7 +309,7 @@ function createInventoryService(db, auth) {
     const prepared=input.items.map(entry=>{
       const product=getProduct.get(entry.productId);
       if(!product||product.product_type==="service") throw new Error("Select a valid stock product.");
-      if(!Number.isInteger(entry.quantity)||entry.quantity<=0) throw new Error("Stock-out quantity must be a positive whole number.");
+      if(!Number.isSafeInteger(entry.quantity)||entry.quantity<=0) throw new Error("Stock-out quantity must be a positive whole number.");
       const deviceIds=Array.isArray(entry.deviceIds)?entry.deviceIds:[];
       if(product.product_type==="mobile"){
         if(deviceIds.length!==entry.quantity||deviceIds.some(id=>typeof id!=="string"||!id.trim())||new Set(deviceIds).size!==deviceIds.length) throw new Error("Mobile stock out requires one unique selected IMEI for every unit.");
