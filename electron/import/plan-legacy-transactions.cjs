@@ -134,6 +134,8 @@ function planLegacyTransactions(data) {
     const returnImei = record?.imei ?? record?.IMEI;
     positiveQuantity(record?.qty ?? record?.quantity ?? (returnImei ? 1 : null), label, blockers);
     if (record?.type === "customer") {
+      const returnCondition=String(record?.condition??record?.itemCondition??"good").toLowerCase();
+      if(!["good","damaged"].includes(returnCondition))blockers.push(label+" has an invalid customer return condition.");
       if (returnImei) {
         const found=rows(data.sales).some(sale=>rows(sale?.items).some(item=>String(item?.imei??item?.IMEI??"").replace(/\s/g,"")===text(returnImei).replace(/\s/g,"")));
         if(!found)blockers.push(label+" references an IMEI that is not present in sales history.");
