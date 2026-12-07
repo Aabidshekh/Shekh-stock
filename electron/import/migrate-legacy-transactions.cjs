@@ -4,6 +4,7 @@ const { moneyToMinor } = require("./preview-legacy-migration.cjs");
 const { planLegacyTransactions } = require("./plan-legacy-transactions.cjs");
 const { calculateLegacySaleTotals } = require("./legacy-sale-totals.cjs");
 function rows(v){return Array.isArray(v)?v:[]}
+function recordLocation(v){return v?.location??v?.shop??v?.godown??""}
 function stable(prefix,value){return prefix+"-"+createHash("sha256").update(String(value)).digest("hex").slice(0,24)}
 function minor(value,fallback=0){if(value===undefined||value===null||value==="")return fallback;const n=moneyToMinor(value);if(n===null)throw new Error("Legacy transaction contains an invalid money value.");return n}
 function timestamp(value){if(!value)return null;const d=new Date(value);if(Number.isNaN(d.getTime()))throw new Error("Legacy transaction contains an invalid date.");return d.toISOString()}
@@ -111,7 +112,7 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
    const saleItemId=stable("legacy-sale-item",saleSourceId+":"+itemIndex);
    const original=db.prepare("SELECT id,product_id,device_id,unit_cost_minor FROM sale_items WHERE id=?").get(saleItemId);
    if(!original)throw new Error("Customer return could not be linked to its original invoice item.");
-   const location=locationId(r.location),returnId=stable("legacy-sale-return",r.id),number="LEGACY-RET-"+createHash("sha256").update(String(r.id)).digest("hex").slice(0,12).toUpperCase();
+   const location=locationId(recordLocation(r)),returnId=stable("legacy-sale-return",r.id),number="LEGACY-RET-"+createHash("sha256").update(String(r.id)).digest("hex").slice(0,12).toUpperCase();
    insertCustomerReturn.run(returnId,number,stable("legacy-sale",saleSourceId),location,String(r.note||r.condition||""),null,timestamp(r.at),String(r.id),JSON.stringify(r));
    const condition=String(r.condition||r.itemCondition||"good").toLowerCase()==="damaged"?"damaged":"good";
    const returnItemId=stable("legacy-sale-return-item",r.id),returnQuantity=Number(r.qty??r.quantity??1);
@@ -128,7 +129,7 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
    const qty=Number(d.qty??d.quantity),layers=rows(d.costLayers),verified=layers.length&&layers.every(x=>x.costVerified&&x.unitCost!==null&&x.unitCost!==undefined);
    const totalCost=d.lossValue!==undefined&&d.lossValue!==null?minor(d.lossValue):verified?layers.reduce((n,x)=>n+Number(x.qty)*minor(x.unitCost),0):0;
    const unitCost=qty>0?Math.round(totalCost/qty):0,sourceId=String(d.id);
-   insertDamage.run(stable("legacy-damage",sourceId),"LEGACY-DMG-"+createHash("sha256").update(sourceId).digest("hex").slice(0,12).toUpperCase(),locationId(d.location),String(d.productId),null,qty,unitCost,String(d.reason||d.company||""),null,timestamp(d.at),sourceId,JSON.stringify(d));
+   insertDamage.run(stable("legacy-damage",sourceId),"LEGACY-DMG-"+createHash("sha256").update(sourceId).digest("hex").slice(0,12).toUpperCase(),locationId(recordLocation(d)),String(d.productId),null,qty,unitCost,String(d.reason||d.company||""),null,timestamp(d.at),sourceId,JSON.stringify(d));
   }
 
   const insertTransfer=db.prepare("INSERT INTO transfers(id,transfer_number,from_location_id,to_location_id,status,requested_by,dispatched_by,received_by,created_at,dispatched_at,received_at,note,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,'received',NULL,NULL,NULL,COALESCE(?,CURRENT_TIMESTAMP),COALESCE(?,CURRENT_TIMESTAMP),COALESCE(?,CURRENT_TIMESTAMP),?,?,?)");
@@ -143,7 +144,7 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
   const insertStockOutItem=db.prepare("INSERT INTO stock_out_items(id,stock_out_id,product_id,quantity,device_id,cost_layers_json,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?)");
   for(const o of rows(data.stockOuts)){
    const sourceId=String(o.id),outId=stable("legacy-stock-out",sourceId),imei=String(o.imei||o.IMEI||"").replace(/\s/g,""),deviceId=imei?db.prepare("SELECT id FROM devices WHERE imei=?").get(imei)?.id:null;
-   insertStockOut.run(outId,locationId(o.location),String(o.reason||""),String(o.note||""),String(o.method||""),timestamp(o.at),sourceId,JSON.stringify(o));
+   insertStockOut.run(outId,locationId(recordLocation(o)),String(o.reason||""),String(o.note||""),String(o.method||""),timestamp(o.at),sourceId,JSON.stringify(o));
    insertStockOutItem.run(stable("legacy-stock-out-item",sourceId),outId,String(o.productId),Number(o.qty??o.quantity),deviceId,JSON.stringify(rows(o.costLayers)),sourceId,JSON.stringify({imei:imei||null,staff:o.staff||"",source:o}));
   }
 
@@ -151,7 +152,7 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
   const insertAdjustmentItem=db.prepare("INSERT INTO stock_adjustment_items(id,adjustment_id,product_id,quantity_before,quantity_after,quantity_delta,batch_id,cost_layers_json,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?)");
   for(const a of rows(data.adjustments)){
    const sourceId=String(a.id),adjustmentId=stable("legacy-adjustment",sourceId),before=Number(a.before),after=Number(a.after),batchId=a.selectedBatchId||a.addedBatchId||null;
-   insertAdjustment.run(adjustmentId,locationId(a.location),String(a.reason||""),String(a.note||""),timestamp(a.at),sourceId,JSON.stringify(a));
+   insertAdjustment.run(adjustmentId,locationId(recordLocation(a)),String(a.reason||""),String(a.note||""),timestamp(a.at),sourceId,JSON.stringify(a));
    insertAdjustmentItem.run(stable("legacy-adjustment-item",sourceId),adjustmentId,String(a.productId),before,after,after-before,batchId&&db.prepare("SELECT id FROM batches WHERE id=?").get(String(batchId))?String(batchId):null,JSON.stringify(rows(a.costLayers)),sourceId,JSON.stringify({items:a.items||[],staff:a.staff||"",source:a}));
   }
 
@@ -162,7 +163,7 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
    const batchId=r.batchId&&db.prepare("SELECT id FROM batches WHERE id=?").get(String(r.batchId))?String(r.batchId):null;
    const purchaseItemId=r.purchaseId?stable("legacy-purchase-item",String(r.purchaseId)):null;
    const cost=r.unitCost===undefined||r.unitCost===null? (batchId?db.prepare("SELECT unit_cost_minor FROM batches WHERE id=?").get(batchId).unit_cost_minor:0):minor(r.unitCost);
-   insertPurchaseReturn.run(returnId,"LEGACY-PR-"+createHash("sha256").update(sourceId).digest("hex").slice(0,12).toUpperCase(),purchaseId,supplierId,String(r.supplier||""),locationId(r.location),String(r.reason||""),String(r.reference||""),null,sourceId,timestamp(r.at),JSON.stringify(r));
+   insertPurchaseReturn.run(returnId,"LEGACY-PR-"+createHash("sha256").update(sourceId).digest("hex").slice(0,12).toUpperCase(),purchaseId,supplierId,String(r.supplier||""),locationId(recordLocation(r)),String(r.reason||""),String(r.reference||""),null,sourceId,timestamp(r.at),JSON.stringify(r));
    const imei=String(r.imei||r.IMEI||"").replace(/\s/g,""),deviceId=imei?db.prepare("SELECT id FROM devices WHERE imei=?").get(imei)?.id:null;
    insertPurchaseReturnItem.run(stable("legacy-purchase-return-item",sourceId),returnId,purchaseItemId,batchId,String(r.productId),deviceId,Number(r.qty??r.quantity??1),cost,sourceId,JSON.stringify({imei:imei||null,staff:r.staff||"",source:r}));
   }
