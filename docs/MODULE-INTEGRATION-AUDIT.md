@@ -2,12 +2,12 @@
 
 Current snapshot: 7 December 2026  
 Branch: `desktop-foundation`  
-Latest verified Windows product build: run #905, commit `5915834bf54ae80787ccef936f3fee671d8cb063`  
+Latest verified Windows product build: run #916, commit `4e13e0860d8294541b78dfb0e0efdf4382dc72e4`  
 Latest browser smoke test: run #290, commit `8031464d1a49c2eec43be55c3b5d62d7d0147733`
 
 ## Release baseline
 
-- Windows CI run #905 completed successfully: **181/181 automated tests passed**, dependency advisory review passed, and the Windows x64 NSIS installer was built and uploaded as artifact `16041323773` (14-day retention).
+- Windows CI run #916 completed successfully: **183/183 automated tests passed**, dependency advisory review reported 0 vulnerabilities, and the Windows x64 NSIS installer was built and uploaded as artifact `16048552233` (14-day retention).
 - Browser smoke run #290 completed successfully. It covers protected navigation, normalized Stock In barcode/IMEI entry, product creation/editing, batch-barcode sale scanning, mobile opening stock, barcode labels, location-scoped category CRUD, supplier directory, dashboard/report SQLite summaries, desktop transaction cutover and catalog hydration after restore.
 - Restore hydration verifies that products, locations, batches, accessory balances, IMEI devices, and category-location visibility are reloaded from SQLite.
 - The installer is unsigned because no code-signing certificate is configured.
@@ -123,3 +123,12 @@ Known hardening limitation: the renderer is still a single HTML file with embedd
 - Legacy transaction staging now records damaged customer returns as linked damage records, recognizes legacy shop/godown location aliases, validates return product/IMEI/quantity limits, and reconciles damaged-return linkage.
 - Backup restore now has regression coverage proving a failed pre-restore safety-backup verification aborts before closing the active database.
 - Installer is unsigned because no code-signing certificate is configured. Real Windows install/first-run, offline persistence, second-drive recovery, two-shop isolation and physical scanner/printer checks remain owner-side acceptance gates.
+
+
+## Verification update — 7 December 2026 (run #916)
+
+- Latest verified branch head: `4e13e0860d8294541b78dfb0e0efdf4382dc72e4` on `desktop-foundation`; `main` remains unchanged.
+- **183/183 automated tests passed** (0 failures, 0 skipped); npm dependency advisory review reported **0 vulnerabilities**.
+- Windows x64 NSIS installer built and uploaded as artifact `16048552233` (14-day retention; expires 21 December 2026).
+- SQLite backup verification now checks both `quick_check` and `foreign_key_check`; regression test proves a structurally sound SQLite file with orphaned foreign-key rows is rejected as an invalid backup.
+- Installer remains unsigned because no code-signing certificate is configured. Real Windows install/first-run, offline persistence, second-drive backup/restore, two-shop staff isolation, and physical barcode scanner/printer tests remain owner-side acceptance gates.
