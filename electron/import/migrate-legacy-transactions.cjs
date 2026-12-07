@@ -119,7 +119,7 @@ function migrateLegacyTransactions(db,data,actorUserId=null){
    insertCustomerReturnItem.run(returnItemId,returnId,original.id,original.product_id,original.device_id,returnQuantity,original.unit_cost_minor,condition,String(r.id),JSON.stringify({imei:r.imei||r.IMEI||null,condition,source:r}));
    if(condition==="damaged"){
     const damageId=stable("legacy-return-damage",r.id);
-    insertReturnedDamage.run(damageId,"LEGACY-RD-"+createHash("sha256").update(String(r.id)).digest("hex").slice(0,12).toUpperCase(),location,original.product_id,original.device_id,returnQuantity,original.unit_cost_minor,"Customer return damaged: "+String(r.note||"Item received damaged"),timestamp(r.at),String(r.id),JSON.stringify({sourceReturnId:r.id,source:r}),returnId,returnItemId);
+    insertReturnedDamage.run(damageId,"LEGACY-RD-"+createHash("sha256").update(String(r.id)).digest("hex").slice(0,12).toUpperCase(),location,original.product_id,original.device_id,returnQuantity,original.unit_cost_minor,"Customer return damaged: "+String(r.note||"Item received damaged"),timestamp(r.at),"customer-return:"+String(r.id),JSON.stringify({sourceReturnId:r.id,source:r}),returnId,returnItemId);
    }
    customerReturns++;customerReturnItems++;
   }
@@ -207,7 +207,7 @@ function reconcileLegacyTransactions(db,data){
   supplierPayments:rows(data.supplierPayments).map(x=>String(x.id)),
   customerReturns:rows(data.returns).filter(x=>x?.type==="customer").map(x=>String(x.id)),
   customerReturnItems:rows(data.returns).filter(x=>x?.type==="customer").map(x=>String(x.id)),
-   damagedReturnDamage:rows(data.returns).filter(x=>x?.type==="customer"&&String(x.condition||x.itemCondition||"good").toLowerCase()==="damaged").map(x=>String(x.id)),
+   damagedReturnDamage:rows(data.returns).filter(x=>x?.type==="customer"&&String(x.condition||x.itemCondition||"good").toLowerCase()==="damaged").map(x=>"customer-return:"+String(x.id)),
   damages:rows(data.damages).map(x=>String(x.id)),transfers:rows(data.transfers).map(x=>String(x.id)),
   transferItems:rows(data.transfers).map(x=>String(x.id)),stockOuts:rows(data.stockOuts).map(x=>String(x.id)),
   stockOutItems:rows(data.stockOuts).map(x=>String(x.id)),adjustments:rows(data.adjustments).map(x=>String(x.id)),
