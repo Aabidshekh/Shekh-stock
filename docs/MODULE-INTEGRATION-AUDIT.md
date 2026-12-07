@@ -1,8 +1,8 @@
 # Shekh Stock — Module Integration Audit
 
-Current snapshot: 6 December 2026  
+Current snapshot: 7 December 2026  
 Branch: `desktop-foundation`  
-Latest verified Windows product build: run #870, commit `03c493ec7c3c564ac8e6c55d4fe919521df610e8`  
+Latest verified Windows product build: run #905, commit `5915834bf54ae80787ccef936f3fee671d8cb063`  
 Latest browser smoke test: run #290, commit `8031464d1a49c2eec43be55c3b5d62d7d0147733`
 
 ## Release baseline
@@ -112,3 +112,14 @@ Rules:
 - [ ] Real Windows PC acceptance remains outstanding: installation/first-run, offline persistence, second-drive backup/restore, two-shop isolation and physical barcode scanner/printer tests.
 
 Known hardening limitation: the renderer is still a single HTML file with embedded scripts/styles, so its CSP permits `unsafe-inline`. The Electron main-frame IPC boundary, sandbox and context isolation are enforced, but a stricter nonce/hash or external-script refactor remains a separate security improvement.
+
+
+## Verification update — 7 December 2026 (run #905)
+
+- Latest verified branch head: `5915834bf54ae80787ccef936f3fee671d8cb063` on `desktop-foundation`; `main` remains unchanged.
+- **181/181 automated tests passed** (0 failures, 0 skipped); dependency advisory review passed.
+- Windows x64 NSIS installer built and uploaded as artifact `16041323773` (14-day retention; expires 21 December 2026).
+- Financial regressions now cover invoice revenue counted once per invoice/day and cumulative partial customer-return paise allocation.
+- Legacy transaction staging now records damaged customer returns as linked damage records, recognizes legacy shop/godown location aliases, validates return product/IMEI/quantity limits, and reconciles damaged-return linkage.
+- Backup restore now has regression coverage proving a failed pre-restore safety-backup verification aborts before closing the active database.
+- Installer is unsigned because no code-signing certificate is configured. Real Windows install/first-run, offline persistence, second-drive recovery, two-shop isolation and physical scanner/printer checks remain owner-side acceptance gates.
