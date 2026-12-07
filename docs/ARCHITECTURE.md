@@ -3,7 +3,7 @@
 Last reviewed: 7 December 2026  
 Branch: `desktop-foundation`  
 Database schema: **28**  
-Last fully verified Windows CI baseline: run #870, commit `03c493ec7c3c564ac8e6c55d4fe919521df610e8` (175/175 tests). The 7 December IPC/renderer hardening changes are awaiting their final CI verification.
+Latest verified Windows product-code build: run #921, commit `e70cbd255ed5f2830a8b50183bca2d12a76dfd3c` (183/183 tests; 0 dependency vulnerabilities). Latest browser smoke: run #301, branch head `40b9e9f0df23089df0ea23184b7ce83920ac531f` (passed). The only change after the Windows build commit was the browser-test workflow compatibility adjustment; application source files were unchanged.
 
 ## 1. Runtime architecture
 
@@ -90,11 +90,12 @@ Rules:
 
 ## 6. Current verification and known release gates
 
-Last verified CI baseline: run #870, 6 December 2026:
-- 175/175 automated tests passed.
+Latest verified Windows product-code build: run #921, 7 December 2026:
+- 183/183 automated tests passed.
 - Dependency advisory review: 0 vulnerabilities.
-- Windows x64 NSIS installer built successfully.
-- Browser smoke run #290 passed for the documented normalized desktop flows.
+- Windows x64 NSIS installer built successfully (artifact `16058241372`, expires 21 December 2026).
+- Latest browser smoke run #301 passed on branch head `40b9e9f0df23089df0ea23184b7ce83920ac531f`.
+- The browser test failure immediately before #301 was caused by the test trying to use a legacy barcode field hidden in Windows desktop mode; the workflow now explicitly switches to compatibility mode for that browser-only legacy barcode scenario. The Windows application code did not change in that fix.
 
 7 December hardening changes:
 - IPC sender validation now requires the exact local main-frame URL and main-frame identity.
