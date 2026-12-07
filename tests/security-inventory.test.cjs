@@ -594,14 +594,14 @@ test("all privileged IPC handlers reject frames outside the trusted local applic
 
 test("renderer escapes imported identifiers before inserting them into HTML", () => {
   const renderer=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
-  assert.match(renderer,/value="\$\{esc\(d\.id\)\}">\$\{esc\(d\.imei\)\}/);
-  assert.match(renderer,/value="\$\{esc\(p\.id\)\}">\$\{esc\(pname\(p\)\)\}/);
-  assert.match(renderer,/value="'\+esc\(p\.id\)\+'"/);
-  assert.match(renderer,/data-print-invoice="1"/);
-  assert.match(renderer,/querySelector\("\[data-print-invoice\]"\)\?\.addEventListener\("click",\(\)=>printInvoice\(savedSale\.id\)\)/);
-  assert.doesNotMatch(renderer,/value="\$\{d\.id\}"/);
-  assert.doesNotMatch(renderer,/value="\$\{p\.id\}"/);
-  assert.doesNotMatch(renderer,/onclick="printInvoice\('\$\{savedSale\.id\}'\)"/);
+  assert.ok(renderer.includes('value="${esc(d.id)}">${esc(d.imei)}'));
+  assert.ok(renderer.includes('value="${esc(p.id)}">${esc(pname(p))}'));
+  assert.ok(renderer.includes('value="'+esc(p.id)+'">'));
+  assert.ok(renderer.includes('data-print-invoice="1"'));
+  assert.ok(renderer.includes('preview.querySelector("[data-print-invoice]")?.addEventListener("click",()=>printInvoice(savedSale.id))'));
+  assert.equal(renderer.includes('value="${d.id}"'),false);
+  assert.equal(renderer.includes('value="${p.id}"'),false);
+  assert.equal(renderer.includes("onclick=\"printInvoice('${savedSale.id}')\""),false);
 });
 
 test("schema version 5 upgrades to version 28 without losing existing locations or invoice fields", () => {
