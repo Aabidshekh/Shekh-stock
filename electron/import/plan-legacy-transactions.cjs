@@ -128,27 +128,52 @@ function planLegacyTransactions(data) {
     if (sale?.total === undefined && sale?.subtotal === undefined) warnings.push(label + " has no stored total; the amount must be recalculated from its source items and discounts.");
   }
 
+  const returnedBySaleItem=new Map();
   for (const [index, record] of rows(data.returns).entries()) {
     const label = "Return row " + (index + 1);
     checkProduct(record, label); checkLocation(record, label); checkDate(record?.at??record?.createdAt,label,blockers);
     const returnImei = record?.imei ?? record?.IMEI;
-    positiveQuantity(record?.qty ?? record?.quantity ?? (returnImei ? 1 : null), label, blockers);
+    const returnQuantity=positiveQuantity(record?.qty ?? record?.quantity ?? (returnImei ? 1 : null), label, blockers);
     if (record?.type === "customer") {
       const returnCondition=String(record?.condition??record?.itemCondition??"good").toLowerCase();
       if(!["good","damaged"].includes(returnCondition))blockers.push(label+" has an invalid customer return condition.");
+      let sale=null,itemIndex=-1;
       if (returnImei) {
-        const found=rows(data.sales).some(sale=>rows(sale?.items).some(item=>String(item?.imei??item?.IMEI??"").replace(/\s/g,"")===text(returnImei).replace(/\s/g,"")));
-        if(!found)blockers.push(label+" references an IMEI that is not present in sales history.");
+        const normalizedImei=text(returnImei).replace(/\s/g,"");
+        const matches=[];
+        for(const sourceSale of sales){
+          rows(sourceSale?.items).forEach((item,itemPosition)=>{
+            if(String(item?.imei??item?.IMEI??"").replace(/\s/g,"")===normalizedImei)matches.push({sale:sourceSale,itemIndex:itemPosition});
+          });
+        }
+        if(matches.length!==1)blockers.push(label+(matches.length?" references an IMEI that is ambiguous in sales history.":" references an IMEI that is not present in sales history."));
+        else {sale=matches[0].sale;itemIndex=matches[0].itemIndex;}
+        if(returnQuantity!==null&&returnQuantity!==1)blockers.push(label+" has an IMEI but quantity is not exactly one.");
       } else {
         if (!saleIds.has(text(record.saleId))) blockers.push(label + " references unknown original sale " + text(record.saleId) + ".");
-        const sale=rows(data.sales).find(s=>text(s?.id)===text(record.saleId));
-        if (!Number.isSafeInteger(Number(record.saleItemIndex)) || Number(record.saleItemIndex) < 0 || Number(record.saleItemIndex)>=rows(sale?.items).length) blockers.push(label + " has an invalid original sale item index.");
+        sale=sales.find(s=>text(s?.id)===text(record.saleId))||null;
+        if (!Number.isSafeInteger(Number(record.saleItemIndex)) || Number(record.saleItemIndex) < 0 || Number(record.saleItemIndex)>=rows(sale?.items).length) {
+          blockers.push(label + " has an invalid original sale item index.");
+          sale=null;
+        } else itemIndex=Number(record.saleItemIndex);
+      }
+      if(sale&&itemIndex>=0){
+        const originalItem=rows(sale.items)[itemIndex];
+        if(text(record.productId)!==text(originalItem?.productId))blockers.push(label+" product does not match its original sale item.");
+        const key=text(sale.id)+":"+itemIndex;
+        returnedBySaleItem.set(key,(returnedBySaleItem.get(key)||0)+(returnQuantity||0));
       }
     }
     if (record?.purchaseId && !purchaseIds.has(text(record.purchaseId))) blockers.push(label + " references unknown purchase " + record.purchaseId + ".");
     checkBatch(record?.batchId, label);
     for (const allocation of rows(record?.batchAllocations ?? record?.originalCostLayers)) checkBatch(allocation?.batchId, label);
   }
+  for(const [key,returnedQuantity] of returnedBySaleItem){
+    const [saleId,indexText]=key.split(":");
+    const sale=sales.find(item=>text(item?.id)===saleId),soldQuantity=Number(rows(sale?.items)[Number(indexText)]?.qty??rows(sale?.items)[Number(indexText)]?.quantity);
+    if(returnedQuantity>soldQuantity)blockers.push("Customer returns exceed the quantity sold for sale "+saleId+" item "+(Number(indexText)+1)+".");
+  }
+
   for (const field of ["damages", "transfers", "stockOuts", "adjustments"]) {
     for (const [index, record] of rows(data[field]).entries()) {
       const label = field + " row " + (index + 1);
