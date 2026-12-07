@@ -2,7 +2,7 @@
 
 Last reviewed: 7 December 2026  
 Branch: `desktop-foundation`  
-Branch head: `b54ff3936b6db0f9d020466760d6eeb241770e26` (latest application commit adds guided step headers to operational forms); latest verified browser-tested app commit: `f2ce7b52`.
+Latest application commit: `b54ff3936b6db0f9d020466760d6eeb241770e26` (guided step headers); documentation audit commits follow. Latest verified browser-tested app commit: `f2ce7b52`.
 Database schema: **28**
 Latest verified Windows product-code build: run #932, commit `b54ff393` (183/183 tests; 0 dependency vulnerabilities); installer artifact `16091992209` uploaded. Latest successful browser smoke: run #317, commit `f2ce7b52` (23 sections navigated, 12 page screenshots captured, no browser runtime errors). A further small step-header addition is undergoing its own browser visual check.
 
