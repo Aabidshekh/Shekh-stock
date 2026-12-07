@@ -47,10 +47,9 @@ function registerHandlers() {
     "shekh-stock-active-location",
     "shekh-stock-auto-title-case"
   ]);
-  const isTrustedAppFrame = event => {
-    const senderUrl = event.senderFrame?.url || "";
-    return senderUrl.startsWith("file://") && senderUrl.endsWith("/index.html");
-  };
+  const trustedAppUrl = pathToFileURL(path.join(__dirname, "..", "index.html")).href;
+  const isTrustedAppFrame = event =>
+    event.senderFrame === event.sender.mainFrame && event.senderFrame?.url === trustedAppUrl;
   const readStorageKey = key => {
     const safeKey = String(key);
     if (!legacyStorageKeys.has(safeKey)) throw new Error("Storage key is not permitted.");
