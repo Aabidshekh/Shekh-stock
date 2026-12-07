@@ -192,6 +192,7 @@ function registerHandlers() {
     const backupDir = path.join(app.getPath("userData"), "backups");
     await fs.mkdir(backupDir, { recursive: true });
     const backupPath = path.join(backupDir, "before-catalog-migration-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
+    await automaticBackups?.waitForIdle();
     await database.backup(backupPath);
     if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-migration SQLite safety backup failed integrity verification. No catalog records were staged.");
 
@@ -219,6 +220,7 @@ function registerHandlers() {
     const backupDir = path.join(app.getPath("userData"), "backups");
     await fs.mkdir(backupDir, { recursive: true });
     const backupPath = path.join(backupDir, "before-stock-migration-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
+    await automaticBackups?.waitForIdle();
     await database.backup(backupPath);
     if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-migration SQLite safety backup failed integrity verification. No stock records were staged.");
     const result = migrateLegacyStock(database.db, data);
@@ -242,6 +244,7 @@ function registerHandlers() {
     const backupDir = path.join(app.getPath("userData"), "backups");
     await fs.mkdir(backupDir, { recursive: true });
     const backupPath = path.join(backupDir, "before-transaction-migration-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
+    await automaticBackups?.waitForIdle();
     await database.backup(backupPath);
     if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-migration SQLite safety backup failed integrity verification. No transactions were staged.");
     const result = migrateLegacyTransactions(database.db, data, owner.id);
@@ -388,6 +391,7 @@ function registerHandlers() {
     const backupDir = path.join(app.getPath("userData"), "backups");
     await fs.mkdir(backupDir, { recursive: true });
     const backupPath = path.join(backupDir, "before-external-import-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
+    await automaticBackups?.waitForIdle();
     await database.backup(backupPath);
     if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-import SQLite safety backup failed integrity verification. No records were imported.");
     const result = externalImport.import(owner, {
@@ -428,6 +432,7 @@ function registerHandlers() {
     const backupDir = path.join(app.getPath("userData"), "backups");
     await fs.mkdir(backupDir, { recursive: true });
     const backupPath = path.join(backupDir, "before-import-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
+    await automaticBackups?.waitForIdle();
     await database.backup(backupPath);
     if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-import SQLite safety backup failed integrity verification. Import was stopped and no legacy data was changed.");
     const serialized = JSON.stringify(payload.data);
@@ -509,6 +514,7 @@ function registerHandlers() {
       filters: [{ name: "SQLite database", extensions: ["sqlite"] }]
     });
     if (result.canceled || !result.filePath) return { canceled: true };
+    await automaticBackups?.waitForIdle();
     await database.backup(result.filePath);
     if (!verifySQLiteBackup(result.filePath)) throw new Error("The database backup failed integrity verification. Do not rely on this backup file.");
     return { canceled: false, filePath: result.filePath };
