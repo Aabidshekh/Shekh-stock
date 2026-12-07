@@ -1681,6 +1681,40 @@ body.ss-desktop-mode #adjustment .panel:has(#adjustRows){display:none!important}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 })();
 </script>
+<style>
+/* Windows sale workspace: keep the familiar, step-by-step main-branch experience while using normalized SQLite actions. */
+body.ss-desktop-mode #sales .sqlite-sale-panel{max-width:1440px;margin:0 0 16px!important;padding:22px!important;border:1px solid #e5e9ef!important;border-radius:15px!important;background:#fff!important;box-shadow:0 3px 12px rgba(20,35,55,.045)!important}
+body.ss-desktop-mode #sales .sqlite-sale-page-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 20px;padding:0 0 16px;border-bottom:1px solid #edf0f4}
+body.ss-desktop-mode #sales .sqlite-sale-eyebrow{display:block;margin-bottom:5px;color:#667085;font-size:10px;font-weight:800;letter-spacing:1px}
+body.ss-desktop-mode #sales .sqlite-sale-page-heading h3{margin:0!important;color:#172235!important;font-size:22px!important;font-weight:800!important}
+body.ss-desktop-mode #sales .sqlite-sale-page-heading p{margin:5px 0 0;color:#7b8494;font-size:12px}
+body.ss-desktop-mode #sales .sqlite-sale-mode{padding:8px 11px;border:1px solid #dce8df;border-radius:9px;background:#f3faf5;color:#287345;font-size:11px;font-weight:750;white-space:nowrap}
+body.ss-desktop-mode #sales .sqlite-sale-section{margin:0 0 18px;padding:18px;border:1px solid #e7ebf0;border-radius:12px;background:#fff}
+body.ss-desktop-mode #sales .sqlite-sale-section:last-child{margin-bottom:0}
+body.ss-desktop-mode #sales .sqlite-sale-section .sales-step-heading{margin-bottom:15px}
+body.ss-desktop-mode #sales .sqlite-sale-section .sales-step-heading h3{margin:0!important;color:#172235!important;font-size:16px!important;font-weight:800!important}
+body.ss-desktop-mode #sales .sqlite-sale-section .sales-step-heading p{margin:3px 0 0;color:#7b8494;font-size:11px}
+body.ss-desktop-mode #sales .sqlite-sale-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;align-items:start}
+body.ss-desktop-mode #sales .sqlite-sale-fields>div{min-width:0}
+body.ss-desktop-mode #sales .sqlite-sale-fields .sqlite-sale-field-wide{grid-column:1/-1}
+body.ss-desktop-mode #sales .sqlite-sale-fields label{display:block;margin:7px 0 4px!important;color:#465266!important;font-size:12px!important;font-weight:750!important}
+body.ss-desktop-mode #sales .sqlite-sale-fields label small{color:#8791a1;font-size:10px;font-weight:500}
+body.ss-desktop-mode #sales .sqlite-sale-fields input,body.ss-desktop-mode #sales .sqlite-sale-fields select{display:block;width:100%;min-width:0;min-height:42px;margin:0 0 9px!important;padding:10px 12px!important;border:1px solid #dce2ea!important;border-radius:9px!important;background:#fff!important;color:#202b3b!important;font-size:13px!important;box-shadow:none!important}
+body.ss-desktop-mode #sales .sqlite-sale-fields input:focus,body.ss-desktop-mode #sales .sqlite-sale-fields select:focus{outline:none;border-color:#8baee8!important;box-shadow:0 0 0 3px rgba(37,99,235,.09)!important}
+body.ss-desktop-mode #sales .sqlite-sale-hint{grid-column:1/-1;margin:2px 0 0;padding:9px 11px;border-radius:8px;background:#f3f7fc;color:#64748b;font-size:11px}
+body.ss-desktop-mode #sales .sqlite-sale-add-button{min-height:42px!important;margin-top:8px!important;padding:10px 16px!important;border:1px solid #cfe0ff!important;border-radius:9px!important;background:#eaf2ff!important;color:#1d4ed8!important;box-shadow:none!important;font-size:12px!important}
+body.ss-desktop-mode #sales .sqlite-sale-cart-wrap{border:1px solid #e8edf2;border-radius:10px;overflow:auto}
+body.ss-desktop-mode #sales .sqlite-sale-cart-wrap table{width:100%;min-width:640px;border-collapse:separate;border-spacing:0}
+body.ss-desktop-mode #sales .sqlite-sale-cart-wrap th{background:#f7f9fc;color:#667085;font-size:10px}
+body.ss-desktop-mode #sales .sqlite-sale-cart-wrap td{font-size:12px;vertical-align:middle}
+body.ss-desktop-mode #sales .sqlite-sale-discount{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:13px 0}
+body.ss-desktop-mode #sales .sqlite-sale-discount label{margin:0!important;color:#475467!important;font-size:12px!important;font-weight:700!important}
+body.ss-desktop-mode #sales .sqlite-sale-discount input{width:150px;min-height:38px;margin:0;padding:8px 10px;border:1px solid #dce2ea;border-radius:8px}
+body.ss-desktop-mode #sales .sqlite-sale-complete-button{width:100%;min-height:48px!important;margin-top:4px!important;border:1px solid #147336!important;border-radius:10px!important;background:#16803c!important;color:#fff!important;box-shadow:0 4px 10px rgba(22,128,60,.16)!important;font-size:13px!important}
+body.ss-desktop-mode #sales .sqlite-sale-footnote{margin:9px 0 0;color:#8993a2;font-size:10px;line-height:1.5;text-align:center}
+body.ss-desktop-mode #sales .sqlite-sale-status{margin:10px 2px 0;font-size:12px}
+@media(max-width:760px){body.ss-desktop-mode #sales .sqlite-sale-panel{padding:14px!important}body.ss-desktop-mode #sales .sqlite-sale-section{padding:13px}body.ss-desktop-mode #sales .sqlite-sale-fields{grid-template-columns:1fr}body.ss-desktop-mode #sales .sqlite-sale-fields .sqlite-sale-field-wide,body.ss-desktop-mode #sales .sqlite-sale-hint{grid-column:1}body.ss-desktop-mode #sales .sqlite-sale-page-heading{align-items:flex-start;flex-direction:column}body.ss-desktop-mode #sales .sqlite-sale-discount{justify-content:space-between}}
+</style>
 </head>
 <body>
 <header class="topbar"><div class="topbar-left"><button class="menu-toggle" type="button" onclick="toggleSidebar()" aria-label="Toggle menu">☰</button><select id="locationFilter" onchange="setActiveLocation(this.value)" aria-label="Select shop"></select></div><div class="topbar-search"><span>⌕</span><input id="globalSearch" placeholder="Search Product / IMEI / Invoice..." onkeydown="if(event.key==='Enter')globalSearchGo()"></div><div class="topbar-right"><button class="notification-button" type="button" title="Barcode tools" aria-label="Barcode tools" onclick="show('barcodes')">▦</button><button class="notification-button" type="button" title="Print page" aria-label="Print page" onclick="window.print()">▤</button><button class="notification-button has-notice" type="button" title="Notifications" aria-label="Notifications" onclick="openOwnerNotifications()">♧<span id="notificationCount" class="notification-count" hidden></span></button><div class="admin-chip"><span class="admin-avatar">♙</span><strong>Admin</strong><span>⌄</span></div></div></header>
@@ -1972,7 +2006,45 @@ body.ss-desktop-mode #adjustment .panel:has(#adjustRows){display:none!important}
   <p class="sales-summary-note">Stock will be deducted only after the sale is confirmed.</p>
  </aside>
 </div>
-<div class="panel" id="sqliteSaleEntryPanel"><h3>Normalized SQLite Sale &amp; Invoice</h3><p class="muted">Owner-only normalized sale entry. Supports multiple items, mobile IMEI, accessory quantity, FIFO or selected batch, per-item GST and invoice discount. The legacy sale screen remains separate until migration reconciliation is complete.</p><form id="sqliteSaleEntryForm"><label>Sale Location</label><select id="sqliteSaleLocation" required></select><label>Customer Name (optional)</label><input id="sqliteSaleCustomer" maxlength="120"><label>Customer Mobile (optional)</label><input id="sqliteSalePhone" maxlength="20"><label>Invoice Type</label><select id="sqliteSaleInvoiceType"><option value="non_gst">Non-GST Invoice</option><option value="gst">GST Tax Invoice</option></select><p class="muted" id="sqliteSaleGstinHint">Choose a shop with a saved GSTIN to issue a GST invoice.</p><label>Customer State Code (optional)</label><input id="sqliteSaleCustomerState" inputmode="numeric" maxlength="2" placeholder="e.g. 08"><label>Payment Method</label><select id="sqliteSalePayment"><option value="Cash">Cash</option><option value="UPI">UPI</option><option value="Card">Card</option><option value="Bank Transfer">Bank Transfer</option><option value="Credit / Due">Credit / Due</option></select><label>Payment Reference (optional)</label><input id="sqliteSalePaymentReference" maxlength="120"><label>Scan Product Barcode (optional)</label><input id="sqliteSaleBarcode" autocomplete="off" placeholder="Scan product barcode to select it"><label>Product</label><select id="sqliteSaleProduct" required></select><div id="sqliteSaleImeiWrap" style="display:none"><label>Available IMEI</label><select id="sqliteSaleImei"></select></div><div id="sqliteSaleAccessoryWrap"><label>Quantity</label><input id="sqliteSaleQty" type="number" min="1" step="1" value="1"></div><div id="sqliteSaleBatchWrap"><label>Batch (optional — FIFO if not selected)</label><select id="sqliteSaleBatch"><option value="">Automatic FIFO</option></select></div><label>Selling Price per Unit (₹)</label><input id="sqliteSalePrice" type="number" min="0" step="0.01" required><label>GST (%)</label><input id="sqliteSaleGst" type="number" min="0" max="100" step="0.01" value="0" required><button type="button" id="sqliteSaleAddItem">Add Item to Invoice</button><div class="tablewrap"><table><thead><tr><th>Product</th><th>IMEI / Qty</th><th>Price</th><th>GST</th><th>Amount</th><th>Action</th></tr></thead><tbody id="sqliteSaleCartRows"><tr><td colspan="6">No items added yet.</td></tr></tbody></table></div><label>Invoice Discount (₹)</label><input id="sqliteSaleDiscount" type="number" min="0" step="0.01" value="0"><button type="submit">Complete SQLite Sale</button></form><p id="sqliteSaleEntryStatus" class="muted" role="status"></p></div></section>
+<div class="panel sqlite-sale-panel" id="sqliteSaleEntryPanel">
+  <div class="sqlite-sale-page-heading"><div><span class="sqlite-sale-eyebrow">CREATE INVOICE</span><h3>New Sale</h3><p>Enter the bill details, add products and confirm the invoice.</p></div><span class="sqlite-sale-mode">Offline billing</span></div>
+  <form id="sqliteSaleEntryForm">
+    <section class="sqlite-sale-section">
+      <div class="sales-step-heading"><span class="sales-step-number">1</span><div><h3>Bill Details</h3><p>Shop, customer and payment information</p></div></div>
+      <div class="sqlite-sale-fields">
+        <div><label for="sqliteSaleLocation">Sale Location</label><select id="sqliteSaleLocation" required></select></div>
+        <div><label for="sqliteSaleCustomer">Customer Name <small>(optional)</small></label><input id="sqliteSaleCustomer" maxlength="120" placeholder="Walk-in customer"></div>
+        <div><label for="sqliteSalePhone">Customer Mobile <small>(optional)</small></label><input id="sqliteSalePhone" maxlength="20" placeholder="Mobile number"></div>
+        <div><label for="sqliteSaleInvoiceType">Bill Type</label><select id="sqliteSaleInvoiceType"><option value="non_gst">Normal Bill (No GST)</option><option value="gst">GST Bill</option></select></div>
+        <div><label for="sqliteSaleCustomerState">Customer State Code <small>(optional)</small></label><input id="sqliteSaleCustomerState" inputmode="numeric" maxlength="2" placeholder="e.g. 08"></div>
+        <div><label for="sqliteSalePayment">Payment Method</label><select id="sqliteSalePayment"><option value="Cash">Cash</option><option value="UPI">UPI</option><option value="Card">Card</option><option value="Bank Transfer">Bank Transfer</option><option value="Credit / Due">Credit / Due</option></select></div>
+        <div class="sqlite-sale-field-wide"><label for="sqliteSalePaymentReference">Payment Reference <small>(optional)</small></label><input id="sqliteSalePaymentReference" maxlength="120" placeholder="UPI reference / transaction ID"></div>
+        <p class="muted sqlite-sale-hint" id="sqliteSaleGstinHint">Choose a shop with a saved GSTIN to issue a GST invoice.</p>
+      </div>
+    </section>
+    <section class="sqlite-sale-section">
+      <div class="sales-step-heading"><span class="sales-step-number">2</span><div><h3>Add Products</h3><p>Scan a barcode or select a product to add it to the bill</p></div></div>
+      <div class="sqlite-sale-fields">
+        <div class="sqlite-sale-field-wide"><label for="sqliteSaleBarcode">Scan Product Barcode <small>(optional)</small></label><input id="sqliteSaleBarcode" autocomplete="off" placeholder="Scan barcode here to select the product"></div>
+        <div class="sqlite-sale-field-wide"><label for="sqliteSaleProduct">Product</label><select id="sqliteSaleProduct" required></select></div>
+        <div id="sqliteSaleImeiWrap" style="display:none"><label for="sqliteSaleImei">Available IMEI</label><select id="sqliteSaleImei"></select></div>
+        <div id="sqliteSaleAccessoryWrap"><label for="sqliteSaleQty">Quantity</label><input id="sqliteSaleQty" type="number" min="1" step="1" value="1"></div>
+        <div id="sqliteSaleBatchWrap"><label for="sqliteSaleBatch">Batch <small>(optional — FIFO by default)</small></label><select id="sqliteSaleBatch"><option value="">Automatic FIFO</option></select></div>
+        <div><label for="sqliteSalePrice">Selling Price per Unit (₹)</label><input id="sqliteSalePrice" type="number" min="0" step="0.01" required></div>
+        <div><label for="sqliteSaleGst">GST (%)</label><input id="sqliteSaleGst" type="number" min="0" max="100" step="0.01" value="0" required></div>
+      </div>
+      <button type="button" class="sqlite-sale-add-button" id="sqliteSaleAddItem">＋ Add to Bill</button>
+    </section>
+    <section class="sqlite-sale-section">
+      <div class="sales-step-heading"><span class="sales-step-number">3</span><div><h3>Bill Items</h3><p>Check the products, quantities and prices before completing the sale</p></div></div>
+      <div class="tablewrap sqlite-sale-cart-wrap"><table><thead><tr><th>Product</th><th>IMEI / Qty</th><th>Price</th><th>GST</th><th>Amount</th><th>Action</th></tr></thead><tbody id="sqliteSaleCartRows"><tr><td colspan="6">No items added yet.</td></tr></tbody></table></div>
+      <div class="sqlite-sale-discount"><label for="sqliteSaleDiscount">Invoice Discount (₹)</label><input id="sqliteSaleDiscount" type="number" min="0" step="0.01" value="0"></div>
+      <button type="submit" class="sqlite-sale-complete-button">Complete Sale &amp; Generate Invoice</button>
+      <p class="sqlite-sale-footnote">Stock will be deducted only after the sale is confirmed.</p>
+    </section>
+  </form>
+  <p id="sqliteSaleEntryStatus" class="muted sqlite-sale-status" role="status"></p>
+</div></section>
 <section id="salesHistory">
 <h2>Sales & Invoice History</h2>
 <div class="panel"><input id="salesSearch" placeholder="Search invoice, customer, phone or staff" oninput="renderSalesHistory()">
