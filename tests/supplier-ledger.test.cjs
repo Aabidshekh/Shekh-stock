@@ -275,6 +275,10 @@ test("discount allocation keeps GST, taxable line values and invoice totals in e
   assert.deepEqual(header,{subtotal_minor:21800,discount_minor:1000,tax_minor:2280,total_minor:23080,taxable_total_minor:20800});
   assert.equal(lines.reduce((sum,row)=>sum+row.taxable_line_minor,0),header.taxable_total_minor);
   assert.equal(lines.reduce((sum,row)=>sum+row.line_total_minor,0),header.total_minor);
+  const today=new Date().toISOString().slice(0,10);
+  const dashboard=commerce.getDashboardSummary(owner,{from:today,to:today,locationId:"shop-rounding"});
+  assert.equal(dashboard.dailyProfit.reduce((sum,row)=>sum+Number(row.net_revenue_minor||0),0),header.taxable_total_minor);
+  assert.equal(dashboard.dailyProfit.reduce((sum,row)=>sum+Number(row.net_cogs_minor||0),0),11000);
 });
 
 
