@@ -56,7 +56,7 @@ jobs:
           // This browser-only smoke harness has no Electron main process or owner session.
           // Mark the renderer authenticated so it can exercise protected screens after login.
           await page.evaluate(() => {
-            document.body.classList.add('ss-authenticated');
+            document.body.classList.add('ss-authenticated', 'ss-desktop-mode');
             document.querySelectorAll('.ss-auth-overlay').forEach(node => node.remove());
             // Mock only the Electron bridge for browser UI smoke tests; SQLite service logic
             // is covered separately by the Node integration tests.
