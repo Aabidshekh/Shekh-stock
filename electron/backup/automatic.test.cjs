@@ -256,3 +256,37 @@ test("automatic backup configuration rejects relative paths and unsafe retention
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test("retention counts only verified snapshots and quarantines corrupt daily files", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-prune-corrupt-"));
+  const files = {
+    "automatic-2026-12-08.sqlite": "corrupt",
+    "automatic-2026-12-07.sqlite": "good-7",
+    "automatic-2026-12-06.sqlite": "good-6",
+    "automatic-2026-12-05.sqlite": "good-5"
+  };
+  for (const [name, value] of Object.entries(files)) await fs.writeFile(path.join(directory, name), value);
+  const service = createAutomaticBackupService({
+    database: { backup: async () => { throw new Error("No new backup should be needed"); } },
+    backupDirectory: directory,
+    retentionDays: 2,
+    verifyBackup: async filePath => (await fs.readFile(filePath, "utf8")).startsWith("good-"),
+    clock: () => new Date("2026-12-08T12:00:00.000Z")
+  });
+  try {
+    const result = await service.runIfDue();
+    assert.equal(result.skipped, true);
+    assert.equal(result.reason, "today-backup-already-exists");
+    const names = await fs.readdir(directory);
+    assert.ok(names.includes("automatic-2026-12-07.sqlite"));
+    assert.ok(names.includes("automatic-2026-12-06.sqlite"));
+    assert.ok(!names.includes("automatic-2026-12-05.sqlite"));
+    assert.ok(!names.includes("automatic-2026-12-08.sqlite"));
+    const quarantined = names.find(name => name.includes("automatic-2026-12-08.sqlite.corrupt-pruned-"));
+    assert.ok(quarantined, "corrupt snapshot should be quarantined, not counted as a retained backup");
+    assert.equal(await fs.readFile(path.join(directory, quarantined), "utf8"), "corrupt");
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
