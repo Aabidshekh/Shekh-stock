@@ -132,20 +132,24 @@ function createAuthService(db) {
     return user;
   }
 
-  function createStaff(token, { username, displayName, password, locationId }) {
-    const owner = requireOwner(token);
+  async function createStaff(token, { username, displayName, password, locationId }) {
+    requireOwner(token);
     if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username || "")) throw new Error("Invalid username.");
     if (typeof displayName !== "string" || !displayName.trim()) throw new Error("Staff name is required.");
-    if (typeof password !== "string" || password.length < 12) throw new Error("Staff password must contain at least 12 characters.");
-    const location = db.prepare("SELECT id FROM locations WHERE id = ? AND type = 'shop' AND is_active = 1").get(locationId);
-    if (!location) throw new Error("Select a valid active shop.");
-    return hashPassword(password).then(passwordHash => {
+    if (typeof password !== "string" || password.length < 12 || password.length > 256) throw new Error("Staff password must contain 12 to 256 characters.");
+    const passwordHash = await hashPassword(password);
+    // Hashing is asynchronous: re-check the owner session before committing.
+    const owner = requireOwner(token);
+    const createRecord = db.transaction(() => {
+      const location = db.prepare("SELECT id FROM locations WHERE id = ? AND type = 'shop' AND is_active = 1").get(locationId);
+      if (!location) throw new Error("Select a valid active shop.");
       db.prepare(`INSERT INTO users(id, username, display_name, password_hash, role, assigned_location_id)
         VALUES (?, ?, ?, ?, 'staff', ?)`).run(randomUUID(), username.trim(), displayName.trim(), passwordHash, locationId);
       db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,details_json) VALUES (?,?,?,?,?)")
-        .run(randomUUID(), owner.id, "staff_created", "user", JSON.stringify({ username, locationId }));
-      return { success: true };
+        .run(randomUUID(), owner.id, "staff_created", "user", JSON.stringify({ username: username.trim(), locationId }));
     });
+    createRecord();
+    return { success: true };
   }
 
   function listUsers(token) {
