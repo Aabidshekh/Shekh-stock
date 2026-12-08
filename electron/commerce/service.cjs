@@ -26,7 +26,7 @@ function generateBatchBarcode(db) {
 
 function createCommerceService(db, auth) {
   // SQLite CURRENT_TIMESTAMP is UTC; the shop UI defines business days in Asia/Kolkata.
-  const businessDate = expression => `date(${expression}, '+5 hours 30 minutes')`;
+  const businessDate = expression => `date(${expression}, '+330 minutes')`;
   const location = db.prepare("SELECT id,type FROM locations WHERE id=? AND is_active=1");
   const product = db.prepare("SELECT * FROM products WHERE id=? AND is_active=1");
   const balance = db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id=?");
