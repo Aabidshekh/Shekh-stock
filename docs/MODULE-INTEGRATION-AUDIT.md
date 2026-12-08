@@ -1,5 +1,16 @@
 # Shekh Stock — Module Integration Audit
 
+## Current verified snapshot — 8 December 2026
+
+- Latest verified branch: `desktop-foundation`; application/test commit `54d62d3b1c24f694ad726baaa8007e724e437649`. `main` remains unchanged.
+- GitHub Actions run #948 succeeded: **186/186 automated tests passed**, 0 failures and 0 skips; dependency advisory review completed successfully.
+- Windows x64 NSIS installer artifact `16204180275` uploaded (130,380,986 bytes; 14-day retention, expires 22 December 2026).
+- India business-date reporting and automatic backup calendar naming use Asia/Kolkata day boundaries; regression tests passed.
+- Verified damaged customer returns are credited back from COGS while damage loss remains separately reported, avoiding double-counting; regression tests passed.
+- Installer remains unsigned because no code-signing certificate is configured.
+- Real Windows PC acceptance is still required for first-run, offline persistence, second-drive backup/restore, two-shop staff isolation, and physical scanner/printer operation.
+- Older verification entries below are historical snapshots; this section is the current baseline.
+
 Current snapshot: 7 December 2026  
 Branch: `desktop-foundation`  
 Latest application commit: `b54ff3936b6db0f9d020466760d6eeb241770e26` (guided operational form headings); documentation audit commits follow  
