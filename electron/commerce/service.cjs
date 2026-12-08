@@ -25,6 +25,8 @@ function generateBatchBarcode(db) {
 }
 
 function createCommerceService(db, auth) {
+  // SQLite CURRENT_TIMESTAMP is UTC; the shop UI defines business days in Asia/Kolkata.
+  const businessDate = expression => `date(${expression}, '+5 hours 30 minutes')`;
   const location = db.prepare("SELECT id,type FROM locations WHERE id=? AND is_active=1");
   const product = db.prepare("SELECT * FROM products WHERE id=? AND is_active=1");
   const balance = db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id=?");
@@ -698,7 +700,7 @@ function createCommerceService(db, auth) {
     const from=filters.from||null,to=filters.to||null;
     const rows=db.prepare(`SELECT s.id,s.invoice_number,s.location_id,s.customer_name,s.customer_phone,s.subtotal_minor,s.discount_minor,s.tax_minor,s.total_minor,s.taxable_total_minor,s.invoice_type,s.payment_method,s.status,s.created_at,l.name AS location_name
       FROM sales s JOIN locations l ON l.id=s.location_id
-      WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))
+      WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR ${businessDate("s.created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("s.created_at")}<=date(?))
       ORDER BY s.created_at DESC LIMIT 500`).all(locationId,locationId,from,from,to,to);
     return rows;
   }
@@ -720,7 +722,7 @@ function createCommerceService(db, auth) {
     const sales=db.prepare(`SELECT COUNT(*) AS invoice_count,
       COALESCE(SUM(s.taxable_total_minor),0) AS revenue_minor,
       COALESCE(SUM((SELECT SUM(si.quantity*si.unit_cost_minor) FROM sale_items si WHERE si.sale_id=s.id AND si.cost_status='verified')),0) AS cogs_minor
-      FROM sales s WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))`)
+      FROM sales s WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR ${businessDate("s.created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("s.created_at")}<=date(?))`)
       .get(locationId,locationId,from,from,to,to);
     const returns=db.prepare(`WITH allocated_returns AS (
       SELECT ri.quantity,ri.item_condition,ri.unit_cost_minor,si.cost_status,
@@ -742,16 +744,16 @@ function createCommerceService(db, auth) {
       COALESCE(SUM(CASE WHEN cost_status='verified' AND item_condition='good' THEN quantity*unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
       COALESCE(SUM(CASE WHEN cost_status<>'verified' THEN 1 ELSE 0 END),0) AS unverified_item_count
     FROM allocated_returns
-    WHERE (? IS NULL OR location_id=?) AND (? IS NULL OR date(created_at)>=date(?)) AND (? IS NULL OR date(created_at)<=date(?))`)
+    WHERE (? IS NULL OR location_id=?) AND (? IS NULL OR ${businessDate("created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("created_at")}<=date(?))`)
       .get(locationId,locationId,from,from,to,to);
     const unknown=db.prepare(`SELECT COUNT(*) AS item_count,COALESCE(SUM(si.quantity),0) AS units
       FROM sale_items si JOIN sales s ON s.id=si.sale_id
       WHERE s.status='completed' AND si.cost_status<>'verified'
-        AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))`)
+        AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR ${businessDate("s.created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("s.created_at")}<=date(?))`)
       .get(locationId,locationId,from,from,to,to);
     const damage=db.prepare(`SELECT COUNT(*) AS record_count,
       COALESCE(SUM(d.quantity*d.unit_cost_minor),0) AS loss_minor
-      FROM damage_records d WHERE (? IS NULL OR d.location_id=?) AND (? IS NULL OR date(d.created_at)>=date(?)) AND (? IS NULL OR date(d.created_at)<=date(?))`)
+      FROM damage_records d WHERE (? IS NULL OR d.location_id=?) AND (? IS NULL OR ${businessDate("d.created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("d.created_at")}<=date(?))`)
       .get(locationId,locationId,from,from,to,to);
     const unverifiedItems=unknown.item_count+returns.unverified_item_count;
     const netRevenue=sales.revenue_minor-returns.revenue_credit_minor;
@@ -808,29 +810,29 @@ function createCommerceService(db, auth) {
     if(from&&to&&from>to)throw new Error("Dashboard start date cannot be after its end date.");
     let locationId=user.role==="owner"?(filters.locationId||null):user.locationId;
     if(locationId&&!db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(locationId))throw new Error("Select a valid active dashboard location.");
-    const scope="(? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))";
+    const scope="(? IS NULL OR s.location_id=?) AND (? IS NULL OR ${businessDate("s.created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("s.created_at")}<=date(?))";
     const args=[locationId,locationId,from,from,to,to];
     const totals=db.prepare(`SELECT COUNT(*) AS invoice_count,COALESCE(SUM(s.total_minor),0) AS sales_minor,COALESCE(SUM(s.discount_minor),0) AS discount_minor,
       COALESCE((SELECT SUM(si.quantity) FROM sale_items si JOIN sales sx ON sx.id=si.sale_id
-        WHERE sx.status='completed' AND (? IS NULL OR sx.location_id=?) AND (? IS NULL OR date(sx.created_at)>=date(?)) AND (? IS NULL OR date(sx.created_at)<=date(?))),0) AS units_sold
+        WHERE sx.status='completed' AND (? IS NULL OR sx.location_id=?) AND (? IS NULL OR ${businessDate("sx.created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("sx.created_at")}<=date(?))),0) AS units_sold
       FROM sales s WHERE s.status='completed' AND ${scope}`).get(...args,...args);
-    const dailySales=db.prepare(`SELECT date(s.created_at) AS day,COUNT(*) AS invoice_count,
+    const dailySales=db.prepare(`SELECT ${businessDate("s.created_at")} AS day,COUNT(*) AS invoice_count,
       COALESCE(SUM(s.total_minor),0) AS sales_minor,COALESCE(SUM(s.discount_minor),0) AS discount_minor,
       COALESCE(SUM((SELECT SUM(si.quantity) FROM sale_items si WHERE si.sale_id=s.id)),0) AS units_sold
       FROM sales s WHERE s.status='completed' AND ${scope}
-      GROUP BY date(s.created_at) ORDER BY day`).all(...args);
+      GROUP BY ${businessDate("s.created_at")} ORDER BY day`).all(...args);
     let dailyProfit=[];
     if(user.role==="owner"){
       dailyProfit=db.prepare(`WITH daily_sales AS (
-        SELECT date(s.created_at) AS day,
+        SELECT ${businessDate("s.created_at")} AS day,
           COALESCE(SUM(s.taxable_total_minor),0) AS revenue_minor,
           COALESCE(SUM((SELECT COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN si.quantity*si.unit_cost_minor ELSE 0 END),0)
             FROM sale_items si WHERE si.sale_id=s.id)),0) AS cogs_minor,
           COALESCE(SUM((SELECT COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN 0 ELSE si.quantity END),0)
             FROM sale_items si WHERE si.sale_id=s.id)),0) AS unverified_units
         FROM sales s
-        WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR date(s.created_at)>=date(?)) AND (? IS NULL OR date(s.created_at)<=date(?))
-        GROUP BY date(s.created_at)
+        WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR ${businessDate("s.created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("s.created_at")}<=date(?))
+        GROUP BY ${businessDate("s.created_at")}
       ), allocated_return_items AS (
         SELECT sri.quantity,sri.item_condition,sri.unit_cost_minor,si.cost_status,
           CAST(ROUND(1.0*SUM(sri.quantity) OVER (
@@ -841,7 +843,7 @@ function createCommerceService(db, auth) {
             PARTITION BY sri.sale_item_id ORDER BY sr.created_at,sri.rowid
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
           )-sri.quantity)*si.taxable_line_minor/si.quantity) AS INTEGER) AS revenue_credit_minor,
-          date(sr.created_at) AS day,sr.location_id,sr.created_at
+          ${businessDate("sr.created_at")} AS day,sr.location_id,sr.created_at
         FROM sale_return_items sri
         JOIN sale_returns sr ON sr.id=sri.return_id
         JOIN sale_items si ON si.id=sri.sale_item_id
@@ -850,13 +852,13 @@ function createCommerceService(db, auth) {
           COALESCE(SUM(CASE WHEN cost_status='verified' AND item_condition='good' THEN quantity*unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
           COALESCE(SUM(CASE WHEN cost_status='verified' THEN 0 ELSE quantity END),0) AS unverified_units
         FROM allocated_return_items
-        WHERE (? IS NULL OR location_id=?) AND (? IS NULL OR date(created_at)>=date(?)) AND (? IS NULL OR date(created_at)<=date(?))
+        WHERE (? IS NULL OR location_id=?) AND (? IS NULL OR ${businessDate("created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("created_at")}<=date(?))
         GROUP BY day
       ), daily_damage AS (
-        SELECT date(d.created_at) AS day,COALESCE(SUM(d.quantity*d.unit_cost_minor),0) AS damage_loss_minor,COUNT(*) AS damage_record_count
+        SELECT ${businessDate("d.created_at")} AS day,COALESCE(SUM(d.quantity*d.unit_cost_minor),0) AS damage_loss_minor,COUNT(*) AS damage_record_count
         FROM damage_records d
-        WHERE (? IS NULL OR d.location_id=?) AND (? IS NULL OR date(d.created_at)>=date(?)) AND (? IS NULL OR date(d.created_at)<=date(?))
-        GROUP BY date(d.created_at)
+        WHERE (? IS NULL OR d.location_id=?) AND (? IS NULL OR ${businessDate("d.created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("d.created_at")}<=date(?))
+        GROUP BY ${businessDate("d.created_at")}
       ), days AS (
         SELECT day FROM daily_sales UNION SELECT day FROM daily_returns UNION SELECT day FROM daily_damage
       )
@@ -958,8 +960,8 @@ function createCommerceService(db, auth) {
       FROM purchases p JOIN locations l ON l.id=p.location_id
       LEFT JOIN purchase_items pi ON pi.purchase_id=p.id
       WHERE p.status='received' AND (? IS NULL OR p.location_id=?)
-        AND (? IS NULL OR date(p.created_at)>=date(?))
-        AND (? IS NULL OR date(p.created_at)<=date(?))
+        AND (? IS NULL OR ${businessDate("p.created_at")}>=date(?))
+        AND (? IS NULL OR ${businessDate("p.created_at")}<=date(?))
       GROUP BY p.id ORDER BY p.created_at DESC LIMIT 500`)
       .all(locationId,locationId,from,from,to,to);
   }
@@ -990,7 +992,7 @@ function createCommerceService(db, auth) {
     const user=auth.requireSession(token);
     if(user.role!=="owner") throw new Error("Operational history is available to the owner only.");
     const locationId=filters.locationId||null,from=filters.from||null,to=filters.to||null;
-    const dateWhere=(alias)=>`(? IS NULL OR date(${alias}.created_at)>=date(?)) AND (? IS NULL OR date(${alias}.created_at)<=date(?))`;
+    const dateWhere=(alias)=>`(? IS NULL OR ${businessDate(`${alias}.created_at`)}>=date(?)) AND (? IS NULL OR ${businessDate(`${alias}.created_at`)}<=date(?))`;
     const args=(locationColumn)=>locationColumn
       ? [locationId,locationId,from,from,to,to]
       : [from,from,to,to];
