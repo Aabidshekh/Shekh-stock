@@ -43,30 +43,16 @@ The approved Dashboard design is retained. Windows desktop mode reads Dashboard 
 
 ## Latest verified build baseline
 
-Last fully verified Windows product build before the 7 December code-hardening updates:
+Latest verified Windows product build:
 
-- GitHub Actions run **#870**, commit `03c493ec7c3c564ac8e6c55d4fe919521df610e8` (6 December 2026).
-- **175/175 automated tests passed**, with 0 failures and 0 skips.
-- Dependency advisory review reported **0 vulnerabilities**.
-- Windows x64 NSIS installer built and uploaded as artifact `15990090264` (14-day retention).
-- Browser smoke run #290 passed on the associated UI commit.
+- GitHub Actions run **#948**, run ID `48138464995`, commit `54d62d3b1c24f694ad726baaa8007e724e437649` on `desktop-foundation` (8 December 2026).
+- **186/186 automated tests passed**, with 0 failures, 0 skips.
+- Dependency advisory review completed successfully.
+- Windows x64 NSIS installer built and uploaded as artifact **Shekh-Stock-Windows-Installer** (artifact ID `16204180275`, 130,380,986 bytes; 14-day retention, expires 22 December 2026).
+- Regression coverage includes Asia/Kolkata business-day reporting, automatic-backup India calendar filenames, and separating damaged-return loss reporting from profit calculation.
 - Installer is unsigned because no code-signing certificate is configured.
 
-On 7 December, a follow-up code review tightened trusted IPC to the exact local main frame and escaped dynamic identifiers inserted into legacy HTML templates. Regression tests were added. GitHub Actions run #882 on commit `8a902235a568d8d9c0c6ab9d62e1b12fc81475e0` has passed automated tests and dependency review; the Windows installer build is still running. Treat the complete hardening update as verified only after installer packaging succeeds. Check the [GitHub Actions history](https://github.com/Aabidshekh/Shekh-stock/actions) for the final result.
-
-Automated CI and browser smoke tests do not replace real Windows PC acceptance.
-
-## Remaining release gates
-
-1. Finish and pass the current post-audit Windows CI run, including the new IPC and HTML-escaping regression tests.
-2. Complete the remaining code review of transaction reconciliation, database migrations, import edge cases, backup/restore failure paths and security boundaries.
-3. Install the current Windows installer on the owner's PC; verify first-run owner setup, offline launch, restart persistence and normal daily use.
-4. Verify automatic backup to a second HDD/external drive, restore from that drive and recovery after primary-disk failure.
-5. Test two-shop staff isolation with real separate logins.
-6. Test the physical barcode scanner, direct label printing and both agreed label sizes.
-7. Decide whether to configure a Windows code-signing certificate before public distribution.
-
-Optional purchase/sales-history import from third-party software remains deferred until a real source export can be safely reconciled. A fresh desktop install does not need the old browser testing dataset. Do not use this development build as the only live-business record system until the Windows acceptance gates pass.
+Automated CI and browser smoke tests do not replace real Windows PC acceptance. The remaining release gates are real-PC installation/first-run, offline restart persistence, second-drive backup and restore, two-shop staff isolation, and physical barcode scanner/label-printer verification. Keep development on `desktop-foundation`; do not merge into `main` without explicit owner approval.
 
 ## Build on Windows
 
