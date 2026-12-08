@@ -3,7 +3,7 @@ const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const Database = require("better-sqlite3");
 
-const BACKUP_NAME = /^automatic-\\d{4}-\\d{2}-\\d{2}\\.sqlite$/;
+const BACKUP_NAME = /^automatic-[0-9]{4}-[0-9]{2}-[0-9]{2}[.]sqlite$/;
 const INDIA_OFFSET_MINUTES = 330;
 const indiaCalendarDate = date => new Date(date.getTime() + INDIA_OFFSET_MINUTES * 60 * 1000).toISOString().slice(0, 10);
 
