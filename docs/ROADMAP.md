@@ -1,5 +1,15 @@
 # Shekh Stock — implementation roadmap
 
+## Latest verified build — 8 December 2026
+
+- [x] GitHub Actions run #948 passed on `desktop-foundation` commit `54d62d3b1c24f694ad726baaa8007e724e437649`.
+- [x] **186/186 automated tests passed** (0 failures, 0 skipped); dependency advisory review completed successfully.
+- [x] Windows x64 NSIS installer built and uploaded as artifact `16204180275` (130,380,986 bytes; expires 22 December 2026).
+- [x] Added Asia/Kolkata calendar-day handling to SQLite reporting and automatic daily backup naming, with regression coverage.
+- [x] Corrected verified damaged-return cost credit so damage is reported separately and is not double-counted against profit; regression coverage passed.
+- [ ] Real Windows owner acceptance remains outstanding: install/first-run, offline persistence, second-drive backup/restore, separate shop logins, scanner and both physical label sizes.
+- Keep `main` untouched until the owner explicitly approves a release merge.
+
 ## Non-negotiable project rules
 - All development, fixes, tests, and documentation changes stay on `desktop-foundation`.
 - Do not change or merge into `main` until the desktop release is complete and the owner explicitly approves.
