@@ -1049,7 +1049,7 @@ test("SQLite dashboard summary aggregates normalized sales and inventory with st
   commerce.createSale(owner,{locationId:"shop-b",customerName:"B Customer",items:[{productId:"p1",quantity:2,unitPriceMinor:600}],idempotencyKey:"dashboard-sale-b"});
 
   const all=commerce.getDashboardSummary(owner);
-  const today=db.prepare("SELECT date('now') AS today").get().today;
+  const today=db.prepare("SELECT date('now','+330 minutes') AS today").get().today;
   const daySummary=commerce.getDashboardSummary(owner,{from:today,to:today});
   const dayHistory=commerce.getSalesHistory(owner,{from:today,to:today});
   assert.equal(dayHistory.length,daySummary.totals.invoice_count);
