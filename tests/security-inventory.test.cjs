@@ -89,6 +89,22 @@ test("repeated failed sign-ins temporarily lock the username", async () => {
   db.close();
 });
 
+test("staff creation and its audit record commit atomically", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.exec(`CREATE TRIGGER reject_staff_audit BEFORE INSERT ON audit_logs
+    WHEN NEW.action = 'staff_created'
+    BEGIN SELECT RAISE(ABORT, 'audit write blocked'); END;`);
+  await assert.rejects(
+    auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"}),
+    /audit write blocked/
+  );
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM users WHERE username='staff-a'").get().n,0);
+  db.close();
+});
+
 test("shop staff can request, dispatch and partially receive only their transfer", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
