@@ -741,7 +741,7 @@ function createCommerceService(db, auth) {
     )
     SELECT COUNT(*) AS return_count,
       COALESCE(SUM(revenue_credit_minor),0) AS revenue_credit_minor,
-      COALESCE(SUM(CASE WHEN cost_status='verified' AND item_condition='good' THEN quantity*unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
+      COALESCE(SUM(CASE WHEN cost_status='verified' THEN quantity*unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
       COALESCE(SUM(CASE WHEN cost_status<>'verified' THEN 1 ELSE 0 END),0) AS unverified_item_count
     FROM allocated_returns
     WHERE (? IS NULL OR location_id=?) AND (? IS NULL OR ${businessDate("created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("created_at")}<=date(?))`)
@@ -849,7 +849,7 @@ function createCommerceService(db, auth) {
         JOIN sale_items si ON si.id=sri.sale_item_id
       ), daily_returns AS (
         SELECT day,COALESCE(SUM(revenue_credit_minor),0) AS revenue_credit_minor,
-          COALESCE(SUM(CASE WHEN cost_status='verified' AND item_condition='good' THEN quantity*unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
+          COALESCE(SUM(CASE WHEN cost_status='verified' THEN quantity*unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
           COALESCE(SUM(CASE WHEN cost_status='verified' THEN 0 ELSE quantity END),0) AS unverified_units
         FROM allocated_return_items
         WHERE (? IS NULL OR location_id=?) AND (? IS NULL OR ${businessDate("created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("created_at")}<=date(?))
