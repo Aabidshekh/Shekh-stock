@@ -6,7 +6,7 @@ const path=require("node:path");
 const os=require("node:os");
 const {openDatabase}=require("../electron/database/database.cjs");
 const {restoreDatabaseFromBackup,inspectBackup}=require("../electron/backup/restore.cjs");
-const {verifySQLiteBackup}=require("../electron/backup/automatic.cjs");
+const {verifySQLiteBackup,createAutomaticBackupService}=require("../electron/backup/automatic.cjs");
 async function temp(){return fs.mkdtemp(path.join(os.tmpdir(),"shekh-stock-restore-"))}
 test("restore verifies, backs up and atomically replaces the active database",async()=>{
  const root=await temp(),activeDir=path.join(root,"active"),backupDir=path.join(root,"backups"),sourceDir=path.join(root,"source");
@@ -104,5 +104,23 @@ test("SQLite backup verification rejects foreign-key violations even when quick_
  assert.equal(check.pragma("foreign_key_check").length,1);
  check.close();
  assert.equal(verifySQLiteBackup(filePath),false);
+ await fs.rm(root,{recursive:true,force:true});
+});
+
+test("automatic backup filenames follow the Asia/Kolkata calendar day",async()=>{
+ const root=await temp(),backupDir=path.join(root,"automatic");
+ const service=createAutomaticBackupService({
+  database:{backup:async filePath=>fs.writeFile(filePath,"verified snapshot")},
+  backupDirectory:backupDir,
+  clock:()=>new Date("2026-12-08T20:00:00.000Z"),
+  verifyBackup:async()=>true
+ });
+ const result=await service.runIfDue();
+ assert.equal(path.basename(result.filePath),"automatic-2026-12-09.sqlite");
+ assert.equal(result.retained,1);
+ const status=await service.getStatus();
+ assert.equal(status.latestBackup.date,"2026-12-09");
+ const second=await service.runIfDue();
+ assert.equal(second.skipped,true);
  await fs.rm(root,{recursive:true,force:true});
 });
