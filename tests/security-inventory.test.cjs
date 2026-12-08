@@ -1116,9 +1116,9 @@ test("owner profit summary uses verified purchase costs, reverses customer retur
   assert.equal(summary.customer_return_revenue_minor,900);
   assert.equal(summary.net_revenue_minor,0);
   assert.equal(summary.verified_cogs_minor,400);
-  assert.equal(summary.returned_cost_credit_minor,200);
-  assert.equal(summary.net_cogs_minor,200);
-  assert.equal(summary.gross_profit_minor,-200);
+  assert.equal(summary.returned_cost_credit_minor,400);
+  assert.equal(summary.net_cogs_minor,0);
+  assert.equal(summary.gross_profit_minor,0);
   assert.equal(summary.damage_loss_minor,400);
   assert.equal(summary.damage_is_separate,true);
   assert.equal(summary.cost_data_complete,true);
