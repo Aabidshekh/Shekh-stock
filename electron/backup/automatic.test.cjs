@@ -146,7 +146,7 @@ test("corrupt same-day snapshot is quarantined and replaced only after a verifie
   try {
     const result = await service.runIfDue();
     assert.equal(result.skipped, false);
-    assert.equal(verificationCount, 2);
+    assert.equal(verificationCount, 3);
     assert.equal(await fs.readFile(original, "utf8"), "fresh-snapshot");
     const names = await fs.readdir(directory);
     assert.equal(names.filter(name => name.includes(".corrupt-")).length, 1);
