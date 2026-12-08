@@ -56,7 +56,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
     lastPruneDate = today;
     lastPruneRetentionDays = activeRetentionDays;
     lastError = null;
-    return Math.min(valid.length, activeRetentionDays);
+    return Math.min(verified.length, activeRetentionDays);
   }
 
   async function runIfDue() {
