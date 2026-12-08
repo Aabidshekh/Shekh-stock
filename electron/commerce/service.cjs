@@ -810,7 +810,7 @@ function createCommerceService(db, auth) {
     if(from&&to&&from>to)throw new Error("Dashboard start date cannot be after its end date.");
     let locationId=user.role==="owner"?(filters.locationId||null):user.locationId;
     if(locationId&&!db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(locationId))throw new Error("Select a valid active dashboard location.");
-    const scope="(? IS NULL OR s.location_id=?) AND (? IS NULL OR ${businessDate("s.created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("s.created_at")}<=date(?))";
+    const scope=`(? IS NULL OR s.location_id=?) AND (? IS NULL OR ${businessDate("s.created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("s.created_at")}<=date(?))`;
     const args=[locationId,locationId,from,from,to,to];
     const totals=db.prepare(`SELECT COUNT(*) AS invoice_count,COALESCE(SUM(s.total_minor),0) AS sales_minor,COALESCE(SUM(s.discount_minor),0) AS discount_minor,
       COALESCE((SELECT SUM(si.quantity) FROM sale_items si JOIN sales sx ON sx.id=si.sale_id
