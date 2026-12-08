@@ -209,7 +209,7 @@ test("GST-exclusive taxable revenue drives profit and dashboard profit, not the 
   assert.equal(profit.sales_revenue_minor,11800);
   assert.equal(profit.verified_cogs_minor,10000);
   assert.equal(profit.gross_profit_minor,1800);
-  const today=new Date().toISOString().slice(0,10);
+  const today=new Date(Date.now()+330*60*1000).toISOString().slice(0,10);
   const dashboard=commerce.getDashboardSummary(owner,{from:today,to:today,locationId:"shop-gst"});
   assert.equal(dashboard.dailyProfit.reduce((sum,row)=>sum+Number(row.net_revenue_minor||0),0),11800);
   assert.equal(dashboard.dailyProfit.reduce((sum,row)=>sum+Number(row.net_cogs_minor||0),0),10000);
@@ -248,7 +248,7 @@ test("partial customer returns allocate GST-inclusive taxable revenue cumulative
   assert.equal(profit.net_revenue_minor,0);
   assert.equal(profit.returned_cost_credit_minor,3);
   assert.equal(profit.net_cogs_minor,0);
-  const today=new Date().toISOString().slice(0,10);
+  const today=new Date(Date.now()+330*60*1000).toISOString().slice(0,10);
   const dashboard=commerce.getDashboardSummary(owner,{from:today,to:today,locationId:"shop-partial-return"});
   assert.equal(dashboard.dailyProfit.reduce((sum,row)=>sum+Number(row.net_revenue_minor||0),0),0);
   assert.equal(dashboard.dailyProfit.reduce((sum,row)=>sum+Number(row.net_cogs_minor||0),0),0);
@@ -275,7 +275,7 @@ test("discount allocation keeps GST, taxable line values and invoice totals in e
   assert.deepEqual(header,{subtotal_minor:21800,discount_minor:1000,tax_minor:2280,total_minor:23080,taxable_total_minor:20800});
   assert.equal(lines.reduce((sum,row)=>sum+row.taxable_line_minor,0),header.taxable_total_minor);
   assert.equal(lines.reduce((sum,row)=>sum+row.line_total_minor,0),header.total_minor);
-  const today=new Date().toISOString().slice(0,10);
+  const today=new Date(Date.now()+330*60*1000).toISOString().slice(0,10);
   const dashboard=commerce.getDashboardSummary(owner,{from:today,to:today,locationId:"shop-rounding"});
   assert.equal(dashboard.dailyProfit.reduce((sum,row)=>sum+Number(row.net_revenue_minor||0),0),header.taxable_total_minor);
   assert.equal(dashboard.dailyProfit.reduce((sum,row)=>sum+Number(row.net_cogs_minor||0),0),11000);
