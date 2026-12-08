@@ -3,7 +3,9 @@ const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const Database = require("better-sqlite3");
 
-const BACKUP_NAME = /^automatic-\d{4}-\d{2}-\d{2}\.sqlite$/;
+const BACKUP_NAME = /^automatic-\\d{4}-\\d{2}-\\d{2}\\.sqlite$/;
+const INDIA_OFFSET_MINUTES = 330;
+const indiaCalendarDate = date => new Date(date.getTime() + INDIA_OFFSET_MINUTES * 60 * 1000).toISOString().slice(0, 10);
 
 function verifySQLiteBackup(filePath) {
   let snapshot;
@@ -61,7 +63,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
 
   async function runIfDue() {
     if (running) return running;
-    const today = clock().toISOString().slice(0, 10);
+    const today = indiaCalendarDate(clock());
     if (lastBackupDate === today && lastPruneDate === today && lastPruneRetentionDays === activeRetentionDays) {
       return { skipped: true, reason: "already-backed-up-today" };
     }
@@ -149,4 +151,4 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
   return { runIfDue, waitForIdle, configure, getStatus };
 }
 
-module.exports = { createAutomaticBackupService, verifySQLiteBackup };
+module.exports = { createAutomaticBackupService, verifySQLiteBackup, indiaCalendarDate };
