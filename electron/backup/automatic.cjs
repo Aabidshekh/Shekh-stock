@@ -36,11 +36,21 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
 
   async function pruneOldSnapshots(today) {
     const entries = await fileSystem.readdir(activeDirectory, { withFileTypes: true });
-    const valid = entries
+    const candidates = entries
       .filter(entry => entry.isFile() && BACKUP_NAME.test(entry.name))
       .map(entry => ({ name: entry.name, date: entry.name.slice("automatic-".length, -".sqlite".length) }))
       .sort((a, b) => b.date.localeCompare(a.date));
-    for (const old of valid.slice(activeRetentionDays)) {
+    const verified = [];
+    for (const candidate of candidates) {
+      const filePath = path.join(activeDirectory, candidate.name);
+      if (await verifyBackup(filePath) === true) {
+        verified.push(candidate);
+      } else {
+        const quarantinePath = filePath + ".corrupt-pruned-" + clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID();
+        await fileSystem.rename(filePath, quarantinePath);
+      }
+    }
+    for (const old of verified.slice(activeRetentionDays)) {
       await fileSystem.unlink(path.join(activeDirectory, old.name));
     }
     lastPruneDate = today;
