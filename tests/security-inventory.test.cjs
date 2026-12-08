@@ -1649,3 +1649,35 @@ test("SQLite product metadata persists and GST-inclusive sale prices extract tax
   assert.throws(()=>commerce.createSale(owner,{...saleInput,items:[{productId,quantity:1,unitPriceMinor:11800,priceIncludesGst:false}]}),/different sale/);
   db.close();
 });
+
+
+test("SQLite dashboard and histories use Asia/Kolkata business dates for UTC timestamps", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  const commerce=createCommerceService(db,auth);
+  const saleId="india-business-day-sale";
+  db.prepare(`INSERT INTO sales(id,invoice_number,location_id,subtotal_minor,discount_minor,tax_minor,total_minor,taxable_total_minor,status,created_by,created_at,completed_at)
+    VALUES (?,?,?,?,?,?,?,?,'draft',?,?,?)`).run(saleId,"INV-INDIA-DATE","shop-a",10000,0,0,10000,10000,auth.requireOwner(owner).id,"2026-12-08 20:00:00","2026-12-08 20:00:00");
+  db.prepare("UPDATE sales SET status='completed' WHERE id=?").run(saleId);
+
+  const localDay=commerce.getDashboardSummary(owner,{from:"2026-12-09",to:"2026-12-09",locationId:"shop-a"});
+  assert.equal(localDay.totals.invoice_count,1);
+  assert.equal(localDay.totals.sales_minor,10000);
+  assert.equal(localDay.dailySales[0].day,"2026-12-09");
+  assert.equal(localDay.dailyProfit[0].day,"2026-12-09");
+  assert.equal(localDay.profit.gross_profit_minor,10000);
+
+  const previousUtcDay=commerce.getDashboardSummary(owner,{from:"2026-12-08",to:"2026-12-08",locationId:"shop-a"});
+  assert.equal(previousUtcDay.totals.invoice_count,0);
+  assert.equal(commerce.getSalesHistory(owner,{from:"2026-12-09",to:"2026-12-09",locationId:"shop-a"}).length,1);
+  assert.equal(commerce.getSalesHistory(owner,{from:"2026-12-08",to:"2026-12-08",locationId:"shop-a"}).length,0);
+
+  db.prepare(`INSERT INTO purchases(id,purchase_number,location_id,subtotal_minor,tax_minor,total_minor,status,created_by,created_at)
+    VALUES ('india-date-purchase','PO-INDIA-DATE','shop-a',5000,0,5000,'received',?,'2026-12-08 20:00:00')`).run(auth.requireOwner(owner).id);
+  assert.equal(commerce.getPurchaseHistory(owner,{from:"2026-12-09",to:"2026-12-09",locationId:"shop-a"}).length,1);
+  assert.equal(commerce.getPurchaseHistory(owner,{from:"2026-12-08",to:"2026-12-08",locationId:"shop-a"}).length,0);
+  assert.doesNotThrow(()=>commerce.getOperationalHistory(owner,{from:"2026-12-09",to:"2026-12-09"}));
+  db.close();
+});
