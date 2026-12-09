@@ -122,3 +122,23 @@ test("owner can list and deactivate staff without exposing password hashes", asy
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("password change cannot commit after its session is revoked during password verification", async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "shekh-stock-auth-revoke-"));
+  const database = openDatabase(directory);
+  try {
+    const auth = createAuthService(database.db);
+    await auth.setupFirstOwner({ username:"owner.revoke", displayName:"Owner", password:"OwnerPassword123!" });
+    const login = await auth.login({ username:"owner.revoke", password:"OwnerPassword123!" });
+    const pendingChange = auth.changePassword(login.token, "OwnerPassword123!", "ChangedPassword123!");
+    auth.logout(login.token);
+    await assert.rejects(pendingChange, /Session expired/);
+    const stored = database.db.prepare("SELECT password_hash FROM users WHERE username='owner.revoke'").get();
+    const { verifyPassword } = require("./auth.cjs");
+    assert.equal(await verifyPassword("OwnerPassword123!", stored.password_hash), true);
+    assert.equal(await verifyPassword("ChangedPassword123!", stored.password_hash), false);
+  } finally {
+    database.close();
+    fs.rmSync(directory, { recursive:true, force:true });
+  }
+});
