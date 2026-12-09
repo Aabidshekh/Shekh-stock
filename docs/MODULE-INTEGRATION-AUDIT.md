@@ -1,12 +1,12 @@
 # Shekh Stock — Module Integration Audit
 
-## Current verified snapshot — 8 December 2026
+## Current verified snapshot — 9 December 2026
 
-- Latest verified branch: `desktop-foundation`; application/test commit `54d62d3b1c24f694ad726baaa8007e724e437649`. `main` remains unchanged.
-- GitHub Actions run #948 succeeded: **186/186 automated tests passed**, 0 failures and 0 skips; dependency advisory review completed successfully.
-- Windows x64 NSIS installer artifact `16204180275` uploaded (130,380,986 bytes; 14-day retention, expires 22 December 2026).
-- India business-date reporting and automatic backup calendar naming use Asia/Kolkata day boundaries; regression tests passed.
-- Verified damaged customer returns are credited back from COGS while damage loss remains separately reported, avoiding double-counting; regression tests passed.
+- Latest verified branch: `desktop-foundation`; application/test commit `06792e3586b92285b1fc84c0b10f69d03d436a4e`. `main` remains unchanged.
+- GitHub Actions run #959 succeeded: **189/189 automated tests passed**, 0 failures and 0 skips; dependency advisory review reported **0 vulnerabilities**.
+- Windows x64 NSIS installer artifact `16284344104` uploaded (130,381,526 bytes; 14-day retention, expires 23 December 2026).
+- Staff creation, password reset, shop reassignment and deactivation now record audit events in the same transaction as the account change; failed audit writes roll back the account change. Password reset, reassignment and deactivation invalidate active staff sessions after commit.
+- India business-date reporting and automatic backup calendar naming use Asia/Kolkata day boundaries; verified damaged customer returns are credited back from COGS while damage loss remains separately reported. Regression tests passed.
 - Installer remains unsigned because no code-signing certificate is configured.
 - Real Windows PC acceptance is still required for first-run, offline persistence, second-drive backup/restore, two-shop staff isolation, and physical scanner/printer operation.
 - Older verification entries below are historical snapshots; this section is the current baseline.
