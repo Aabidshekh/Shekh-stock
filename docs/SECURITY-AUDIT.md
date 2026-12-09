@@ -55,3 +55,9 @@ This was a defensive source-code review of the desktop branch, Electron IPC boun
 Shekh Stock is **not unhackable**. Its offline desktop architecture reduces direct internet exposure compared with a public web server, and the Electron isolation, IPC checks, role boundaries, and password hashing are meaningful protections. The most important remaining exposure is local: unencrypted database/backups and a compromised or accessible Windows account. CSP hardening, persistent login throttling/security logging, and installer signing are the next software hardening priorities.
 
 The #967 build passed all 192 automated tests and produced a Windows installer. The static review and regression tests are not a substitute for final testing on the actual Windows PCs and backup drives.
+
+## Follow-up hardening: persistent login throttling
+
+After the initial audit, the desktop database schema was advanced to version 29 with a `login_attempts` table keyed to existing user IDs. Failed-login counters and the 60-second lock expiry now survive application restarts. Expired locks reset the counter on the next failed attempt; a successful sign-in clears the row. Unknown usernames do not create database rows, avoiding unbounded persistent storage growth from arbitrary username guesses. Password input is capped at 256 characters before scrypt, and unknown/inactive usernames use a dummy scrypt hash to reduce simple account-enumeration timing differences.
+
+Regression coverage was added for lockout persistence after recreating the auth service/database connection, lock expiry reset, successful-login cleanup, and the absence of rows for unknown usernames. This follow-up requires a successful CI run before it should be treated as verified.
