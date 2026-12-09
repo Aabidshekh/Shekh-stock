@@ -183,24 +183,34 @@ function createAuthService(db) {
   function assignStaffToShop(token, staffId, locationId) {
     const owner = requireOwner(token);
     if (typeof staffId !== "string" || !staffId.trim()) throw new Error("Select a valid staff account.");
-    const staff = db.prepare("SELECT id, role FROM users WHERE id = ?").get(staffId);
-    if (!staff || staff.role !== "staff") throw new Error("Only an existing staff account can be reassigned.");
-    const location = db.prepare("SELECT id FROM locations WHERE id = ? AND type = 'shop' AND is_active = 1").get(locationId);
-    if (!location) throw new Error("Staff can be assigned only to an active shop.");
-    db.prepare("UPDATE users SET assigned_location_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(locationId, staffId);
+    const reassignRecord = db.transaction(() => {
+      const staff = db.prepare("SELECT id, role FROM users WHERE id = ?").get(staffId);
+      if (!staff || staff.role !== "staff") throw new Error("Only an existing staff account can be reassigned.");
+      const location = db.prepare("SELECT id FROM locations WHERE id = ? AND type = 'shop' AND is_active = 1").get(locationId);
+      if (!location) throw new Error("Staff can be assigned only to an active shop.");
+      db.prepare("UPDATE users SET assigned_location_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(locationId, staffId);
+      db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+        .run(randomUUID(), owner.id, "staff_shop_reassigned", "user", staffId, JSON.stringify({ staffId, locationId }));
+    });
+    reassignRecord();
     for (const [activeToken, session] of sessions) { if (session.userId === staffId) sessions.delete(activeToken); }
-    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)").run(randomUUID(), owner.id, "staff_shop_reassigned", "user", staffId, JSON.stringify({ staffId, locationId }));
     return { success: true, locationId };
   }
   function deactivateStaff(token, staffId) {
     const owner = requireOwner(token);
     if (typeof staffId !== "string" || !staffId.trim()) throw new Error("Select a valid staff account.");
-    const staff = db.prepare("SELECT id, role, is_active FROM users WHERE id = ?").get(staffId);
-    if (!staff || staff.role !== "staff") throw new Error("Only an existing staff account can be deactivated.");
-    if (!staff.is_active) return { success: true, alreadyInactive: true };
-    db.prepare("UPDATE users SET is_active = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(staffId);
-    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
-      .run(randomUUID(), owner.id, "staff_deactivated", "user", staffId, JSON.stringify({ staffId }));
+    const deactivateRecord = db.transaction(() => {
+      const staff = db.prepare("SELECT id, role, is_active FROM users WHERE id = ?").get(staffId);
+      if (!staff || staff.role !== "staff") throw new Error("Only an existing staff account can be deactivated.");
+      if (!staff.is_active) return false;
+      db.prepare("UPDATE users SET is_active = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(staffId);
+      db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+        .run(randomUUID(), owner.id, "staff_deactivated", "user", staffId, JSON.stringify({ staffId }));
+      return true;
+    });
+    const changed = deactivateRecord();
+    if (!changed) return { success: true, alreadyInactive: true };
+    for (const [activeToken, session] of sessions) { if (session.userId === staffId) sessions.delete(activeToken); }
     return { success: true };
   }
 
