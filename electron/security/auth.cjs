@@ -164,14 +164,19 @@ function createAuthService(db) {
   }
 
   async function resetStaffPassword(token, staffId, newPassword) {
-    const owner = requireOwner(token);
+    requireOwner(token);
     if (typeof staffId !== "string" || !staffId.trim()) throw new Error("Select a valid staff account.");
-    const staff = db.prepare("SELECT id, role FROM users WHERE id = ?").get(staffId);
-    if (!staff || staff.role !== "staff") throw new Error("Only an existing staff account can be reset.");
     const passwordHash = await hashPassword(newPassword);
-    db.prepare("UPDATE users SET password_hash = ?, must_change_password = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(passwordHash, staffId);
+    const owner = requireOwner(token);
+    const resetRecord = db.transaction(() => {
+      const staff = db.prepare("SELECT id, role FROM users WHERE id = ?").get(staffId);
+      if (!staff || staff.role !== "staff") throw new Error("Only an existing staff account can be reset.");
+      db.prepare("UPDATE users SET password_hash = ?, must_change_password = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(passwordHash, staffId);
+      db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+        .run(randomUUID(), owner.id, "staff_password_reset", "user", staffId, JSON.stringify({ staffId }));
+    });
+    resetRecord();
     for (const [activeToken, session] of sessions) { if (session.userId === staffId) sessions.delete(activeToken); }
-    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)").run(randomUUID(), owner.id, "staff_password_reset", "user", staffId, JSON.stringify({ staffId }));
     return { success: true, mustChangePassword: true };
   }
 
