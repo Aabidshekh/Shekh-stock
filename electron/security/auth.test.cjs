@@ -6,6 +6,33 @@ const path = require("node:path");
 const { openDatabase } = require("../database/database.cjs");
 const { createAuthService } = require("./auth.cjs");
 
+test("staff password reset and its audit record commit atomically", async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "shekh-stock-auth-reset-"));
+  const database = openDatabase(directory);
+  try {
+    const auth = createAuthService(database.db);
+    database.db.prepare("INSERT INTO locations(id,name,type) VALUES (?,?,?)").run("shop-1", "Shop 1", "shop");
+    await auth.setupFirstOwner({ username:"owner.reset", displayName:"Owner", password:"OwnerPassword123!" });
+    const owner = await auth.login({ username:"owner.reset", password:"OwnerPassword123!" });
+    await auth.createStaff(owner.token, {
+      username:"staff.reset", displayName:"Shop Staff", password:"StaffPassword123!", locationId:"shop-1"
+    });
+    const before = database.db.prepare("SELECT password_hash, must_change_password FROM users WHERE username='staff.reset'").get();
+    database.db.exec(`CREATE TRIGGER reject_staff_reset_audit BEFORE INSERT ON audit_logs
+      WHEN NEW.action = 'staff_password_reset'
+      BEGIN SELECT RAISE(ABORT, 'audit write blocked'); END;`);
+    await assert.rejects(auth.resetStaffPassword(owner.token, "not-a-user-id", "NewStaffPassword123!"), /Only an existing staff account/);
+    await assert.rejects(auth.resetStaffPassword(owner.token,
+      database.db.prepare("SELECT id FROM users WHERE username='staff.reset'").get().id,
+      "NewStaffPassword123!"), /audit write blocked/);
+    const after = database.db.prepare("SELECT password_hash, must_change_password FROM users WHERE username='staff.reset'").get();
+    assert.deepEqual(after, before);
+  } finally {
+    database.close();
+    fs.rmSync(directory, { recursive:true, force:true });
+  }
+});
+
 test("owner can list and deactivate staff without exposing password hashes", async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "shekh-stock-auth-"));
   const database = openDatabase(directory);
