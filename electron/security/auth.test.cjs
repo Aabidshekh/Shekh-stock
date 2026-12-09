@@ -33,6 +33,31 @@ test("staff password reset and its audit record commit atomically", async () => 
   }
 });
 
+test("staff shop assignment and deactivation roll back if audit logging fails", async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "shekh-stock-auth-access-"));
+  const database = openDatabase(directory);
+  try {
+    const auth = createAuthService(database.db);
+    database.db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-1','Shop 1','shop'),('shop-2','Shop 2','shop')").run();
+    await auth.setupFirstOwner({ username:"owner.access", displayName:"Owner", password:"OwnerPassword123!" });
+    const owner = await auth.login({ username:"owner.access", password:"OwnerPassword123!" });
+    await auth.createStaff(owner.token, {
+      username:"staff.access", displayName:"Shop Staff", password:"StaffPassword123!", locationId:"shop-1"
+    });
+    const staffId = database.db.prepare("SELECT id FROM users WHERE username='staff.access'").get().id;
+    database.db.exec(`CREATE TRIGGER reject_staff_access_audit BEFORE INSERT ON audit_logs
+      WHEN NEW.action IN ('staff_shop_reassigned','staff_deactivated')
+      BEGIN SELECT RAISE(ABORT, 'audit write blocked'); END;`);
+    assert.throws(() => auth.assignStaffToShop(owner.token, staffId, "shop-2"), /audit write blocked/);
+    assert.equal(database.db.prepare("SELECT assigned_location_id FROM users WHERE id=?").get(staffId).assigned_location_id, "shop-1");
+    assert.throws(() => auth.deactivateStaff(owner.token, staffId), /audit write blocked/);
+    assert.equal(database.db.prepare("SELECT is_active FROM users WHERE id=?").get(staffId).is_active, 1);
+  } finally {
+    database.close();
+    fs.rmSync(directory, { recursive:true, force:true });
+  }
+});
+
 test("owner can list and deactivate staff without exposing password hashes", async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "shekh-stock-auth-"));
   const database = openDatabase(directory);
