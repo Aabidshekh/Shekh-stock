@@ -142,3 +142,53 @@ test("password change cannot commit after its session is revoked during password
     fs.rmSync(directory, { recursive:true, force:true });
   }
 });
+
+test("login lockout survives auth-service recreation and application restart", async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "shekh-stock-login-lock-"));
+  let database = openDatabase(directory);
+  try {
+    let auth = createAuthService(database.db);
+    await auth.setupFirstOwner({ username:"owner.lock", displayName:"Owner", password:"OwnerLockPassword123!" });
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await assert.rejects(auth.login({ username:"owner.lock", password:"WrongPassword123!" }), /incorrect/i);
+    }
+    const ownerId = database.db.prepare("SELECT id FROM users WHERE username='owner.lock'").get().id;
+    const lock = database.db.prepare("SELECT failed_attempts,locked_until_ms FROM login_attempts WHERE user_id=?").get(ownerId);
+    assert.equal(lock.failed_attempts, 5);
+    assert.ok(lock.locked_until_ms > Date.now());
+    database.close();
+
+    database = openDatabase(directory);
+    auth = createAuthService(database.db);
+    await assert.rejects(auth.login({ username:"owner.lock", password:"OwnerLockPassword123!" }), /Too many failed sign-in attempts/);
+    assert.equal(database.db.prepare("SELECT failed_attempts FROM login_attempts WHERE user_id=?").get(ownerId).failed_attempts, 5);
+
+    database.db.prepare("UPDATE login_attempts SET locked_until_ms=1 WHERE user_id=?").run(ownerId);
+    await assert.rejects(auth.login({ username:"owner.lock", password:"WrongPassword123!" }), /incorrect/i);
+    const restarted = database.db.prepare("SELECT failed_attempts,locked_until_ms FROM login_attempts WHERE user_id=?").get(ownerId);
+    assert.equal(restarted.failed_attempts, 1);
+    assert.equal(restarted.locked_until_ms, 0);
+    const valid = await auth.login({ username:"owner.lock", password:"OwnerLockPassword123!" });
+    assert.ok(valid.token);
+    assert.equal(database.db.prepare("SELECT COUNT(*) AS count FROM login_attempts WHERE user_id=?").get(ownerId).count, 0);
+  } finally {
+    if (database?.db?.open) database.close();
+    fs.rmSync(directory, { recursive:true, force:true });
+  }
+});
+
+test("unknown usernames do not create unbounded persistent login-throttle rows", async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "shekh-stock-login-unknown-"));
+  const database = openDatabase(directory);
+  try {
+    const auth = createAuthService(database.db);
+    await auth.setupFirstOwner({ username:"owner.known", displayName:"Owner", password:"OwnerKnownPassword123!" });
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await assert.rejects(auth.login({ username:`unknown-${attempt}`, password:"WrongPassword123!" }), /incorrect/i);
+    }
+    assert.equal(database.db.prepare("SELECT COUNT(*) AS count FROM login_attempts").get().count, 0);
+  } finally {
+    database.close();
+    fs.rmSync(directory, { recursive:true, force:true });
+  }
+});
