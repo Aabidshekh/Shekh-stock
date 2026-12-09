@@ -13,11 +13,13 @@ async function hashPassword(password) {
   }
   const salt = crypto.randomBytes(16);
   const derived = await scrypt(password, salt, 64, { N: 16384, r: 8, p: 1 });
-  return `scrypt$${salt.toString("hex")}$${derived.toString("hex")}`;
+  return `scrypt${salt.toString("hex")}${derived.toString("hex")}`;
 }
 
+const DUMMY_PASSWORD_HASH = hashPassword("ShekhStockUnknownAccountDummyPassword!");
+
 async function verifyPassword(password, stored) {
-  if (typeof password !== "string" || typeof stored !== "string") return false;
+  if (typeof password !== "string" || password.length > 256 || typeof stored !== "string") return false;
   const parts = stored.split("$");
   if (parts.length !== 3 || parts[0] !== "scrypt") return false;
   try {
@@ -75,7 +77,12 @@ function createAuthService(db) {
       const seconds = Math.ceil((failure.locked_until_ms - now) / 1000);
       throw new Error(`Too many failed sign-in attempts. Try again in ${seconds} seconds.`);
     }
-    const valid = Boolean(user && user.is_active && await verifyPassword(password, user.password_hash));
+    // Bound password input before scrypt and perform a dummy scrypt check for unknown
+    // or inactive usernames so account existence is not trivially exposed by timing.
+    const suppliedPassword = typeof password === "string" && password.length <= 256 ? password : "";
+    const storedPasswordHash = user?.password_hash || await DUMMY_PASSWORD_HASH;
+    const passwordMatches = await verifyPassword(suppliedPassword, storedPasswordHash);
+    const valid = Boolean(user && user.is_active && passwordMatches);
     if (!valid) {
       if (user) {
         recordLoginFailure.run(user.id, now, now, now + LOGIN_LOCK_MS);
