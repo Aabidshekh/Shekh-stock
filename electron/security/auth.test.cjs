@@ -81,7 +81,7 @@ test("owner can list and deactivate staff without exposing password hashes", asy
     });
     const staffLogin = await auth.login({ username: "staff.test", password: "StaffPassword123!" });
 
-    await assert.rejects(auth.createStaff(owner.token, {
+    assert.throws(() => auth.createStaff(owner.token, {
       username: "godown.staff",
       displayName: "Godown Staff",
       password: "StaffPassword123!",
