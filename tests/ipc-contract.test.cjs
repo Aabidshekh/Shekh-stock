@@ -264,7 +264,7 @@ test("Electron window and privileged IPC retain trusted-frame and navigation bou
   assert.match(main,/if \(!isTrustedAppFrame\(event\)\) throw new Error\("Untrusted application frame\."/);
   assert.match(main,/setWindowOpenHandler\(\(\{ url \}\) => url === "about:blank"/);
   assert.match(main,/will-navigate", \(event, targetUrl\) => \{\s*if \(targetUrl !== appUrl\) event\.preventDefault\(\);/);
-  assert.match(main,/will-attach-webview', event => event\.preventDefault\(\)/);
+  assert.match(main,/will-attach-webview", event => event\\.preventDefault\\(\\)/);
   assert.match(main,/nodeIntegration: false,\s*contextIsolation: true,\s*sandbox: true/);
   assert.match(preload,/contextBridge\.exposeInMainWorld\("shekhDesktop"/);
   assert.match(renderer,/default-src 'self'/);
