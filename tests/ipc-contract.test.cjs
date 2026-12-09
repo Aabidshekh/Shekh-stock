@@ -255,3 +255,21 @@ test("staff workspace exposes only assigned-shop sales and owner-approved transf
   assert.equal(workspace.includes("window.shekhDesktop.createTransfer("),true);
   assert.equal(workspace.includes("window.shekhDesktop.getInventoryOverview("),true);
 });
+
+test("Electron window and privileged IPC retain trusted-frame and navigation boundaries",()=>{
+  const main=read("electron/main.cjs");
+  const renderer=read("index.html");
+  const preload=read("electron/preload.cjs");
+  assert.match(main,/event\.senderFrame === event\.sender\.mainFrame && event\.senderFrame\?\.url === trustedAppUrl/);
+  assert.match(main,/if \(!isTrustedAppFrame\(event\)\) throw new Error\("Untrusted application frame\."/);
+  assert.match(main,/setWindowOpenHandler\(\(\{ url \}\) => url === "about:blank"/);
+  assert.match(main,/will-navigate', \(event, targetUrl\) => \{\s*if \(targetUrl !== appUrl\) event\.preventDefault\(\);/);
+  assert.match(main,/will-attach-webview', event => event\.preventDefault\(\)/);
+  assert.match(main,/nodeIntegration: false,\s*contextIsolation: true,\s*sandbox: true/);
+  assert.match(preload,/contextBridge\.exposeInMainWorld\("shekhDesktop"/);
+  assert.match(renderer,/default-src 'self'/);
+  assert.match(renderer,/object-src 'none'/);
+  assert.match(renderer,/base-uri 'self'/);
+  assert.match(renderer,/frame-src 'none'/);
+  assert.match(renderer,/connect-src 'self'/);
+});
