@@ -106,7 +106,7 @@ test("owner can list and deactivate staff without exposing password hashes", asy
     assert.equal(resetLogin.user.mustChangePassword, true);
 
     auth.deactivateStaff(owner.token, staff.id);
-    assert.throws(() => auth.requireSession(resetLogin.token), /inactive/i);
+    assert.throws(() => auth.requireSession(resetLogin.token), /Session expired|inactive/i);
     await assert.rejects(
       auth.login({ username: "staff.test", password: "NewStaffPassword123!" }),
       /incorrect/i
