@@ -1697,3 +1697,16 @@ test("SQLite dashboard and histories use Asia/Kolkata business dates for UTC tim
   assert.doesNotThrow(()=>commerce.getOperationalHistory(owner,{from:"2026-12-09",to:"2026-12-09"}));
   db.close();
 });
+
+test("location names are inserted as escaped data attributes, never executable inline JavaScript", () => {
+  const renderer=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
+  const start=renderer.indexOf("function renderLocationManager()");
+  const end=renderer.indexOf("\nasync function editLocationGstin",start);
+  assert.ok(start>=0&&end>start,"Location manager renderer must be present");
+  const block=renderer.slice(start,end);
+  assert.match(block,/data-edit-location-gstin=/);
+  assert.match(block,/data-remove-location=/);
+  assert.match(block,/querySelectorAll\("\[data-edit-location-gstin\]"\)/);
+  assert.match(block,/querySelectorAll\("\[data-remove-location\]"\)/);
+  assert.equal(block.includes("onclick="),false,"Untrusted location names must not be interpolated into inline JavaScript");
+});
