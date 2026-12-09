@@ -45,11 +45,12 @@ The approved Dashboard design is retained. Windows desktop mode reads Dashboard 
 
 Latest verified Windows product build:
 
-- GitHub Actions run **#948**, run ID `48138464995`, commit `54d62d3b1c24f694ad726baaa8007e724e437649` on `desktop-foundation` (8 December 2026).
-- **186/186 automated tests passed**, with 0 failures, 0 skips.
-- Dependency advisory review completed successfully.
-- Windows x64 NSIS installer built and uploaded as artifact **Shekh-Stock-Windows-Installer** (artifact ID `16204180275`, 130,380,986 bytes; 14-day retention, expires 22 December 2026).
-- Regression coverage includes Asia/Kolkata business-day reporting, automatic-backup India calendar filenames, and separating damaged-return loss reporting from profit calculation.
+- GitHub Actions run **#959**, run ID `48305075245`, commit `06792e3586b92285b1fc84c0b10f69d03d436a4e` on `desktop-foundation` (9 December 2026).
+- **189/189 automated tests passed**, with 0 failures, 0 skips.
+- Dependency advisory review completed successfully: **0 vulnerabilities**.
+- Windows x64 NSIS installer built and uploaded as artifact **Shekh-Stock-Windows-Installer** (artifact ID `16284344104`, 130,381,526 bytes; 14-day retention, expires 23 December 2026).
+- Staff creation, password reset, shop reassignment and deactivation now write audit records atomically with the corresponding account changes; staff sessions are invalidated after sensitive account changes. Regression tests cover rollback when audit logging fails.
+- Regression coverage also includes Asia/Kolkata business-day reporting, automatic-backup India calendar filenames, and separating damaged-return loss reporting from profit calculation.
 - Installer is unsigned because no code-signing certificate is configured.
 
 Automated CI and browser smoke tests do not replace real Windows PC acceptance. The remaining release gates are real-PC installation/first-run, offline restart persistence, second-drive backup and restore, two-shop staff isolation, and physical barcode scanner/label-printer verification. Keep development on `desktop-foundation`; do not merge into `main` without explicit owner approval.
