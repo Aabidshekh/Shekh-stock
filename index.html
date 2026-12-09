@@ -3346,7 +3346,9 @@ return has(db.devices,"location")||has(db.accessories,"location")||has(db.transf
 }
 function renderLocationManager(){
 const body=$("locationManageRows");if(!body)return;
-body.innerHTML=locations.map(name=>{const gst=db.locationGstins?.[name]||"";return '<tr><td>'+esc(name)+'</td><td>'+((db.locationTypes[name]==="godown")?"Godown":"Shop")+'</td><td>'+(db.locationTypes[name]==="shop"?(gst?"GSTIN: "+esc(gst):"GSTIN not added")+' <button type="button" class="secondary" onclick="editLocationGstin(\''+esc(name).replace(/'/g,"\\'")+'\')">'+(gst?"Edit GSTIN":"Add GSTIN")+'</button>':"—")+' <button type="button" class="secondary" onclick="removeLocation(\''+esc(name).replace(/'/g,"\\'")+'\')">Remove</button></td></tr>';}).join("");
+body.innerHTML=locations.map(name=>{const gst=db.locationGstins?.[name]||"";const safeName=esc(name);return '<tr><td>'+safeName+'</td><td>'+((db.locationTypes[name]==="godown")?"Godown":"Shop")+'</td><td>'+(db.locationTypes[name]==="shop"?(gst?"GSTIN: "+esc(gst):"GSTIN not added")+' <button type="button" class="secondary" data-edit-location-gstin="'+safeName+'">'+(gst?"Edit GSTIN":"Add GSTIN")+'</button>':"—")+' <button type="button" class="secondary" data-remove-location="'+safeName+'">Remove</button></td></tr>';}).join("");
+body.querySelectorAll("[data-edit-location-gstin]").forEach(button=>button.addEventListener("click",()=>editLocationGstin(button.dataset.editLocationGstin)));
+body.querySelectorAll("[data-remove-location]").forEach(button=>button.addEventListener("click",()=>removeLocation(button.dataset.removeLocation)));
 }
 async function editLocationGstin(name){
 if(db.locationTypes[name]!=="shop")return;
