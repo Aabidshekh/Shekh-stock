@@ -119,6 +119,11 @@ function createAuthService(db) {
     const user = db.prepare("SELECT password_hash FROM users WHERE id = ?").get(sessionUser.id);
     if (!(await verifyPassword(currentPassword, user.password_hash))) throw new Error("Current password is incorrect.");
     const passwordHash = await hashPassword(newPassword);
+    // Password verification and hashing yield to the event loop. A logout, staff reset,
+    // reassignment, or deactivation may revoke this session while hashing is in flight.
+    // Re-check immediately before the synchronous database write to prevent stale-session commits.
+    const currentSessionUser = requireSession(token, { allowPasswordChange: true });
+    if (currentSessionUser.id !== sessionUser.id) throw new Error("Session expired. Please sign in again.");
     db.prepare("UPDATE users SET password_hash = ?, must_change_password = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(passwordHash, sessionUser.id);
     for (const [activeToken, session] of sessions) {
       if (session.userId === sessionUser.id) sessions.delete(activeToken);
