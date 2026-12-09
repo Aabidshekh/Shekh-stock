@@ -1,13 +1,14 @@
 # Shekh Stock — implementation roadmap
 
-## Latest verified build — 8 December 2026
+## Latest verified build — 9 December 2026
 
-- [x] GitHub Actions run #948 passed on `desktop-foundation` commit `54d62d3b1c24f694ad726baaa8007e724e437649`.
-- [x] **186/186 automated tests passed** (0 failures, 0 skipped); dependency advisory review completed successfully.
-- [x] Windows x64 NSIS installer built and uploaded as artifact `16204180275` (130,380,986 bytes; expires 22 December 2026).
-- [x] Added Asia/Kolkata calendar-day handling to SQLite reporting and automatic daily backup naming, with regression coverage.
-- [x] Corrected verified damaged-return cost credit so damage is reported separately and is not double-counted against profit; regression coverage passed.
+- [x] GitHub Actions run #959 passed on `desktop-foundation` commit `06792e3586b92285b1fc84c0b10f69d03d436a4e`.
+- [x] **189/189 automated tests passed** (0 failures, 0 skipped); dependency advisory review reported **0 vulnerabilities**.
+- [x] Windows x64 NSIS installer built and uploaded as artifact `16284344104` (130,381,526 bytes; expires 23 December 2026).
+- [x] Staff create/reset/reassign/deactivate account changes now commit their audit records atomically; sensitive changes revoke active staff sessions. Rollback behaviour is covered by tests.
+- [x] Asia/Kolkata reporting/backup dates and verified damaged-return profit treatment remain covered by regression tests.
 - [ ] Real Windows owner acceptance remains outstanding: install/first-run, offline persistence, second-drive backup/restore, separate shop logins, scanner and both physical label sizes.
+- Installer is unsigned because no code-signing certificate is configured.
 - Keep `main` untouched until the owner explicitly approves a release merge.
 
 ## Non-negotiable project rules
