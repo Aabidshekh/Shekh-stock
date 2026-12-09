@@ -137,6 +137,8 @@ function createAuthService(db) {
     if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username || "")) throw new Error("Invalid username.");
     if (typeof displayName !== "string" || !displayName.trim()) throw new Error("Staff name is required.");
     if (typeof password !== "string" || password.length < 12 || password.length > 256) throw new Error("Staff password must contain 12 to 256 characters.");
+    const initialLocation = db.prepare("SELECT id FROM locations WHERE id = ? AND type = 'shop' AND is_active = 1").get(locationId);
+    if (!initialLocation) throw new Error("Select a valid active shop.");
     const passwordHash = await hashPassword(password);
     // Hashing is asynchronous: re-check the owner session before committing.
     const owner = requireOwner(token);
