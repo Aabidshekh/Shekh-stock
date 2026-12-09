@@ -37,7 +37,7 @@ test("newer backup schema is rejected before closing active database",async()=>{
  await assert.rejects(restoreDatabaseFromBackup({sourcePath:newer,database:active,backupDirectory:backupDir}),/newer Shekh Stock version/);
  assert.equal(active.db.open,true);active.close();await fs.rm(root,{recursive:true,force:true});
 });
-test("restore upgrades an older supported backup schema before activation",async()=>{
+test("restore upgrades an older supported backup schema through the current version before activation",async()=>{
  const root=await temp(),activeDir=path.join(root,"active"),sourceDir=path.join(root,"old-source"),backupDir=path.join(root,"backups");
  const active=openDatabase(activeDir),legacyDir=await fs.mkdir(sourceDir,{recursive:true}).then(()=>sourceDir);
  const legacyFile=path.join(legacyDir,"shekh-stock.sqlite"),legacy=new (require("better-sqlite3"))(legacyFile);
