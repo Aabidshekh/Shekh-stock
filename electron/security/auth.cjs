@@ -30,7 +30,18 @@ async function verifyPassword(password, stored) {
 
 function createAuthService(db) {
   const sessions = new Map();
-  const loginFailures = new Map();
+  const getLoginAttempt = db.prepare("SELECT failed_attempts, locked_until_ms FROM login_attempts WHERE user_id = ?");
+  const recordLoginFailure = db.prepare(`INSERT INTO login_attempts(user_id,failed_attempts,locked_until_ms,updated_at)
+    VALUES (?,1,0,CURRENT_TIMESTAMP)
+    ON CONFLICT(user_id) DO UPDATE SET
+      failed_attempts = CASE WHEN login_attempts.locked_until_ms > ? THEN login_attempts.failed_attempts
+        WHEN login_attempts.locked_until_ms > 0 THEN 1
+        ELSE MIN(login_attempts.failed_attempts + 1, 5) END,
+      locked_until_ms = CASE WHEN login_attempts.locked_until_ms > ? THEN login_attempts.locked_until_ms
+        WHEN login_attempts.locked_until_ms > 0 THEN 0
+        WHEN login_attempts.failed_attempts + 1 >= 5 THEN ? ELSE 0 END,
+      updated_at = CURRENT_TIMESTAMP`);
+  const clearLoginAttempts = db.prepare("DELETE FROM login_attempts WHERE user_id = ?");
   const findUser = db.prepare(`
     SELECT id, username, display_name, password_hash, role, assigned_location_id,
            is_active, must_change_password
@@ -56,24 +67,22 @@ function createAuthService(db) {
   }
 
   async function login({ username, password }) {
-    const normalizedUsername = String(username || "").trim().toLowerCase();
+    const normalizedUsername = String(username || "").trim().slice(0, 40).toLowerCase();
+    const user = findUser.get(normalizedUsername);
     const now = Date.now();
-    const failure = loginFailures.get(normalizedUsername);
-    if (failure?.lockedUntil && failure.lockedUntil > now) {
-      const seconds = Math.ceil((failure.lockedUntil - now) / 1000);
+    const failure = user ? getLoginAttempt.get(user.id) : null;
+    if (failure?.locked_until_ms > now) {
+      const seconds = Math.ceil((failure.locked_until_ms - now) / 1000);
       throw new Error(`Too many failed sign-in attempts. Try again in ${seconds} seconds.`);
     }
-    const user = findUser.get(normalizedUsername);
     const valid = Boolean(user && user.is_active && await verifyPassword(password, user.password_hash));
     if (!valid) {
-      const attempts = (failure?.attempts || 0) + 1;
-      loginFailures.set(normalizedUsername, {
-        attempts,
-        lockedUntil: attempts >= MAX_FAILED_LOGINS ? now + LOGIN_LOCK_MS : 0
-      });
+      if (user) {
+        recordLoginFailure.run(user.id, now, now, now + LOGIN_LOCK_MS);
+      }
       throw new Error("Username or password is incorrect.");
     }
-    loginFailures.delete(normalizedUsername);
+    clearLoginAttempts.run(user.id);
     const token = crypto.randomBytes(32).toString("hex");
     sessions.set(token, { userId: user.id, expiresAt: Date.now() + SESSION_TTL_MS });
     return {
