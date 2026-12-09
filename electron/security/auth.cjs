@@ -13,7 +13,7 @@ async function hashPassword(password) {
   }
   const salt = crypto.randomBytes(16);
   const derived = await scrypt(password, salt, 64, { N: 16384, r: 8, p: 1 });
-  return `scrypt${salt.toString("hex")}${derived.toString("hex")}`;
+  return `scrypt$${salt.toString("hex")}$${derived.toString("hex")}`;
 }
 
 const DUMMY_PASSWORD_HASH = hashPassword("ShekhStockUnknownAccountDummyPassword!");
