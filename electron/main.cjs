@@ -1,4 +1,5 @@
 const { app, BrowserWindow, dialog, ipcMain } = require("electron");
+const { acquireSingleInstanceLock } = require("./security/single-instance.cjs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { openDatabase } = require("./database/database.cjs");
@@ -25,6 +26,9 @@ const fs = require("node:fs/promises");
 
 app.setName("Shekh Stock");
 app.setAppUserModelId("com.shekhstock.desktop");
+
+let mainWindow = null;
+const hasSingleInstanceLock = acquireSingleInstanceLock({ app, getMainWindow:() => mainWindow });
 
 let database;
 let auth;
@@ -522,7 +526,7 @@ function registerHandlers() {
 }
 
 function createWindow() {
-  const mainWindow = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     title: "Shekh Stock",
     width: 1440,
     height: 900,
@@ -537,6 +541,7 @@ function createWindow() {
       sandbox: true
     }
   });
+  mainWindow.on("closed", () => { mainWindow = null; });
   const appUrl = pathToFileURL(path.join(__dirname, "..", "index.html")).href;
   mainWindow.webContents.setWindowOpenHandler(({ url }) => url === "about:blank"
     ? { action: "allow", overrideBrowserWindowOptions: { width: 900, height: 700, autoHideMenuBar: true, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true } } }
@@ -550,6 +555,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  if (!hasSingleInstanceLock) return;
   try {
     database = openDatabase(app.getPath("userData"));
     auth = createAuthService(database.db);
