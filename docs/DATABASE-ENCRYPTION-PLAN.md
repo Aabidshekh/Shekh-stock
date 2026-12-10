@@ -2,9 +2,9 @@
 
 **Status:** Isolated prototype only; no live database encryption has been enabled.  
 **Reviewed:** 10 December 2026  
-**Prototype CI:** Windows workflow run #1015, tested head `e9c27487405e59070096827aeb6e8afb9c8d7980`  
-**Prototype verification:** 194 application tests passed; 25 isolated encryption, backup, restore, recovery and migration tests passed; Electron 45 native-module smoke test passed; real Electron async safeStorage/Windows DPAPI round-trip passed; Windows x64 installer built successfully.  
-**Installer artifact:** ID `16409452074`, 130,382,640 bytes; SHA-256 `c6619580ecc2aae02a5ad13b2a90a3dff4b0f803aa2ed46e2bacb526a4cc106a`. Unsigned.  
+**Prototype CI:** Windows workflow run #1019, tested head `f696d63e0e22db9b5c62da0b48d7b65aea6a7e5c`  
+**Prototype verification:** 199 application tests passed; 25 isolated encryption, backup, restore, recovery and migration tests passed; Electron 45 native-module smoke test passed; real Electron async safeStorage/Windows DPAPI round-trip passed; Windows x64 installer built successfully.  
+**Installer artifact:** ID `16409483341`, 130,383,014 bytes; SHA-256 `9db42713c476dfe4d3e20c73ca33cc4b7fe4d89ac0e5dd575fe212371971d418`. Unsigned.  
 **Current desktop baseline:** Electron 45.6.0, Node 22, better-sqlite3 13.2.0, SQLite WAL mode, schema version 29.
 
 ## Objective
@@ -27,7 +27,7 @@ Protect the SQLite database and every backup against offline copying or casual i
 2. Store only the key encrypted by Electron safeStorage (async API) in the app's user-data directory. Restrict file permissions where practical.
 3. Open the encrypted SQLite connection with `PRAGMA cipher='chacha20'` and the binary key before issuing any schema/query statements.
 4. Keep the raw key only in main-process memory for the lifetime of the database connection; never expose it to the renderer, logs, IPC responses, crash reports, or installer.
-5. Acquire an Electron single-instance lock before key creation or database migration so two app processes cannot race to create different keys or convert the same DB simultaneously.
+5. Electron single-instance locking is now implemented before the app opens SQLite. A second launch exits and focuses the first window; unit and main-startup-order regression tests passed in run #1019. Keep this lock in place before any future key creation or database migration.
 6. Provide an owner-controlled recovery mechanism. A DPAPI-protected local key alone is not portable to a replacement Windows installation or another PC. The recovery mechanism should wrap the same random database key using a separate owner-held recovery secret, and should be tested before encrypted backups become the only backups.
 7. Never include the raw database key or recovery secret in a backup filename, metadata, audit log, or repository.
 
@@ -35,7 +35,7 @@ Protect the SQLite database and every backup against offline copying or casual i
 
 Migration must be a separate, explicit startup phase before the normal database is opened:
 
-1. Acquire a single-instance/migration lock and ensure all Shekh Stock processes are closed.
+1. Acquire the Electron single-instance lock (now implemented) and a migration-specific lock/journal before conversion. Ensure all Shekh Stock processes are closed.
 2. Make a verified, untouched copy of the original plaintext database; preserve it until the new encrypted database has passed verification.
 3. Open the source as plaintext and create a new temporary encrypted database with the new key. The current `better-sqlite3` backup helper cannot be assumed to preserve encryption: its destination connection must be explicitly keyed or the migration must use another tested encryption-aware transfer method. Never accept a plaintext destination as an encrypted backup.
 4. Verify schema version, row counts and critical invariants, foreign keys, integrity check, and application-level reconciliation on the encrypted copy.
