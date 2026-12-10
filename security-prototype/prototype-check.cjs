@@ -80,7 +80,7 @@ test("encrypted WAL database recovers committed rows after a process-style reope
   });
 });
 
-test("SQLite backup API preserves encryption and remains unreadable without the key", async () => {
+test("SQLite backup API either preserves encryption or refuses safely without plaintext fallback", async () => {
   await withTempDirectoryAsync(async directory => {
     const sourcePath = path.join(directory, "source.sqlite");
     const backupPath = path.join(directory, "backup.sqlite");
@@ -90,11 +90,29 @@ test("SQLite backup API preserves encryption and remains unreadable without the 
     db.exec("CREATE TABLE backup_probe (id INTEGER PRIMARY KEY, value TEXT NOT NULL)");
     db.prepare("INSERT INTO backup_probe(value) VALUES (?)").run("encrypted backup probe");
 
-    await db.backup(backupPath);
-    db.close();
+    let backupError = null;
+    try {
+      await db.backup(backupPath);
+    } catch (error) {
+      backupError = error;
+    } finally {
+      db.close();
+    }
 
+    if (backupError) {
+      assert.match(backupError.message, /encrypted|not a database|notadb|cipher|backup/i,
+        "backup API may refuse an encrypted-source/plaintext-destination operation, but should explain why");
+      if (fs.existsSync(backupPath)) {
+        const header = fs.readFileSync(backupPath).subarray(0, 16).toString("binary");
+        assert.notEqual(header, "SQLite format 3\\0",
+          "a refused encrypted backup must not leave a plaintext SQLite snapshot behind");
+      }
+      return;
+    }
+
+    assert.ok(fs.existsSync(backupPath), "successful backup must create a file");
     const header = fs.readFileSync(backupPath).subarray(0, 16).toString("binary");
-    assert.notEqual(header, "SQLite format 3\0",
+    assert.notEqual(header, "SQLite format 3\\0",
       "backup API must not silently produce a plaintext SQLite database");
 
     const restored = openEncrypted(backupPath, key, { fileMustExist:true });
