@@ -1584,7 +1584,11 @@ test("staff sales, invoices, returns and inventory remain restricted to the assi
   const staff=await loginStaff(auth,"staff-scope","New-Staff-Password-42!");
   const shopBSale=commerce.createSale(owner,{locationId:"shop-b",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]});
   assert.throws(()=>commerce.createSale(staff,{locationId:"shop-b",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]}),/assigned shop/);
-  const shopASale=commerce.createSale(staff,{locationId:"shop-a",items:[{productId:"p1",quantity:1,unitPriceMinor:500}]});
+  assert.throws(()=>commerce.createSale(staff,{locationId:"shop-a",items:[{productId:"p1",quantity:1,unitPriceMinor:1}]}),/Staff cannot override the selling price/);
+  assert.throws(()=>commerce.createSale(staff,{locationId:"shop-a",items:[{productId:"p1",quantity:1,gstPercent:0}]}),/Staff cannot override product GST settings/);
+  assert.throws(()=>commerce.createSale(staff,{locationId:"shop-a",discountMinor:1,items:[{productId:"p1",quantity:1}]}),/Only the owner can apply a manual sale discount/);
+  const shopASale=commerce.createSale(staff,{locationId:"shop-a",items:[{productId:"p1",quantity:1}]});
+  assert.equal(commerce.getSaleDetails(staff,shopASale.saleId).items[0].unit_price_minor,500);
   const history=commerce.getSalesHistory(staff);
   assert.equal(history.length,1);
   assert.equal(history[0].id,shopASale.saleId);
