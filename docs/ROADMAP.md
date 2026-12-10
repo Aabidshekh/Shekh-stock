@@ -154,6 +154,18 @@
 - [ ] Verify the public demo deployment and its URL; repository Pages settings/deployment have not yet been confirmed.
 - [ ] Review the demo on a real phone/browser. This mode uses browser compatibility workflows and sample data only; it does not simulate the installed SQLite backend, physical barcode scanner or label printer.
 
+## Three-shop shared-ledger deployment — required before multi-shop production
+
+- [x] Document the central-host security architecture: one owner-controlled host PC, one database, private LAN transport, device pairing, central authorization and recovery boundaries.
+- [x] Define the safe default: shop clients must not create independent local business ledgers when disconnected.
+- [ ] Owner decision: should shop clients pause new stock-changing operations while the host is unreachable, or must they queue sales locally and synchronize later?
+- [ ] Extract a reusable business-command dispatcher so local IPC and remote host requests use the same domain services.
+- [ ] Implement the host service, TLS/pinned certificate, device pairing/revocation and Windows Firewall restriction to the shop LAN.
+- [ ] Implement the shop-client transport without exposing the SQLite file or database key to clients.
+- [ ] Implement safe one-time migration to the host with backup and count/value/IMEI reconciliation.
+- [ ] Test simultaneous three-shop operations, duplicate retries, host restart, network loss, power interruption, device revocation and restore to replacement hardware.
+- Do not install separate independent databases at all three shops and assume they share stock. The current build is local SQLite on one PC; the central host service is design-only.
+
 ## Customer onboarding and data portability\n- Treat data portability as a permanent commercial product feature, not a one-time developer migration script.\n- A customer switching from another software must be able to export their data there, map it in Shekh Stock, inspect a preview, correct errors, and import safely.\n- Keep the import engine modular: generic CSV/XLSX/JSON readers plus separate source-software adapters, with a visible import history and downloadable error report.\n- Never merge unknown fields or conflicting records silently; ask the customer to resolve duplicates or choose an explicit merge/skip policy.\n\n## Commercial product architecture rules
 - Keep the normalized inventory and transaction engine business-type neutral: product types, units, categories, locations, batches, prices, taxes, suppliers, customers, and stock movements must not assume mobile-phone-only workflows.
 - Keep mobile-only features such as IMEI/device identity as optional product capabilities, not requirements for every product.
