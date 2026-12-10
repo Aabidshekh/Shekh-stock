@@ -79,6 +79,19 @@ async function backupEncryptedDatabase({ database, key, destinationPath, fileSys
   }
 }
 
+async function assertNoSQLiteSidecars(databasePath, fileSystem = fs) {
+  for (const suffix of ["-wal", "-shm"]) {
+    try {
+      const info = await fileSystem.stat(databasePath + suffix);
+      if (info.isFile() && info.size > 0) {
+        throw new Error("Restore destination has an SQLite " + suffix.slice(1) + " sidecar. Close the database and checkpoint it before restoring.");
+      }
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
+}
+
 async function restoreEncryptedDatabaseFile({ sourcePath, destinationPath, key, fileSystem = fs }) {
   if (typeof sourcePath !== "string" || !path.isAbsolute(sourcePath)) throw new Error("An absolute encrypted backup path is required.");
   if (typeof destinationPath !== "string" || !path.isAbsolute(destinationPath)) throw new Error("An absolute database destination path is required.");
@@ -87,6 +100,7 @@ async function restoreEncryptedDatabaseFile({ sourcePath, destinationPath, key, 
   const source = path.resolve(sourcePath);
   const destination = path.resolve(destinationPath);
   if (source === destination) throw new Error("The backup cannot be restored over itself.");
+  await assertNoSQLiteSidecars(destination, fileSystem);
   if (await verifyEncryptedDatabase(source, key) !== true) {
     throw new Error("Encrypted backup failed key or integrity verification; destination was not changed.");
   }
@@ -135,5 +149,6 @@ module.exports = {
   openEncrypted,
   verifyEncryptedDatabase,
   backupEncryptedDatabase,
-  restoreEncryptedDatabaseFile
+  restoreEncryptedDatabaseFile,
+  assertNoSQLiteSidecars
 };
