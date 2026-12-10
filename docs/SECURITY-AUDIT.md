@@ -2,11 +2,12 @@
 
 **Date:** 10 December 2026  
 **Branch reviewed:** `desktop-foundation`  
-**CI verification:** Windows workflow run #991, tested head `c38ef9e50d131004ac3e34833aa7fb5a8d020850`  
-**Automated tests:** 194 application tests + 8 isolated encryption/key-store tests passed; 0 failures  
+**CI verification:** Windows workflow run #1015, tested head `e9c27487405e59070096827aeb6e8afb9c8d7980`  
+**Automated tests:** 194 application tests + 25 isolated encryption/backup/restore/recovery/migration tests passed; 0 failures  
 **Dependency audit:** 0 known npm vulnerabilities reported by the workflow  
-**Windows Electron DPAPI smoke test:** passed using Electron 45.6.0 async safeStorage  
-**Windows installer:** built successfully; artifact ID `16408118943`, 130,382,679 bytes. SHA-256: `a5bc7ae4c51e5c0a332d5cc95b67aa9e35dc96f5ac4a06c8a69ca7da9e39ecf8`. The installer is not code-signed.
+**Electron 45 native-module smoke test:** encrypted SQLite, backup, restore and recovery passed  
+**Windows DPAPI smoke test:** async safeStorage key round-trip passed  
+**Windows installer:** built successfully; artifact ID `16409452074`, 130,382,640 bytes. SHA-256: `c6619580ecc2aae02a5ad13b2a90a3dff4b0f803aa2ed46e2bacb526a4cc106a`. The installer is not code-signed.
 
 ## Scope and limits
 
@@ -56,14 +57,16 @@ This was a defensive source-code review of the desktop branch, Electron IPC boun
 
 Shekh Stock is **not unhackable**. Its offline desktop architecture reduces direct internet exposure compared with a public web server, and the Electron isolation, IPC checks, role boundaries, password hashing, and now-persistent login throttling are meaningful protections. The most important remaining exposure is local: unencrypted database/backups and a compromised or accessible Windows account. CSP hardening, security-event logging review, and installer signing remain outstanding.
 
-The #991 Windows workflow passed all 194 application tests and 8 isolated encryption/key-store tests, reported zero known npm vulnerabilities, passed the Electron async safeStorage/DPAPI smoke test, and built a Windows x64 installer. This is CI verification, not a live penetration test or proof that the installer works correctly on the user's actual PC. Final testing on the actual Windows PCs and backup drives is still required.
+The #1015 Windows workflow passed all 194 application tests and 25 isolated encryption/backup/restore/recovery/migration tests, reported zero known npm vulnerabilities, passed Electron 45 native-module and async safeStorage/DPAPI smoke tests, and built a Windows x64 installer. This is CI verification, not a live penetration test or proof that the installer works correctly on the user's actual PC. Final testing on the actual Windows PCs and backup drives is still required.
 
 ## Follow-up verification: persistent login throttling
 
 Schema version 29 adds a `login_attempts` table keyed to existing user IDs. Regression tests cover lockout persistence after recreating the auth service/database connection, lock expiry reset, successful-login cleanup, and the absence of rows for unknown usernames. All 194 tests passed in workflow run #979.
 
-## Follow-up: isolated encryption prototype
+## Follow-up: isolated encryption, backup and migration prototype
 
-Windows CI workflow run #989 passed the existing 194-test application suite, 8 isolated encryption/key-store prototype tests, dependency audit, and Windows x64 installer build. The prototype uses `better-sqlite3-multiple-ciphers@13.2.0` with the ChaCha20-Poly1305 (`chacha20`) cipher and verifies correct-key reopen, wrong-key rejection, WAL recovery, and fail-closed key-file behavior. A separate Windows CI smoke test launched Electron 45.6.0 and verified the real asynchronous safeStorage/DPAPI encrypt-decrypt and key-store reopen path.
+Windows CI workflow run #1015 passed the existing 194-test application suite, 25 isolated encryption prototype tests, dependency audit, Windows x64 installer build, Electron 45 native-module smoke test, and real asynchronous safeStorage/DPAPI key round-trip.
 
-**No production database encryption has been enabled.** The prototype is separate from the app's existing SQLite driver. The current backup method and centralized multi-shop host architecture still need a dedicated encryption-aware design. In particular, a per-Windows-user DPAPI key is not directly portable between shop PCs. The existing database and backup flow remain unchanged until migration, backup/restore, and cross-host recovery are fully verified.
+The isolated prototype uses `better-sqlite3-multiple-ciphers@13.2.0` with ChaCha20-Poly1305 (`chacha20`). Tests cover encrypted database creation/reopen, wrong-key rejection, WAL recovery, encrypted `VACUUM INTO` backup, backup integrity, restore rollback, sidecar rejection, owner recovery-code wrapping, simulated restore to a fresh host profile, plaintext schema-v29 copy encryption with `.rekey(Buffer)`, source preservation, and orphaned migration-staging cleanup.
+
+**No production database encryption has been enabled.** The production app still uses its original plaintext SQLite driver and plaintext backup/restore paths. The prototype helpers are isolated under `security-prototype` and are not the live app's database provider. Production work still needs central-host architecture, single-instance migration locking, crash-safe replacement of the original DB, conversion staging ACLs, recovery-code UI, replacement-host testing, and conversion of every automatic/manual/pre-import/pre-migration/restore backup path. The DPAPI-protected local key remains tied to its Windows user/profile; the recovery-code path is only simulated on CI, not tested on a physical replacement PC.
