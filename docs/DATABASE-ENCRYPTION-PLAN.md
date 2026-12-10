@@ -2,8 +2,8 @@
 
 **Status:** Isolated prototype only; no live database encryption has been enabled.  
 **Reviewed:** 10 December 2026  
-**Prototype CI:** Windows workflow run #989, commit `8775c800ede8ab9311bc78b18b5d570b1042e94a`  
-**Prototype verification:** 194 application tests passed; 8 isolated encryption/key-store tests passed; Windows x64 installer built successfully.  
+**Prototype CI:** Windows workflow run #991, tested head `c38ef9e50d131004ac3e34833aa7fb5a8d020850`  
+**Prototype verification:** 194 application tests passed; 8 isolated encryption/key-store tests passed; real Electron async safeStorage/Windows DPAPI round-trip passed; Windows x64 installer built successfully.  
 **Current desktop baseline:** Electron 45.6.0, Node 22, better-sqlite3 13.2.0, SQLite WAL mode, schema version 29.
 
 ## Objective
@@ -16,7 +16,7 @@ Protect the SQLite database and every backup against offline copying or casual i
 - The prototype selects the `chacha20` cipher (sqleet ChaCha20-Poly1305). SQLite3 Multiple Ciphers documents this authenticated cipher as its recommended default. The prototype explicitly sets the cipher before applying a 32-byte random key using the library's binary `.key(Buffer)` API.
 - The prototype verifies database creation, encrypted file header, correct-key reopen, wrong-key rejection, and WAL recovery. It does not yet migrate or open the production Shekh Stock database.
 - Electron 45 deprecates synchronous safeStorage methods. Any production key wrapper must use `isAsyncEncryptionAvailable()`, `encryptStringAsync()`, and `decryptStringAsync()`. On Windows, safeStorage uses DPAPI and protects against other Windows users, but not malware or other processes running as the same Windows user.
-- An isolated key-store helper now demonstrates 256-bit key creation, protected ciphertext persistence, restart recovery, re-encryption handling, and fail-closed behavior for missing/corrupt keys. Its automated tests use a fake safeStorage provider; actual DPAPI integration has not yet been tested inside a running Electron process.
+- An isolated key-store helper demonstrates 256-bit key creation, protected ciphertext persistence, restart recovery, re-encryption handling, and fail-closed behavior for missing/corrupt keys. Its unit tests use a fake safeStorage provider. A separate Windows CI smoke test also launched Electron 45.6.0, confirmed async safeStorage availability, encrypted/decrypted a random key using Windows DPAPI, and reopened the same protected key through the helper.
 - The database currently uses WAL. Migration, checkpointing, backup, restore, and shutdown must account for the main database plus WAL/SHM sidecars. Never copy only the main DB file while an uncheckpointed WAL may contain committed data.
 
 ## Proposed key architecture
