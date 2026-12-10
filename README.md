@@ -45,11 +45,11 @@ The approved Dashboard design is retained. Windows desktop mode reads Dashboard 
 
 Latest verified Windows build and code-side test baseline:
 
-- GitHub Actions run **#1034**, run ID `48616604173`, commit `4e7b83af58292666d3d9619d5e61ab322195b637` on `desktop-foundation` (10 December 2026).
-- **203/203 automated tests passed**, with 0 failures.
+- GitHub Actions run **#1038**, run ID `48618912810`, code commit `02209f3cda57ac15d467a08dbddf166725695b07` on `desktop-foundation` (10 December 2026); documentation-only commits follow.
+- **207/207 automated tests passed**, with 0 failures.
 - Isolated encryption prototype suite: **25/25 tests passed**, including encrypted SQLite/WAL, wrong-key rejection, backup/recovery behavior and Windows DPAPI key-store round-trip. **This is prototype verification only; production database encryption is not yet integrated.**
 - Dependency advisory review completed successfully: **0 vulnerabilities**.
-- Windows x64 NSIS installer built and uploaded as artifact **Shekh-Stock-Windows-Installer** (artifact ID `16439161790`, 130,383,355 bytes; 14-day retention).
+- Windows x64 NSIS installer built and uploaded as artifact **Shekh-Stock-Windows-Installer** (artifact ID `16439728083`, 130,385,081 bytes; 14-day retention).
 - Installer is unsigned because no code-signing certificate is configured. Electron Builder also reports that package author metadata is not set; this is a packaging warning, not a failed build.
 - These CI results verify the automated suite and build on a GitHub Windows runner; they do not replace real-PC acceptance testing.
 
