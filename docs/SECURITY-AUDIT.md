@@ -2,10 +2,11 @@
 
 **Date:** 10 December 2026  
 **Branch reviewed:** `desktop-foundation`  
-**CI verification:** Windows workflow run #979, tested head `67379012b328929705a80e0ede15bc7f300c8877`  
-**Automated tests:** 194 passed, 0 failed  
+**CI verification:** Windows workflow run #991, tested head `c38ef9e50d131004ac3e34833aa7fb5a8d020850`  
+**Automated tests:** 194 application tests + 8 isolated encryption/key-store tests passed; 0 failures  
 **Dependency audit:** 0 known npm vulnerabilities reported by the workflow  
-**Windows installer:** built successfully; artifact ID `16296335970`, archive size 130,382,731 bytes. The installer is not code-signed.
+**Windows Electron DPAPI smoke test:** passed using Electron 45.6.0 async safeStorage  
+**Windows installer:** built successfully; artifact ID `16408118943`, 130,382,679 bytes. SHA-256: `a5bc7ae4c51e5c0a332d5cc95b67aa9e35dc96f5ac4a06c8a69ca7da9e39ecf8`. The installer is not code-signed.
 
 ## Scope and limits
 
@@ -55,7 +56,7 @@ This was a defensive source-code review of the desktop branch, Electron IPC boun
 
 Shekh Stock is **not unhackable**. Its offline desktop architecture reduces direct internet exposure compared with a public web server, and the Electron isolation, IPC checks, role boundaries, password hashing, and now-persistent login throttling are meaningful protections. The most important remaining exposure is local: unencrypted database/backups and a compromised or accessible Windows account. CSP hardening, security-event logging review, and installer signing remain outstanding.
 
-The #979 Windows workflow passed all 194 automated tests, reported zero known npm vulnerabilities, and built a Windows x64 installer. This is CI verification, not a live penetration test or proof that the installer works correctly on the user's actual PC. Final testing on the actual Windows PCs and backup drives is still required.
+The #991 Windows workflow passed all 194 application tests and 8 isolated encryption/key-store tests, reported zero known npm vulnerabilities, passed the Electron async safeStorage/DPAPI smoke test, and built a Windows x64 installer. This is CI verification, not a live penetration test or proof that the installer works correctly on the user's actual PC. Final testing on the actual Windows PCs and backup drives is still required.
 
 ## Follow-up verification: persistent login throttling
 
