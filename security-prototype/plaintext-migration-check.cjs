@@ -1,0 +1,106 @@
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const PlainDatabase = require("better-sqlite3");
+const { openEncrypted, verifyEncryptedDatabase } = require("./encrypted-backup.cjs");
+const { encryptPlaintextDatabaseCopy } = require("./plaintext-migration.cjs");
+
+async function withTempDirectory(fn) {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-migration-"));
+  try { return await fn(directory); }
+  finally { await fs.rm(directory, { recursive:true, force:true }); }
+}
+
+function createPlainDatabase(filePath) {
+  const db = new PlainDatabase(filePath);
+  db.pragma("journal_mode = WAL");
+  db.pragma("foreign_keys = ON");
+  db.exec(`
+    CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY);
+    INSERT INTO schema_migrations(version) VALUES (29);
+    CREATE TABLE products(id INTEGER PRIMARY KEY, sku TEXT NOT NULL UNIQUE);
+    CREATE TABLE batches(id INTEGER PRIMARY KEY, product_id INTEGER NOT NULL REFERENCES products(id), quantity INTEGER NOT NULL);
+    CREATE INDEX idx_batches_product ON batches(product_id);
+    CREATE TRIGGER batches_quantity_guard BEFORE UPDATE OF quantity ON batches
+      WHEN NEW.quantity < 0 BEGIN SELECT RAISE(ABORT, 'negative quantity'); END;
+  `);
+  db.prepare("INSERT INTO products(sku) VALUES (?)").run("MIGRATE-IMEI-001");
+  db.prepare("INSERT INTO batches(product_id,quantity) VALUES (1,12)").run();
+  return db;
+}
+
+test("plaintext v29 database is copied, encrypted and retains schema/data without changing source", async () => {
+  await withTempDirectory(async directory => {
+    const sourcePath = path.join(directory, "existing-plaintext.sqlite");
+    const destinationPath = path.join(directory, "encrypted", "shekh-stock.sqlite");
+    const key = crypto.randomBytes(32);
+    const source = createPlainDatabase(sourcePath);
+    source.close();
+
+    const result = await encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key });
+    assert.equal(result.success, true);
+    assert.equal(await verifyEncryptedDatabase(destinationPath, key), true);
+
+    const sourceBytes = await fs.readFile(sourcePath);
+    assert.equal(sourceBytes.subarray(0,16).toString("binary"), "SQLite format 3\0");
+    const encryptedBytes = await fs.readFile(destinationPath);
+    assert.notEqual(encryptedBytes.subarray(0,16).toString("binary"), "SQLite format 3\0");
+
+    const encrypted = openEncrypted(destinationPath, key, { readonly:true, fileMustExist:true });
+    assert.equal(encrypted.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version, 29);
+    assert.equal(encrypted.prepare("SELECT sku FROM products").get().sku, "MIGRATE-IMEI-001");
+    assert.equal(encrypted.prepare("SELECT quantity FROM batches").get().quantity, 12);
+    assert.equal(encrypted.prepare("SELECT name FROM sqlite_master WHERE type='index' AND name='idx_batches_product'").get().name, "idx_batches_product");
+    assert.equal(encrypted.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name='batches_quantity_guard'").get().name, "batches_quantity_guard");
+    assert.throws(() => encrypted.prepare("UPDATE batches SET quantity=-1 WHERE id=1").run(), /negative quantity/i);
+    encrypted.close();
+    key.fill(0);
+  });
+});
+
+test("migration refuses to overwrite destination and preserves original plaintext database", async () => {
+  await withTempDirectory(async directory => {
+    const sourcePath = path.join(directory, "source.sqlite");
+    const destinationPath = path.join(directory, "already-exists.sqlite");
+    const key = crypto.randomBytes(32);
+    const source = createPlainDatabase(sourcePath);
+    source.close();
+    await fs.writeFile(destinationPath, "keep-existing");
+
+    await assert.rejects(
+      encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key }),
+      /already exists/i
+    );
+    assert.equal(await fs.readFile(destinationPath, "utf8"), "keep-existing");
+    assert.equal((await fs.readFile(sourcePath)).subarray(0,16).toString("binary"), "SQLite format 3\0");
+    key.fill(0);
+  });
+});
+
+test("interrupted migration removes staging file and leaves source untouched", async () => {
+  await withTempDirectory(async directory => {
+    const sourcePath = path.join(directory, "source.sqlite");
+    const destinationPath = path.join(directory, "encrypted.sqlite");
+    const key = crypto.randomBytes(32);
+    const source = createPlainDatabase(sourcePath);
+    source.close();
+    const failingFileSystem = {
+      ...fs,
+      async rename(from, to) {
+        if (to === destinationPath) throw new Error("simulated atomic rename failure");
+        return fs.rename(from, to);
+      }
+    };
+    await assert.rejects(
+      encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, fileSystem:failingFileSystem }),
+      /simulated atomic rename failure/
+    );
+    assert.equal((await fs.readFile(sourcePath)).subarray(0,16).toString("binary"), "SQLite format 3\0");
+    await assert.rejects(fs.access(destinationPath));
+    const leftovers = (await fs.readdir(directory)).filter(name => name.includes(".migration-staging-"));
+    assert.deepEqual(leftovers, []);
+    key.fill(0);
+  });
+});
