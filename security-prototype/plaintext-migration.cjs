@@ -18,6 +18,14 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
   const destination = path.resolve(destinationPath);
   if (source === destination) throw new Error("Encryption migration must never modify the original database in place.");
 
+  await fileSystem.mkdir(path.dirname(destination), { recursive:true });
+  try {
+    await fileSystem.access(destination);
+    throw new Error("Encrypted migration destination already exists; refusing to overwrite it.");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+
   const temporaryPlain = destination + ".migration-staging-" + crypto.randomUUID();
   let plain;
   let encrypted;
@@ -38,7 +46,8 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
     encrypted = new CipherDatabase(temporaryPlain);
     encrypted.pragma(`cipher = '${CIPHER}'`);
     encrypted.pragma("journal_mode = DELETE");
-    encrypted.rekey(key);
+    const rekeyResult = encrypted.rekey(key);
+    if (rekeyResult !== 0) throw new Error("SQLite encryption rekey did not return success.");
     encrypted.close();
     encrypted = null;
 
@@ -53,13 +62,6 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
       throw new Error("Encryption migration candidate is still plaintext.");
     }
 
-    await fileSystem.mkdir(path.dirname(destination), { recursive:true });
-    try {
-      await fileSystem.access(destination);
-      throw new Error("Encrypted migration destination already exists; refusing to overwrite it.");
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
-    }
     await fileSystem.rename(temporaryPlain, destination);
     return { success:true, sourcePath:source, destinationPath:destination };
   } catch (error) {
