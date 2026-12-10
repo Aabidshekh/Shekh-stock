@@ -136,6 +136,36 @@ function createCommerceService(db, auth) {
     if (!locationId || !location.get(locationId)) throw new Error("Your account is not assigned to an active shop.");
     if (user.role !== "owner" && input.locationId && input.locationId !== user.locationId) throw new Error("Staff can sell only from their assigned shop.");
     if (!Array.isArray(input.items) || input.items.length === 0) throw new Error("Sale must contain at least one item.");
+    const idempotencyKey=input.idempotencyKey===undefined||input.idempotencyKey===null?"":String(input.idempotencyKey).trim();
+    if(idempotencyKey.length>160) throw new Error("Sale request key is too long.");
+    const requestFingerprint=JSON.stringify({
+      locationId,
+      createdBy:user.id,
+      invoiceNumber:String(input.invoiceNumber||"").trim(),
+      customerName:String(input.customerName||""),
+      customerPhone:String(input.customerPhone||""),
+      discountMinor:input.discountMinor===undefined?0:input.discountMinor,
+      invoiceType:input.invoiceType===undefined||input.invoiceType===null||input.invoiceType===""?"legacy":String(input.invoiceType),
+      customerStateCode:String(input.customerStateCode||"").trim(),
+      paymentMethod:String(input.paymentMethod||"").trim(),
+      paymentReference:String(input.paymentReference||"").trim(),
+      items:input.items.map(item=>({
+        productId:item?.productId??null,
+        quantity:item?.quantity??null,
+        unitPriceMinor:item?.unitPriceMinor??null,
+        gstPercent:item?.gstPercent??null,
+        priceIncludesGst:item?.priceIncludesGst??null,
+        deviceId:item?.deviceId??null,
+        batchId:item?.batchId??null
+      }))
+    });
+    if(idempotencyKey){
+      const existing=db.prepare("SELECT * FROM sales WHERE idempotency_key=?").get(idempotencyKey);
+      if(existing?.request_fingerprint!==null&&existing?.request_fingerprint!==undefined){
+        if(existing.request_fingerprint!==requestFingerprint) throw new Error("This sale request key was already used for a different sale.");
+        return {saleId:existing.id,invoiceNumber:existing.invoice_number,subtotalMinor:existing.subtotal_minor,discountMinor:existing.discount_minor,taxMinor:existing.tax_minor,totalMinor:existing.total_minor,replayed:true};
+      }
+    }
     const saleId = randomUUID();
     const invoiceNumber = String(input.invoiceNumber||"").trim() || "INV-" + Date.now().toString(36).toUpperCase() + "-" + randomUUID().slice(0,6).toUpperCase();
     const prepared = input.items.map(item => {
@@ -209,8 +239,6 @@ function createCommerceService(db, auth) {
     const tax=taxLines.reduce((sum,line)=>sum+line.tax,0);
     const total=taxableTotal+tax;
     if(!Number.isSafeInteger(tax)||!Number.isSafeInteger(taxableTotal)||!Number.isSafeInteger(total))throw new Error("Sale total exceeds the supported money limit.");
-    const idempotencyKey=input.idempotencyKey===undefined||input.idempotencyKey===null?"":String(input.idempotencyKey).trim();
-    if(idempotencyKey.length>160) throw new Error("Sale request key is too long.");
     if(idempotencyKey){
       const existing=db.prepare("SELECT * FROM sales WHERE idempotency_key=?").get(idempotencyKey);
       if(existing){
@@ -228,9 +256,9 @@ function createCommerceService(db, auth) {
         return {saleId:existing.id,invoiceNumber:existing.invoice_number,subtotalMinor:existing.subtotal_minor,discountMinor:existing.discount_minor,taxMinor:existing.tax_minor,totalMinor:existing.total_minor,replayed:true};
       }
     }
-    db.prepare(`INSERT INTO sales(id,invoice_number,location_id,customer_name,customer_phone,subtotal_minor,discount_minor,tax_minor,total_minor,taxable_total_minor,status,created_by,idempotency_key,completed_at,invoice_type,seller_gstin_snapshot,seller_state_code,customer_state_code,payment_method,payment_reference)
-      VALUES (?,?,?,?,?,?,?,?,?,?,'draft',?,?,CURRENT_TIMESTAMP,?,?,?,?,?,?)`)
-      .run(saleId,invoiceNumber,locationId,String(input.customerName||""),String(input.customerPhone||""),subtotal,discount,tax,total,taxableTotal,user.id,idempotencyKey||null,invoiceType,invoiceType==="gst"?sellerGstin:null,sellerStateCode||null,customerStateCode||null,paymentMethod||null,paymentReference||null);
+    db.prepare(`INSERT INTO sales(id,invoice_number,location_id,customer_name,customer_phone,subtotal_minor,discount_minor,tax_minor,total_minor,taxable_total_minor,status,created_by,idempotency_key,request_fingerprint,completed_at,invoice_type,seller_gstin_snapshot,seller_state_code,customer_state_code,payment_method,payment_reference)
+      VALUES (?,?,?,?,?,?,?,?,?,?,'draft',?,?,?,CURRENT_TIMESTAMP,?,?,?,?,?,?)`)
+      .run(saleId,invoiceNumber,locationId,String(input.customerName||""),String(input.customerPhone||""),subtotal,discount,tax,total,taxableTotal,user.id,idempotencyKey||null,idempotencyKey?requestFingerprint:null,invoiceType,invoiceType==="gst"?sellerGstin:null,sellerStateCode||null,customerStateCode||null,paymentMethod||null,paymentReference||null);
     for (const [itemIndex,item] of prepared.entries()) {
       const current=balance.get(item.productId,locationId)?.quantity||0;
       if (current<item.quantity) throw new Error("Insufficient stock for product: "+product.get(item.productId).name);
