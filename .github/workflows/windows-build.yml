@@ -79,6 +79,10 @@ jobs:
       - name: Build Windows installer
         run: npm run dist:win
 
+      - name: Verify encrypted SQLite native module under Electron
+        shell: pwsh
+        run: npx electron --disable-gpu security-prototype/encrypted-sqlite-electron-smoke.cjs
+
       - name: Verify Electron async safeStorage with Windows DPAPI
         shell: pwsh
         run: npx electron --disable-gpu security-prototype/safe-storage-smoke.cjs
