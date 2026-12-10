@@ -6,9 +6,9 @@ const path = require("node:path");
 const test = require("node:test");
 const { createDatabaseKeyStore, KEY_BYTES } = require("./key-store.cjs");
 
-function withTempDirectory(fn) {
+async function withTempDirectory(fn) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "shekh-stock-key-"));
-  try { return fn(directory); }
+  try { return await fn(directory); }
   finally { fs.rmSync(directory, { recursive:true, force:true }); }
 }
 
