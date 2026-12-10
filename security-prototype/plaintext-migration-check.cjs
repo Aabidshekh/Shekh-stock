@@ -49,7 +49,7 @@ test("plaintext v29 database is copied, encrypted and retains schema/data withou
     const encryptedBytes = await fs.readFile(destinationPath);
     assert.notEqual(encryptedBytes.subarray(0,16).toString("binary"), "SQLite format 3\0");
 
-    const encrypted = openEncrypted(destinationPath, key, { readonly:true, fileMustExist:true });
+    const encrypted = openEncrypted(destinationPath, key, { fileMustExist:true });
     assert.equal(encrypted.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version, 29);
     assert.equal(encrypted.prepare("SELECT sku FROM products").get().sku, "MIGRATE-IMEI-001");
     assert.equal(encrypted.prepare("SELECT quantity FROM batches").get().quantity, 12);
