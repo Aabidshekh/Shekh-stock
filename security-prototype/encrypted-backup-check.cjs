@@ -253,6 +253,14 @@ test("restore refuses a destination with stale WAL/SHM sidecars", async () => {
     );
     assert.deepEqual(await fs.readFile(destinationPath), originalBytes);
     assert.equal(await fs.readFile(destinationPath + "-wal", "utf8"), "stale-wal-marker");
+    await fs.unlink(destinationPath + "-wal");
+
+    await fs.writeFile(backupPath + "-shm", "stale-shm-marker");
+    await assert.rejects(
+      restoreEncryptedDatabaseFile({ sourcePath:backupPath, destinationPath, key }),
+      /backup has an SQLite shm sidecar/i
+    );
+    assert.deepEqual(await fs.readFile(destinationPath), originalBytes);
     key.fill(0);
   });
 });
