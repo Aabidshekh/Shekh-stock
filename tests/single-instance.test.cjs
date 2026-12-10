@@ -1,4 +1,6 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const EventEmitter = require("node:events");
 const test = require("node:test");
 const { acquireSingleInstanceLock } = require("../electron/security/single-instance.cjs");
@@ -55,4 +57,17 @@ test("single-instance helper rejects incomplete Electron dependencies", () => {
     () => acquireSingleInstanceLock({ app:fakeApp(true), getMainWindow:null }),
     /main-window getter is required/i
   );
+});
+
+
+test("Electron main process acquires the single-instance lock before opening SQLite", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../electron/main.cjs"), "utf8");
+  const lockIndex = source.indexOf("const hasSingleInstanceLock = acquireSingleInstanceLock");
+  const readyIndex = source.indexOf("app.whenReady().then(() => {");
+  const guardIndex = source.indexOf("if (!hasSingleInstanceLock) return;", readyIndex);
+  const openIndex = source.indexOf("database = openDatabase(", readyIndex);
+  assert.ok(lockIndex >= 0, "main process must acquire the Electron single-instance lock");
+  assert.ok(readyIndex > lockIndex, "lock must be acquired before app startup");
+  assert.ok(guardIndex > readyIndex && guardIndex < openIndex,
+    "a process without the lock must return before opening SQLite");
 });
