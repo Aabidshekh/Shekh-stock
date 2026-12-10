@@ -9,6 +9,7 @@ on:
       - "index.html"
       - "electron/**"
       - "tests/**"
+      - "security-prototype/**"
       - "package.json"
       - "scripts/**"
       - ".github/workflows/windows-build.yml"
@@ -66,6 +67,14 @@ jobs:
 
       - name: Run automated tests
         run: npm test
+
+      - name: Install isolated encryption prototype dependency
+        shell: pwsh
+        run: npm install --prefix security-prototype --ignore-scripts --no-package-lock
+
+      - name: Test encrypted SQLite, WAL, wrong-key rejection and backup behavior
+        shell: pwsh
+        run: npm test --prefix security-prototype
 
       - name: Build Windows installer
         run: npm run dist:win
