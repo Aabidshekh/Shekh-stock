@@ -2365,40 +2365,9 @@ body.ss-desktop-mode #sales .sqlite-sale-status{margin:10px 2px 0;font-size:12px
 })();
 
 const SHEKH_DEMO_MODE=new URLSearchParams(window.location.search).get("demo")==="1";
-const KEY=SHEKH_DEMO_MODE?"shekh-stock-demo-v1":"shekh-stock-v3";
-if(SHEKH_DEMO_MODE){
- document.body.classList.add("ss-demo-mode");
- window.SHEKH_DEMO_MODE=true;
- const style=document.createElement("style");
- style.textContent=".ss-demo-banner{position:sticky;top:0;z-index:99990;padding:9px 14px;text-align:center;background:#fff4d6;border-bottom:1px solid #f2d58b;color:#704b00;font:700 12px/1.4 Inter,Segoe UI,sans-serif}.ss-demo-banner span{font-weight:500;margin-left:6px}";
- document.head.appendChild(style);
- const banner=document.createElement("div");banner.className="ss-demo-banner";banner.textContent="DEMO MODE — Sample data only";
- const note=document.createElement("span");note.textContent="Changes are saved only in this browser demo and never reach your real shop database.";
- banner.appendChild(note);document.body.insertBefore(banner,document.body.firstChild);
-}
-if(SHEKH_DEMO_MODE&&!localStorage.getItem(KEY)){
- const demoProducts=[
-  {id:"DEMO-MOB-01",type:"mobile",name:"Demo Smartphone A",brand:"Demo Brand",model:"A-128",category:"Mobile",barcode:"DEMO10000001",icon:"smartphone",salePrice:14999,purchasePrice:12500,gstRate:18,saleTaxType:"exclusive",hsn:"8517",minStock:2,createdLocation:"Demo Shop 1",catalogLocations:["Demo Shop 1","Demo Godown"]},
-  {id:"DEMO-ACC-01",type:"accessory",name:"Demo Fast Charger",brand:"Demo",model:"20W",category:"Charger",barcode:"DEMO20000001",icon:"zap",salePrice:799,purchasePrice:420,gstRate:18,saleTaxType:"exclusive",hsn:"8504",minStock:5,createdLocation:"Demo Shop 1",catalogLocations:["Demo Shop 1","Demo Godown"]},
-  {id:"DEMO-ACC-02",type:"accessory",name:"Demo USB Cable",brand:"Demo",model:"Type-C",category:"Cable",barcode:"DEMO30000001",icon:"cable",salePrice:299,purchasePrice:110,gstRate:18,saleTaxType:"exclusive",hsn:"8544",minStock:8,createdLocation:"Demo Shop 1",catalogLocations:["Demo Shop 1","Demo Godown"]}
- ];
- const demoSeed={products:demoProducts,devices:[
-  {id:"DEMO-IMEI-01",productId:"DEMO-MOB-01",imei:"990000000000001",location:"Demo Shop 1",batchId:"DEMO-BATCH-MOB"},
-  {id:"DEMO-IMEI-02",productId:"DEMO-MOB-01",imei:"990000000000002",location:"Demo Godown",batchId:"DEMO-BATCH-MOB"}
- ],accessories:[
-  {productId:"DEMO-ACC-01",location:"Demo Shop 1",qty:12,batchIds:["DEMO-BATCH-CHG"]},
-  {productId:"DEMO-ACC-01",location:"Demo Godown",qty:30,batchIds:["DEMO-BATCH-CHG"]},
-  {productId:"DEMO-ACC-02",location:"Demo Shop 1",qty:25,batchIds:["DEMO-BATCH-CAB"]},
-  {productId:"DEMO-ACC-02",location:"Demo Godown",qty:60,batchIds:["DEMO-BATCH-CAB"]}
- ],batches:[
-  {id:"DEMO-BATCH-MOB",productId:"DEMO-MOB-01",location:"Demo Shop 1",qty:1,unitCost:12500,sellingPrice:14999,source:"Demo opening stock",costVerified:true,barcode:"990000000000001",createdAt:"2026-12-01T10:00:00.000Z"},
-  {id:"DEMO-BATCH-MOB-G",productId:"DEMO-MOB-01",location:"Demo Godown",qty:1,unitCost:12500,sellingPrice:14999,source:"Demo opening stock",costVerified:true,barcode:"990000000000002",createdAt:"2026-12-01T10:00:00.000Z"},
-  {id:"DEMO-BATCH-CHG",productId:"DEMO-ACC-01",location:"Demo Shop 1",qty:12,unitCost:420,sellingPrice:799,source:"Demo opening stock",costVerified:true,barcode:"SHBDEMOCHARGER1",createdAt:"2026-12-01T10:00:00.000Z"},
-  {id:"DEMO-BATCH-CAB",productId:"DEMO-ACC-02",location:"Demo Shop 1",qty:25,unitCost:110,sellingPrice:299,source:"Demo opening stock",costVerified:true,barcode:"SHBDEMOCABLE001",createdAt:"2026-12-01T10:00:00.000Z"}
- ],transfers:[],stockOuts:[],sales:[],returns:[],damages:[],adjustments:[],purchases:[],suppliers:[],supplierPayments:[],purchaseReturns:[],categories:["Mobile","Charger","Cable"],categoryLocations:{"Mobile":["Demo Shop 1","Demo Godown"],"Charger":["Demo Shop 1","Demo Godown"],"Cable":["Demo Shop 1","Demo Godown"]},locations:["Demo Godown","Demo Shop 1"],locationTypes:{"Demo Godown":"godown","Demo Shop 1":"shop"},locationGstins:{},notifications:[]};
- localStorage.setItem(KEY,JSON.stringify(demoSeed));
-}
-const ACTIVE_LOCATION_KEY=SHEKH_DEMO_MODE?"shekh-stock-demo-active-location":"shekh-stock-active-location";
+window.SHEKH_DEMO_MODE=SHEKH_DEMO_MODE;
+const KEY="shekh-stock-v3";
+const ACTIVE_LOCATION_KEY="shekh-stock-active-location";
 let db;
 try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!db)db={products:[],devices:[],accessories:[],transfers:[],stockOuts:[],sales:[]};
