@@ -54,6 +54,24 @@ The current desktop branch opens a SQLite file in the local Windows user's appli
 - Provide owner-visible host status, last successful backup, free disk space, connected devices, and recent security events.
 - Test host failure, power loss, network interruption, device revocation, backup restore to replacement hardware, and database/key recovery.
 
+## Implementation sequence
+
+This architecture is a prerequisite for the three-shop shared-ledger deployment. Do not install separate independent SQLite databases at each shop and treat them as one business.
+
+1. **Extract a host-side command boundary.** Reuse the existing inventory, commerce, auth and reporting services behind a single typed command dispatcher. Keep the Electron IPC boundary and host API as separate adapters over the same business services.
+2. **Build host identity and pairing.** The owner explicitly pairs each shop PC. Generate unique device credentials, store only a verifier on the host, protect client credentials with Windows DPAPI/safeStorage, and support immediate device revocation.
+3. **Build the private LAN transport.** Use TLS with a pinned host certificate or an offline private CA. Bind only to the selected LAN interface; add a Windows Firewall rule restricted to the trusted shop subnet. No public listener, router port-forwarding or cloud relay.
+4. **Build the client transport adapter.** Shop clients call the host API through the preload bridge. They never open the host SQLite file, receive the database key, or fall back silently to a separate local business database.
+5. **Enforce central authorization and replay protection.** The host revalidates staff role, assigned shop, device identity, request size, idempotency key and business constraints for every command. All writes are transactional and audited centrally.
+6. **Migrate one existing local database safely.** Take and verify a backup, import into the host DB with count/value/IMEI reconciliation, and keep the original unchanged until owner acceptance.
+7. **Run multi-shop failure tests.** Exercise simultaneous sales/transfers, duplicate retries, host restart, network loss, revoked devices, power interruption, backup restore and recovery to replacement hardware before production rollout.
+
+## Offline-write policy — owner decision required
+
+The safe default for the first shared-ledger release is: when a shop client cannot reach the host, show a clear disconnected state and pause new stock-changing operations. The host PC can continue to use its own local database while it is running offline. Do not silently write to independent client databases, because two disconnected shops could sell the same last unit or create conflicting stock transfers.
+
+If shop clients must continue selling while the host is off, that requires a separate offline transaction queue with reserved stock snapshots, device sequence numbers, idempotency keys, conflict handling and a visible pending-sync state. It must be designed and tested as its own feature; it is not equivalent to ordinary offline browser storage.
+
 ## Go/no-go gate
 
 Do not deploy shared multi-shop operation until the host service enforces authentication and shop-level authorization on every write, clients cannot directly access the DB file, the LAN boundary is tested, and host backup/restore plus key recovery have passed Windows integration tests.
