@@ -1,0 +1,12 @@
+{
+  "name": "shekh-stock-encryption-prototype",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Isolated CI-only encrypted SQLite compatibility prototype; not used by the app",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "better-sqlite3-multiple-ciphers": "13.2.0"
+  }
+}
