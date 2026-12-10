@@ -2,12 +2,12 @@
 
 **Date:** 10 December 2026  
 **Branch reviewed:** `desktop-foundation`  
-**CI verification:** Windows workflow run #1015, tested head `e9c27487405e59070096827aeb6e8afb9c8d7980`  
-**Automated tests:** 194 application tests + 25 isolated encryption/backup/restore/recovery/migration tests passed; 0 failures  
+**CI verification:** Windows workflow run #1019, tested head `f696d63e0e22db9b5c62da0b48d7b65aea6a7e5c`  
+**Automated tests:** 199 application tests + 25 isolated encryption/backup/restore/recovery/migration tests passed; 0 failures  
 **Dependency audit:** 0 known npm vulnerabilities reported by the workflow  
 **Electron 45 native-module smoke test:** encrypted SQLite, backup, restore and recovery passed  
 **Windows DPAPI smoke test:** async safeStorage key round-trip passed  
-**Windows installer:** built successfully; artifact ID `16409452074`, 130,382,640 bytes. SHA-256: `c6619580ecc2aae02a5ad13b2a90a3dff4b0f803aa2ed46e2bacb526a4cc106a`. The installer is not code-signed.
+**Windows installer:** built successfully; artifact ID `16409483341`, 130,383,014 bytes. SHA-256: `9db42713c476dfe4d3e20c73ca33cc4b7fe4d89ac0e5dd575fe212371971d418`. The installer is not code-signed.
 
 ## Scope and limits
 
@@ -20,6 +20,7 @@ This was a defensive source-code review of the desktop branch, Electron IPC boun
 1. **Renderer HTML injection through a location name — fixed.** The legacy location manager inserted a user-controlled shop/godown name into an inline JavaScript handler. HTML entity escaping alone is not a safe way to place data inside executable JavaScript. The buttons now carry escaped data attributes and use event listeners. A regression test guards this boundary.
 2. **Password-change session race — fixed.** Password verification and hashing are asynchronous. A session could be revoked while that work was in progress, yet the password update could still commit. The service now revalidates the same session immediately before the synchronous database update. A regression test revokes the session while verification is pending and confirms that the password is not changed.
 3. **Restart-resettable login throttling — fixed and CI-verified.** Failed-login counters for known users are now stored in SQLite, so restarting the app does not clear a lockout. Five failed attempts trigger a 60-second lock. Successful login clears the counter; expired lock state resets on a subsequent failure. Unknown usernames do not create persistent rows, avoiding unbounded storage growth. Password input is capped before scrypt, and unknown/inactive accounts use a dummy scrypt verification to reduce simple timing-based account enumeration.
+4. **Concurrent app instances — fixed and CI-verified.** The Electron main process now acquires a single-instance lock before opening SQLite. A second launch exits and focuses/restores the first window instead of creating another app process and database connection. Unit tests cover lock failure, window focus/restore, destroyed windows, and the main-process startup ordering. This protects against a second Shekh Stock instance in the same user session; it does not block other programs or other Windows users from accessing the database file.
 
 ### Existing protections verified in source
 
@@ -31,6 +32,7 @@ This was a defensive source-code review of the desktop branch, Electron IPC boun
 - Core services enforce owner/staff roles and assigned-shop scope; purchase costs and cross-shop records are restricted.
 - SQL queries in the reviewed service paths use prepared statements for values. XLSX import does not evaluate formulas and applies an uncompressed-size limit.
 - The desktop app uses a local SQLite database and does not expose an application HTTP server in the reviewed main-process startup path.
+- Electron single-instance locking is enforced before opening the local SQLite database.
 
 ## Remaining risks and recommended work
 
@@ -57,7 +59,7 @@ This was a defensive source-code review of the desktop branch, Electron IPC boun
 
 Shekh Stock is **not unhackable**. Its offline desktop architecture reduces direct internet exposure compared with a public web server, and the Electron isolation, IPC checks, role boundaries, password hashing, and now-persistent login throttling are meaningful protections. The most important remaining exposure is local: unencrypted database/backups and a compromised or accessible Windows account. CSP hardening, security-event logging review, and installer signing remain outstanding.
 
-The #1015 Windows workflow passed all 194 application tests and 25 isolated encryption/backup/restore/recovery/migration tests, reported zero known npm vulnerabilities, passed Electron 45 native-module and async safeStorage/DPAPI smoke tests, and built a Windows x64 installer. This is CI verification, not a live penetration test or proof that the installer works correctly on the user's actual PC. Final testing on the actual Windows PCs and backup drives is still required.
+The #1019 Windows workflow passed all 199 application tests and 25 isolated encryption/backup/restore/recovery/migration tests, reported zero known npm vulnerabilities, passed Electron 45 native-module and async safeStorage/DPAPI smoke tests, and built a Windows x64 installer. This is CI verification, not a live penetration test or proof that the installer works correctly on the user's actual PC. Final testing on the actual Windows PCs and backup drives is still required.
 
 ## Follow-up verification: persistent login throttling
 
@@ -65,8 +67,8 @@ Schema version 29 adds a `login_attempts` table keyed to existing user IDs. Regr
 
 ## Follow-up: isolated encryption, backup and migration prototype
 
-Windows CI workflow run #1015 passed the existing 194-test application suite, 25 isolated encryption prototype tests, dependency audit, Windows x64 installer build, Electron 45 native-module smoke test, and real asynchronous safeStorage/DPAPI key round-trip.
+Windows CI workflow run #1019 passed the 199-test application suite, 25 isolated encryption prototype tests, dependency audit, Windows x64 installer build, Electron 45 native-module smoke test, and real asynchronous safeStorage/DPAPI key round-trip.
 
 The isolated prototype uses `better-sqlite3-multiple-ciphers@13.2.0` with ChaCha20-Poly1305 (`chacha20`). Tests cover encrypted database creation/reopen, wrong-key rejection, WAL recovery, encrypted `VACUUM INTO` backup, backup integrity, restore rollback, sidecar rejection, owner recovery-code wrapping, simulated restore to a fresh host profile, plaintext schema-v29 copy encryption with `.rekey(Buffer)`, source preservation, and orphaned migration-staging cleanup.
 
-**No production database encryption has been enabled.** The production app still uses its original plaintext SQLite driver and plaintext backup/restore paths. The prototype helpers are isolated under `security-prototype` and are not the live app's database provider. Production work still needs central-host architecture, single-instance migration locking, crash-safe replacement of the original DB, conversion staging ACLs, recovery-code UI, replacement-host testing, and conversion of every automatic/manual/pre-import/pre-migration/restore backup path. The DPAPI-protected local key remains tied to its Windows user/profile; the recovery-code path is only simulated on CI, not tested on a physical replacement PC.
+**No production database encryption has been enabled.** The production app still uses its original plaintext SQLite driver and plaintext backup/restore paths. The prototype helpers are isolated under `security-prototype` and are not the live app's database provider. Production work still needs central-host architecture, a migration-specific journal/lock beyond the app-level single-instance lock, crash-safe replacement of the original DB, conversion staging ACLs, recovery-code UI, replacement-host testing, and conversion of every automatic/manual/pre-import/pre-migration/restore backup path. The DPAPI-protected local key remains tied to its Windows user/profile; the recovery-code path is only simulated on CI, not tested on a physical replacement PC.
