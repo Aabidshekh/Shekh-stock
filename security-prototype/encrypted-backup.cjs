@@ -79,13 +79,11 @@ async function backupEncryptedDatabase({ database, key, destinationPath, fileSys
   }
 }
 
-async function assertNoSQLiteSidecars(databasePath, fileSystem = fs) {
+async function assertNoSQLiteSidecars(databasePath, fileSystem = fs, label = "SQLite file") {
   for (const suffix of ["-wal", "-shm"]) {
     try {
-      const info = await fileSystem.stat(databasePath + suffix);
-      if (info.isFile() && info.size > 0) {
-        throw new Error("Restore destination has an SQLite " + suffix.slice(1) + " sidecar. Close the database and checkpoint it before restoring.");
-      }
+      await fileSystem.stat(databasePath + suffix);
+      throw new Error(label + " has an SQLite " + suffix.slice(1) + " sidecar. Close/checkpoint it or create a self-contained backup before copying.");
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
     }
@@ -100,7 +98,8 @@ async function restoreEncryptedDatabaseFile({ sourcePath, destinationPath, key, 
   const source = path.resolve(sourcePath);
   const destination = path.resolve(destinationPath);
   if (source === destination) throw new Error("The backup cannot be restored over itself.");
-  await assertNoSQLiteSidecars(destination, fileSystem);
+  await assertNoSQLiteSidecars(source, fileSystem, "Encrypted backup");
+  await assertNoSQLiteSidecars(destination, fileSystem, "Restore destination");
   if (await verifyEncryptedDatabase(source, key) !== true) {
     throw new Error("Encrypted backup failed key or integrity verification; destination was not changed.");
   }
