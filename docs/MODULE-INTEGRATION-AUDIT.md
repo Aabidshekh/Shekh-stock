@@ -1,26 +1,26 @@
 # Shekh Stock — Module Integration Audit
 
-## Current verified snapshot — 9 December 2026
+## Current verified snapshot — 10 December 2026
 
-- Latest verified branch: `desktop-foundation`; application/test commit `06792e3586b92285b1fc84c0b10f69d03d436a4e`. `main` remains unchanged.
-- GitHub Actions run #959 succeeded: **189/189 automated tests passed**, 0 failures and 0 skips; dependency advisory review reported **0 vulnerabilities**.
-- Windows x64 NSIS installer artifact `16284344104` uploaded (130,381,526 bytes; 14-day retention, expires 23 December 2026).
-- Staff creation, password reset, shop reassignment and deactivation now record audit events in the same transaction as the account change; failed audit writes roll back the account change. Password reset, reassignment and deactivation invalidate active staff sessions after commit.
-- India business-date reporting and automatic backup calendar naming use Asia/Kolkata day boundaries; verified damaged customer returns are credited back from COGS while damage loss remains separately reported. Regression tests passed.
+- Latest verified Windows product-code run: #1034, commit `4e7b83af58292666d3d9619d5e61ab322195b637` on `desktop-foundation`; `main` remains unchanged.
+- Windows CI run #1034 succeeded: **203/203 automated tests passed**, 0 failures; dependency advisory review reported **0 vulnerabilities**.
+- Isolated encryption prototype suite passed **25/25 tests**, and Windows Electron native SQLite/DPAPI smoke checks passed. Production encryption remains unintegrated.
+- Windows x64 NSIS installer artifact `16439161790` uploaded (130,383,355 bytes; 14-day retention).
+- Browser smoke run #324 passed on commit `ce2a7d88f0b3795a0268e9738739f40fc4f08151`, including isolated browser demo data/reset, no desktop bridge, navigation across 23 sections and 12 page screenshots.
+- Browser demo implementation is now present on the branch; Windows build run #1038 is the verification gate for packaging the demo bootstrap.
 - Installer remains unsigned because no code-signing certificate is configured.
-- Real Windows PC acceptance is still required for first-run, offline persistence, second-drive backup/restore, two-shop staff isolation, and physical scanner/printer operation.
+- Real Windows PC acceptance remains required for first-run, offline persistence, second-drive backup/restore, two-shop staff isolation, and physical scanner/printer operation.
 - Older verification entries below are historical snapshots; this section is the current baseline.
 
-Current snapshot: 7 December 2026  
-Branch: `desktop-foundation`  
-Latest application commit: `b54ff3936b6db0f9d020466760d6eeb241770e26` (guided operational form headings); documentation audit commits follow  
-Latest verified Windows product-code build: run #932, commit `b54ff393`  
-Latest successful browser smoke test: run #317, commit `f2ce7b52` (latest additional step headers are undergoing a further visual check)
+Current branch: `desktop-foundation`  
+Latest verified Windows product-code build: run #1034  
+Latest successful browser smoke test: run #324  
+Current in-progress Windows verification for browser-demo code: run #1038
 
 ## Release baseline
 
-- Windows CI run #932 completed successfully: **183/183 automated tests passed**, dependency advisory review reported **0 vulnerabilities**, and the Windows x64 NSIS installer was built and uploaded as artifact `16091992209` (14-day retention; expires 21 December 2026). The installer is unsigned because no code-signing certificate is configured.
-- Browser smoke run #317 completed successfully: all three renderer scripts parsed, no browser runtime errors were reported, navigation across 23 sections passed, and 12 major page designs were captured for visual review (artifact `16089554979`).
+- Latest verified Windows CI run #1034 completed successfully: **203/203 automated tests passed**, dependency advisory review reported **0 vulnerabilities**, and the Windows x64 NSIS installer was built and uploaded as artifact `16439161790` (14-day retention). The installer is unsigned because no code-signing certificate is configured.
+- Latest browser smoke run #324 completed successfully: isolated demo storage, sample data, demo reset and no Electron bridge passed; navigation across 23 sections passed and 12 major page designs were captured for review.
 - A shared modern styling pass was added for operational page headings, forms, cards, tables and responsive layouts, with guided numbered step headers added to purchase, transfer, stock-out, return, damage, replacement, supplier payment, stock adjustment, barcode, location, category and staff workflows. Dashboard styling remains excluded; the approved Sale, Product List and Add Product layouts are preserved. This is the shared visual baseline, not a claim that real-PC acceptance or every future page-specific refinement is complete.
 - Browser smoke run #290 completed successfully. It covers protected navigation, normalized Stock In barcode/IMEI entry, product creation/editing, batch-barcode sale scanning, mobile opening stock, barcode labels, location-scoped category CRUD, supplier directory, dashboard/report SQLite summaries, desktop transaction cutover and catalog hydration after restore.
 - Restore hydration verifies that products, locations, batches, accessory balances, IMEI devices, and category-location visibility are reloaded from SQLite.
@@ -31,7 +31,8 @@ Latest successful browser smoke test: run #317, commit `f2ce7b52` (latest additi
 
 | Area | Current implementation | Remaining verification |
 |---|---|---|
-| Desktop foundation | Electron shell, isolated preload, trusted IPC, SQLite persistence, schema migrations through v28 | Real Windows install, first-run setup, offline restart and persistence |
+| Desktop foundation | Electron shell, isolated preload, trusted IPC, SQLite persistence, schema migrations through v30 | Real Windows install, first-run setup, offline restart and persistence |
+| Browser demo | Sample-data-only browser entry, separate localStorage namespace, visible demo banner and demo-only reset; Chromium isolation/navigation smoke passed | Windows package build, public Pages deployment/URL verification and real phone-browser review |
 | Authentication | Owner setup/login, hashed passwords, lockout, session expiry, staff accounts and session revocation; owner-only mutations and staff shop scope are covered by regression tests | Real two-shop Windows acceptance |
 | Staff workspace | Dedicated assigned-shop workspace; staff sales/returns/damage are shop-scoped; owner-only purchase, supplier, replacement and manual stock-out actions are not exposed or authorized; no purchase-cost/profit exposure | Real two-shop PC acceptance |
 | Catalog | SQLite product/location/category/supplier APIs, owner product editing, atomic opening stock, location-scoped categories, GSTIN and barcode metadata; renderer catalog cache hydrates from SQLite | Real Windows catalog and multi-location acceptance |
@@ -64,9 +65,10 @@ Rules:
 
 ## Next implementation sequence
 
-1. Software-side active-screen SQLite cutover and the current backend role/location audit are complete and covered by run #870 tests.
-2. Optional third-party purchase/sales history adapters remain deferred until a real source export can be reconciled safely; CSV/XLSX mapping, sample templates and row-error export are implemented.
-3. The remaining current-release work is owner-side Windows acceptance: install/first-run, offline persistence, automatic backup/restore, second-drive recovery, multi-location isolation, scanner and printer.
+1. Browser demo mode has its first implementation; complete Windows build verification, then verify the actual Pages deployment/URL and review it on a phone.
+2. Continue grouped code-side integration and regression checks for purchase, sales, stock and barcode workflows; UI smoke tests do not prove SQLite business-service correctness.
+3. Optional third-party purchase/sales history adapters remain deferred until a real source export can be reconciled safely; CSV/XLSX mapping, sample templates and row-error export are implemented.
+4. The remaining release gate is owner-side Windows acceptance: install/first-run, offline persistence, automatic backup/restore, second-drive recovery, multi-location isolation, scanner and printer.
 
 ## Role and location access matrix — verified 6 December 2026
 
