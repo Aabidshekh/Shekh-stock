@@ -1,12 +1,12 @@
 # Shekh Stock — implementation roadmap
 
-## Latest verified build — 9 December 2026
+## Latest verified build — 10 December 2026
 
-- [x] GitHub Actions run #959 passed on `desktop-foundation` commit `06792e3586b92285b1fc84c0b10f69d03d436a4e`.
-- [x] **189/189 automated tests passed** (0 failures, 0 skipped); dependency advisory review reported **0 vulnerabilities**.
-- [x] Windows x64 NSIS installer built and uploaded as artifact `16284344104` (130,381,526 bytes; expires 23 December 2026).
-- [x] Staff create/reset/reassign/deactivate account changes now commit their audit records atomically; sensitive changes revoke active staff sessions. Rollback behaviour is covered by tests.
-- [x] Asia/Kolkata reporting/backup dates and verified damaged-return profit treatment remain covered by regression tests.
+- [x] Windows CI run #1034 passed on `desktop-foundation` commit `4e7b83af58292666d3d9619d5e61ab322195b637`.
+- [x] **203/203 automated tests passed** (0 failures); dependency advisory review reported **0 vulnerabilities**.
+- [x] Isolated encryption prototype suite passed **25/25 tests**, including encrypted SQLite/WAL, wrong-key rejection, backup/recovery and Windows DPAPI key-store round-trip. This is prototype verification only; production database encryption is not integrated.
+- [x] Windows x64 NSIS installer built and uploaded as artifact `16439161790` (130,383,355 bytes; 14-day retention).
+- [x] Browser smoke run #324 passed on commit `ce2a7d88f0b3795a0268e9738739f40fc4f08151`: isolated sample-data demo, demo-only reset, no desktop bridge, navigation across 23 sections and 12 page screenshots.
 - [ ] Real Windows owner acceptance remains outstanding: install/first-run, offline persistence, second-drive backup/restore, separate shop logins, scanner and both physical label sizes.
 - Installer is unsigned because no code-signing certificate is configured.
 - Keep `main` untouched until the owner explicitly approves a release merge.
@@ -140,6 +140,19 @@
 - [ ] Verify offline operation with no public server or cloud hosting.
 - [ ] Real Windows smoke tests: install, update, first-run owner setup, restart persistence, backup/restore, barcode scanner, printer, and multi-location data isolation.
 - [x] All active Windows business screens use normalized SQLite source-of-truth services and reconciliation/regression tests pass. Final release remains gated by real Windows PC acceptance below.
+
+## Browser Demo Mode — initial implementation
+
+- [x] Add a separate `demo.html` entry page that opens the browser compatibility UI in explicit demo mode.
+- [x] Use a dedicated `shekh-stock-demo-v1:` localStorage namespace. Demo reads/writes/clear operations cannot read, overwrite or clear the normal browser app's keys.
+- [x] Seed sample-only records for a mobile, accessories, locations, batches, IMEIs and Today/Yesterday sales; dates are generated relative to the current date.
+- [x] Add a visible DEMO MODE banner and a Reset demo action that clears only demo storage and restores the sample dataset.
+- [x] Refuse to activate demo mode when the Electron preload bridge is present; package the bootstrap script with the Windows app without enabling demo mode there.
+- [x] Add Node regression tests for namespace isolation, reset, banner and Electron guard; local check passed 4/4.
+- [x] Chromium browser smoke run #324 passed the demo initialization and reset checks.
+- [ ] Windows build run #1038 must pass before this change is considered build-verified.
+- [ ] Verify the public demo deployment and its URL; repository Pages settings/deployment have not yet been confirmed.
+- [ ] Review the demo on a real phone/browser. This mode uses browser compatibility workflows and sample data only; it does not simulate the installed SQLite backend, physical barcode scanner or label printer.
 
 ## Customer onboarding and data portability\n- Treat data portability as a permanent commercial product feature, not a one-time developer migration script.\n- A customer switching from another software must be able to export their data there, map it in Shekh Stock, inspect a preview, correct errors, and import safely.\n- Keep the import engine modular: generic CSV/XLSX/JSON readers plus separate source-software adapters, with a visible import history and downloadable error report.\n- Never merge unknown fields or conflicting records silently; ask the customer to resolve duplicates or choose an explicit merge/skip policy.\n\n## Commercial product architecture rules
 - Keep the normalized inventory and transaction engine business-type neutral: product types, units, categories, locations, batches, prices, taxes, suppliers, customers, and stock movements must not assume mobile-phone-only workflows.
