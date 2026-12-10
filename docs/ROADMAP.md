@@ -24,17 +24,17 @@
 ## Phase 1 — Windows desktop foundation
 - [x] Electron desktop shell with context isolation, sandboxing, navigation restrictions, and CSP.
 - [x] Windows NSIS installer configuration and GitHub Actions build workflow.
-- [x] Per-user app data directory, SQLite WAL mode, foreign keys, and versioned schema migrations through version 28, including supplier-return GST allocation and normalized product icon/HSN/inclusive-price metadata.
+- [x] Per-user app data directory, SQLite WAL mode, foreign keys, and versioned schema migrations through version 30, including supplier-return GST allocation and normalized product icon/HSN/inclusive-price metadata.
 - [x] SQLite-backed persistence for the existing app-state key.
 - [x] First-owner setup, owner sign-in, scrypt password hashing, expiring in-memory sessions, and temporary lockout after repeated failed sign-ins.
 - [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
-- [x] Latest Windows x64 installer built successfully in GitHub Actions on 7 December 2026 (run #932, application commit `b54ff393`); 183/183 automated tests passed, dependency audit reported 0 vulnerabilities, and installer artifact `16091992209` was uploaded (expires 21 December 2026). Installer is unsigned because no code-signing certificate is configured.
+- [x] Latest verified Windows x64 installer build: GitHub Actions run #1034 on `desktop-foundation` commit `4e7b83af58292666d3d9619d5e61ab322195b637`; 203/203 automated tests passed, dependency audit reported 0 vulnerabilities, and installer artifact `16439161790` was uploaded. Installer is unsigned because no code-signing certificate is configured.
 - [x] First shared modern design pass for operational pages: consistent headings, card panels, form rows, tables and responsive layouts. Dashboard is excluded; approved Sale, Product List and Add Product layouts are preserved.
-- [x] Browser visual audit run #317 passed: navigation across 23 sections, 12 major page screenshots captured, all renderer scripts parsed and no browser runtime errors; screenshot artifact `16089554979`.
+- [x] Browser smoke run #324 passed: demo isolation/reset, navigation across 23 sections, 12 major page screenshots captured, renderer scripts parsed and no browser runtime errors.
 - [x] Add guided numbered step headers and short instructions to purchase, transfer, stock-out, returns, damage, replacement, supplier payment, stock adjustment, barcode, location, category and staff workflows.
-- [ ] Final browser visual verification of the additional step headers is still running; then review any remaining spacing or visibility issues.
+- [ ] Chromium screenshot capture across the operational pages passed in browser run #324; manual visual review and any page-specific refinements remain pending. Keep Dashboard unchanged.
 - [ ] Complete any remaining page-specific interaction/layout refinements after the screenshot audit and owner review. Keep Dashboard unchanged.
 - [ ] Install and visually accept the latest build on the real Windows PC; `main` remains unchanged.
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
@@ -184,10 +184,10 @@ Latest verified Windows product build: run #870 on commit `03c493ec7c3c564ac8e6c
 
 The approved Dashboard layout remains unchanged. Installed Windows mode uses normalized SQLite for active business workflows; the renderer compatibility state is a cache hydrated from normalized catalog/inventory data, not a competing transaction source. Browser compatibility behavior remains separate. Active forms/services cover catalog and locations, purchases, sales, returns, supplier ledger, stock-out, adjustments, transfers, damage/replacements, inventory, reports, notifications, imports and backups. Software-side source-of-truth cutover is complete; real Windows acceptance remains the release gate.
 
-The old browser testing dataset is not required for a fresh installation. Legacy migration is optional and must remain owner-controlled, backup-protected and reconciliation-gated. Do not use this development build as the only live-business record system until remaining cutover and real Windows acceptance checks are complete.
+The old browser testing dataset is not required for a fresh installation. Legacy migration is optional and must remain owner-controlled, backup-protected and reconciliation-gated. Do not use this development build as the only live-business record system until real Windows acceptance, backup/restore and hardware checks are complete.
 
 ## Code audit findings — 6 December 2026
-- [x] Confirmed current desktop branch and schema version 28.
+- [x] Confirmed current desktop branch and schema version 30.
 - [x] Confirmed normalized SQLite dashboard summary and inventory APIs are exposed through the preload bridge and trusted IPC handlers.
 - [x] Confirmed the visible approved dashboard refreshes its KPIs, stock overview, sales/profit chart, low-stock rows, top products and recent invoices from normalized SQLite data; desktop mode does not paint compatibility figures first.
 - [x] Owner sign-in hydrates the renderer catalog, shop/location list, stock batches, batch barcodes, accessories and mobile IMEIs from normalized SQLite; browser smoke test #265 verifies hydration after a restore.
