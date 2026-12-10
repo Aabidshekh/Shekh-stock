@@ -37,7 +37,7 @@ function wrapDatabaseKey(databaseKey, { randomBytes = crypto.randomBytes } = {})
 
   let wrappingKey;
   try {
-    wrappingKey = crypto.hkdfSync("sha256", recoverySecret, salt, AAD, 32);
+    wrappingKey = Buffer.from(crypto.hkdfSync("sha256", recoverySecret, salt, AAD, 32));
     const cipher = crypto.createCipheriv(CIPHER, wrappingKey, nonce);
     cipher.setAAD(AAD);
     const ciphertext = Buffer.concat([cipher.update(databaseKey), cipher.final()]);
@@ -57,11 +57,10 @@ function wrapDatabaseKey(databaseKey, { randomBytes = crypto.randomBytes } = {})
   }
 }
 
-function unwrapDatabaseKey(record) {
+function unwrapDatabaseKey(record, recoveryCode) {
   if (!record || record.version !== RECORD_VERSION || record.algorithm !== CIPHER) {
     throw new Error("Recovery record version or algorithm is unsupported.");
   }
-  const recoveryCode = arguments.length > 1 ? arguments[1] : null;
   const secret = decodeRecoveryCode(recoveryCode);
   let wrappingKey;
   try {
@@ -73,7 +72,7 @@ function unwrapDatabaseKey(record) {
         ciphertext.length !== DATABASE_KEY_BYTES || tag.length !== 16) {
       throw new Error("Recovery record is corrupt.");
     }
-    wrappingKey = crypto.hkdfSync("sha256", secret, salt, AAD, 32);
+    wrappingKey = Buffer.from(crypto.hkdfSync("sha256", secret, salt, AAD, 32));
     const decipher = crypto.createDecipheriv(CIPHER, wrappingKey, nonce);
     decipher.setAAD(AAD);
     decipher.setAuthTag(tag);
