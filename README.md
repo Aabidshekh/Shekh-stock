@@ -15,7 +15,7 @@ Shekh Stock is an offline-first Windows desktop inventory application for mobile
 ## Desktop architecture
 
 - Electron shell with isolated preload bridge, `contextIsolation`, renderer sandboxing and navigation restrictions.
-- SQLite database in the current Windows user's application-data folder, with WAL mode, foreign keys and sequential migrations through schema version **28**.
+- SQLite database in the current Windows user's application-data folder, with WAL mode, foreign keys and sequential migrations through schema version **30**.
 - Passwords use scrypt hashing; owner/staff sessions expire and repeated failed logins are temporarily locked.
 - The renderer calls a narrow `window.shekhDesktop` API. The current preload bridge exposes **74 invoke methods**, each mapped to one trusted main-process IPC handler.
 - Windows desktop mode uses normalized SQLite services as the source of truth for active business operations. The old `shekh-stock-v3` value is retained only as a compatibility/UI cache; never add legacy and normalized stock or financial totals together.
@@ -43,15 +43,15 @@ The approved Dashboard design is retained. Windows desktop mode reads Dashboard 
 
 ## Latest verified build baseline
 
-Latest verified Windows product build:
+Latest verified Windows build and code-side test baseline:
 
-- GitHub Actions run **#959**, run ID `48305075245`, commit `06792e3586b92285b1fc84c0b10f69d03d436a4e` on `desktop-foundation` (9 December 2026).
-- **189/189 automated tests passed**, with 0 failures, 0 skips.
+- GitHub Actions run **#1034**, run ID `48616604173`, commit `4e7b83af58292666d3d9619d5e61ab322195b637` on `desktop-foundation` (10 December 2026).
+- **203/203 automated tests passed**, with 0 failures.
+- Isolated encryption prototype suite: **25/25 tests passed**, including encrypted SQLite/WAL, wrong-key rejection, backup/recovery behavior and Windows DPAPI key-store round-trip. **This is prototype verification only; production database encryption is not yet integrated.**
 - Dependency advisory review completed successfully: **0 vulnerabilities**.
-- Windows x64 NSIS installer built and uploaded as artifact **Shekh-Stock-Windows-Installer** (artifact ID `16284344104`, 130,381,526 bytes; 14-day retention, expires 23 December 2026).
-- Staff creation, password reset, shop reassignment and deactivation now write audit records atomically with the corresponding account changes; staff sessions are invalidated after sensitive account changes. Regression tests cover rollback when audit logging fails.
-- Regression coverage also includes Asia/Kolkata business-day reporting, automatic-backup India calendar filenames, and separating damaged-return loss reporting from profit calculation.
-- Installer is unsigned because no code-signing certificate is configured.
+- Windows x64 NSIS installer built and uploaded as artifact **Shekh-Stock-Windows-Installer** (artifact ID `16439161790`, 130,383,355 bytes; 14-day retention).
+- Installer is unsigned because no code-signing certificate is configured. Electron Builder also reports that package author metadata is not set; this is a packaging warning, not a failed build.
+- These CI results verify the automated suite and build on a GitHub Windows runner; they do not replace real-PC acceptance testing.
 
 Automated CI and browser smoke tests do not replace real Windows PC acceptance. The remaining release gates are real-PC installation/first-run, offline restart persistence, second-drive backup and restore, two-shop staff isolation, and physical barcode scanner/label-printer verification. Keep development on `desktop-foundation`; do not merge into `main` without explicit owner approval.
 
