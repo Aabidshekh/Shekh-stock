@@ -5,12 +5,16 @@ on:
     branches: [main, desktop-foundation]
     paths:
       - 'index.html'
+      - 'demo-mode.js'
+      - 'demo.html'
       - 'sw.js'
       - '.github/workflows/ui-check.yml'
   pull_request:
     branches: [main]
     paths:
       - 'index.html'
+      - 'demo-mode.js'
+      - 'demo.html'
       - 'sw.js'
       - '.github/workflows/ui-check.yml'
   workflow_dispatch:
@@ -46,6 +50,49 @@ jobs:
           const inlineScript = htmlSource.slice(scriptStart, scriptEnd);
           try { new vm.Script(inlineScript, { filename: 'index.inline.js' }); console.log('NODE SCRIPT PARSE OK'); } catch (error) { console.error('NODE SCRIPT PARSE ERROR', error.stack); throw error; }
           const browser = await chromium.launch({ headless: true });
+          const demoPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+          const demoErrors = [];
+          demoPage.on('pageerror', error => demoErrors.push(error.message));
+          demoPage.on('console', message => { if (message.type() === 'error') demoErrors.push('console: ' + message.text()); });
+          await demoPage.addInitScript(() => {
+            localStorage.setItem('shekh-stock-v3', 'REAL-SHOP-DATA-MUST-NOT-LOAD');
+            localStorage.setItem('unrelated-app-key', 'keep-me');
+          });
+          await demoPage.goto('http://127.0.0.1:4173/demo.html', { waitUntil: 'networkidle' });
+          await demoPage.waitForSelector('[data-shekh-stock-demo-banner]');
+          const demoState = await demoPage.evaluate(() => {
+            const sample = JSON.parse(localStorage.getItem('shekh-stock-v3') || '{}');
+            return {
+              enabled: window.__SHEKH_STOCK_DEMO__?.enabled === true,
+              prefix: window.__SHEKH_STOCK_DEMO__?.storagePrefix,
+              productCount: sample.products?.length || 0,
+              saleCount: sample.sales?.length || 0,
+              activeLocation: localStorage.getItem('shekh-stock-active-location'),
+              banner: document.querySelector('[data-shekh-stock-demo-banner]')?.innerText || '',
+              unrelatedKeyHidden: localStorage.getItem('unrelated-app-key') === null,
+              desktopBridgeAbsent: !window.shekhDesktop
+            };
+          });
+          if (!demoState.enabled || demoState.prefix !== 'shekh-stock-demo-v1:' || demoState.productCount !== 3 ||
+              demoState.saleCount !== 2 || demoState.activeLocation !== 'Shop 1' ||
+              !demoState.banner.includes('Sample data only') || !demoState.unrelatedKeyHidden || !demoState.desktopBridgeAbsent) {
+            throw new Error('Isolated browser demo did not initialize safely: ' + JSON.stringify(demoState));
+          }
+          await demoPage.evaluate(() => localStorage.setItem('demo-only-setting', 'yes'));
+          const resetNavigation = demoPage.waitForEvent('framenavigated');
+          await demoPage.locator('[data-demo-reset]').click();
+          await resetNavigation;
+          await demoPage.waitForSelector('[data-shekh-stock-demo-banner]');
+          const resetState = await demoPage.evaluate(() => ({
+            demoSettingCleared: localStorage.getItem('demo-only-setting') === null,
+            sampleRestored: JSON.parse(localStorage.getItem('shekh-stock-v3') || '{}').products?.length === 3
+          }));
+          if (!resetState.demoSettingCleared || !resetState.sampleRestored) {
+            throw new Error('Browser demo reset failed: ' + JSON.stringify(resetState));
+          }
+          if (demoErrors.length) throw new Error('Browser demo runtime errors: ' + demoErrors.join(' | '));
+          console.log('ISOLATED BROWSER DEMO TEST PASSED: sample data, namespaced storage, demo-only reset and no desktop bridge.');
+          await demoPage.close();
           const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
           const errors = [];
           page.on('dialog', dialog => dialog.accept());
