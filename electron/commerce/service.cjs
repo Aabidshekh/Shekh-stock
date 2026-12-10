@@ -143,8 +143,16 @@ function createCommerceService(db, auth) {
       if (!p || !Number.isSafeInteger(item.quantity) || item.quantity<=0) throw new Error("Sale contains an invalid product, quantity or price.");
       if (p.product_type==="mobile" && (!item.deviceId || item.quantity!==1)) throw new Error("Each mobile phone sale must include its unique IMEI and quantity must be 1.");
       if (p.product_type!=="mobile" && item.deviceId) throw new Error("IMEI/device selection is only valid for mobile phones.");
+      // Staff cannot submit an arbitrary selling price or tax configuration.
+      // Their invoice price is always derived from the selected batch/device (or FIFO batch).
+      if(user.role!=="owner" && (item.unitPriceMinor!==undefined && item.unitPriceMinor!==null)) {
+        throw new Error("Staff cannot override the selling price. Use the saved batch price.");
+      }
+      if(user.role!=="owner" && (item.gstPercent!==undefined || item.priceIncludesGst!==undefined)) {
+        throw new Error("Staff cannot override product GST settings.");
+      }
       let unitPriceMinor=item.unitPriceMinor;
-      if(unitPriceMinor===undefined||unitPriceMinor===null){
+      if(user.role!=="owner" || unitPriceMinor===undefined||unitPriceMinor===null){
         if(item.deviceId){
           const device=db.prepare("SELECT selling_price_minor FROM devices WHERE id=? AND product_id=? AND location_id=? AND status='in_stock' AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id)").get(item.deviceId,item.productId,locationId);
           unitPriceMinor=device?.selling_price_minor??p.selling_price_minor;
@@ -167,6 +175,7 @@ function createCommerceService(db, auth) {
     const subtotal=prepared.reduce((sum,item)=>sum+item.line,0);
     if(!Number.isSafeInteger(subtotal))throw new Error("Sale subtotal exceeds the supported money limit.");
     const discount=input.discountMinor===undefined?0:input.discountMinor;
+    if(user.role!=="owner" && discount!==0) throw new Error("Only the owner can apply a manual sale discount.");
     if (!Number.isSafeInteger(discount)||discount<0||discount>subtotal) throw new Error("Discount must be a valid amount not greater than the subtotal.");
     let allocatedDiscount=0,allocatedSubtotal=0;
     const taxableLines=prepared.map((item,index)=>{
