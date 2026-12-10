@@ -104,7 +104,7 @@ test("SQLite backup API either preserves encryption or refuses safely without pl
         "backup API may refuse an encrypted-source/plaintext-destination operation, but should explain why");
       if (fs.existsSync(backupPath)) {
         const header = fs.readFileSync(backupPath).subarray(0, 16).toString("binary");
-        assert.notEqual(header, "SQLite format 3\\0",
+        assert.notEqual(header, "SQLite format 3\0",
           "a refused encrypted backup must not leave a plaintext SQLite snapshot behind");
       }
       return;
@@ -112,7 +112,7 @@ test("SQLite backup API either preserves encryption or refuses safely without pl
 
     assert.ok(fs.existsSync(backupPath), "successful backup must create a file");
     const header = fs.readFileSync(backupPath).subarray(0, 16).toString("binary");
-    assert.notEqual(header, "SQLite format 3\\0",
+    assert.notEqual(header, "SQLite format 3\0",
       "backup API must not silently produce a plaintext SQLite database");
 
     const restored = openEncrypted(backupPath, key, { fileMustExist:true });
