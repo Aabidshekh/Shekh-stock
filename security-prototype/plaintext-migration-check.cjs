@@ -3,6 +3,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
+const test = require("node:test");
 const PlainDatabase = require("better-sqlite3");
 const { openEncrypted, verifyEncryptedDatabase } = require("./encrypted-backup.cjs");
 const { encryptPlaintextDatabaseCopy } = require("./plaintext-migration.cjs");
