@@ -18,8 +18,7 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
   const destination = path.resolve(destinationPath);
   if (source === destination) throw new Error("Encryption migration must never modify the original database in place.");
 
-  const temporaryPlain = destination + ".plaintext-staging-" + crypto.randomUUID();
-  const temporaryEncrypted = destination + ".encrypted-staging-" + crypto.randomUUID();
+  const temporaryPlain = destination + ".migration-staging-" + crypto.randomUUID();
   let plain;
   let encrypted;
   try {
@@ -61,8 +60,7 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
     }
-    await fileSystem.rename(temporaryPlain, temporaryEncrypted);
-    await fileSystem.rename(temporaryEncrypted, destination);
+    await fileSystem.rename(temporaryPlain, destination);
     return { success:true, sourcePath:source, destinationPath:destination };
   } catch (error) {
     throw error;
@@ -70,7 +68,6 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
     if (plain) { try { plain.close(); } catch {} }
     if (encrypted) { try { encrypted.close(); } catch {} }
     try { await fileSystem.unlink(temporaryPlain); } catch {}
-    try { await fileSystem.unlink(temporaryEncrypted); } catch {}
   }
 }
 
