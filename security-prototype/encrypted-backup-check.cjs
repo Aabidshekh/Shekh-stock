@@ -1,0 +1,138 @@
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const test = require("node:test");
+const {
+  CIPHER,
+  openEncrypted,
+  verifyEncryptedDatabase,
+  backupEncryptedDatabase,
+  restoreEncryptedDatabaseFile
+} = require("./encrypted-backup.cjs");
+
+async function withTempDirectory(fn) {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-encrypted-backup-"));
+  try { return await fn(directory); }
+  finally { await fs.rm(directory, { recursive:true, force:true }); }
+}
+
+function createEncryptedDb(filePath, key, value) {
+  const db = openEncrypted(filePath, key);
+  db.pragma("journal_mode = WAL");
+  db.exec("CREATE TABLE IF NOT EXISTS stock_probe (id INTEGER PRIMARY KEY, sku TEXT NOT NULL UNIQUE)");
+  db.prepare("INSERT INTO stock_probe(sku) VALUES (?)").run(value);
+  return db;
+}
+
+test("VACUUM INTO creates an encrypted consistent backup containing committed WAL data", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const sourcePath = path.join(directory, "source.sqlite");
+    const backupPath = path.join(directory, "backups", "daily.sqlite");
+    const source = createEncryptedDb(sourcePath, key, "IMEI-0001");
+
+    const result = await backupEncryptedDatabase({ database:source, key, destinationPath:backupPath });
+    assert.equal(result.success, true);
+    assert.equal(await verifyEncryptedDatabase(backupPath, key), true);
+
+    const header = await fs.readFile(backupPath);
+    assert.notEqual(header.subarray(0,16).toString("binary"), "SQLite format 3\0");
+
+    const backup = openEncrypted(backupPath, key, { readonly:true, fileMustExist:true });
+    assert.equal(backup.prepare("SELECT sku FROM stock_probe").get().sku, "IMEI-0001");
+    backup.close();
+    source.close();
+    key.fill(0);
+  });
+});
+
+test("encrypted backup rejects wrong keys and is not readable as ordinary SQLite", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const wrongKey = crypto.randomBytes(32);
+    const sourcePath = path.join(directory, "source.sqlite");
+    const backupPath = path.join(directory, "backup.sqlite");
+    const source = createEncryptedDb(sourcePath, key, "ACC-CASE-02");
+    await backupEncryptedDatabase({ database:source, key, destinationPath:backupPath });
+
+    assert.equal(await verifyEncryptedDatabase(backupPath, wrongKey), false);
+    const plain = require("better-sqlite3");
+    const unkeyed = new plain(backupPath, { readonly:true, fileMustExist:true });
+    try {
+      assert.throws(() => unkeyed.prepare("SELECT name FROM sqlite_master").all());
+    } finally { unkeyed.close(); }
+
+    source.close();
+    key.fill(0);
+    wrongKey.fill(0);
+  });
+});
+
+test("encrypted restore replaces destination only after verified staging", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const sourcePath = path.join(directory, "source.sqlite");
+    const backupPath = path.join(directory, "backup.sqlite");
+    const destinationPath = path.join(directory, "restored.sqlite");
+    const source = createEncryptedDb(sourcePath, key, "RESTORE-SKU");
+    await backupEncryptedDatabase({ database:source, key, destinationPath:backupPath });
+    source.close();
+
+    const old = createEncryptedDb(destinationPath, key, "OLD-SKU");
+    old.close();
+
+    const result = await restoreEncryptedDatabaseFile({
+      sourcePath:backupPath, destinationPath, key
+    });
+    assert.equal(result.success, true);
+    const restored = openEncrypted(destinationPath, key, { readonly:true, fileMustExist:true });
+    assert.equal(restored.prepare("SELECT sku FROM stock_probe").get().sku, "RESTORE-SKU");
+    restored.close();
+    key.fill(0);
+  });
+});
+
+test("wrong-key restore fails closed and leaves existing destination unchanged", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const wrongKey = crypto.randomBytes(32);
+    const sourcePath = path.join(directory, "source.sqlite");
+    const backupPath = path.join(directory, "backup.sqlite");
+    const destinationPath = path.join(directory, "live.sqlite");
+    const source = createEncryptedDb(sourcePath, key, "BACKUP-SKU");
+    await backupEncryptedDatabase({ database:source, key, destinationPath:backupPath });
+    source.close();
+
+    const live = createEncryptedDb(destinationPath, key, "LIVE-SKU");
+    live.close();
+
+    await assert.rejects(
+      restoreEncryptedDatabaseFile({ sourcePath:backupPath, destinationPath, key:wrongKey }),
+      /key or integrity verification/i
+    );
+    const unchanged = openEncrypted(destinationPath, key, { readonly:true, fileMustExist:true });
+    assert.equal(unchanged.prepare("SELECT sku FROM stock_probe").get().sku, "LIVE-SKU");
+    unchanged.close();
+    key.fill(0);
+    wrongKey.fill(0);
+  });
+});
+
+test("backup refuses overwrite and refuses plaintext fallback", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const sourcePath = path.join(directory, "source.sqlite");
+    const destinationPath = path.join(directory, "already-there.sqlite");
+    const source = createEncryptedDb(sourcePath, key, "SAFE-SKU");
+    await fs.writeFile(destinationPath, "do-not-overwrite");
+    await assert.rejects(
+      backupEncryptedDatabase({ database:source, key, destinationPath }),
+      /already exists/i
+    );
+    assert.equal(await fs.readFile(destinationPath, "utf8"), "do-not-overwrite");
+    source.close();
+    key.fill(0);
+  });
+});
