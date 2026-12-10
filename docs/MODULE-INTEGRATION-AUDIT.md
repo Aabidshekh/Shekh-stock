@@ -32,6 +32,7 @@ Latest successful browser smoke test: run #324
 |---|---|---|
 | Desktop foundation | Electron shell, isolated preload, trusted IPC, SQLite persistence, schema migrations through v30 | Real Windows install, first-run setup, offline restart and persistence |
 | Browser demo | Sample-data-only browser entry, separate localStorage namespace, visible demo banner and demo-only reset; Chromium isolation/navigation smoke passed | Windows package build, public Pages deployment/URL verification and real phone-browser review |
+| Multi-shop shared host | Security architecture documented; current app still uses one local SQLite DB per installed PC | Host service, TLS/device pairing, remote client transport, safe DB migration, offline-write policy and three-shop failure testing |
 | Authentication | Owner setup/login, hashed passwords, lockout, session expiry, staff accounts and session revocation; owner-only mutations and staff shop scope are covered by regression tests | Real two-shop Windows acceptance |
 | Staff workspace | Dedicated assigned-shop workspace; staff sales/returns/damage are shop-scoped; owner-only purchase, supplier, replacement and manual stock-out actions are not exposed or authorized; no purchase-cost/profit exposure | Real two-shop PC acceptance |
 | Catalog | SQLite product/location/category/supplier APIs, owner product editing, atomic opening stock, location-scoped categories, GSTIN and barcode metadata; renderer catalog cache hydrates from SQLite | Real Windows catalog and multi-location acceptance |
