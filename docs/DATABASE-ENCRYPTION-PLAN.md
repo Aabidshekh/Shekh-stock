@@ -2,8 +2,9 @@
 
 **Status:** Isolated prototype only; no live database encryption has been enabled.  
 **Reviewed:** 10 December 2026  
-**Prototype CI:** Windows workflow run #991, tested head `c38ef9e50d131004ac3e34833aa7fb5a8d020850`  
-**Prototype verification:** 194 application tests passed; 8 isolated encryption/key-store tests passed; real Electron async safeStorage/Windows DPAPI round-trip passed; Windows x64 installer built successfully.  
+**Prototype CI:** Windows workflow run #1015, tested head `e9c27487405e59070096827aeb6e8afb9c8d7980`  
+**Prototype verification:** 194 application tests passed; 25 isolated encryption, backup, restore, recovery and migration tests passed; Electron 45 native-module smoke test passed; real Electron async safeStorage/Windows DPAPI round-trip passed; Windows x64 installer built successfully.  
+**Installer artifact:** ID `16409452074`, 130,382,640 bytes; SHA-256 `c6619580ecc2aae02a5ad13b2a90a3dff4b0f803aa2ed46e2bacb526a4cc106a`. Unsigned.  
 **Current desktop baseline:** Electron 45.6.0, Node 22, better-sqlite3 13.2.0, SQLite WAL mode, schema version 29.
 
 ## Objective
@@ -12,11 +13,12 @@ Protect the SQLite database and every backup against offline copying or casual i
 
 ## Compatibility assessment
 
-- `better-sqlite3-multiple-ciphers@13.2.0` advertises Windows x64 prebuilds and Electron 35+/Node 22+ support. The package was installed and its native module passed isolated Windows CI tests under the Node 22 runner; the full app still uses the original `better-sqlite3` dependency.
+- `better-sqlite3-multiple-ciphers@13.2.0` advertises Windows x64 prebuilds and Electron 35+/Node 22+ support. Its native module passed isolated Windows Node 22 tests and a separate Electron 45.6.0 runtime smoke test that created an encrypted database, backed it up, restored it, and read it back. The production app still uses the original `better-sqlite3` dependency; the cipher module remains isolated under `security-prototype` and is not included in the production app package.
 - The prototype selects the `chacha20` cipher (sqleet ChaCha20-Poly1305). SQLite3 Multiple Ciphers documents this authenticated cipher as its recommended default. The prototype explicitly sets the cipher before applying a 32-byte random key using the library's binary `.key(Buffer)` API.
-- The prototype verifies database creation, encrypted file header, correct-key reopen, wrong-key rejection, and WAL recovery. It does not yet migrate or open the production Shekh Stock database.
+- The prototype verifies database creation, encrypted file header, correct-key reopen, wrong-key rejection, WAL recovery, `VACUUM INTO` encrypted backup, restore rollback, and plaintext SQLite unreadability. It also converts a representative plaintext schema-v29 test database copy using `.rekey(Buffer)`, preserving sample rows, indexes and triggers while leaving the original file unchanged. This is not yet a migration of a real Shekh Stock user database.
 - Electron 45 deprecates synchronous safeStorage methods. Any production key wrapper must use `isAsyncEncryptionAvailable()`, `encryptStringAsync()`, and `decryptStringAsync()`. On Windows, safeStorage uses DPAPI and protects against other Windows users, but not malware or other processes running as the same Windows user.
-- An isolated key-store helper demonstrates 256-bit key creation, protected ciphertext persistence, restart recovery, re-encryption handling, and fail-closed behavior for missing/corrupt keys. Its unit tests use a fake safeStorage provider. A separate Windows CI smoke test also launched Electron 45.6.0, confirmed async safeStorage availability, encrypted/decrypted a random key using Windows DPAPI, and reopened the same protected key through the helper.
+- An isolated key-store helper demonstrates 256-bit key creation, protected ciphertext persistence, restart recovery, re-encryption handling, and fail-closed behavior for missing/corrupt keys. Its unit tests use a fake safeStorage provider. A Windows CI smoke test launched Electron 45.6.0, confirmed async safeStorage availability, encrypted/decrypted a random key using Windows DPAPI, and reopened the same protected key through the helper.
+- The owner recovery prototype wraps the database key with HKDF-SHA256 and AES-256-GCM. The recovery secret is 32 random bytes represented as a 43-character base64url code; the recovery record contains only wrapped key material. Tests verify wrong-code rejection, tamper rejection, and simulated restore to a fresh host profile. This is a simulation on CI, not a physical second-PC recovery test.
 - The database currently uses WAL. Migration, checkpointing, backup, restore, and shutdown must account for the main database plus WAL/SHM sidecars. Never copy only the main DB file while an uncheckpointed WAL may contain committed data.
 
 ## Proposed key architecture
@@ -66,6 +68,38 @@ The current desktop branch opens a local SQLite file under each Windows user's a
 - Actual Electron safeStorage/DPAPI integration is tested in a running Windows Electron process.
 - Windows x64 installer rebuilds with the encrypted native dependency packaged correctly under ASAR.
 - Full automated suite plus real Electron/SQLite integration tests pass.
+
+## Prototype results and boundaries
+
+The isolated prototype currently covers:
+
+- Authenticated ChaCha20-Poly1305 encrypted SQLite creation, correct-key reopen, wrong-key rejection and encrypted WAL recovery.
+- Encrypted backup using `VACUUM INTO`, with an encrypted-header check, integrity/foreign-key checks, and rejection of plaintext fallback.
+- Encrypted restore using a staged copy, verification before replacement, rollback after a simulated interrupted rename, and refusal when either source or destination has WAL/SHM sidecars.
+- Owner recovery-code wrapping and a simulated replacement-host restore.
+- Plaintext-to-encrypted conversion of a copied schema-v29 sample database using `.rekey(Buffer)`; original plaintext source remains untouched. Indexes, triggers and sample rows are verified.
+- Cleanup of recognized orphaned migration staging files left by an interrupted conversion.
+- Electron 45.6.0 native-module runtime test and real async safeStorage/DPAPI round-trip on Windows CI.
+
+The 25 prototype tests are separate from the 194 application regression tests. CI does not run these prototype helpers against the live app database.
+
+## Production integration still required
+
+1. Decide and implement the central offline host/client architecture first. The host must own the one encrypted database and its key; shop clients must not receive the database key or open the SQLite file directly.
+2. Add a single-instance/migration lock before key creation, startup cleanup, migration, backup and restore.
+3. Move the encrypted driver, key-store and backup provider into the production app, rebuild/package the native module under Electron ASAR, and test the packaged installer itself. The current smoke test loads the module from the isolated prototype folder, not from the installed production app.
+4. Replace every plaintext backup path: automatic daily backups, manual export, pre-import/pre-migration safety backups, and restore pre-backup. Current source still contains direct `database.backup()` calls and plaintext `verifySQLiteBackup()`.
+5. Persist a recovery record with each encrypted backup while keeping the recovery code separate from the backup drive. Add owner UI to export/print the recovery code, confirm it has been saved, and restore on a replacement Windows host.
+6. Build a journaled, crash-safe production migration that preserves the original DB, verifies all business-table counts and constraints, atomically swaps the encrypted DB, and can recover after power loss at every step.
+7. Keep temporary plaintext conversion copies in a tightly ACL-restricted user-data staging folder. Startup must clean orphaned staging files only after acquiring the single-instance lock. Enable BitLocker/Device Encryption before migration where possible: deleting a plaintext temp file on an SSD is not a guarantee that old flash cells or unallocated blocks are physically erased.
+8. Test real power loss, disk full, locked files, corrupt backup, wrong/missing recovery code, full database scale, and restore to a separate Windows profile and physical replacement PC.
+
+## Important non-goals
+
+- The current app is still plaintext at rest. The prototype is not an app-level encryption release.
+- The Windows installer built by these workflows is the existing non-encrypted app installer and is not code-signed.
+- A passing smoke test does not prove resistance to malware running as the same Windows user or a fully compromised Windows host.
+- The central offline multi-shop server/client service has not yet been implemented.
 
 ## Important limitations
 
