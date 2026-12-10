@@ -196,3 +196,38 @@ test("interrupted encrypted restore rolls back the original destination", async 
     key.fill(0);
   });
 });
+
+
+test("owner recovery record plus encrypted backup restores on a fresh host profile", async () => {
+  const { wrapDatabaseKey, unwrapDatabaseKey } = require("./recovery-key.cjs");
+  await withTempDirectory(async directory => {
+    const hostAKey = crypto.randomBytes(32);
+    const { recoveryCode, record } = wrapDatabaseKey(hostAKey);
+    const hostADatabase = path.join(directory, "host-a.sqlite");
+    const encryptedBackup = path.join(directory, "external-drive", "Shekh-Stock-Backup.sqlite");
+    const recoveryRecordPath = path.join(directory, "separate-recovery", "database-key-recovery.json");
+    const hostBDatabase = path.join(directory, "host-b", "shekh-stock.sqlite");
+
+    const hostA = createEncryptedDb(hostADatabase, hostAKey, "CROSS-HOST-RESTORE");
+    await backupEncryptedDatabase({ database:hostA, key:hostAKey, destinationPath:encryptedBackup });
+    hostA.close();
+    await fs.mkdir(path.dirname(recoveryRecordPath), { recursive:true });
+    await fs.writeFile(recoveryRecordPath, JSON.stringify(record), { mode:0o600 });
+
+    // Simulate recovery on another Windows profile/PC: only the owner-held
+    // recovery code and the exported encrypted record are available.
+    const importedRecord = JSON.parse(await fs.readFile(recoveryRecordPath, "utf8"));
+    const hostBKey = unwrapDatabaseKey(importedRecord, recoveryCode);
+    assert.deepEqual(hostBKey, hostAKey);
+    await restoreEncryptedDatabaseFile({
+      sourcePath:encryptedBackup,
+      destinationPath:hostBDatabase,
+      key:hostBKey
+    });
+    const hostB = openEncrypted(hostBDatabase, hostBKey, { readonly:true, fileMustExist:true });
+    assert.equal(hostB.prepare("SELECT sku FROM stock_probe").get().sku, "CROSS-HOST-RESTORE");
+    hostB.close();
+    hostAKey.fill(0);
+    hostBKey.fill(0);
+  });
+});
