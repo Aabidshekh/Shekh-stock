@@ -2,10 +2,10 @@
 
 ## Latest verified build — 10 December 2026
 
-- [x] Windows CI run #1034 passed on `desktop-foundation` commit `4e7b83af58292666d3d9619d5e61ab322195b637`.
-- [x] **203/203 automated tests passed** (0 failures); dependency advisory review reported **0 vulnerabilities**.
+- [x] Windows CI run #1038 passed on code commit `02209f3cda57ac15d467a08dbddf166725695b07` on `desktop-foundation`; documentation-only commits follow.
+- [x] **207/207 automated tests passed** (0 failures); dependency advisory review reported **0 vulnerabilities**.
 - [x] Isolated encryption prototype suite passed **25/25 tests**, including encrypted SQLite/WAL, wrong-key rejection, backup/recovery and Windows DPAPI key-store round-trip. This is prototype verification only; production database encryption is not integrated.
-- [x] Windows x64 NSIS installer built and uploaded as artifact `16439161790` (130,383,355 bytes; 14-day retention).
+- [x] Windows x64 NSIS installer built and uploaded as artifact `16439728083` (130,385,081 bytes; 14-day retention).
 - [x] Browser smoke run #324 passed on commit `ce2a7d88f0b3795a0268e9738739f40fc4f08151`: isolated sample-data demo, demo-only reset, no desktop bridge, navigation across 23 sections and 12 page screenshots.
 - [ ] Real Windows owner acceptance remains outstanding: install/first-run, offline persistence, second-drive backup/restore, separate shop logins, scanner and both physical label sizes.
 - Installer is unsigned because no code-signing certificate is configured.
@@ -150,7 +150,7 @@
 - [x] Refuse to activate demo mode when the Electron preload bridge is present; package the bootstrap script with the Windows app without enabling demo mode there.
 - [x] Add Node regression tests for namespace isolation, reset, banner and Electron guard; local check passed 4/4.
 - [x] Chromium browser smoke run #324 passed the demo initialization and reset checks.
-- [ ] Windows build run #1038 must pass before this change is considered build-verified.
+- [x] Windows build run #1038 passed: 207/207 application tests, 25/25 isolated encryption prototype tests, 0 dependency vulnerabilities, and Windows installer artifact `16439728083`.
 - [ ] Verify the public demo deployment and its URL; repository Pages settings/deployment have not yet been confirmed.
 - [ ] Review the demo on a real phone/browser. This mode uses browser compatibility workflows and sample data only; it does not simulate the installed SQLite backend, physical barcode scanner or label printer.
 
