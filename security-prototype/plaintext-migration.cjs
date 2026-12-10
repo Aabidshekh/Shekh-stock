@@ -73,4 +73,27 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
   }
 }
 
-module.exports = { encryptPlaintextDatabaseCopy };
+async function cleanupOrphanedMigrationStaging({ destinationPath, fileSystem = fs }) {
+  if (typeof destinationPath !== "string" || !path.isAbsolute(destinationPath)) {
+    throw new Error("An absolute database destination path is required.");
+  }
+  const directory = path.dirname(path.resolve(destinationPath));
+  const prefix = path.basename(destinationPath) + ".migration-staging-";
+  let entries;
+  try { entries = await fileSystem.readdir(directory, { withFileTypes:true }); }
+  catch (error) {
+    if (error.code === "ENOENT") return 0;
+    throw error;
+  }
+  let removed = 0;
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.startsWith(prefix)) continue;
+    const suffix = entry.name.slice(prefix.length);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(suffix)) continue;
+    await fileSystem.unlink(path.join(directory, entry.name));
+    removed += 1;
+  }
+  return removed;
+}
+
+module.exports = { encryptPlaintextDatabaseCopy, cleanupOrphanedMigrationStaging };
