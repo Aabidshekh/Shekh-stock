@@ -46,7 +46,7 @@ test("encrypted SQLite database reopens with its 256-bit key and rejects a wrong
     db.close();
 
     const header = fs.readFileSync(filePath).subarray(0, 16).toString("binary");
-    assert.notEqual(header, "SQLite format 3\\0", "database file must not expose the plaintext SQLite header");
+    assert.notEqual(header, "SQLite format 3\0", "database file must not expose the plaintext SQLite header");
 
     const reopened = openEncrypted(filePath, key, { fileMustExist:true });
     assert.equal(reopened.prepare("SELECT value FROM probe WHERE id=1").get().value,
@@ -94,7 +94,7 @@ test("SQLite backup API preserves encryption and remains unreadable without the 
     db.close();
 
     const header = fs.readFileSync(backupPath).subarray(0, 16).toString("binary");
-    assert.notEqual(header, "SQLite format 3\\0",
+    assert.notEqual(header, "SQLite format 3\0",
       "backup API must not silently produce a plaintext SQLite database");
 
     const restored = openEncrypted(backupPath, key, { fileMustExist:true });
