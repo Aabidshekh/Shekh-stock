@@ -7,6 +7,7 @@ on:
       - desktop-foundation
     paths:
       - "index.html"
+      - "demo-mode.js"
       - "electron/**"
       - "tests/**"
       - "security-prototype/**"
