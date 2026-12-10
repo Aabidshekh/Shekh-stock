@@ -1152,6 +1152,7 @@ body.ss-desktop-mode #adjustment .panel:has(#adjustRows){display:none!important}
 <script>
 (function(){
   function start(){
+    if(window.SHEKH_DEMO_MODE){document.body.classList.add("ss-authenticated");return;}
     if(window.shekhDesktop)document.body.classList.add("ss-desktop-mode");
     const root=document.createElement("div");
     root.className="ss-auth-overlay";
@@ -2366,7 +2367,16 @@ body.ss-desktop-mode #sales .sqlite-sale-status{margin:10px 2px 0;font-size:12px
 const SHEKH_DEMO_MODE=new URLSearchParams(window.location.search).get("demo")==="1";
 const KEY=SHEKH_DEMO_MODE?"shekh-stock-demo-v1":"shekh-stock-v3";
 const ACTIVE_LOCATION_KEY=SHEKH_DEMO_MODE?"shekh-stock-demo-active-location":"shekh-stock-active-location";
-if(SHEKH_DEMO_MODE)document.body.classList.add("ss-demo-mode");
+if(SHEKH_DEMO_MODE){
+ document.body.classList.add("ss-demo-mode");
+ window.SHEKH_DEMO_MODE=true;
+ const style=document.createElement("style");
+ style.textContent=".ss-demo-banner{position:sticky;top:0;z-index:99990;padding:9px 14px;text-align:center;background:#fff4d6;border-bottom:1px solid #f2d58b;color:#704b00;font:700 12px/1.4 Inter,Segoe UI,sans-serif}.ss-demo-banner span{font-weight:500;margin-left:6px}";
+ document.head.appendChild(style);
+ const banner=document.createElement("div");banner.className="ss-demo-banner";banner.textContent="DEMO MODE — Sample data only";
+ const note=document.createElement("span");note.textContent="Changes are saved only in this browser demo and never reach your real shop database.";
+ banner.appendChild(note);document.body.insertBefore(banner,document.body.firstChild);
+}
 let db;
 try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!db&&SHEKH_DEMO_MODE){
