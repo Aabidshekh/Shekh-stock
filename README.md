@@ -55,6 +55,14 @@ Latest verified Windows build and code-side test baseline:
 
 Automated CI and browser smoke tests do not replace real Windows PC acceptance. The remaining release gates are real-PC installation/first-run, offline restart persistence, second-drive backup and restore, two-shop staff isolation, and physical barcode scanner/label-printer verification. Keep development on `desktop-foundation`; do not merge into `main` without explicit owner approval.
 
+## Browser demo — sample data only
+
+- Serve the repository root over HTTP (for example, `python -m http.server 4173`) and open `http://localhost:4173/demo.html`.
+- The demo starts the browser compatibility UI with sample products, stock, IMEIs and sales. It uses a dedicated `shekh-stock-demo-v1:` storage namespace and cannot read, overwrite or clear the normal browser app's storage keys.
+- Use the visible **Reset demo** control to clear only demo data and reload the sample dataset.
+- The demo does not connect to the installed Windows SQLite database, a shop server, physical barcode scanners or label printers. Do not enter real customer or shop data.
+- A public demo URL has not yet been verified from the `desktop-foundation` branch. Keep `main` unchanged until the owner explicitly approves a release/deployment change.
+
 ## Build on Windows
 
 1. Install Node.js 22.
