@@ -447,10 +447,10 @@ test("duplicate IMEI values are rejected by the database", () => {
   db.close();
 });
 
-test("database migrations reach version 29 and app data survives reopening", () => {
+test("database migrations reach version 30 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion, 29);
+  assert.equal(opened.schemaVersion, 30);
   opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
   opened.close();
   opened=openDatabase(folder);
@@ -621,7 +621,7 @@ test("renderer escapes imported identifiers before inserting them into HTML", ()
   assert.equal(renderer.includes("onclick=\"printInvoice('${savedSale.id}')\""),false);
 });
 
-test("schema version 5 upgrades to version 29 without losing existing locations or invoice fields", () => {
+test("schema version 5 upgrades to version 30 without losing existing locations or invoice fields", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-v5-upgrade-"));
   const file=path.join(folder,"shekh-stock.sqlite");
   const legacy=new Database(file);
@@ -641,7 +641,7 @@ test("schema version 5 upgrades to version 29 without losing existing locations 
   legacy.close();
 
   const upgraded=openDatabase(folder);
-  assert.equal(upgraded.schemaVersion, 29);
+  assert.equal(upgraded.schemaVersion, 30);
   assert.equal(upgraded.db.prepare("SELECT name FROM locations WHERE id='legacy-shop'").get().name,"Legacy Shop");
   const purchaseColumns=upgraded.db.pragma("table_info(purchases)").map(column=>column.name);
   assert.ok(purchaseColumns.includes("idempotency_key"));
@@ -741,6 +741,32 @@ test("sales consume FIFO batches by default and honor an explicit batch choice",
   assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(firstBatch).quantity_remaining,1);
   assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(secondBatch).quantity_remaining,2);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,3);
+  db.close();
+});
+
+
+test("sale retry replays the original invoice after FIFO stock has moved to a different batch", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('p1','Charger','accessory',0)").run();
+  const commerce=createCommerceService(db,auth);
+  const first=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",idempotencyKey:"retry-purchase-a",items:[{productId:"p1",quantity:1,unitCostMinor:1000,unitSellingPriceMinor:1500}]});
+  const second=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier B",idempotencyKey:"retry-purchase-b",items:[{productId:"p1",quantity:2,unitCostMinor:2000,unitSellingPriceMinor:2500}]});
+  const firstBatch=db.prepare("SELECT batch_id FROM purchase_items WHERE purchase_id=?").get(first.purchaseId).batch_id;
+  const secondBatch=db.prepare("SELECT batch_id FROM purchase_items WHERE purchase_id=?").get(second.purchaseId).batch_id;
+  const saleInput={locationId:"shop-a",idempotencyKey:"sale-retry-after-timeout",items:[{productId:"p1",quantity:1}]};
+  const original=commerce.createSale(owner,saleInput);
+  assert.equal(db.prepare("SELECT unit_price_minor FROM sale_items WHERE sale_id=?").get(original.saleId).unit_price_minor,1500);
+  const replay=commerce.createSale(owner,saleInput);
+  assert.equal(replay.replayed,true);
+  assert.equal(replay.saleId,original.saleId);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sales").get().n,1);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(firstBatch).quantity_remaining,0);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(secondBatch).quantity_remaining,2);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,2);
+  assert.throws(()=>commerce.createSale(owner,{...saleInput,items:[{productId:"p1",quantity:2}]}),/already used for a different sale/i);
   db.close();
 });
 
