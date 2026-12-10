@@ -24,6 +24,7 @@
     "npmRebuild": true,
     "files": [
       "index.html",
+      "demo-mode.js",
       "manifest.webmanifest",
       "icon-192.png",
       "icon-512.png",
