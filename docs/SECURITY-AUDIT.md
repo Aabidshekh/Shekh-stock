@@ -60,3 +60,9 @@ The #979 Windows workflow passed all 194 automated tests, reported zero known np
 ## Follow-up verification: persistent login throttling
 
 Schema version 29 adds a `login_attempts` table keyed to existing user IDs. Regression tests cover lockout persistence after recreating the auth service/database connection, lock expiry reset, successful-login cleanup, and the absence of rows for unknown usernames. All 194 tests passed in workflow run #979.
+
+## Follow-up: isolated encryption prototype
+
+Windows CI workflow run #989 passed the existing 194-test application suite, 8 isolated encryption/key-store prototype tests, dependency audit, and Windows x64 installer build. The prototype uses `better-sqlite3-multiple-ciphers@13.2.0` with the ChaCha20-Poly1305 (`chacha20`) cipher and verifies correct-key reopen, wrong-key rejection, WAL recovery, and fail-closed key-file behavior. The key-store tests use a fake safeStorage provider; they do not yet prove real Electron DPAPI operation.
+
+**No production database encryption has been enabled.** The prototype is separate from the app's existing SQLite driver. The current backup method and centralized multi-shop host architecture still need a dedicated encryption-aware design. In particular, a per-Windows-user DPAPI key is not directly portable between shop PCs. The existing database and backup flow remain unchanged until migration, backup/restore, and cross-host recovery are fully verified.
