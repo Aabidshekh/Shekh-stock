@@ -231,3 +231,28 @@ test("owner recovery record plus encrypted backup restores on a fresh host profi
     hostBKey.fill(0);
   });
 });
+
+
+test("restore refuses a destination with stale WAL/SHM sidecars", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const sourcePath = path.join(directory, "source.sqlite");
+    const backupPath = path.join(directory, "backup.sqlite");
+    const destinationPath = path.join(directory, "live.sqlite");
+    const source = createEncryptedDb(sourcePath, key, "NEW-SKU");
+    await backupEncryptedDatabase({ database:source, key, destinationPath:backupPath });
+    source.close();
+    const live = createEncryptedDb(destinationPath, key, "OLD-SKU");
+    live.close();
+    const originalBytes = await fs.readFile(destinationPath);
+    await fs.writeFile(destinationPath + "-wal", "stale-wal-marker");
+
+    await assert.rejects(
+      restoreEncryptedDatabaseFile({ sourcePath:backupPath, destinationPath, key }),
+      /sidecar/i
+    );
+    assert.deepEqual(await fs.readFile(destinationPath), originalBytes);
+    assert.equal(await fs.readFile(destinationPath + "-wal", "utf8"), "stale-wal-marker");
+    key.fill(0);
+  });
+});
