@@ -136,3 +136,63 @@ test("backup refuses overwrite and refuses plaintext fallback", async () => {
     key.fill(0);
   });
 });
+
+
+test("interrupted encrypted backup removes its partial file and publishes no final backup", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const sourcePath = path.join(directory, "source.sqlite");
+    const destinationPath = path.join(directory, "failed.sqlite");
+    const source = createEncryptedDb(sourcePath, key, "INTERRUPT-SKU");
+    const failingFileSystem = {
+      ...fs,
+      async rename(from, to) {
+        if (to === destinationPath) throw new Error("simulated disk rename failure");
+        return fs.rename(from, to);
+      }
+    };
+    await assert.rejects(
+      backupEncryptedDatabase({ database:source, key, destinationPath, fileSystem:failingFileSystem }),
+      /simulated disk rename failure/
+    );
+    await assert.rejects(fs.access(destinationPath));
+    const leftovers = (await fs.readdir(directory)).filter(name => name.includes(".partial-"));
+    assert.deepEqual(leftovers, []);
+    source.close();
+    key.fill(0);
+  });
+});
+
+test("interrupted encrypted restore rolls back the original destination", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const sourcePath = path.join(directory, "source.sqlite");
+    const backupPath = path.join(directory, "backup.sqlite");
+    const destinationPath = path.join(directory, "live.sqlite");
+    const source = createEncryptedDb(sourcePath, key, "NEW-SKU");
+    await backupEncryptedDatabase({ database:source, key, destinationPath:backupPath });
+    source.close();
+    const live = createEncryptedDb(destinationPath, key, "OLD-LIVE-SKU");
+    live.close();
+
+    let failedInstall = false;
+    const failingFileSystem = {
+      ...fs,
+      async rename(from, to) {
+        if (to === destinationPath && from.includes(".restore-") && !failedInstall) {
+          failedInstall = true;
+          throw new Error("simulated install rename failure");
+        }
+        return fs.rename(from, to);
+      }
+    };
+    await assert.rejects(
+      restoreEncryptedDatabaseFile({ sourcePath:backupPath, destinationPath, key, fileSystem:failingFileSystem }),
+      /simulated install rename failure/
+    );
+    const unchanged = openEncrypted(destinationPath, key, { readonly:true, fileMustExist:true });
+    assert.equal(unchanged.prepare("SELECT sku FROM stock_probe").get().sku, "OLD-LIVE-SKU");
+    unchanged.close();
+    key.fill(0);
+  });
+});
