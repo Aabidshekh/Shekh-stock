@@ -63,6 +63,13 @@ Automated CI and browser smoke tests do not replace real Windows PC acceptance. 
 - The demo does not connect to the installed Windows SQLite database, a shop server, physical barcode scanners or label printers. Do not enter real customer or shop data.
 - A public demo URL has not yet been verified from the `desktop-foundation` branch. Keep `main` unchanged until the owner explicitly approves a release/deployment change.
 
+## Three-shop shared database — production gate
+
+- The current Windows build opens a local SQLite database on the PC where it is installed. Installing separate copies on three shop PCs would create separate databases, not one shared stock ledger.
+- A secure central-host/private-LAN architecture is documented, but the host server, device pairing and remote shop-client transport are **not implemented yet**.
+- Do not deploy separate copies at all three shops and assume stock will synchronize. The shared-host phase must pass authentication, shop-scope, simultaneous transaction, network-loss, backup and restore tests first.
+- The offline-write policy for shop clients is still awaiting the owner's decision; the safe default is to pause client-side stock changes while the host is unreachable rather than create conflicting local ledgers.
+
 ## Build on Windows
 
 1. Install Node.js 22.
