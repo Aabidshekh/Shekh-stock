@@ -2,24 +2,23 @@
 
 ## Current verified snapshot — 10 December 2026
 
-- Latest verified Windows product-code run: #1034, commit `4e7b83af58292666d3d9619d5e61ab322195b637` on `desktop-foundation`; `main` remains unchanged.
-- Windows CI run #1034 succeeded: **203/203 automated tests passed**, 0 failures; dependency advisory review reported **0 vulnerabilities**.
+- Latest verified Windows product-code run: #1038, code commit `02209f3cda57ac15d467a08dbddf166725695b07` on `desktop-foundation`; documentation-only commits follow and `main` remains unchanged.
+- Windows CI run #1038 succeeded: **207/207 automated tests passed**, 0 failures; dependency advisory review reported **0 vulnerabilities**.
 - Isolated encryption prototype suite passed **25/25 tests**, and Windows Electron native SQLite/DPAPI smoke checks passed. Production encryption remains unintegrated.
-- Windows x64 NSIS installer artifact `16439161790` uploaded (130,383,355 bytes; 14-day retention).
+- Windows x64 NSIS installer artifact `16439728083` uploaded (130,385,081 bytes; 14-day retention).
 - Browser smoke run #324 passed on commit `ce2a7d88f0b3795a0268e9738739f40fc4f08151`, including isolated browser demo data/reset, no desktop bridge, navigation across 23 sections and 12 page screenshots.
-- Browser demo implementation is now present on the branch; Windows build run #1038 is the verification gate for packaging the demo bootstrap.
+- Browser demo bootstrap is included in the Windows package but deliberately does not activate when the Electron bridge is present. Public Pages deployment/URL and real phone-browser review remain unverified.
 - Installer remains unsigned because no code-signing certificate is configured.
 - Real Windows PC acceptance remains required for first-run, offline persistence, second-drive backup/restore, two-shop staff isolation, and physical scanner/printer operation.
 - Older verification entries below are historical snapshots; this section is the current baseline.
 
 Current branch: `desktop-foundation`  
-Latest verified Windows product-code build: run #1034  
-Latest successful browser smoke test: run #324  
-Current in-progress Windows verification for browser-demo code: run #1038
+Latest verified Windows product-code build: run #1038  
+Latest successful browser smoke test: run #324
 
 ## Release baseline
 
-- Latest verified Windows CI run #1034 completed successfully: **203/203 automated tests passed**, dependency advisory review reported **0 vulnerabilities**, and the Windows x64 NSIS installer was built and uploaded as artifact `16439161790` (14-day retention). The installer is unsigned because no code-signing certificate is configured.
+- Latest verified Windows CI run #1038 completed successfully: **207/207 automated tests passed**, dependency advisory review reported **0 vulnerabilities**, and the Windows x64 NSIS installer was built and uploaded as artifact `16439728083` (14-day retention). The installer is unsigned because no code-signing certificate is configured.
 - Latest browser smoke run #324 completed successfully: isolated demo storage, sample data, demo reset and no Electron bridge passed; navigation across 23 sections passed and 12 major page designs were captured for review.
 - A shared modern styling pass was added for operational page headings, forms, cards, tables and responsive layouts, with guided numbered step headers added to purchase, transfer, stock-out, return, damage, replacement, supplier payment, stock adjustment, barcode, location, category and staff workflows. Dashboard styling remains excluded; the approved Sale, Product List and Add Product layouts are preserved. This is the shared visual baseline, not a claim that real-PC acceptance or every future page-specific refinement is complete.
 - Browser smoke run #290 completed successfully. It covers protected navigation, normalized Stock In barcode/IMEI entry, product creation/editing, batch-barcode sale scanning, mobile opening stock, barcode labels, location-scoped category CRUD, supplier directory, dashboard/report SQLite summaries, desktop transaction cutover and catalog hydration after restore.
