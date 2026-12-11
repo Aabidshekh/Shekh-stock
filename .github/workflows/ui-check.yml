@@ -550,6 +550,113 @@ jobs:
             };
           });
           if (Object.values(desktopCutover).some(value => value !== true)) throw new Error('Desktop SQLite workspace cutover is incomplete: ' + JSON.stringify(desktopCutover));
+
+          // Exercise the normalized desktop Stock Out and Customer Return forms through their
+          // renderer bindings. The bridge below is an in-memory service fake; DB correctness
+          // remains covered by the dedicated Node integration suite.
+          await page.evaluate(async () => {
+            window.__stockOutCalls = [];
+            window.__returnCalls = [];
+            window.__returnableQty = 3;
+            Object.assign(window.shekhDesktop, {
+              getLocations: async () => [{ id: 'test-shop-1', name: 'Shop 1', type: 'shop' }],
+              getProducts: async () => [
+                { id: 'scan-accessory', name: 'CI Scan Accessory', product_type: 'accessory' },
+                { id: 'scan-mobile', name: 'CI Scan Mobile', product_type: 'mobile' }
+              ],
+              getAvailableBatches: async ({ filters }) => filters.productId === 'scan-accessory'
+                ? [{ id: 'batch-old-price', batchNumber: 'OLD-PRICE', quantityRemaining: 3 }]
+                : [],
+              getAvailableDevices: async ({ filters }) => filters.productId === 'scan-mobile'
+                ? [{ id: 'device-ci-1', imei: '356789012345678', product_name: 'CI Scan Mobile' }]
+                : [],
+              createStockOut: async ({ stockOut }) => {
+                window.__stockOutCalls.push(structuredClone(stockOut));
+                return { totalUnits: stockOut.items.reduce((sum, item) => sum + item.quantity, 0), costMinor: 10000 };
+              },
+              getSalesHistory: async () => [{ id: 'sale-ci-1', invoice_number: 'CI-INV-001', customer_name: 'CI Customer', location_name: 'Shop 1' }],
+              getSaleDetails: async () => ({
+                sale: { id: 'sale-ci-1', invoice_number: 'CI-INV-001' },
+                items: [{
+                  id: 'sale-item-ci-1', product_id: 'scan-accessory', product_name: 'CI Scan Accessory',
+                  quantity: 3, returnable_quantity: window.__returnableQty, device_id: null
+                }]
+              }),
+              createReturn: async ({ return: customerReturn }) => {
+                window.__returnCalls.push(structuredClone(customerReturn));
+                const item = customerReturn.items[0];
+                window.__returnableQty -= item.quantity;
+                return { returnNumber: 'RET-CI-' + window.__returnCalls.length, damagedItemCount: item.condition === 'damaged' ? item.quantity : 0 };
+              },
+              getOperationalHistory: async () => ({ customerReturns: [], purchaseReturns: [], damages: [], stockOuts: [], transfers: [], adjustments: [], replacements: [], counts: {} }),
+              getInventoryOverview: async () => []
+            });
+            await bindNormalizedStockOut();
+            await bindNormalizedCustomerReturn();
+          });
+          await page.evaluate(() => show('stockout'));
+          await page.locator('#sqliteOutReason').fill('CI stock-out verification');
+          await page.locator('#sqliteOutNote').fill('Accessory FIFO removal');
+          await page.locator('#sqliteOutQty').fill('2');
+          await page.locator('#sqliteStockOutForm button[type="submit"]').click();
+          await page.waitForFunction(() => window.__stockOutCalls?.length === 1);
+          const fifoStockOut = await page.evaluate(() => window.__stockOutCalls[0]);
+          if (fifoStockOut.locationId !== 'test-shop-1' || fifoStockOut.removalMethod !== 'fifo' ||
+              fifoStockOut.items?.[0]?.productId !== 'scan-accessory' || fifoStockOut.items[0].quantity !== 2 ||
+              !fifoStockOut.reason.includes('CI stock-out')) {
+            throw new Error('Normalized FIFO Stock Out did not submit the expected location/product/quantity: ' + JSON.stringify(fifoStockOut));
+          }
+          await setSelect('#sqliteOutMethod', 'manual');
+          await page.waitForFunction(() => Array.from(document.querySelector('#sqliteOutBatch').options).some(option => option.value === 'batch-old-price'));
+          await setSelect('#sqliteOutBatch', 'batch-old-price');
+          await page.locator('#sqliteOutQty').fill('1');
+          await page.locator('#sqliteStockOutForm button[type="submit"]').click();
+          await page.waitForFunction(() => window.__stockOutCalls?.length === 2);
+          const manualStockOut = await page.evaluate(() => window.__stockOutCalls[1]);
+          if (manualStockOut.removalMethod !== 'manual' || manualStockOut.items?.[0]?.batchId !== 'batch-old-price' || manualStockOut.items[0].quantity !== 1) {
+            throw new Error('Normalized manual-batch Stock Out did not submit the selected batch: ' + JSON.stringify(manualStockOut));
+          }
+          await setSelect('#sqliteOutProduct', 'scan-mobile');
+          await page.waitForFunction(() => Array.from(document.querySelector('#sqliteOutImeis').options).some(option => option.value === 'device-ci-1'));
+          await page.locator('#sqliteOutImeis').selectOption('device-ci-1');
+          await page.locator('#sqliteOutReason').fill('CI mobile IMEI stock-out');
+          await page.locator('#sqliteStockOutForm button[type="submit"]').click();
+          await page.waitForFunction(() => window.__stockOutCalls?.length === 3);
+          const mobileStockOut = await page.evaluate(() => window.__stockOutCalls[2]);
+          if (mobileStockOut.items?.[0]?.deviceIds?.[0] !== 'device-ci-1' || mobileStockOut.items[0].quantity !== 1) {
+            throw new Error('Normalized mobile Stock Out did not submit the selected IMEI device: ' + JSON.stringify(mobileStockOut));
+          }
+          console.log('NORMALIZED STOCK-OUT UI TEST PASSED: accessory FIFO, manual batch and exact mobile IMEI submissions.');
+
+          await page.evaluate(() => show('returns'));
+          await setSelect('#sqliteReturnSale', 'sale-ci-1');
+          await page.waitForFunction(() => Array.from(document.querySelector('#sqliteReturnSaleItem').options).some(option => option.value === 'sale-item-ci-1'));
+          await setSelect('#sqliteReturnSaleItem', 'sale-item-ci-1');
+          await page.locator('#sqliteCustomerReturnReason').fill('CI good-condition return');
+          await setSelect('#sqliteReturnCondition', 'good');
+          await page.locator('#sqliteCustomerReturnForm button[type="submit"]').click();
+          await page.waitForFunction(() => window.__returnCalls?.length === 1);
+          const goodReturn = await page.evaluate(() => window.__returnCalls[0]);
+          if (goodReturn.saleId !== 'sale-ci-1' || goodReturn.items?.[0]?.saleItemId !== 'sale-item-ci-1' ||
+              goodReturn.items[0].condition !== 'good' || goodReturn.items[0].quantity !== 1 ||
+              !(await page.locator('#sqliteCustomerReturnStatus').innerText()).includes('Good item returned')) {
+            throw new Error('Normalized good-condition customer return failed: ' + JSON.stringify(goodReturn));
+          }
+          await setSelect('#sqliteReturnSale', 'sale-ci-1');
+          await page.waitForFunction(() => Array.from(document.querySelector('#sqliteReturnSaleItem').options).some(option => option.value === 'sale-item-ci-1'));
+          await setSelect('#sqliteReturnSaleItem', 'sale-item-ci-1');
+          await page.locator('#sqliteCustomerReturnReason').fill('CI damaged-condition return');
+          await setSelect('#sqliteReturnCondition', 'damaged');
+          await page.locator('#sqliteCustomerReturnForm button[type="submit"]').click();
+          await page.waitForFunction(() => window.__returnCalls?.length === 2);
+          const damagedReturn = await page.evaluate(() => window.__returnCalls[1]);
+          if (damagedReturn.saleId !== 'sale-ci-1' || damagedReturn.items?.[0]?.condition !== 'damaged' ||
+              damagedReturn.items[0].quantity !== 1 ||
+              !(await page.locator('#sqliteCustomerReturnStatus').innerText()).includes('Damaged item recorded separately')) {
+            throw new Error('Normalized damaged-condition customer return failed: ' + JSON.stringify(damagedReturn));
+          }
+          console.log('NORMALIZED CUSTOMER RETURN UI TEST PASSED: original invoice linkage and good/damaged condition submissions.');
+
           await page.evaluate(() => show('stock'));
           const stockRedirect = await page.locator('main section.active').getAttribute('id');
           await page.evaluate(() => show('history'));
