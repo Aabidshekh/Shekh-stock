@@ -213,7 +213,7 @@ jobs:
             await navButton.click();
             await page.waitForTimeout(150);
             if (id === 'productList') {
-              const diagnostic = await page.evaluate(() => ({button: document.querySelector('#sidebar button[onclick="show(\'productList\')"]')?.outerHTML, showType: typeof show, active: document.getElementById('productList')?.className, dashboard: document.getElementById('dashboard')?.className, errors: window.__testErrors || []}));
+              const diagnostic = await page.evaluate(() => ({button: document.querySelector('#sidebar button[data-ui-page="productList"]')?.outerHTML, showType: typeof show, active: document.getElementById('productList')?.className, dashboard: document.getElementById('dashboard')?.className, errors: window.__testErrors || []}));
               console.log('PRODUCT LIST NAV DIAGNOSTIC ' + JSON.stringify(diagnostic));
             }
             const state = await page.locator(`main > section#${id}`).evaluate(node => ({ active: node.classList.contains('active'), display: getComputedStyle(node).display, visibility: getComputedStyle(node).visibility, rect: node.getBoundingClientRect().toJSON() }));
