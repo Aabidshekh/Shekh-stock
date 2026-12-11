@@ -2288,7 +2288,6 @@ const staticUiActions = {
  setActiveLocation: (el) => setActiveLocation(el.value),
  globalSearchGo: () => globalSearchGo(),
  printPage: () => window.print(),
- printPage: () => window.print(),
  openOwnerNotifications: () => openOwnerNotifications(),
  setDashboardRange: (el, range) => setDashboardRange(el, range),
  applyDashboardDate: () => applyDashboardDate(),
