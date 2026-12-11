@@ -598,8 +598,27 @@ jobs:
           await page.locator('#sqliteOutReason').fill('CI stock-out verification');
           await page.locator('#sqliteOutNote').fill('Accessory FIFO removal');
           await page.locator('#sqliteOutQty').fill('2');
+          const stockOutPreflight = await page.evaluate(() => {
+            const form = document.querySelector('#sqliteStockOutForm');
+            return {
+              bound: form?.dataset.bound,
+              valid: form?.checkValidity(),
+              location: document.querySelector('#sqliteOutLocation')?.value,
+              product: document.querySelector('#sqliteOutProduct')?.value,
+              quantity: document.querySelector('#sqliteOutQty')?.value,
+              reason: document.querySelector('#sqliteOutReason')?.value,
+              status: document.querySelector('#sqliteStockOutStatus')?.innerText
+            };
+          });
+          if (stockOutPreflight.bound !== '1' || !stockOutPreflight.valid) throw new Error('Stock Out form preflight failed: ' + JSON.stringify(stockOutPreflight));
           await page.locator('#sqliteStockOutForm button[type="submit"]').click();
-          await page.waitForFunction(() => window.__stockOutCalls?.length === 1);
+          await page.waitForTimeout(150);
+          const fifoStockOutState = await page.evaluate(() => ({
+            calls: window.__stockOutCalls?.length,
+            status: document.querySelector('#sqliteStockOutStatus')?.innerText,
+            bound: document.querySelector('#sqliteStockOutForm')?.dataset.bound
+          }));
+          if (fifoStockOutState.calls !== 1) throw new Error('Normalized FIFO Stock Out submit did not reach service bridge: ' + JSON.stringify(fifoStockOutState));
           const fifoStockOut = await page.evaluate(() => window.__stockOutCalls[0]);
           if (fifoStockOut.locationId !== 'test-shop-1' || fifoStockOut.removalMethod !== 'fifo' ||
               fifoStockOut.items?.[0]?.productId !== 'scan-accessory' || fifoStockOut.items[0].quantity !== 2 ||
