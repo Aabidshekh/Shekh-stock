@@ -289,7 +289,7 @@ jobs:
           // Product edit regression: the owner edit form must persist through the normalized SQLite API.
           await page.evaluate(() => show('productList'));
           await page.locator('#productSearch').fill('CI Test Charger');
-          await page.locator('#productRows button[onclick^="editProduct("]').first().click();
+          await page.locator('#productRows button[data-ui-action="editProduct"]').first().click();
           await page.locator('#editProductBrand').fill('Updated CI Brand');
           await page.locator('#editProductSalePrice').fill('275');
           await page.locator('#productEditForm button[type="submit"]').click();
