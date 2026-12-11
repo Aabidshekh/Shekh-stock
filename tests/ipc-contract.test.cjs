@@ -6,11 +6,11 @@ const path=require("node:path");
 const read=relative=>{
   const source=fs.readFileSync(path.join(__dirname,"..",relative),"utf8");
   if(relative!=="index.html")return source;
-  return source+"\\n"+[
+  return source+"\n"+[
     "renderer/storage-bridge.js",
     "renderer/auth-ui.js",
     "renderer/app-ui.js"
-  ].map(file=>fs.readFileSync(path.join(__dirname,"..",file),"utf8")).join("\\n");
+  ].map(file=>fs.readFileSync(path.join(__dirname,"..",file),"utf8")).join("\n");
 };
 
 test("every preload invoke channel has exactly one trusted main-process handler",()=>{
