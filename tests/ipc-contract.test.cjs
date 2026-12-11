@@ -8,8 +8,12 @@ const read=relative=>fs.readFileSync(path.join(__dirname,"..",relative),"utf8");
 test("every preload invoke channel has exactly one trusted main-process handler",()=>{
   const preload=read("electron/preload.cjs");
   const main=read("electron/main.cjs");
+  const inventoryHandlers=read("electron/ipc/inventory-transactions.cjs");
   const exposed=[...preload.matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map(match=>match[1]);
-  const handled=[...main.matchAll(/handleTrusted\("([^"]+)"/g)].map(match=>match[1]);
+  const handled=[...main.matchAll(/handleTrusted\("([^"]+)"/g),...inventoryHandlers.matchAll(/handleTrusted\("([^"]+)"/g)].map(match=>match[1]);
+  assert.match(main,/registerInventoryTransactionHandlers\(\{ handleTrusted, inventory, commerce \}\)/);
+  assert.match(inventoryHandlers,/handleTrusted\("stock-out:create"/);
+  assert.match(inventoryHandlers,/handleTrusted\("return:create"/);
   assert.ok(exposed.length>=50,"Expected the complete desktop API surface");
   assert.equal(new Set(exposed).size,exposed.length,"Preload invoke channels must be unique");
   assert.equal(new Set(handled).size,handled.length,"Main trusted IPC channels must be unique");
