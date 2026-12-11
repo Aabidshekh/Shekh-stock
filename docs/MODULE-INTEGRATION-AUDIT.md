@@ -1,20 +1,21 @@
 # Shekh Stock — Module Integration Audit
 
-## Current verified snapshot — 10 December 2026
+## Current verified snapshot — 11 December 2026
 
-- Latest verified Windows product-code run: #1038, code commit `02209f3cda57ac15d467a08dbddf166725695b07` on `desktop-foundation`; documentation-only commits follow and `main` remains unchanged.
-- Windows CI run #1038 succeeded: **207/207 automated tests passed**, 0 failures; dependency advisory review reported **0 vulnerabilities**.
-- Isolated encryption prototype suite passed **25/25 tests**, and Windows Electron native SQLite/DPAPI smoke checks passed. Production encryption remains unintegrated.
-- Windows x64 NSIS installer artifact `16439728083` uploaded (130,385,081 bytes; 14-day retention).
-- Browser smoke run #324 passed on commit `ce2a7d88f0b3795a0268e9738739f40fc4f08151`, including isolated browser demo data/reset, no desktop bridge, navigation across 23 sections and 12 page screenshots.
-- Browser demo bootstrap is included in the Windows package but deliberately does not activate when the Electron bridge is present. Public Pages deployment/URL and real phone-browser review remain unverified.
-- Installer remains unsigned because no code-signing certificate is configured.
-- Real Windows PC acceptance remains required for first-run, offline persistence, second-drive backup/restore, two-shop staff isolation, and physical scanner/printer operation.
+- Latest verified Windows product-code build: #1043, commit `8c6dd0d5e2d848f109be8bb1cdf7460536e982a2` on `desktop-foundation`; `main` remains untouched.
+- Windows CI run #1043 succeeded: **207/207 app tests passed**, 0 failures; dependency audit reported **0 vulnerabilities**.
+- Isolated encryption prototype suite passed **25/25 tests**. Windows Electron encrypted-SQLite native-module and backup/restore smoke checks passed, as did Windows DPAPI key-store roundtrip. **Production database encryption is not integrated.**
+- Windows x64 NSIS installer artifact `16496503349` uploaded (130,385,245 bytes; 14-day retention). Installer remains unsigned because no code-signing certificate is configured.
+- Browser smoke run #329 passed: 23 sections navigated and 12 page screenshots captured; Dashboard was excluded from styling assertions to preserve the approved design.
+- Browser smoke run #330 passed on workflow/test commit `7237a5ef8661bdf8718df844019590b404008a74`. It verifies sale barcode auto-add after input without dispatching a change event or requiring an Enter suffix. This run changed the browser test workflow, not application code.
+- Sale scanner implementation listens for input with a short debounce, as well as change/Enter fallback. Automated Chromium regression passed; physical scanner acceptance remains open.
+- Daily automatic backups and integrity-checked restore logic exist, but the default backup destination is on the same system drive unless the owner configures another location. Second-HDD backup and real restore acceptance remain pending.
+- Central host/client multi-shop synchronization, safe offline-write policy, production encryption, public Pages URL/phone review, and real Windows owner-PC acceptance remain open.
 - Older verification entries below are historical snapshots; this section is the current baseline.
 
 Current branch: `desktop-foundation`  
-Latest verified Windows product-code build: run #1038  
-Latest successful browser smoke test: run #324
+Latest verified Windows product-code build: run #1043  
+Latest successful browser smoke test: run #330
 
 ## Release baseline
 
