@@ -629,8 +629,16 @@ jobs:
           await setSelect('#sqliteOutLocation', 'test-shop-1');
           await setSelect('#sqliteOutProduct', 'scan-accessory');
           await setSelect('#sqliteOutMethod', 'manual');
-          await page.evaluate(() => loadSqliteStockOutBatches());
-          await page.waitForFunction(() => Array.from(document.querySelector('#sqliteOutBatch').options).some(option => option.value === 'batch-old-price'), null, { timeout: 5000 });
+          const manualBatchState = await page.evaluate(async () => {
+            await loadSqliteStockOutBatches();
+            return {
+              method: document.querySelector('#sqliteOutMethod')?.value,
+              product: document.querySelector('#sqliteOutProduct')?.value,
+              location: document.querySelector('#sqliteOutLocation')?.value,
+              options: Array.from(document.querySelector('#sqliteOutBatch')?.options || []).map(option => ({ value: option.value, text: option.textContent })),
+              status: document.querySelector('#sqliteStockOutStatus')?.innerText
+            };
+          });
           if (!manualBatchState.options.some(option => option.value === 'batch-old-price')) throw new Error('Manual Stock Out batch selector did not load: ' + JSON.stringify(manualBatchState));
           await setSelect('#sqliteOutBatch', 'batch-old-price');
           await page.locator('#sqliteOutQty').fill('1');
