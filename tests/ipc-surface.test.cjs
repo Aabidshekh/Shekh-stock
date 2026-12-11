@@ -6,6 +6,8 @@ const test = require("node:test");
 const root = path.join(__dirname, "..");
 const preload = fs.readFileSync(path.join(root, "electron/preload.cjs"), "utf8");
 const main = fs.readFileSync(path.join(root, "electron/main.cjs"), "utf8");
+const inventoryTransactions = fs.readFileSync(path.join(root, "electron/ipc/inventory-transactions.cjs"), "utf8");
+const trustedRegistrationSource = main + "\n" + inventoryTransactions;
 
 function collect(source, expression) {
   return [...source.matchAll(expression)].map(match => match[1]);
@@ -15,7 +17,7 @@ test("every preload IPC channel has exactly one matching main-process handler", 
   const invokeChannels = collect(preload, /ipcRenderer\.invoke\(["']([^"']+)["']/g);
   const syncChannels = collect(preload, /ipcRenderer\.sendSync\(["']([^"']+)["']/g);
   const exposed = [...new Set([...invokeChannels, ...syncChannels])];
-  const trustedHandlers = collect(main, /handleTrusted\(["']([^"']+)["']/g);
+  const trustedHandlers = collect(trustedRegistrationSource, /handleTrusted\(["']([^"']+)["']/g);
   const eventHandlers = collect(main, /ipcMain\.on\(["']([^"']+)["']/g);
   const registered = [...trustedHandlers, ...eventHandlers];
 
@@ -32,7 +34,7 @@ test("every preload IPC channel has exactly one matching main-process handler", 
 
 test("all invoke channels go through the trusted-frame handler wrapper", () => {
   const invokeChannels = new Set(collect(preload, /ipcRenderer\.invoke\(["']([^"']+)["']/g));
-  const trustedHandlers = new Set(collect(main, /handleTrusted\(["']([^"']+)["']/g));
+  const trustedHandlers = new Set(collect(trustedRegistrationSource, /handleTrusted\(["']([^"']+)["']/g));
   for (const channel of invokeChannels) {
     assert.ok(trustedHandlers.has(channel), channel + " must use handleTrusted");
   }
