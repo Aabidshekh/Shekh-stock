@@ -10,6 +10,7 @@ const Database = require("better-sqlite3");
 const { createAuthService } = require("../electron/security/auth.cjs");
 const { createInventoryService } = require("../electron/inventory/service.cjs");
 const { createCommerceService } = require("../electron/commerce/service.cjs");
+const { registerInventoryTransactionHandlers } = require("../electron/ipc/inventory-transactions.cjs");
 const { createSupplierLedgerService } = require("../electron/commerce/supplier-ledger.cjs");
 const { planLegacyCatalog, migrateLegacyCatalog } = require("../electron/import/migrate-legacy-catalog.cjs");
 const { planLegacyStock } = require("../electron/import/plan-legacy-stock.cjs");
@@ -1741,4 +1742,96 @@ test("location names are inserted as escaped data attributes, never executable i
   assert.match(block,/querySelectorAll\("\[data-edit-location-gstin\]"\)/);
   assert.match(block,/querySelectorAll\("\[data-remove-location\]"\)/);
   assert.equal(block.includes("onclick="),false,"Untrusted location names must not be interpolated into inline JavaScript");
+});
+
+
+test("trusted Stock Out and Customer Return IPC adapters execute real SQLite transactions", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('case','Phone Case','accessory',200)").run();
+
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{
+    locationId:"shop-a",
+    supplierName:"IPC Integration Supplier",
+    idempotencyKey:"ipc-integration-purchase",
+    items:[{productId:"case",quantity:4,unitCostMinor:100,unitSellingPriceMinor:200}]
+  });
+  const sale=commerce.createSale(owner,{
+    locationId:"shop-a",
+    customerName:"IPC Integration Customer",
+    idempotencyKey:"ipc-integration-sale",
+    items:[{productId:"case",quantity:2,unitPriceMinor:200}]
+  });
+  const saleItem=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(sale.saleId);
+
+  const handlers=new Map();
+  const handleTrusted=(channel,handler)=>handlers.set(channel,handler);
+  registerInventoryTransactionHandlers({handleTrusted,inventory,commerce});
+  assert.deepEqual([...handlers.keys()].sort(),["return:create","stock-out:create"]);
+
+  const stockOut=handlers.get("stock-out:create")(null,{
+    token:owner,
+    stockOut:{
+      locationId:"shop-a",
+      reason:"Internal use",
+      removalMethod:"fifo",
+      idempotencyKey:"ipc-integration-stock-out",
+      items:[{productId:"case",quantity:1}]
+    }
+  });
+  assert.equal(stockOut.totalUnits,1);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,1);
+  const stockOutReplay=handlers.get("stock-out:create")(null,{
+    token:owner,
+    stockOut:{
+      locationId:"shop-a",
+      reason:"Internal use",
+      removalMethod:"fifo",
+      idempotencyKey:"ipc-integration-stock-out",
+      items:[{productId:"case",quantity:1}]
+    }
+  });
+  assert.equal(stockOutReplay.stockOutId,stockOut.stockOutId);
+  assert.equal(stockOutReplay.replayed,true);
+
+  const goodReturn=handlers.get("return:create")(null,{
+    token:owner,
+    return:{
+      saleId:sale.saleId,
+      idempotencyKey:"ipc-integration-good-return",
+      reason:"Customer returned unopened item",
+      items:[{saleItemId:saleItem.id,quantity:1,condition:"good"}]
+    }
+  });
+  assert.equal(goodReturn.goodItemCount,1);
+  assert.equal(goodReturn.damagedItemCount,0);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,2);
+
+  const damagedReturn=handlers.get("return:create")(null,{
+    token:owner,
+    return:{
+      saleId:sale.saleId,
+      idempotencyKey:"ipc-integration-damaged-return",
+      reason:"Customer returned damaged item",
+      items:[{saleItemId:saleItem.id,quantity:1,condition:"damaged"}]
+    }
+  });
+  assert.equal(damagedReturn.goodItemCount,0);
+  assert.equal(damagedReturn.damagedItemCount,1);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM damage_records WHERE sale_return_id=?").get(damagedReturn.returnId).n,1);
+  assert.equal(db.prepare("SELECT status FROM sales WHERE id=?").get(sale.saleId).status,"completed");
+  assert.equal(commerce.getSaleDetails(owner,sale.saleId).items[0].returnable_quantity,0);
+
+  await auth.createStaff(owner,{username:"shop-staff",displayName:"Shop Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=await loginStaff(auth,"shop-staff","Staff-Password-42!");
+  assert.throws(()=>handlers.get("stock-out:create")(null,{
+    token:staff,
+    stockOut:{locationId:"shop-a",reason:"Unauthorized",items:[{productId:"case",quantity:1}]}
+  }),/owner/i);
+
+  db.close();
 });
