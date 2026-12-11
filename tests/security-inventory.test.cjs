@@ -1734,7 +1734,9 @@ test("SQLite dashboard and histories use Asia/Kolkata business dates for UTC tim
 });
 
 test("location names are inserted as escaped data attributes, never executable inline JavaScript", () => {
-  const renderer=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
+  const renderer=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8")+"\n"+
+    ["renderer/storage-bridge.js","renderer/auth-ui.js","renderer/app-ui.js"]
+      .map(file=>fs.readFileSync(path.join(__dirname,"..",file),"utf8")).join("\n");
   const start=renderer.indexOf("function renderLocationManager()");
   const end=renderer.indexOf("\nasync function editLocationGstin",start);
   assert.ok(start>=0&&end>start,"Location manager renderer must be present");
