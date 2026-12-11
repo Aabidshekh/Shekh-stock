@@ -1337,7 +1337,7 @@ if(!s)return;
 const savedSale=db.sales.find(x=>x.id===s.id);if(!savedSale)return;
 if(!$("salesHistory").classList.contains("active"))show("salesHistory");
 const preview=$("invoicePreview");
-preview.innerHTML='<div class="panel" style="border-color:#ded8f2"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong>Saved Invoice · Read Only</strong><span class="muted">Completed sale details cannot be changed here.</span></div></div>'+invoiceMarkup(savedSale)+`<div class="invoice-actions"><button type="button" data-print-invoice="1">Print Invoice</button><button type="button" class="secondary" onclick="closeInvoicePreview()">Close</button></div>`;
+preview.innerHTML='<div class="panel" style="border-color:#ded8f2"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong>Saved Invoice · Read Only</strong><span class="muted">Completed sale details cannot be changed here.</span></div></div>'+invoiceMarkup(savedSale)+`<div class="invoice-actions"><button type="button" data-print-invoice="1">Print Invoice</button><button type="button" class="secondary" data-ui-event="click" data-ui-action="closeInvoicePreview">Close</button></div>`;
 preview.querySelector("[data-print-invoice]")?.addEventListener("click",()=>printInvoice(savedSale.id));
 preview.style.display="block";
 requestAnimationFrame(()=>preview.scrollIntoView({behavior:"smooth",block:"start"}));
@@ -1492,7 +1492,7 @@ let q=($("salesSearch").value||"").toLowerCase();
 const info=$("salesDateFilterInfo");
 if(info){info.style.display=salesHistoryDateFilter?"flex":"none";const span=info.querySelector("span");if(span)span.textContent="Showing sales for "+salesHistoryDateFilter.split("-").reverse().join("-");const totalEl=$("salesDateTotal");if(totalEl){if(document.body.classList.contains("ss-desktop-mode")&&window.shekhDesktopSession?.token)totalEl.textContent="Loading SQLite total…";else{const daySales=db.sales.filter(s=>locationVisible(s.location)&&localDateKey(s.at)===salesHistoryDateFilter);const dayTotal=daySales.reduce((sum,s)=>sum+Number(s.total||0),0);totalEl.textContent="Total Sales: "+formatMoney(dayTotal);}} }
 if($("sqliteSalesRows"))renderSqliteSalesHistory();
-$("salesRows").innerHTML=db.sales.slice().reverse().filter(s=>locationVisible(s.location)&&(!salesHistoryDateFilter||localDateKey(s.at)===salesHistoryDateFilter)&&(s.invoiceNo+" "+s.customer+" "+s.phone+" "+s.staff).toLowerCase().includes(q)).map(s=>'<tr><td>'+esc(s.invoiceNo)+'</td><td>'+date(s.at)+'</td><td>'+esc(s.customer||"Walk-in")+'</td><td>'+esc(s.location)+'</td><td>₹'+Number(s.total||0).toFixed(2)+'</td><td>'+esc(s.payment)+'</td><td><button type="button" data-sale-id="'+esc(s.id)+'" onclick="showInvoice(db.sales.find(x=>x.id===this.dataset.saleId))">View / Print</button></td></tr>').join("")||"<tr><td colspan='7'>No sales found for the selected filter.</td></tr>";
+$("salesRows").innerHTML=db.sales.slice().reverse().filter(s=>locationVisible(s.location)&&(!salesHistoryDateFilter||localDateKey(s.at)===salesHistoryDateFilter)&&(s.invoiceNo+" "+s.customer+" "+s.phone+" "+s.staff).toLowerCase().includes(q)).map(s=>'<tr><td>'+esc(s.invoiceNo)+'</td><td>'+date(s.at)+'</td><td>'+esc(s.customer||"Walk-in")+'</td><td>'+esc(s.location)+'</td><td>₹'+Number(s.total||0).toFixed(2)+'</td><td>'+esc(s.payment)+'</td><td><button type="button" data-sale-id="'+esc(s.id)+'" data-ui-event="click" data-ui-action="viewSale">View / Print</button></td></tr>').join("")||"<tr><td colspan='7'>No sales found for the selected filter.</td></tr>";
 }
 
 function code39Svg(value){
@@ -1740,7 +1740,7 @@ function renderProducts(){
        const label=category.toLowerCase();
        const categoryIcon=label.includes("mobile")||label.includes("phone")?"phone":label.includes("battery")||label.includes("power bank")?"battery":label.includes("charger")||label.includes("cable")?"charger":label.includes("ear")||label.includes("speaker")?"earbuds":label.includes("cover")||label.includes("glass")?"case":label.includes("watch")?"watch":label.includes("repair")||label.includes("part")?"parts":representative?.icon||"box";
        const icon=iconMarkup(categoryIcon);
-       return '<button type="button" class="product-category-card" data-category="'+esc(category)+'" onclick="openProductCategory(this.dataset.category)"><span class="product-category-card-icon">'+icon+'</span><span class="product-category-card-info"><strong>'+esc(category)+'</strong><small>'+group.length+' product'+(group.length===1?'':'s')+'</small><em>'+units+' units / IMEIs</em></span><span class="product-category-card-arrow">›</span></button>';
+       return '<button type="button" class="product-category-card" data-category="'+esc(category)+'" data-ui-event="click" data-ui-action="openCategory"><span class="product-category-card-icon">'+icon+'</span><span class="product-category-card-info"><strong>'+esc(category)+'</strong><small>'+group.length+' product'+(group.length===1?'':'s')+'</small><em>'+units+' units / IMEIs</em></span><span class="product-category-card-arrow">›</span></button>';
      }).join("")||'<div class="inventory-empty-row">No categories available yet.</div>';
    }
    if($("productCategoryCount"))$("productCategoryCount").textContent=categories.length+" categories";
