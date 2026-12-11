@@ -645,6 +645,8 @@ jobs:
           });
           if (!manualBatchState.options.some(option => option.value === 'batch-old-price')) throw new Error('Manual Stock Out batch selector did not load: ' + JSON.stringify(manualBatchState));
           await setSelect('#sqliteOutBatch', 'batch-old-price');
+          await page.locator('#sqliteOutReason').fill('CI manual-batch stock-out');
+          await page.locator('#sqliteOutNote').fill('Manual batch selection verification');
           await page.locator('#sqliteOutQty').fill('1');
           await page.locator('#sqliteStockOutForm button[type="submit"]').click();
           await page.waitForFunction(() => window.__stockOutCalls?.length === 2);
