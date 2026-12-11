@@ -626,7 +626,19 @@ jobs:
             throw new Error('Normalized FIFO Stock Out did not submit the expected location/product/quantity: ' + JSON.stringify(fifoStockOut));
           }
           await setSelect('#sqliteOutMethod', 'manual');
-          await page.waitForFunction(() => Array.from(document.querySelector('#sqliteOutBatch').options).some(option => option.value === 'batch-old-price'));
+          await page.evaluate(() => loadSqliteStockOutBatches());
+          const manualBatchState = await page.waitForFunction(() => {
+            const select = document.querySelector('#sqliteOutBatch');
+            return Array.from(select?.options || []).some(option => option.value === 'batch-old-price') ||
+              (document.querySelector('#sqliteStockOutStatus')?.innerText || '').includes('could not be loaded');
+          }, { timeout: 5000 }).then(() => page.evaluate(() => ({
+            method: document.querySelector('#sqliteOutMethod')?.value,
+            product: document.querySelector('#sqliteOutProduct')?.value,
+            location: document.querySelector('#sqliteOutLocation')?.value,
+            options: Array.from(document.querySelector('#sqliteOutBatch')?.options || []).map(option => ({ value: option.value, text: option.textContent })),
+            status: document.querySelector('#sqliteStockOutStatus')?.innerText
+          })));
+          if (!manualBatchState.options.some(option => option.value === 'batch-old-price')) throw new Error('Manual Stock Out batch selector did not load: ' + JSON.stringify(manualBatchState));
           await setSelect('#sqliteOutBatch', 'batch-old-price');
           await page.locator('#sqliteOutQty').fill('1');
           await page.locator('#sqliteStockOutForm button[type="submit"]').click();
