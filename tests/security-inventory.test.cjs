@@ -612,7 +612,9 @@ test("all privileged IPC handlers reject frames outside the trusted local applic
 
 
 test("renderer escapes imported identifiers before inserting them into HTML", () => {
-  const renderer=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
+  const renderer=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8")+"\\n"+
+    ["renderer/storage-bridge.js","renderer/auth-ui.js","renderer/app-ui.js"]
+      .map(file=>fs.readFileSync(path.join(__dirname,"..",file),"utf8")).join("\\n");
   assert.ok(renderer.includes('value="${esc(d.id)}">${esc(d.imei)}'));
   assert.ok(renderer.includes('value="${esc(p.id)}">${esc(pname(p))}'));
   assert.ok(renderer.includes("value=\"'+esc(p.id)+'\">"));
