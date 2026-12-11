@@ -208,7 +208,7 @@ jobs:
           // Test the reported broken page first; only test navigation controls exposed in the current role/location.
           const orderedIds = ['productList', ...sectionIds.filter(id => id !== 'dashboard' && id !== 'transfer' && id !== 'productList')];
           for (const id of orderedIds) {
-            const navButton = page.locator(`#sidebar button[onclick="show('${id}')"]`).first();
+            const navButton = page.locator(`#sidebar button[data-ui-page="${id}"]`).first();
             if (!(await navButton.count()) || !(await navButton.isVisible().catch(() => false))) continue;
             await navButton.click();
             await page.waitForTimeout(150);
@@ -235,7 +235,7 @@ jobs:
           // End-to-end regression: create an accessory with opening stock, find it in Product List, then add more stock.
           await page.evaluate(() => { const shop = [...document.querySelectorAll('#locationFilter option')].find(option => /shop/i.test(option.textContent)); if (shop) setActiveLocation(shop.value); });
           await page.evaluate(() => {
-            const button = [...document.querySelectorAll('#sidebar button')].find(node => node.getAttribute('onclick') === "show('addProduct')");
+            const button = [...document.querySelectorAll('#sidebar button')].find(node => node.getAttribute('data-ui-page') === "addProduct");
             if (button) button.click();
             else { document.querySelectorAll('main section').forEach(section => section.classList.remove('active')); document.getElementById('addProduct')?.classList.add('active'); }
           });
