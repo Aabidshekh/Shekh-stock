@@ -1758,7 +1758,7 @@ function renderProducts(){
   const subtitle=[p.brand,p.model].filter(Boolean).join(" · ")||productCategory(p);
   const kind=mobile?"Mobile":p.type==="accessory"?"Accessory":"Other",kindIcon=mobile?"📱":p.type==="accessory"?"🎧":"📦";
   const extra='<small class="product-card-meta">'+kindIcon+" "+kind+" · "+esc(p.brand||"General")+'</small>';
-  return '<article class="product-item-card"><div class="product-item-icon">'+iconMarkup(p.icon)+'</div><div class="product-item-info"><strong class="product-item-name">'+esc(pname(p))+'</strong>'+extra+'<small class="product-item-subtitle">'+esc(subtitle)+(p.barcode?' · '+esc(p.barcode):'')+'</small><div class="product-item-prices"><span>Purchase: <b>'+money(p.purchasePrice)+'</b></span><i></i><span>Selling: <b>'+money(p.salePrice)+'</b></span></div></div><div class="product-item-stock"><strong>'+stockLabel+'</strong>'+status+'</div><button type="button" class="product-item-edit" title="Edit product" onclick="editProduct(\''+p.id+'\')">✎</button></article>';
+  return '<article class="product-item-card"><div class="product-item-icon">'+iconMarkup(p.icon)+'</div><div class="product-item-info"><strong class="product-item-name">'+esc(pname(p))+'</strong>'+extra+'<small class="product-item-subtitle">'+esc(subtitle)+(p.barcode?' · '+esc(p.barcode):'')+'</small><div class="product-item-prices"><span>Purchase: <b>'+money(p.purchasePrice)+'</b></span><i></i><span>Selling: <b>'+money(p.salePrice)+'</b></span></div></div><div class="product-item-stock"><strong>'+stockLabel+'</strong>'+status+'</div><button type="button" class="product-item-edit" title="Edit product" data-ui-event="click" data-ui-action="editProduct" data-record-id="'+esc(p.id)+'">✎</button></article>';
  });
  $("productRows").innerHTML=rows.join("")||'<div class="inventory-empty-row">No products match this search in '+esc(loc)+'.</div>';
  const meta=$("productList").querySelector(".product-table-meta small");
@@ -2324,7 +2324,21 @@ const staticUiActions = {
  renderSalesHistory: () => renderSalesHistory(),
  clearSalesDateFilter: () => clearSalesDateFilter(),
  renderSqliteSalesHistory: () => renderSqliteSalesHistory(),
- renderOutHistory: () => renderOutHistory()
+ renderOutHistory: () => renderOutHistory(),
+ editSupplier: el => editSupplier(el.dataset.recordId),
+ saleLineTax: el => updateSaleLineTax(Number(el.dataset.uiIndex), el.dataset.uiKey, el.value),
+ saleLinePrice: el => updateSaleLinePrice(Number(el.dataset.uiIndex), el.value),
+ saleRemove: el => removeSaleItem(Number(el.dataset.uiIndex)),
+ closeInvoicePreview: () => closeInvoicePreview(),
+ moveDamageRecord: el => moveDamageRecord(el.dataset.recordId),
+ receiveReplacement: el => receiveReplacement(el.dataset.recordId),
+ markTotalLoss: el => markTotalLoss(el.dataset.recordId),
+ viewSale: el => showInvoice(db.sales.find(x => x.id === el.dataset.saleId)),
+ editProduct: el => editProduct(el.dataset.recordId),
+ deleteProduct: el => deleteProduct(el.dataset.recordId),
+ startCategoryEdit: el => startCategoryEdit(decodeURIComponent(el.dataset.category)),
+ deleteCategory: el => deleteCategoryByName(decodeURIComponent(el.dataset.category)),
+ openCategory: el => openProductCategory(el.dataset.category)
 };
 document.addEventListener("click", event => {
  const el = event.target.closest('[data-ui-event="click"][data-ui-action]');
