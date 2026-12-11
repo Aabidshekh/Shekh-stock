@@ -2,20 +2,20 @@
 
 ## Current verified snapshot — 11 December 2026
 
-- Latest verified Windows product-code build: #1043, commit `8c6dd0d5e2d848f109be8bb1cdf7460536e982a2` on `desktop-foundation`; `main` remains untouched.
-- Windows CI run #1043 succeeded: **207/207 app tests passed**, 0 failures; dependency audit reported **0 vulnerabilities**.
+- Latest verified Windows product-code build: #1044, commit `e2049f45bd9e42c8345eb59ae8a0660dedbe7f02` on `desktop-foundation`; `main` remains untouched.
+- Windows CI run #1044 succeeded: all automated tests passed; dependency advisory review, isolated encryption prototype checks, Electron native-module/backup smoke checks, and Windows DPAPI key-store roundtrip completed successfully. The previous fully enumerated baseline was #1043 (207/207 app tests); retain #1044 job logs as the authoritative exact count if needed.
 - Isolated encryption prototype suite passed **25/25 tests**. Windows Electron encrypted-SQLite native-module and backup/restore smoke checks passed, as did Windows DPAPI key-store roundtrip. **Production database encryption is not integrated.**
 - Windows x64 NSIS installer artifact `16496503349` uploaded (130,385,245 bytes; 14-day retention). Installer remains unsigned because no code-signing certificate is configured.
-- Browser smoke run #329 passed: 23 sections navigated and 12 page screenshots captured; Dashboard was excluded from styling assertions to preserve the approved design.
-- Browser smoke run #330 passed on workflow/test commit `7237a5ef8661bdf8718df844019590b404008a74`. It verifies sale barcode auto-add after input without dispatching a change event or requiring an Enter suffix. This run changed the browser test workflow, not application code.
-- Sale scanner implementation listens for input with a short debounce, as well as change/Enter fallback. Automated Chromium regression passed; physical scanner acceptance remains open.
+- Browser smoke run #331 passed on product-code commit `e2049f45bd9e42c8345eb59ae8a0660dedbe7f02`; run #332 passed on workflow/test commit `7d44b33787061cc63c35d96bc9360a043f37d6ad`. Both navigated the app sections and captured page screenshots; Dashboard remains excluded from styling assertions to preserve its approved design.
+- Sale scanner, Stock In barcode scanner, and Stock In mobile IMEI scanner now use input debounce with Enter/change fallback. Browser tests verify the Stock In barcode and 15-digit IMEI paths without dispatching `change` or requiring an Enter suffix; physical scanner acceptance remains open.
+- Deeper normalized-flow review confirms desktop SQLite Stock Out supports FIFO/manual batch removal for accessories and exact IMEI selection for mobiles; normalized Customer Return is linked to the original invoice and separates good/damaged condition. Current browser smoke coverage only identifies a legacy Stock Out barcode/batch; it does not submit and reconcile a normalized Stock Out. Full normalized Customer Return UI submission is also not yet covered end-to-end in browser smoke. These are next test priorities.
 - Daily automatic backups and integrity-checked restore logic exist, but the default backup destination is on the same system drive unless the owner configures another location. Second-HDD backup and real restore acceptance remain pending.
 - Central host/client multi-shop synchronization, safe offline-write policy, production encryption, public Pages URL/phone review, and real Windows owner-PC acceptance remain open.
 - Older verification entries below are historical snapshots; this section is the current baseline.
 
 Current branch: `desktop-foundation`  
-Latest verified Windows product-code build: run #1043  
-Latest successful browser smoke test: run #330
+Latest verified Windows product-code build: run #1044  
+Latest successful browser smoke tests: runs #331 and #332
 
 ## Release baseline
 
@@ -39,8 +39,8 @@ Latest successful browser smoke test: run #330
 | Catalog | SQLite product/location/category/supplier APIs, owner product editing, atomic opening stock, location-scoped categories, GSTIN and barcode metadata; renderer catalog cache hydrates from SQLite | Real Windows catalog and multi-location acceptance |
 | Stock In | Normalized purchase entry; barcode selects product and mobile IMEI scan captures device identity | Physical scanner and complete purchase workflow acceptance |
 | Sales | Normalized multi-item invoice entry, batch/FIFO price selection, barcode-to-cart, GST/non-GST snapshots, immutable invoice history and print; Windows sales-history view hides the legacy compatibility table and filters normalized SQLite invoices | Real-PC GST/printing acceptance |
-| Stock Out | Normalized accessory FIFO/manual batch removal and exact IMEI-based mobile removal; manual stock-out is owner-only | End-to-end operational acceptance on Windows |
-| Returns | Normalized customer returns linked to original invoices; good/damaged item conditions | Windows good/damaged return and correction acceptance |
+| Stock Out | Normalized accessory FIFO/manual batch removal and exact IMEI-based mobile removal; manual stock-out is owner-only | Add browser end-to-end submit/reconciliation test; then real Windows operational acceptance |
+| Returns | Normalized customer returns linked to original invoices; good/damaged item conditions | Add browser end-to-end customer-return test for good/damaged conditions; then Windows acceptance |
 | Supplier ledger | Normalized supplier records, payments and purchase returns | Windows supplier payment/return acceptance |
 | Damage/replacement | Staff can report damage only at their assigned shop; company replacement receipts and replacement cost/price entry are owner-only; partial accessory and new mobile IMEI receipts are supported | Windows workflow acceptance |
 | Transfers | Owner approval/rejection, dispatch, partial receipt, IMEI-level device assignment and batch-layer preservation | Two-PC multi-location acceptance |
@@ -67,7 +67,7 @@ Rules:
 ## Next implementation sequence
 
 1. Browser demo mode has its first implementation; complete Windows build verification, then verify the actual Pages deployment/URL and review it on a phone.
-2. Continue grouped code-side integration and regression checks for purchase, sales, stock and barcode workflows; UI smoke tests do not prove SQLite business-service correctness.
+2. Add normalized desktop browser end-to-end tests for Stock Out submission/reconciliation and customer returns (good and damaged), then continue grouped regression checks for purchase, sales, stock and barcode workflows; UI smoke tests do not prove SQLite business-service correctness.
 3. Optional third-party purchase/sales history adapters remain deferred until a real source export can be reconciled safely; CSV/XLSX mapping, sample templates and row-error export are implemented.
 4. The remaining release gate is owner-side Windows acceptance: install/first-run, offline persistence, automatic backup/restore, second-drive recovery, multi-location isolation, scanner and printer.
 
