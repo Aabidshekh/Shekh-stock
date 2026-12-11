@@ -2280,3 +2280,64 @@ document.addEventListener("click", event => {
   });
  });
 })();
+
+
+// Delegated handlers for static page controls. Only explicitly registered actions run.
+const staticUiActions = {
+ toggleSidebar: () => toggleSidebar(),
+ setActiveLocation: (el) => setActiveLocation(el.value),
+ globalSearchGo: () => globalSearchGo(),
+ printPage: () => window.print(),
+ openOwnerNotifications: () => openOwnerNotifications(),
+ setDashboardRange: (el, range) => setDashboardRange(el, range),
+ applyDashboardDate: () => applyDashboardDate(),
+ renderDashboardStock: () => renderDashboardStock(),
+ renderPurchases: () => renderPurchases(),
+ renderSuppliers: () => renderSuppliers(),
+ renderPurchaseReturns: () => renderPurchaseReturns(),
+ markAllOwnerNotificationsRead: () => markAllOwnerNotificationsRead(),
+ renderReports: () => renderReports(),
+ downloadBackup: () => downloadBackup(),
+ restoreBackup: () => restoreBackup(),
+ toggleType: () => toggleType(),
+ toggleCustomIcon: () => toggleCustomIcon(),
+ cancelCategoryEdit: () => cancelCategoryEdit(),
+ renderCategoryManager: () => renderCategoryManager(),
+ searchProducts: () => searchProducts(),
+ openProductCategory: (el) => openProductCategory(el.value),
+ backToProductCategories: () => backToProductCategories(),
+ renderProductManager: () => renderProductManager(),
+ toggleEditCustomIcon: () => toggleEditCustomIcon(),
+ cancelProductEdit: () => cancelProductEdit(),
+ renderBatchInventory: () => renderBatchInventory(),
+ renderHistory: () => renderHistory(),
+ lookupCustomerReturnIMEI: () => lookupCustomerReturnIMEI(),
+ syncReturnForms: () => syncReturnForms(),
+ updateCustomerReturnMaxQty: () => updateCustomerReturnMaxQty(),
+ renderReturns: () => renderReturns(),
+ renderDamages: () => renderDamages(),
+ syncSaleGstUI: () => syncSaleGstUI(),
+ addSaleItem: () => addSaleItem(),
+ renderSaleCart: () => renderSaleCart(),
+ completeSale: () => completeSale(),
+ renderSalesHistory: () => renderSalesHistory(),
+ clearSalesDateFilter: () => clearSalesDateFilter(),
+ renderSqliteSalesHistory: () => renderSqliteSalesHistory(),
+ renderOutHistory: () => renderOutHistory()
+};
+document.addEventListener("click", event => {
+ const el = event.target.closest('[data-ui-event="click"][data-ui-action]');
+ if (!el) return;
+ const action = el.dataset.uiAction;
+ if (action === "setDashboardRange") staticUiActions[action]?.(el, el.dataset.uiArg);
+ else staticUiActions[action]?.(el);
+});
+for (const eventName of ["input", "change", "keydown"]) {
+ document.addEventListener(eventName, event => {
+  const el = event.target.closest('[data-ui-event="' + eventName + '"][data-ui-action]');
+  if (!el) return;
+  if (eventName === "keydown" && event.key !== "Enter") return;
+  const action = el.dataset.uiAction;
+  staticUiActions[action]?.(el);
+ });
+}
