@@ -2255,6 +2255,14 @@ $("historyRows").innerHTML=db.transfers.slice().reverse().filter(t=>(isGodownVie
 }
 render();
 
+// Static navigation uses delegated listeners instead of inline HTML event attributes.
+document.addEventListener("click", event => {
+ const trigger = event.target.closest("[data-ui-page]");
+ if (!trigger) return;
+ const page = trigger.getAttribute("data-ui-page");
+ if (page) show(page);
+});
+
 /* Optional, consistent Title Case for person, product and shop names. */
 (function(){
  const PREF_KEY="shekh-stock-auto-title-case";
