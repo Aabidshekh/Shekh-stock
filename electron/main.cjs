@@ -6,6 +6,7 @@ const { openDatabase } = require("./database/database.cjs");
 const { createAuthService } = require("./security/auth.cjs");
 const { createInventoryService } = require("./inventory/service.cjs");
 const { createCommerceService } = require("./commerce/service.cjs");
+const { registerInventoryTransactionHandlers } = require("./ipc/inventory-transactions.cjs");
 const { createSupplierLedgerService } = require("./commerce/supplier-ledger.cjs");
 const { createOwnerNotificationService } = require("./notifications/service.cjs");
 const { createAutomaticBackupService, verifySQLiteBackup } = require("./backup/automatic.cjs");
@@ -124,7 +125,7 @@ function registerHandlers() {
   handleTrusted("auth:reset-staff-password", async (_event, input) => auth.resetStaffPassword(input.token,input.staffId,input.newPassword));
   handleTrusted("auth:assign-staff-shop", (_event, input) => auth.assignStaffToShop(input.token,input.staffId,input.locationId));
 
-  handleTrusted("stock-out:create", (_event, input) => inventory.createStockOut(input.token,input.stockOut));
+  registerInventoryTransactionHandlers({ handleTrusted, inventory, commerce });
   handleTrusted("stock-adjustment:create", (_event, input) => inventory.createStockAdjustment(input.token,input.adjustment));
   handleTrusted("inventory:batches", (_event, input) => inventory.getAvailableBatches(input.token,input.filters));
   handleTrusted("inventory:batch-by-barcode", (_event, input) => inventory.getBatchByBarcode(input.token,input.filters));
@@ -154,7 +155,6 @@ function registerHandlers() {
   handleTrusted("devices:available", (_event, input) => commerce.getAvailableDevices(input.token,input.filters));
   handleTrusted("purchase:create", (_event, input) => commerce.createPurchase(input.token,input.purchase));
   handleTrusted("sale:create", (_event, input) => commerce.createSale(input.token,input.sale));
-  handleTrusted("return:create", (_event, input) => commerce.createReturn(input.token,input.return));
   handleTrusted("damage:create", (_event, input) => commerce.createDamage(input.token,input.damage));
   handleTrusted("replacement:create", (_event, input) => commerce.createReplacement(input.token,input.replacement));
   handleTrusted("notifications:list", (_event, input) => ownerNotifications.getNotifications(input.token));
