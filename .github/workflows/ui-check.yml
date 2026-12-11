@@ -315,9 +315,9 @@ jobs:
             throw new Error('SQLite Sale form is hidden in desktop mode: ' + JSON.stringify(saleLocationDiagnostic));
           }
           await page.locator('#sqliteSaleLocation').selectOption('test-shop-1');
+          // Scanner-without-Enter regression: typing/filling the scanned code must auto-add after the short input debounce.
           await page.locator('#sqliteSaleBarcode').fill('CI-BATCH-OLD-001');
-          await page.locator('#sqliteSaleBarcode').dispatchEvent('change');
-          await page.waitForFunction(() => sqliteSaleCart.some(item => item.batchId === 'batch-old-price'));
+          await page.waitForFunction(() => sqliteSaleCart.some(item => item.batchId === 'batch-old-price'), { timeout: 5000 });
           const batchScanCheck = await page.evaluate(() => ({ item: sqliteSaleCart.find(item => item.batchId === 'batch-old-price'), batch: document.querySelector('#sqliteSaleBatch').value, price: document.querySelector('#sqliteSalePrice').value }));
           if (batchScanCheck.item.productId !== 'scan-accessory' || batchScanCheck.item.unitPriceMinor !== 12500 || batchScanCheck.item.quantity !== 1 || batchScanCheck.batch !== 'batch-old-price' || batchScanCheck.price !== '125.00') {
             throw new Error('Batch barcode did not add the saved batch price to the invoice: ' + JSON.stringify(batchScanCheck));
