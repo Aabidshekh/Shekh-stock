@@ -239,7 +239,7 @@ test("Windows sales history shows only normalized SQLite invoices and filters th
   const renderer=read("index.html");
   assert.ok(renderer.includes("body.ss-desktop-mode #salesHistory > .panel:first-of-type,body.ss-desktop-mode #salesHistory > #invoicePreview{display:none!important}"));
   assert.match(renderer,/body\.ss-desktop-mode #salesHistory > #invoicePreview\{display:none!important\}/);
-  assert.match(renderer,/id="sqliteSalesSearch"[^>]*oninput="renderSqliteSalesHistory\(\)"/);
+  assert.match(renderer,/id="sqliteSalesSearch"[^>]*data-ui-event="input"[^>]*data-ui-action="renderSqliteSalesHistory"/);
   assert.match(renderer,/getSalesHistory\(\{token,filters\}\)/);
   assert.match(renderer,/filtered\.reduce\(\(sum,row\)=>sum\+Number\(row\.total_minor\|\|0\)\/100,0\)/);
   assert.match(renderer,/Read-only authoritative Windows invoice history/);
