@@ -675,7 +675,7 @@ function renderSuppliers(){
   return;
  }
  const q=($("supplierSearch")?.value||"").toLowerCase(),rows=db.suppliers.filter(s=>(s.name+" "+(s.phone||"")+" "+(s.gstin||"")+" "+(s.address||"")).toLowerCase().includes(q));
- $("supplierRows").innerHTML=rows.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+esc(s.phone||"-")+'</td><td>'+esc(s.gstin||"-")+'</td><td>'+esc(s.address||"-")+'</td><td><button type="button" class="secondary" onclick="editSupplier(\''+s.id+'\')">Edit</button></td></tr>').join("")||'<tr><td colspan="5">No suppliers added</td></tr>';
+ $("supplierRows").innerHTML=rows.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+esc(s.phone||"-")+'</td><td>'+esc(s.gstin||"-")+'</td><td>'+esc(s.address||"-")+'</td><td><button type="button" class="secondary" data-ui-event="click" data-ui-action="editSupplier" data-record-id="'+esc(s.id)+'">Edit</button></td></tr>').join("")||'<tr><td colspan="5">No suppliers added</td></tr>';
  $("supplierOptions").innerHTML=db.suppliers.map(s=>'<option value="'+esc(s.name)+'"></option>').join("");
  $("purchaseReturnSupplier").innerHTML=db.suppliers.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("")||'<option value="">Add supplier first</option>';
  $("supplierPaymentSupplier").innerHTML=db.suppliers.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("");
@@ -1311,7 +1311,7 @@ const breakdown=gstOn?saleTaxBreakdown(saleCart,discount,defaultRate):null;
 $("saleCartRows").innerHTML=saleCart.map((x,i)=>{
  const p=product(x.productId)||{},taxMode=(x.taxType||"exclusive")==="inclusive"?"Inclusive":"Extra";
  const rates=[0,5,12,18,28];if(x.gstRate!=null&&!rates.includes(Number(x.gstRate)))rates.push(Number(x.gstRate));
- const gstControl=gstOn?'<select class="sale-line-gst" aria-label="GST percentage" onchange="updateSaleLineTax('+i+',\'gstRate\',this.value)"><option value="">Select %</option>'+rates.sort((a,b)=>a-b).map(v=>'<option value="'+v+'" '+(x.gstRate!=null&&Number(x.gstRate)===v?'selected':'')+'>'+v+'%</option>').join('')+'</select><small class="muted">'+taxMode+'</small>':"—";
+ const gstControl=gstOn?'<select class="sale-line-gst" aria-label="GST percentage" data-ui-event="change" data-ui-action="saleLineTax" data-ui-index="'+i+'" data-ui-key="gstRate"><option value="">Select %</option>'+rates.sort((a,b)=>a-b).map(v=>'<option value="'+v+'" '+(x.gstRate!=null&&Number(x.gstRate)===v?'selected':'')+'>'+v+'%</option>').join('')+'</select><small class="muted">'+taxMode+'</small>':"—";
  return "<tr><td>"+iconMarkup(p.icon)+" <strong>"+esc(pname(p))+"</strong><br><small>HSN: "+esc(x.hsn||p.hsn||"-")+"</small></td><td>"+esc(x.imei||x.qty+" units")+"</td><td><input aria-label=\"Selling price per unit\" type=\"number\" min=\"0\" step=\"0.01\" value=\""+(Number(x.unitPrice)>0?Number(x.unitPrice):"")+"\" placeholder=\""+(Number(x.unitPrice)>0?"Rate":"Price required")+"\" onchange=\"updateSaleLinePrice("+i+",this.value)\" style=\"width:105px;min-width:90px\">"+(Number(x.unitPrice)>0?"":"<small>Price Missing</small>")+"</td><td>"+gstControl+"</td><td>₹"+Number(x.amount).toFixed(2)+"</td><td><button class=\"secondary sales-remove-item\" type=\"button\" onclick=\"removeSaleItem("+i+")\">Remove</button></td></tr>";
  }).join("")||"<tr><td colspan='6' class='sales-empty-cart'>No products have been added to the invoice yet.</td></tr>";
  const total=gstOn?(breakdown?.grand||0):Math.max(0,subtotal-discount);
@@ -1372,8 +1372,8 @@ let q=($("damageSearch").value||"").toLowerCase();
 $("damageRows").innerHTML=db.damages.slice().reverse().filter(d=>locationVisible(d.location)&&(pname(product(d.productId)||{})+" "+d.imeis.join(" ")+" "+d.company+" "+d.status).toLowerCase().includes(q)).map(d=>{
 let pending=d.qty-d.replacementReceived-d.lossQty,ids=d.imeis.length?d.imeis.join(", "):d.qty+" units";
 let destinations=locations.filter(x=>db.locationTypes[x]==="shop"&&x!==d.location);
-let move=destinations.length?'<div style="min-width:150px"><select id="damageMove_'+d.id+'">'+destinations.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("")+'</select><button type="button" class="secondary" onclick="moveDamageRecord(\''+d.id+'\')">Send to Shop</button></div>':"";
-let action=pending>0?'<button type="button" onclick="receiveReplacement(\''+d.id+'\')">Receive Replacement</button> <button type="button" class="secondary" onclick="markTotalLoss(\''+d.id+'\')">Mark Total Loss</button>':"Closed";
+let move=destinations.length?'<div style="min-width:150px"><select id="damageMove_'+d.id+'">'+destinations.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("")+'</select><button type="button" class="secondary" data-ui-event="click" data-ui-action="moveDamageRecord" data-record-id="'+esc(d.id)+'">Send to Shop</button></div>':"";
+let action=pending>0?'<button type="button" data-ui-event="click" data-ui-action="receiveReplacement" data-record-id="'+esc(d.id)+'">Receive Replacement</button> <button type="button" class="secondary" data-ui-event="click" data-ui-action="markTotalLoss" data-record-id="'+esc(d.id)+'">Mark Total Loss</button>':"Closed";
 return '<tr><td>'+date(d.at)+'</td><td>'+esc(pname(product(d.productId)||{}))+'</td><td>'+esc(ids)+'</td><td>'+esc(d.company||"-")+'</td><td>'+d.replacementReceived+'</td><td>'+pending+'</td><td>'+d.lossQty+'</td><td>'+esc(d.status)+'<br>Current location: '+esc(d.location)+'<br>'+move+action+'</td></tr>';
 }).join("")||'<tr><td colspan="8">No damage records for this location</td></tr>';
 }
@@ -1560,7 +1560,7 @@ const body=$("productManageRows");if(!body)return;
 const q=($("manageProductSearch").value||"").toLowerCase();
 body.innerHTML=catalogProducts().filter(p=>(pname(p)+" "+productCategory(p)+" "+(p.barcode||"")).toLowerCase().includes(q)).map(p=>{
 const stockText=String(productLocationQty(p,activeLocation));
-return '<tr><td class="icon-preview">'+iconMarkup(p.icon)+'</td><td>'+esc(pname(p))+'</td><td><span class="category-chip">'+esc(productCategory(p))+'</span></td><td>'+(p.type==="mobile"?"Mobile":"Accessory")+'</td><td>'+stockText+'</td><td>'+esc(p.barcode||"-")+'</td><td><button type="button" onclick="editProduct(\''+p.id+'\')">Edit</button> <button type="button" class="secondary" onclick="deleteProduct(\''+p.id+'\')">Delete</button></td></tr>';
+return '<tr><td class="icon-preview">'+iconMarkup(p.icon)+'</td><td>'+esc(pname(p))+'</td><td><span class="category-chip">'+esc(productCategory(p))+'</span></td><td>'+(p.type==="mobile"?"Mobile":"Accessory")+'</td><td>'+stockText+'</td><td>'+esc(p.barcode||"-")+'</td><td><button type="button" data-ui-event="click" data-ui-action="editProduct" data-record-id="'+esc(p.id)+'">Edit</button> <button type="button" class="secondary" data-ui-event="click" data-ui-action="deleteProduct" data-record-id="'+esc(p.id)+'">Delete</button></td></tr>';
 }).join("")||"<tr><td colspan='7'>No products found</td></tr>";
 }
 function editProduct(id){
@@ -1612,7 +1612,7 @@ $("categoryManagerCount").textContent=categories.length+" categories";
 const rows=categories.filter(c=>c.toLowerCase().includes(query)).map(category=>{
  const linked=catalogProducts(activeLocation).filter(p=>productCategory(p)===category).length;
  const encoded=encodeURIComponent(category).replaceAll("'","%27");
- return '<div class="category-manager-item"><div><strong>'+esc(category)+'</strong><small>'+linked+' linked product(s)</small></div><div class="category-manager-item-actions"><button type="button" class="secondary" onclick="startCategoryEdit(decodeURIComponent(\''+encoded+'\'))">Edit</button><button type="button" class="danger" onclick="deleteCategoryByName(decodeURIComponent(\''+encoded+'\'))">Delete</button></div></div>';
+ return '<div class="category-manager-item"><div><strong>'+esc(category)+'</strong><small>'+linked+' linked product(s)</small></div><div class="category-manager-item-actions"><button type="button" class="secondary" data-ui-event="click" data-ui-action="startCategoryEdit" data-category="'+encoded+'">Edit</button><button type="button" class="danger" data-ui-event="click" data-ui-action="deleteCategory" data-category="'+encoded+'">Delete</button></div></div>';
 }).join("");
 list.innerHTML=rows||'<p class="muted">No categories found. Add your first category above.</p>';
 }
