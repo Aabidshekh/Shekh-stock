@@ -45,7 +45,7 @@ jobs:
           import fs from 'node:fs';
           import vm from 'node:vm';
           const htmlSource = fs.readFileSync('index.html', 'utf8');
-          const scriptSources = [...htmlSource.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+)["'][^>]*>/gi)].map(match => match[1]);
+          const scriptSources = [...htmlSource.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)].map(match => match[1]);
           if (!scriptSources.length) throw new Error('No external renderer scripts were found.');
           for (const relativePath of scriptSources) {
             const source = fs.readFileSync(relativePath, 'utf8');
