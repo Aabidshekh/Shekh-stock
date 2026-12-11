@@ -187,13 +187,13 @@ jobs:
           // appends an IMEI only after a mobile product is selected.
           await page.evaluate(() => show('purchase'));
           await page.evaluate(() => bindNormalizedPurchase());
+          // Scanner-without-Enter regression: product barcode auto-selects after the input debounce.
           await page.locator('#sqlitePurchaseScanCode').fill('CI-STOCK-IN-001');
-          await page.locator('#sqlitePurchaseScanCode').dispatchEvent('change');
-          await page.waitForFunction(() => document.querySelector('#sqlitePurchaseProduct')?.value === 'scan-accessory');
+          await page.waitForFunction(() => document.querySelector('#sqlitePurchaseProduct')?.value === 'scan-accessory', { timeout: 5000 });
           await page.locator('#sqlitePurchaseProduct').selectOption('scan-mobile');
+          // A 15-digit mobile IMEI scan must also be captured without an Enter suffix.
           await page.locator('#sqlitePurchaseScanCode').fill('356789012345671');
-          await page.locator('#sqlitePurchaseScanCode').dispatchEvent('change');
-          await page.waitForFunction(() => document.querySelector('#sqlitePurchaseImeis')?.value === '356789012345671');
+          await page.waitForFunction(() => document.querySelector('#sqlitePurchaseImeis')?.value === '356789012345671', { timeout: 5000 });
           if (!(await page.locator('#sqlitePurchaseEntryStatus').innerText()).includes('IMEI added')) throw new Error('Normalized Stock In did not confirm scanned mobile IMEI.');
           console.log('NORMALIZED STOCK-IN SCANNER TEST PASSED: product barcode selection and mobile IMEI capture.');
           // Return to browser compatibility mode for legacy page navigation and form smoke tests.
