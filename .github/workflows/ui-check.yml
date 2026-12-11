@@ -5,6 +5,7 @@ on:
     branches: [main, desktop-foundation]
     paths:
       - 'index.html'
+      - 'renderer/**'
       - 'demo-mode.js'
       - 'demo.html'
       - 'sw.js'
