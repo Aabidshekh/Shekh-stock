@@ -8,7 +8,7 @@ const root = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
 test("renderer scripts are external and protected by a non-inline script policy", () => {
-  const cspTag = html.match(/<meta\\s+http-equiv="Content-Security-Policy"\\s+content="([^"]+)"/i);
+  const cspTag = html.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i);
   assert.ok(cspTag, "Content-Security-Policy meta tag must exist");
   const directives = Object.fromEntries(cspTag[1].split(";").map(part => {
     const [name, ...values] = part.trim().split(/\s+/);
