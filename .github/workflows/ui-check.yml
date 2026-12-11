@@ -45,10 +45,14 @@ jobs:
           import fs from 'node:fs';
           import vm from 'node:vm';
           const htmlSource = fs.readFileSync('index.html', 'utf8');
-          const scriptStart = htmlSource.indexOf('<script>') + 8;
-          const scriptEnd = htmlSource.indexOf('</script>', scriptStart);
-          const inlineScript = htmlSource.slice(scriptStart, scriptEnd);
-          try { new vm.Script(inlineScript, { filename: 'index.inline.js' }); console.log('NODE SCRIPT PARSE OK'); } catch (error) { console.error('NODE SCRIPT PARSE ERROR', error.stack); throw error; }
+          const scriptSources = [...htmlSource.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+)["'][^>]*>/gi)].map(match => match[1]);
+          if (!scriptSources.length) throw new Error('No external renderer scripts were found.');
+          for (const relativePath of scriptSources) {
+            const source = fs.readFileSync(relativePath, 'utf8');
+            try { new vm.Script(source, { filename: relativePath }); }
+            catch (error) { console.error('NODE SCRIPT PARSE ERROR', relativePath, error.stack); throw error; }
+          }
+          console.log('NODE SCRIPT PARSE OK: ' + scriptSources.join(', '));
           const browser = await chromium.launch({ headless: true });
           const demoPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
           const demoErrors = [];
