@@ -16,7 +16,7 @@ test("renderer scripts are external and protected by a non-inline script policy"
   }));
 
   assert.deepEqual(directives["script-src"], ["'self'"]);
-  assert.deepEqual(directives["script-src-attr"], ["'unsafe-inline'"]);
+  assert.equal(directives["script-src-attr"], undefined);
   assert.equal((html.match(/<script\b(?![^>]*\bsrc=)[^>]*>/gi) || []).length, 0,
     "no executable inline script blocks may remain");
 
