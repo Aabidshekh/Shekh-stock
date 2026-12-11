@@ -625,19 +625,12 @@ jobs:
               !fifoStockOut.reason.includes('CI stock-out')) {
             throw new Error('Normalized FIFO Stock Out did not submit the expected location/product/quantity: ' + JSON.stringify(fifoStockOut));
           }
+          // A successful save resets the form; reselect its dynamic location/product before the next operation.
+          await setSelect('#sqliteOutLocation', 'test-shop-1');
+          await setSelect('#sqliteOutProduct', 'scan-accessory');
           await setSelect('#sqliteOutMethod', 'manual');
           await page.evaluate(() => loadSqliteStockOutBatches());
-          const manualBatchState = await page.waitForFunction(() => {
-            const select = document.querySelector('#sqliteOutBatch');
-            return Array.from(select?.options || []).some(option => option.value === 'batch-old-price') ||
-              (document.querySelector('#sqliteStockOutStatus')?.innerText || '').includes('could not be loaded');
-          }, { timeout: 5000 }).then(() => page.evaluate(() => ({
-            method: document.querySelector('#sqliteOutMethod')?.value,
-            product: document.querySelector('#sqliteOutProduct')?.value,
-            location: document.querySelector('#sqliteOutLocation')?.value,
-            options: Array.from(document.querySelector('#sqliteOutBatch')?.options || []).map(option => ({ value: option.value, text: option.textContent })),
-            status: document.querySelector('#sqliteStockOutStatus')?.innerText
-          })));
+          await page.waitForFunction(() => Array.from(document.querySelector('#sqliteOutBatch').options).some(option => option.value === 'batch-old-price'), null, { timeout: 5000 });
           if (!manualBatchState.options.some(option => option.value === 'batch-old-price')) throw new Error('Manual Stock Out batch selector did not load: ' + JSON.stringify(manualBatchState));
           await setSelect('#sqliteOutBatch', 'batch-old-price');
           await page.locator('#sqliteOutQty').fill('1');
@@ -647,8 +640,9 @@ jobs:
           if (manualStockOut.removalMethod !== 'manual' || manualStockOut.items?.[0]?.batchId !== 'batch-old-price' || manualStockOut.items[0].quantity !== 1) {
             throw new Error('Normalized manual-batch Stock Out did not submit the selected batch: ' + JSON.stringify(manualStockOut));
           }
+          await setSelect('#sqliteOutLocation', 'test-shop-1');
           await setSelect('#sqliteOutProduct', 'scan-mobile');
-          await page.waitForFunction(() => Array.from(document.querySelector('#sqliteOutImeis').options).some(option => option.value === 'device-ci-1'));
+          await page.waitForFunction(() => Array.from(document.querySelector('#sqliteOutImeis').options).some(option => option.value === 'device-ci-1'), null, { timeout: 5000 });
           await page.locator('#sqliteOutImeis').selectOption('device-ci-1');
           await page.locator('#sqliteOutReason').fill('CI mobile IMEI stock-out');
           await page.locator('#sqliteStockOutForm button[type="submit"]').click();
