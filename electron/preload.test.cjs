@@ -6,6 +6,8 @@ const path = require("node:path");
 const root = path.join(__dirname, "..");
 const preload = fs.readFileSync(path.join(__dirname, "preload.cjs"), "utf8");
 const main = fs.readFileSync(path.join(__dirname, "main.cjs"), "utf8");
+const inventoryTransactions = fs.readFileSync(path.join(__dirname, "ipc/inventory-transactions.cjs"), "utf8");
+const trustedRegistrationSource = main + "\n" + inventoryTransactions;
 
 function exposedInvokeMap(source) {
   const map = new Map();
@@ -38,7 +40,7 @@ test("preload exposes only explicit, frozen desktop APIs", () => {
 test("every exposed invoke API maps to exactly one trusted main-process handler", () => {
   const exposed = exposedInvokeMap(preload);
   const handlers = new Map();
-  for (const line of main.split("\n")) {
+  for (const line of trustedRegistrationSource.split("\n")) {
     const marker = 'handleTrusted("';
     const at = line.indexOf(marker);
     if (at < 0) continue;
