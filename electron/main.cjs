@@ -5,6 +5,7 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { openDatabase } = require("./database/database.cjs");
 const { createAuthService } = require("./security/auth.cjs");
+const { createDevicePairingService } = require("./security/device-pairing.cjs");
 const { createInventoryService } = require("./inventory/service.cjs");
 const { createCommerceService } = require("./commerce/service.cjs");
 const { registerInventoryTransactionHandlers } = require("./ipc/inventory-transactions.cjs");
@@ -34,6 +35,7 @@ const hasSingleInstanceLock = acquireSingleInstanceLock({ app, getMainWindow:() 
 
 let database;
 let auth;
+let devicePairing;
 let inventory;
 let commerce;
 let supplierLedger;
@@ -128,6 +130,9 @@ function registerHandlers() {
   handleTrusted("auth:deactivate-staff", (_event, input) => auth.deactivateStaff(input.token,input.staffId));
   handleTrusted("auth:reset-staff-password", async (_event, input) => auth.resetStaffPassword(input.token,input.staffId,input.newPassword));
   handleTrusted("auth:assign-staff-shop", (_event, input) => auth.assignStaffToShop(input.token,input.staffId,input.locationId));
+  handleTrusted("devices:pairing:create", (_event, input) => devicePairing.createPairingCode(input.token,input.locationId));
+  handleTrusted("devices:pairing:list", (_event, token) => devicePairing.listDevices(token));
+  handleTrusted("devices:pairing:revoke", (_event, input) => devicePairing.revokeDevice(input.token,input.deviceId));
 
   registerInventoryTransactionHandlers({ handleTrusted, inventory, commerce });
   handleTrusted("stock-adjustment:create", (_event, input) => inventory.createStockAdjustment(input.token,input.adjustment));
@@ -563,6 +568,7 @@ app.whenReady().then(() => {
   try {
     database = openDatabase(app.getPath("userData"));
     auth = createAuthService(database.db);
+    devicePairing = createDevicePairingService(database.db, auth);
     inventory = createInventoryService(database.db, auth);
     commerce = createCommerceService(database.db, auth);
     externalImport = createExternalImportService(database.db);
