@@ -273,7 +273,9 @@ test("Electron window and privileged IPC retain trusted-frame and navigation bou
   const renderer=read("index.html");
   const preload=read("electron/preload.cjs");
   assert.match(main,/event\.senderFrame === event\.sender\.mainFrame && event\.senderFrame\?\.url === trustedAppUrl/);
-  assert.match(main,/if \(!isTrustedAppFrame\(event\)\) throw new Error\("Untrusted application frame\."/);
+  const adapter=read("electron/host/command-dispatcher.cjs");
+  assert.match(main,/createElectronCommandAdapter\(\{/);
+  assert.match(adapter,/if \(!isTrustedAppFrame\(event\)\) throw new Error\("Untrusted application frame\."/);
   assert.match(main,/setWindowOpenHandler\(\(\{ url \}\) => url === "about:blank"/);
   assert.match(main,/will-navigate", \(event, targetUrl\) => \{\s*if \(targetUrl !== appUrl\) event\.preventDefault\(\);/);
   assert.match(main,/will-attach-webview", event => event\.preventDefault\(\)/);
