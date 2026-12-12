@@ -8,6 +8,7 @@ on:
     paths:
       - "index.html"
       - "demo-mode.js"
+      - "renderer/**"
       - "electron/**"
       - "tests/**"
       - "security-prototype/**"
