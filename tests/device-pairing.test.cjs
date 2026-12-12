@@ -81,7 +81,9 @@ test("pairing codes expire, device labels are validated and device management is
       password: "Staff-Password-42!",
       locationId: "shop-1"
     });
-    const staff = await auth.login({ username: "staff-1", password: "Staff-Password-42!" });
+    const temporaryStaff = await auth.login({ username: "staff-1", password: "Staff-Password-42!" });
+    await auth.changePassword(temporaryStaff.token, "Staff-Password-42!", "Staff-Password-43!");
+    const staff = await auth.login({ username: "staff-1", password: "Staff-Password-43!" });
     assert.throws(() => pairing.createPairingCode(staff.token, "shop-1"), /Owner permission/);
     assert.throws(() => pairing.listDevices(staff.token), /Owner permission/);
     assert.throws(() => pairing.revokeDevice(staff.token, "unknown-device"), /Owner permission/);
