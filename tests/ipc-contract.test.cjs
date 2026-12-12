@@ -48,6 +48,24 @@ test("owner notification IPC methods are exposed consistently and owner-gated in
   assert.match(renderer,/window\.shekhDesktop\.getNotifications/);
 });
 
+test("paired-device owner controls are exposed through trusted IPC and the preload bridge",()=>{
+  const preload=read("electron/preload.cjs");
+  const main=read("electron/main.cjs");
+  const service=read("electron/security/device-pairing.cjs");
+  for(const [method,channel] of [
+    ["createDevicePairingCode","devices:pairing:create"],
+    ["listPairedDevices","devices:pairing:list"],
+    ["revokePairedDevice","devices:pairing:revoke"]
+  ]){
+    assert.ok(preload.includes(method+': '+(method==="listPairedDevices"?'token => ipcRenderer.invoke("'+channel+'", token)':'input => ipcRenderer.invoke("'+channel+'", input)')));
+    assert.ok(main.includes('handleTrusted("'+channel+'"'));
+  }
+  assert.match(main,/createDevicePairingService\(database\.db, auth\)/);
+  assert.match(service,/auth\.requireOwner\(token\)/);
+  assert.match(service,/credential_hash/);
+  assert.match(service,/revoked_at/);
+});
+
 test("desktop renderer routes staff sign-in into the shop-scoped staff workspace",()=>{
   const renderer=read("index.html");
   assert.match(renderer,/createStaffWorkspace\(result\.token,result\.user\)/);
