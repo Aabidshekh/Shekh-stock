@@ -601,11 +601,16 @@ test("product edits update the normalized catalog without changing existing batc
 
 test("all privileged IPC handlers reject frames outside the trusted local application", () => {
   const mainSource=fs.readFileSync(path.join(__dirname,"../electron/main.cjs"),"utf8");
+  const adapterSource=fs.readFileSync(path.join(__dirname,"../electron/host/command-dispatcher.cjs"),"utf8");
   assert.match(mainSource,/const trustedAppUrl\s*=\s*pathToFileURL\(path\.join\(__dirname, "\.\.", "index\.html"\)\)\.href/);
   assert.match(mainSource,/event\.senderFrame\s*===\s*event\.sender\.mainFrame\s*&&\s*event\.senderFrame\?\.url\s*===\s*trustedAppUrl/);
-  assert.match(mainSource,/const handleTrusted\s*=\s*\(channel, handler\)\s*=>\s*ipcMain\.handle\(channel,\s*\(event,\s*\.\.\.args\)\s*=>\s*\{\s*if\s*\(!isTrustedAppFrame\(event\)\)/);
+  assert.match(mainSource,/createElectronCommandAdapter\(\{\s*ipcMain,\s*isTrustedAppFrame,\s*dispatcher:\s*hostCommands\s*\}\)/);
+  assert.match(adapterSource,/ipcMain\.handle\(command,\s*\(event,\s*\.\.\.args\)\s*=>\s*\{/);
+  assert.match(adapterSource,/if\s*\(!isTrustedAppFrame\(event\)\)\s*throw new Error\("Untrusted application frame\."/);
   const rawHandlers=mainSource.match(/ipcMain\.handle\(/g)||[];
-  assert.equal(rawHandlers.length,1,"Only the trusted IPC wrapper may call ipcMain.handle directly");
+  assert.equal(rawHandlers.length,0,"Electron IPC transport must be isolated in the command adapter");
+  const adapterHandlers=adapterSource.match(/ipcMain\.handle\(/g)||[];
+  assert.equal(adapterHandlers.length,1,"Only the command adapter may call ipcMain.handle directly");
   const privilegedCalls=mainSource.match(/^\s*handleTrusted\(/gm)||[];
   assert.ok(privilegedCalls.length>=15,"Expected all privileged IPC endpoints to use the trusted wrapper");
 });
