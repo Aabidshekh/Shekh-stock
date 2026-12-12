@@ -1,5 +1,6 @@
 const { app, BrowserWindow, dialog, ipcMain } = require("electron");
 const { acquireSingleInstanceLock } = require("./security/single-instance.cjs");
+const { createCommandDispatcher, createElectronCommandAdapter } = require("./host/command-dispatcher.cjs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { openDatabase } = require("./database/database.cjs");
@@ -64,10 +65,13 @@ function registerHandlers() {
   // Every privileged IPC endpoint is restricted to the trusted local app frame.
   // This remains enforced in the main process even if renderer navigation or
   // an unexpected child frame is introduced in a future UI change.
-  const handleTrusted = (channel, handler) => ipcMain.handle(channel, (event, ...args) => {
-    if (!isTrustedAppFrame(event)) throw new Error("Untrusted application frame.");
-    return handler(event, ...args);
+  const hostCommands = createCommandDispatcher();
+  const electronCommands = createElectronCommandAdapter({
+    ipcMain,
+    isTrustedAppFrame,
+    dispatcher: hostCommands
   });
+  const handleTrusted = (channel, handler) => electronCommands.handle(channel, handler);
 
   ipcMain.on("storage:get", (event, key) => {
     if (!isTrustedAppFrame(event)) { event.returnValue = null; return; }
