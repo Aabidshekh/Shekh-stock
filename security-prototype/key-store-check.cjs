@@ -116,3 +116,55 @@ test("key store refreshes protected ciphertext when safeStorage requests re-encr
     expected.fill(0);
   });
 });
+
+
+function userBoundSafeStorage(userSecret) {
+  return {
+    async isAsyncEncryptionAvailable() { return true; },
+    async encryptStringAsync(value) {
+      const nonce = crypto.randomBytes(12);
+      const cipher = crypto.createCipheriv("aes-256-gcm", userSecret, nonce);
+      const ciphertext = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
+      return Buffer.concat([nonce, cipher.getAuthTag(), ciphertext]);
+    },
+    async decryptStringAsync(value) {
+      if (!Buffer.isBuffer(value) || value.length < 29) throw new Error("invalid protected record");
+      const decipher = crypto.createDecipheriv("aes-256-gcm", userSecret, value.subarray(0, 12));
+      decipher.setAuthTag(value.subarray(12, 28));
+      return { result:Buffer.concat([decipher.update(value.subarray(28)), decipher.final()]).toString("utf8"), shouldReEncrypt:false };
+    }
+  };
+}
+
+test("copying the protected key file to a different Windows user cannot unlock the copied database", async () => {
+  await withTempDirectory(async directory => {
+    const sourceKeyPath = path.join(directory, "pc-a", "database-key.json");
+    const copiedKeyPath = path.join(directory, "pc-b", "database-key.json");
+    const pcASecret = crypto.randomBytes(32);
+    const pcBSecret = crypto.randomBytes(32);
+    try {
+      const originalStore = createDatabaseKeyStore({
+        safeStorage:userBoundSafeStorage(pcASecret),
+        keyFilePath:sourceKeyPath,
+        databaseExists:() => false
+      });
+      const originalKey = await originalStore.loadOrCreate();
+      originalKey.fill(0);
+      fs.mkdirSync(path.dirname(copiedKeyPath), { recursive:true });
+      fs.copyFileSync(sourceKeyPath, copiedKeyPath);
+      const copiedBytes = fs.readFileSync(copiedKeyPath);
+
+      const copiedStore = createDatabaseKeyStore({
+        safeStorage:userBoundSafeStorage(pcBSecret),
+        keyFilePath:copiedKeyPath,
+        databaseExists:() => true
+      });
+      await assert.rejects(copiedStore.loadOrCreate(), /could not decrypt the database key/i);
+      assert.deepEqual(fs.readFileSync(copiedKeyPath), copiedBytes,
+        "failed decryption must not overwrite or replace the copied key record");
+    } finally {
+      pcASecret.fill(0);
+      pcBSecret.fill(0);
+    }
+  });
+});
