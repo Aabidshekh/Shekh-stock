@@ -46,7 +46,7 @@ test("Electron adapter enforces trusted frame before using the shared dispatcher
   assert.deepEqual(await registered.get("inventory:overview")(trusted, { locationId:"shop-1" }), {
     trusted:true, locationId:"shop-1"
   });
-  await assert.rejects(registered.get("inventory:overview")({ trusted:false }, { locationId:"shop-2" }), /Untrusted application frame/);
+  assert.throws(() => registered.get("inventory:overview")({ trusted:false }, { locationId:"shop-2" }), /Untrusted application frame/);
   assert.deepEqual(await dispatcher.dispatch("inventory:overview", null, { locationId:"shop-3" }), {
     trusted:false, locationId:"shop-3"
   });
