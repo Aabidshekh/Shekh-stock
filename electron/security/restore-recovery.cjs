@@ -28,7 +28,7 @@ async function writeJsonAtomically(filePath, value, fileSystem = fs) {
   }
 }
 
-function validateRestoreJournal(record, activeDatabasePath) {
+function validateRestoreJournal(record, activeDatabasePath, journalPath) {
   if (!record || record.version !== 1 || !["prepared","original-moved","new-installed"].includes(record.state) ||
       typeof record.restoreId !== "string" ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(record.restoreId)) {
@@ -39,9 +39,17 @@ function validateRestoreJournal(record, activeDatabasePath) {
   const expectedStagingDirectory = path.join(directory, ".shekh-stock-restore-" + record.restoreId);
   const expectedStagedPath = path.join(expectedStagingDirectory, path.basename(activePath));
   const expectedReplacedPath = activePath + ".replaced-" + record.restoreId;
-  if (record.preRestoreBackupPath !== null && record.preRestoreBackupPath !== undefined &&
-      (!path.isAbsolute(record.preRestoreBackupPath) || !path.basename(record.preRestoreBackupPath).startsWith("before-restore-"))) {
-    throw new Error("Interrupted restore journal safety-backup path is invalid. No files were changed.");
+  if (record.preRestoreBackupPath !== null && record.preRestoreBackupPath !== undefined) {
+    const userDataRoot = path.dirname(path.dirname(path.resolve(
+      journalPath || path.join(path.dirname(activePath), "security", "restore-journal.json")
+    )));
+    const backupPath = path.resolve(record.preRestoreBackupPath);
+    const relativeBackupPath = path.relative(userDataRoot, backupPath);
+    if (!path.isAbsolute(record.preRestoreBackupPath) ||
+        !path.basename(backupPath).startsWith("before-restore-") ||
+        relativeBackupPath.startsWith("..") || path.isAbsolute(relativeBackupPath)) {
+      throw new Error("Interrupted restore journal safety-backup path is invalid. No files were changed.");
+    }
   }
   if (path.resolve(record.activePath || "") !== activePath ||
       path.resolve(record.stagingDirectory || "") !== expectedStagingDirectory ||
@@ -59,7 +67,7 @@ function validateRestoreJournal(record, activeDatabasePath) {
 
 async function writeRestoreJournal({ journalPath, activePath, stagingDirectory, stagedPath, replacedPath, preRestoreBackupPath, restoreId, state, fileSystem = fs }) {
   const record = { version:1, restoreId, activePath, stagingDirectory, stagedPath, replacedPath, preRestoreBackupPath:preRestoreBackupPath || null, state };
-  validateRestoreJournal(record, activePath);
+  validateRestoreJournal(record, activePath, journalPath);
   try {
     await fileSystem.access(journalPath);
     throw new Error("An interrupted database restore must be recovered before another restore can start.");
@@ -72,7 +80,7 @@ async function writeRestoreJournal({ journalPath, activePath, stagingDirectory, 
 
 async function updateRestoreJournal({ journalPath, record, state, fileSystem = fs }) {
   const updated = { ...record, state };
-  validateRestoreJournal(updated, record.activePath);
+  validateRestoreJournal(updated, record.activePath, journalPath);
   await writeJsonAtomically(journalPath, updated, fileSystem);
   return updated;
 }
@@ -94,7 +102,7 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
     if (error.code === "ENOENT") return { recovered:false };
     throw new Error("Interrupted restore journal is unreadable. Database files were left untouched: " + error.message);
   }
-  const paths = validateRestoreJournal(record, activeDatabasePath);
+  const paths = validateRestoreJournal(record, activeDatabasePath, journalPath);
   const activeExists = await exists(paths.activePath, fileSystem);
   const replacedExists = await exists(paths.replacedPath, fileSystem);
   const stagedExists = await exists(paths.stagedPath, fileSystem);
