@@ -81,7 +81,7 @@ test("credential store re-protects credentials when safeStorage requests migrati
     assert.equal(await context.store.load(), credential);
     const record = JSON.parse(await fs.readFile(context.filePath, "utf8"));
     assert.equal(record.version, 1);
-    assert.ok(record.encryptedCredential.startsWith(Buffer.from("protected:").toString("base64")));
+    assert.equal(Buffer.from(record.encryptedCredential, "base64").toString("utf8"), "protected:" + credential);
   } finally {
     await fs.rm(context.directory, { recursive:true, force:true });
   }
