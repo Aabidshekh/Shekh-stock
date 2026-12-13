@@ -247,6 +247,84 @@ function copyLogicalDatabase(sourceDb, targetDb) {
   }
 }
 
+function databaseContentSignature(db) {
+  const tableList = db.pragma("table_list");
+  const shadowTables = new Set(tableList.filter(row => row.type === "shadow").map(row => row.name));
+  const objects = db.prepare(
+    "SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY type, name"
+  ).all();
+  const tables = objects.filter(row => row.type === "table" && !shadowTables.has(row.name));
+  const tableData = tables.map(table => {
+    const info = db.pragma("table_info(" + quoteSqlString(table.name) + ")");
+    const columns = info.map(column => column.name);
+    return {
+      name:table.name,
+      count:db.prepare("SELECT COUNT(*) AS count FROM " + quoteIdentifier(table.name)).get().count,
+      digest:digestTableRows(db,"main",table.name,columns,table.sql)
+    };
+  });
+  const hasSequence = db.prepare(
+    "SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'"
+  ).get();
+  const sequenceStatement = hasSequence
+    ? db.prepare("SELECT name, seq FROM sqlite_sequence ORDER BY name")
+    : null;
+  if (sequenceStatement) sequenceStatement.safeIntegers(true);
+  const sequence = sequenceStatement
+    ? sequenceStatement.all().map(row => ({ name:row.name, seq:String(row.seq) }))
+    : [];
+  const schemaVersion = db.prepare(
+    "SELECT COALESCE(MAX(version),0) AS version FROM schema_migrations"
+  ).get().version;
+  return {
+    schema:objects,
+    tableData,
+    sequence,
+    schemaVersion,
+    userVersion:db.pragma("user_version",{simple:true}),
+    applicationId:db.pragma("application_id",{simple:true})
+  };
+}
+
+async function verifyDatabaseContentsMatch({ plaintextPath, encryptedPath, key }) {
+  if (typeof plaintextPath !== "string" || !path.isAbsolute(plaintextPath) ||
+      typeof encryptedPath !== "string" || !path.isAbsolute(encryptedPath) ||
+      !Buffer.isBuffer(key) || key.length !== 32) return false;
+  let plaintext;
+  let encrypted;
+  let plaintextTransaction = false;
+  let encryptedTransaction = false;
+  try {
+    plaintext = new CipherDatabase(plaintextPath,{readonly:true,fileMustExist:true});
+    encrypted = new CipherDatabase(encryptedPath,{readonly:true,fileMustExist:true});
+    encrypted.pragma("cipher = '" + CIPHER + "'");
+    encrypted.key(key);
+    encrypted.prepare("SELECT name FROM sqlite_master LIMIT 1").all();
+    plaintext.pragma("temp_store = MEMORY");
+    encrypted.pragma("temp_store = MEMORY");
+    if (plaintext.pragma("temp_store",{simple:true}) !== 2 ||
+        encrypted.pragma("temp_store",{simple:true}) !== 2) return false;
+    plaintext.exec("BEGIN");
+    plaintextTransaction = true;
+    encrypted.exec("BEGIN");
+    encryptedTransaction = true;
+    const plainSignature = databaseContentSignature(plaintext);
+    const encryptedSignature = databaseContentSignature(encrypted);
+    return JSON.stringify(plainSignature) === JSON.stringify(encryptedSignature);
+  } catch {
+    return false;
+  } finally {
+    if (encrypted) {
+      if (encryptedTransaction) { try { encrypted.exec("ROLLBACK"); } catch {} }
+      try { encrypted.close(); } catch {}
+    }
+    if (plaintext) {
+      if (plaintextTransaction) { try { plaintext.exec("ROLLBACK"); } catch {} }
+      try { plaintext.close(); } catch {}
+    }
+  }
+}
+
 async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, fileSystem = fs, onEncryptedCandidateReady, onPlaintextSourceOpened }) {
   if (typeof sourcePath !== "string" || !path.isAbsolute(sourcePath)) throw new Error("An absolute plaintext source path is required.");
   if (typeof destinationPath !== "string" || !path.isAbsolute(destinationPath)) throw new Error("An absolute encrypted destination path is required.");
@@ -382,4 +460,4 @@ async function copyEncryptedDatabaseAtomically({ sourcePath, destinationPath, ke
 
 
 
-module.exports = { encryptPlaintextDatabaseCopy, copyEncryptedDatabaseAtomically, cleanupOrphanedMigrationStaging, cleanupOrphanedMigrationCandidatesInDirectory };
+module.exports = { encryptPlaintextDatabaseCopy, copyEncryptedDatabaseAtomically, verifyDatabaseContentsMatch, cleanupOrphanedMigrationStaging, cleanupOrphanedMigrationCandidatesInDirectory };
