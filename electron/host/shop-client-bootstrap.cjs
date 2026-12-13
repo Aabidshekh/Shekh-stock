@@ -66,7 +66,17 @@ function createShopClientBootstrap({userDataPath,safeStorage,fileSystem,redeem=r
    if(!stat.isFile()||stat.isSymbolicLink()||stat.size>256*1024)throw new Error("Pending shop requests file is invalid or too large.");
    raw=await pendingFs.readFile(pendingFilePath,"utf8");
   }catch(error){if(error.code==="ENOENT")return [];throw error;}
-  let parsed;try{parsed=JSON.parse(raw);}catch{throw new Error("Pending shop requests file is corrupt. No new business command was sent.");}
+  let outer;try{outer=JSON.parse(raw);}catch{throw new Error("Pending shop requests file is corrupt. No new business command was sent.");}
+  if(!outer||outer.version!==1||typeof outer.encrypted!=="string"||outer.encrypted.length>256*1024)throw new Error("Pending shop requests file has an unsupported format.");
+  let decrypted;
+  try{
+   if(await safeStorage.isAsyncEncryptionAvailable()!==true)throw new Error("secure storage unavailable");
+   const encrypted=Buffer.from(outer.encrypted,"base64");
+   if(!encrypted.length||encrypted.toString("base64")!==outer.encrypted)throw new Error("invalid encrypted record");
+   decrypted=await safeStorage.decryptStringAsync(encrypted);
+  }catch{throw new Error("Windows could not decrypt pending shop requests. No new business command was sent.");}
+  if(!decrypted||typeof decrypted.result!=="string")throw new Error("Pending shop requests could not be decrypted. No new business command was sent.");
+  let parsed;try{parsed=JSON.parse(decrypted.result);}catch{throw new Error("Pending shop requests payload is corrupt. No new business command was sent.");}
   if(!Array.isArray(parsed)||parsed.length>500)throw new Error("Pending shop requests file has an unsupported format.");
   for(const record of parsed){
    if(!record||typeof record.requestHash!=="string"||!/^[a-f0-9]{64}$/.test(record.requestHash)||
@@ -81,8 +91,12 @@ function createShopClientBootstrap({userDataPath,safeStorage,fileSystem,redeem=r
   const temporary=pendingFilePath+"."+crypto.randomUUID()+".tmp";
   let handle;
   try{
+   if(await safeStorage.isAsyncEncryptionAvailable()!==true)throw new Error("Windows secure storage is unavailable for pending shop requests.");
+   const encrypted=await safeStorage.encryptStringAsync(JSON.stringify(records));
+   if(!Buffer.isBuffer(encrypted)||encrypted.length<16||encrypted.length>128*1024)throw new Error("Windows secure storage returned an invalid pending request record.");
+   const outer={version:1,encrypted:encrypted.toString("base64")};
    handle=await pendingFs.open(temporary,"wx",0o600);
-   await handle.writeFile(JSON.stringify(records)+"\n","utf8");
+   await handle.writeFile(JSON.stringify(outer)+"\n","utf8");
    await handle.sync();
    await handle.close();handle=null;
    await pendingFs.rename(temporary,pendingFilePath);
