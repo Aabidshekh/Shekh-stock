@@ -91,3 +91,40 @@ test("pairing codes expire, device labels are validated and device management is
     cleanup(context);
   }
 });
+
+test("a pairing code cannot be redeemed twice, including competing redemption attempts", async () => {
+  const context = await setup();
+  try {
+    const pairing = createDevicePairingService(context.database.db, context.auth);
+    const issued = pairing.createPairingCode(context.owner, "shop-1");
+    const attempts = await Promise.allSettled([
+      Promise.resolve().then(() => pairing.redeemPairingCode({ pairingCode:issued.pairingCode, label:"Shop PC A" })),
+      Promise.resolve().then(() => pairing.redeemPairingCode({ pairingCode:issued.pairingCode, label:"Shop PC B" }))
+    ]);
+    assert.equal(attempts.filter(result => result.status === "fulfilled").length, 1);
+    assert.equal(attempts.filter(result => result.status === "rejected").length, 1);
+    assert.equal(context.database.db.prepare("SELECT COUNT(*) AS count FROM paired_devices").get().count, 1);
+    const audit = context.database.db.prepare("SELECT details_json FROM audit_logs WHERE action='device_paired'").get();
+    assert.ok(audit);
+    assert.equal(audit.details_json.includes("deviceCredential"), false);
+    assert.equal(audit.details_json.includes(issued.pairingCode), false);
+  } finally {
+    cleanup(context);
+  }
+});
+
+test("pairing code cannot attach a device after its assigned shop is deactivated", async () => {
+  const context = await setup();
+  try {
+    const pairing = createDevicePairingService(context.database.db, context.auth);
+    const issued = pairing.createPairingCode(context.owner, "shop-1");
+    context.database.db.prepare("UPDATE locations SET is_active=0 WHERE id='shop-1'").run();
+    assert.throws(
+      () => pairing.redeemPairingCode({ pairingCode:issued.pairingCode, label:"Inactive Shop PC" }),
+      /assigned shop is no longer active/
+    );
+    assert.equal(context.database.db.prepare("SELECT COUNT(*) AS count FROM paired_devices").get().count, 0);
+  } finally {
+    cleanup(context);
+  }
+});
