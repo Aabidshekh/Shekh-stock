@@ -26,7 +26,7 @@ test("LAN HTTPS transport verifies pinned TLS certificate before dispatching pai
   const received=[];
   const used=new Set();
   const server=createLanHttpsServer({
-   key:identity.privateKeyPem,cert:identity.certificatePem,host:"127.0.0.1",port:0,allowLoopback:true,
+   key:identity.privateKeyPemPem,cert:identity.certificatePemPem,host:"127.0.0.1",port:0,allowLoopback:true,
    redeemPairingCode:async input=>({deviceCredential:"p".repeat(43),deviceId:"paired-new",locationId:"shop-1",label:input.label}),
    adapter:{async dispatch(envelope,credential){
     const key=credential+":"+envelope.requestId;
@@ -59,7 +59,7 @@ test("LAN HTTPS client blocks a wrong host fingerprint before sending the creden
   const identity=await createLanTlsIdentityStore({safeStorage:safeStorage(),filePath:path.join(dir,"identity.json")}).getOrCreate();
   let dispatchCalls=0;
   const server=createLanHttpsServer({
-   key:identity.privateKeyPem,cert:identity.certificatePem,host:"127.0.0.1",port:0,allowLoopback:true,
+   key:identity.privateKeyPemPem,cert:identity.certificatePemPem,host:"127.0.0.1",port:0,allowLoopback:true,
    redeemPairingCode:async()=>({deviceCredential:"p".repeat(43),deviceId:"paired-new",locationId:"shop-1",label:"Shop PC"}),
    adapter:{async dispatch(){dispatchCalls++;return {success:true};}}
   });
@@ -83,7 +83,7 @@ test("one-time device pairing is redeemed only over the pinned host TLS identity
   const identity=await createLanTlsIdentityStore({safeStorage:safeStorage(),filePath:path.join(dir,"identity.json")}).getOrCreate();
   const redeemed=[];
   const server=createLanHttpsServer({
-   key:identity.privateKeyPem,cert:identity.certificatePem,host:"127.0.0.1",port:0,allowLoopback:true,
+   key:identity.privateKeyPemPem,cert:identity.certificatePemPem,host:"127.0.0.1",port:0,allowLoopback:true,
    redeemPairingCode:async input=>{redeemed.push(input);return {deviceCredential:"p".repeat(43),deviceId:"device-new",locationId:"shop-1",label:input.label};},
    adapter:{async dispatch(){return {ok:true};}}
   });
