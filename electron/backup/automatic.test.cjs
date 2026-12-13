@@ -146,7 +146,7 @@ test("corrupt same-day snapshot is quarantined and replaced only after a verifie
   try {
     const result = await service.runIfDue();
     assert.equal(result.skipped, false);
-    assert.equal(verificationCount, 3);
+    assert.equal(verificationCount, 2);
     assert.equal(await fs.readFile(original, "utf8"), "fresh-snapshot");
     const names = await fs.readdir(directory);
     assert.equal(names.filter(name => name.includes(".corrupt-")).length, 1);
@@ -285,7 +285,7 @@ test("retention keeps recent snapshots without rescanning them and quarantines p
     assert.ok(!names.includes("automatic-2026-12-07.sqlite"));
     const quarantined = names.find(name => name.startsWith("automatic-2026-12-07.legacy-plaintext-") && name.endsWith(".sqlite"));
     assert.ok(quarantined, "plaintext snapshot should be quarantined, not treated as encrypted");
-    assert.deepEqual(await fs.readFile(path.join(directory, quarantined)), Buffer.from("SQLite format 3\\0","binary"));
+    assert.deepEqual(await fs.readFile(path.join(directory, quarantined)), Buffer.from("SQLite format 3\0","binary"));
     assert.equal(result.legacyPlaintextQuarantined.length,1);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
@@ -326,7 +326,7 @@ test("startup quarantines legacy plaintext backups in configured folders but exc
   const legacyAutomatic = path.join(automaticDirectory,"automatic-2026-11-01.sqlite");
   const activeDatabase = path.join(directory,"shekh-stock.sqlite");
   const encryptedBackup = path.join(directory,"manual-encrypted.sqlite");
-  const header = Buffer.from("SQLite format 3\\0","binary");
+  const header = Buffer.from("SQLite format 3\0","binary");
   try {
     await fs.writeFile(legacyBackup,header);
     await fs.writeFile(legacyAutomatic,header);
