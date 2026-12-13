@@ -136,8 +136,8 @@ test("missing DPAPI key is recovered from the separate owner recovery code and r
 test("migration cancellation and unknown legacy formats never alter the original database", async () => {
   await withTempDirectory(async userDataPath => {
     const legacyPath = path.join(userDataPath, "shekh-stock.sqlite");
-    const legacy = new PlainDatabase(legacyPath);
-    legacy.exec("CREATE TABLE legacy_probe(value TEXT); INSERT INTO legacy_probe VALUES ('preserve');");
+    const legacy = openDatabase(userDataPath);
+    legacy.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("legacy-proof", "preserve");
     legacy.close();
     const originalBytes = await fs.readFile(legacyPath);
     const dialog = fakeDialog({ responses:[1] });
