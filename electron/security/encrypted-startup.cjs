@@ -7,6 +7,7 @@ const { createDatabaseKeyStore } = require("./database-key-store.cjs");
 const { wrapDatabaseKey, unwrapDatabaseKey } = require("./recovery-key.cjs");
 const { verifyEncryptedDatabase } = require("./encrypted-sqlite.cjs");
 const { encryptPlaintextDatabaseCopy, cleanupOrphanedMigrationStaging } = require("./plaintext-migration.cjs");
+const { recoverInterruptedRestore, validateRestoreJournal } = require("./restore-recovery.cjs");
 
 const SQLITE_HEADER = "SQLite format 3\0";
 
@@ -135,7 +136,7 @@ async function ensureRecoveryCode({ key, recoveryRecordPath, confirmationPath, d
   }
 }
 
-async function recoverDatabaseKey({ encryptedDatabasePath, recoveryRecordPath, keyStore, dialog, fileSystem = fs }) {
+async function recoverDatabaseKey({ encryptedDatabasePath, additionalDatabasePaths = [], recoveryRecordPath, keyStore, dialog, fileSystem = fs }) {
   const record = await readJson(recoveryRecordPath, fileSystem);
   if (!record) throw new Error("The protected database key is missing and no recovery record exists. The encrypted database was left untouched.");
   const picked = await dialog.showOpenDialog({
@@ -150,9 +151,17 @@ async function recoverDatabaseKey({ encryptedDatabasePath, recoveryRecordPath, k
 
   const recoveryCode = (await fileSystem.readFile(picked.filePaths[0], "utf8")).trim();
   const key = unwrapDatabaseKey(record, recoveryCode);
-  if (await verifyEncryptedDatabase(encryptedDatabasePath, key) !== true) {
+  const candidates = [...new Set([encryptedDatabasePath, ...additionalDatabasePaths])];
+  let verifiedPath = null;
+  for (const candidatePath of candidates) {
+    if (await verifyEncryptedDatabase(candidatePath, key) === true) {
+      verifiedPath = candidatePath;
+      break;
+    }
+  }
+  if (!verifiedPath) {
     key.fill(0);
-    throw new Error("The recovery code did not unlock a valid encrypted Shekh Stock database. No files were changed.");
+    throw new Error("The recovery code did not unlock any valid encrypted Shekh Stock database or restore candidate. No files were changed.");
   }
   try { await keyStore.save(key); }
   catch (error) {
@@ -179,31 +188,91 @@ async function prepareEncryptedDatabase({
     if (typeof value !== "string" || !path.isAbsolute(value)) throw new Error("Encrypted database paths must be absolute.");
   }
 
+  const restoreJournalPath = path.join(userDataPath, "security", "restore-journal.json");
   await cleanupOrphanedMigrationStaging({ destinationPath:encryptedDatabasePath, fileSystem });
   await cleanupOrphanedMigrationStaging({ destinationPath:legacyDatabasePath, fileSystem });
 
-  const encryptedExists = await fileExists(encryptedDatabasePath, fileSystem);
+  // If the active path disappeared between the two restore renames, copy the
+  // preserved encrypted original back before key loading. Keep the journal
+  // until the key authenticates that copy.
+  await recoverInterruptedRestore({
+    activeDatabasePath:encryptedDatabasePath,
+    journalPath:restoreJournalPath,
+    fileSystem
+  });
+
+  let encryptedExists = await fileExists(encryptedDatabasePath, fileSystem);
   const legacyExists = await fileExists(legacyDatabasePath, fileSystem);
+  let restoreJournalExists = await fileExists(restoreJournalPath, fileSystem);
   const keyStore = createDatabaseKeyStore({
     safeStorage,
     keyFilePath,
-    databaseExists:() => existsSync(encryptedDatabasePath),
+    databaseExists:() => existsSync(encryptedDatabasePath) || existsSync(restoreJournalPath),
     fileSystem
   });
+
+  async function restoreCandidatePaths() {
+    if (!restoreJournalExists) return [];
+    const record = await readJson(restoreJournalPath, fileSystem);
+    const paths = validateRestoreJournal(record, encryptedDatabasePath);
+    return [paths.replacedPath, paths.stagedPath];
+  }
 
   let key;
   try {
     key = await keyStore.loadOrCreate();
   } catch (keyError) {
-    if (!encryptedExists || /secure key storage is unavailable/i.test(keyError.message || "")) throw keyError;
+    if ((!encryptedExists && !restoreJournalExists) || /secure key storage is unavailable/i.test(keyError.message || "")) throw keyError;
     key = await recoverDatabaseKey({
       encryptedDatabasePath,
+      additionalDatabasePaths:await restoreCandidatePaths(),
       recoveryRecordPath,
       keyStore,
       dialog,
       fileSystem
     });
   }
+
+  try {
+    if (restoreJournalExists) {
+      try {
+        await recoverInterruptedRestore({
+          activeDatabasePath:encryptedDatabasePath,
+          journalPath:restoreJournalPath,
+          key,
+          fileSystem
+        });
+      } catch (restoreError) {
+        key.fill(0);
+        key = await recoverDatabaseKey({
+          encryptedDatabasePath,
+          additionalDatabasePaths:await restoreCandidatePaths(),
+          recoveryRecordPath,
+          keyStore,
+          dialog,
+          fileSystem
+        });
+        await recoverInterruptedRestore({
+          activeDatabasePath:encryptedDatabasePath,
+          journalPath:restoreJournalPath,
+          key,
+          fileSystem
+        });
+      }
+      encryptedExists = await fileExists(encryptedDatabasePath, fileSystem);
+      restoreJournalExists = await fileExists(restoreJournalPath, fileSystem);
+    }
+
+    if (encryptedExists && await verifyEncryptedDatabase(encryptedDatabasePath, key) !== true) {
+      key.fill(0);
+      key = await recoverDatabaseKey({
+        encryptedDatabasePath,
+        recoveryRecordPath,
+        keyStore,
+        dialog,
+        fileSystem
+      });
+    }
 
   try {
     if (encryptedExists) {
