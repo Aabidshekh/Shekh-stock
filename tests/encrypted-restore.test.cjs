@@ -11,7 +11,7 @@ const { restoreDatabaseFromBackup } = require("../electron/backup/restore.cjs");
 async function withTempDirectory(fn) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-encrypted-restore-"));
   try { return await fn(directory); }
-  finally { await fs.rm(directory, { recursive:true, force:true }); }
+  finally { await fs.rm(directory, { recursive:true, force:true, maxRetries:10, retryDelay:100 }); }
 }
 
 function openForRestore(directory, key, activeName) {
