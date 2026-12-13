@@ -1,7 +1,9 @@
 const { app, BrowserWindow, dialog, ipcMain, safeStorage } = require("electron");
 const { acquireSingleInstanceLock } = require("./security/single-instance.cjs");
 const { createCommandDispatcher, createElectronCommandAdapter } = require("./host/command-dispatcher.cjs");
-const { createLanCommandAdapter } = require("./host/lan-command-policy.cjs");
+const { createLanCommandAdapter, LAN_CLIENT_COMMANDS } = require("./host/lan-command-policy.cjs");
+const { createLanRequest } = require("./host/lan-https-client.cjs");
+const { createShopClientBootstrap } = require("./host/shop-client-bootstrap.cjs");
 const { createShopClientAuthorizer } = require("./host/shop-client-authorizer.cjs");
 const { createLanHttpsServer, listPrivateIpv4Addresses, DEFAULT_PORT } = require("./host/lan-https-server.cjs");
 const { createLanTlsIdentityStore } = require("./security/lan-tls-identity.cjs");
@@ -35,6 +37,7 @@ const { planLegacyStockImport, migrateLegacyStock, reconcileLegacyStock } = requ
 const { planLegacyTransactionImport, migrateLegacyTransactions, reconcileLegacyTransactions } = require("./import/migrate-legacy-transactions.cjs");
 const { planLegacyTransactions } = require("./import/plan-legacy-transactions.cjs");
 const fs = require("node:fs/promises");
+const fsSync = require("node:fs");
 
 app.setName("Shekh Stock");
 app.setAppUserModelId("com.shekhstock.desktop");
@@ -59,6 +62,12 @@ let pendingExternalImport = null;
 let automaticBackupTimer = null;
 let automaticBackups = null;
 let lanServer = null;
+let shopClientMode = false;
+let lanClient = null;
+let shopClientBootstrap = null;
+let clientUiStorage = {};
+let clientUiStoragePath = null;
+let handlersRegistered = false;
 let isFinalQuit = false;
 
 function verifyDatabaseBackup(filePath) {
