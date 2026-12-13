@@ -39,6 +39,7 @@ function createShopClientBootstrap({userDataPath,safeStorage,fileSystem,redeem=r
   try{
    await credentialStore.save(result.deviceCredential);
    await configStore.save(config);
+   try{await pendingFs.unlink(pendingFilePath);}catch(error){if(error.code!=="ENOENT")throw error;}
   }catch(error){
    await credentialStore.clear().catch(()=>{});
    await configStore.clear().catch(()=>{});
