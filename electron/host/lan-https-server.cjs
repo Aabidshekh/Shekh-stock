@@ -101,7 +101,7 @@ function createLanHttpsServer({
       request.resume();
       return;
     }
-    if (!/^application\\/json(?:;|$)/i.test(request.headers["content-type"] || "")) {
+    if (!/^application\/json(?:;|$)/i.test(request.headers["content-type"] || "")) {
       send(response,415,{ok:false,error:"JSON content type is required."});
       return;
     }
