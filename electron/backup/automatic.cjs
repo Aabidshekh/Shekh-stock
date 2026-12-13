@@ -94,6 +94,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
 
     running = (async () => {
       await fileSystem.mkdir(activeDirectory, { recursive: true });
+      await cleanupOrphanedBackupTemporaries(backupDirectory, fileSystem);
       await cleanupOrphanedBackupTemporaries(activeDirectory, fileSystem);
       const finalPath = path.join(activeDirectory, `automatic-${today}.sqlite`);
       const temporaryPath = finalPath + ".partial";
