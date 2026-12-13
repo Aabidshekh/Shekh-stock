@@ -80,103 +80,122 @@ async function assertNoMigrationSidecars(filePath, fileSystem) {
   }
 }
 
-function copyLogicalDatabase(sourceAndTarget) {
-  const db = sourceAndTarget;
-  const tableList = db.pragma("plaintext.table_list");
+function copyLogicalDatabase(sourceDb, targetDb) {
+  const tableList = sourceDb.pragma("table_list");
   const shadowTables = new Set(tableList.filter(row => row.type === "shadow").map(row => row.name));
-  const objects = db.prepare(
-    "SELECT type, name, sql FROM plaintext.sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY type, name"
+  const objects = sourceDb.prepare(
+    "SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY type, name"
   ).all();
   const tables = objects.filter(row => row.type === "table" && !shadowTables.has(row.name));
   const indexes = objects.filter(row => row.type === "index");
   const views = objects.filter(row => row.type === "view");
   const triggers = objects.filter(row => row.type === "trigger");
-  const autoIncrementTables = new Set(tables.filter(table => /\bAUTOINCREMENT\b/i.test(table.sql)).map(table => table.name));
+  const autoIncrementTables = new Set(tables.filter(table => /\\bAUTOINCREMENT\\b/i.test(table.sql)).map(table => table.name));
   const sourceSchema = objects.map(row => ({ type:row.type, name:row.name, sql:row.sql }));
-  const sourceCounts = tables.map(table => {
-    const info = db.pragma("plaintext.table_info(" + quoteSqlString(table.name) + ")");
+  const sourceCounts = tables.map(table => ({
+    name:table.name,
+    count:sourceDb.prepare("SELECT COUNT(*) AS count FROM " + quoteIdentifier(table.name)).get().count
+  }));
+  const sourceDigests = new Map();
+  for (const table of tables) {
+    const info = sourceDb.pragma("table_info(" + quoteSqlString(table.name) + ")");
     const columns = info.map(column => column.name);
-    return {
-      name:table.name,
-      count:db.prepare("SELECT COUNT(*) AS count FROM plaintext." + quoteIdentifier(table.name)).get().count,
-      digest:digestTableRows(db,"plaintext",table.name,columns,table.sql)
-    };
-  });
-  const sourceVersion = db.prepare(
-    "SELECT COALESCE(MAX(version),0) AS version FROM plaintext.schema_migrations"
+    sourceDigests.set(table.name,digestTableRows(sourceDb,"main",table.name,columns,table.sql));
+  }
+  const sourceVersion = sourceDb.prepare(
+    "SELECT COALESCE(MAX(version),0) AS version FROM schema_migrations"
   ).get().version;
-  const sourceUserVersion = db.pragma("plaintext.user_version", { simple:true });
-  const sourceApplicationId = db.pragma("plaintext.application_id", { simple:true });
+  const sourceUserVersion = sourceDb.pragma("user_version", { simple:true });
+  const sourceApplicationId = sourceDb.pragma("application_id", { simple:true });
 
-  for (const table of tables) db.exec(table.sql);
+  for (const table of tables) targetDb.exec(table.sql);
 
   for (const table of tables) {
-    const info = db.pragma("plaintext.table_info(" + quoteSqlString(table.name) + ")");
+    const info = sourceDb.pragma("table_info(" + quoteSqlString(table.name) + ")");
     const columns = info.map(column => column.name);
     if (columns.length === 0) continue;
-    const withoutRowid = /\bWITHOUT\s+ROWID\b/i.test(table.sql);
+    const withoutRowid = /\\bWITHOUT\\s+ROWID\\b/i.test(table.sql);
     const primaryKeys = info.filter(column => Number(column.pk) > 0);
     const integerPrimaryKeyAlias = !withoutRowid &&
       primaryKeys.length === 1 &&
       String(primaryKeys[0].type).trim().toUpperCase() === "INTEGER";
+    const rowidAlias = withoutRowid || integerPrimaryKeyAlias
+      ? null
+      : ["_rowid_","rowid","oid"].find(alias => !columns.some(name => name.toLowerCase() === alias));
     const targetColumns = columns.map(quoteIdentifier);
-    const sourceColumns = columns.map(quoteIdentifier);
-    if (!withoutRowid && !integerPrimaryKeyAlias) {
-      targetColumns.unshift("_rowid_");
-      sourceColumns.unshift("_rowid_");
+    const selectedColumns = columns.map(quoteIdentifier);
+    if (rowidAlias) {
+      targetColumns.unshift(quoteIdentifier(rowidAlias));
+      selectedColumns.unshift(rowidAlias);
     }
-    db.exec(
-      "INSERT INTO main." + quoteIdentifier(table.name) +
-      " (" + targetColumns.join(", ") + ") SELECT " + sourceColumns.join(", ") +
-      " FROM plaintext." + quoteIdentifier(table.name)
+    const insert = targetDb.prepare(
+      "INSERT INTO " + quoteIdentifier(table.name) +
+      " (" + targetColumns.join(", ") + ") VALUES (" +
+      targetColumns.map(() => "?").join(", ") + ")"
     );
+    const select = sourceDb.prepare(
+      "SELECT " + selectedColumns.join(", ") + " FROM " + quoteIdentifier(table.name) +
+      (rowidAlias ? " ORDER BY " + rowidAlias : "")
+    );
+    select.safeIntegers(true);
+    const copyRows = targetDb.transaction(() => {
+      for (const row of select.iterate()) {
+        const values = rowidAlias
+          ? [row[rowidAlias], ...columns.map(name => row[name])]
+          : columns.map(name => row[name]);
+        insert.run(...values);
+      }
+    });
+    copyRows();
   }
 
-  // Preserve AUTOINCREMENT high-water marks, including IDs previously deleted.
-  const hasSequence = db.prepare(
-    "SELECT 1 AS found FROM plaintext.sqlite_master WHERE type='table' AND name='sqlite_sequence'"
+  const hasSequence = sourceDb.prepare(
+    "SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'"
   ).get();
   const sourceSequence = hasSequence
-    ? db.prepare("SELECT name, seq FROM plaintext.sqlite_sequence ORDER BY name").all()
+    ? sourceDb.prepare("SELECT name, seq FROM sqlite_sequence ORDER BY name").all()
     : [];
   if (hasSequence) {
-    const insertSequence = db.prepare("INSERT INTO main.sqlite_sequence(name, seq) VALUES (?, ?)");
+    const insertSequence = targetDb.prepare("INSERT INTO sqlite_sequence(name, seq) VALUES (?, ?)");
     for (const row of sourceSequence) {
-      const existing = db.prepare("SELECT seq FROM main.sqlite_sequence WHERE name = ?").get(row.name);
+      const existing = targetDb.prepare("SELECT seq FROM sqlite_sequence WHERE name = ?").get(row.name);
       if (existing) {
-        db.prepare("UPDATE main.sqlite_sequence SET seq = MAX(seq, ?) WHERE name = ?").run(row.seq, row.name);
+        targetDb.prepare("UPDATE sqlite_sequence SET seq = MAX(seq, ?) WHERE name = ?").run(row.seq, row.name);
       } else {
         insertSequence.run(row.name, row.seq);
       }
     }
   }
 
-  for (const object of indexes) db.exec(object.sql);
-  for (const object of views) db.exec(object.sql);
-  for (const object of triggers) db.exec(object.sql);
-  db.pragma("main.user_version = " + Number(sourceUserVersion));
-  db.pragma("main.application_id = " + Number(sourceApplicationId));
+  for (const object of indexes) targetDb.exec(object.sql);
+  for (const object of views) targetDb.exec(object.sql);
+  for (const object of triggers) targetDb.exec(object.sql);
+  targetDb.pragma("user_version = " + Number(sourceUserVersion));
+  targetDb.pragma("application_id = " + Number(sourceApplicationId));
 
-  const targetSchema = db.prepare(
-    "SELECT type, name, sql FROM main.sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY type, name"
+  const targetSchema = targetDb.prepare(
+    "SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY type, name"
   ).all();
   if (JSON.stringify(targetSchema) !== JSON.stringify(sourceSchema)) {
     throw new Error("Encrypted migration schema does not match the original database.");
   }
-  const targetCounts = tables.map(table => {
-    const info = db.pragma("main.table_info(" + quoteSqlString(table.name) + ")");
-    const columns = info.map(column => column.name);
-    return {
-      name:table.name,
-      count:db.prepare("SELECT COUNT(*) AS count FROM main." + quoteIdentifier(table.name)).get().count,
-      digest:digestTableRows(db,"main",table.name,columns,table.sql)
-    };
-  });
+  const targetCounts = tables.map(table => ({
+    name:table.name,
+    count:targetDb.prepare("SELECT COUNT(*) AS count FROM " + quoteIdentifier(table.name)).get().count
+  }));
   if (JSON.stringify(targetCounts) !== JSON.stringify(sourceCounts)) {
-    throw new Error("Encrypted migration row data or counts do not exactly match the original database.");
+    throw new Error("Encrypted migration row counts do not match the original database.");
+  }
+  for (const table of tables) {
+    const info = targetDb.pragma("table_info(" + quoteSqlString(table.name) + ")");
+    const columns = info.map(column => column.name);
+    const targetDigest = digestTableRows(targetDb,"main",table.name,columns,table.sql);
+    if (targetDigest !== sourceDigests.get(table.name)) {
+      throw new Error("Encrypted migration row data or counts do not exactly match the original database.");
+    }
   }
   const targetSequence = hasSequence
-    ? db.prepare("SELECT name, seq FROM main.sqlite_sequence ORDER BY name").all()
+    ? targetDb.prepare("SELECT name, seq FROM sqlite_sequence ORDER BY name").all()
     : [];
   const targetSequenceByName = new Map(targetSequence.map(row => [row.name, Number(row.seq)]));
   for (const row of sourceSequence) {
@@ -189,21 +208,21 @@ function copyLogicalDatabase(sourceAndTarget) {
     if (!autoIncrementTables.has(row.name)) {
       throw new Error("Encrypted migration produced an unexpected AUTOINCREMENT sequence entry.");
     }
-    const maxRowid = db.prepare(
-      "SELECT COALESCE(MAX(_rowid_),0) AS maxId FROM main." + quoteIdentifier(row.name)
+    const maxRowid = targetDb.prepare(
+      "SELECT COALESCE(MAX(_rowid_),0) AS maxId FROM " + quoteIdentifier(row.name)
     ).get().maxId;
     if (Number(row.seq) < Number(maxRowid)) {
       throw new Error("Encrypted migration AUTOINCREMENT sequence is below an existing row ID.");
     }
   }
-  const targetVersion = db.prepare(
-    "SELECT COALESCE(MAX(version),0) AS version FROM main.schema_migrations"
+  const targetVersion = targetDb.prepare(
+    "SELECT COALESCE(MAX(version),0) AS version FROM schema_migrations"
   ).get().version;
   if (targetVersion !== sourceVersion) {
     throw new Error("Encrypted migration schema version does not match the original database.");
   }
-  if (db.pragma("main.user_version", { simple:true }) !== sourceUserVersion ||
-      db.pragma("main.application_id", { simple:true }) !== sourceApplicationId) {
+  if (targetDb.pragma("user_version", { simple:true }) !== sourceUserVersion ||
+      targetDb.pragma("application_id", { simple:true }) !== sourceApplicationId) {
     throw new Error("Encrypted migration database metadata does not match the original database.");
   }
 }
