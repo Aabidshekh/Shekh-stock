@@ -71,16 +71,19 @@ async function backupEncryptedDatabase({ database, key, destinationPath, fileSys
     if (header.toString("binary") === "SQLite format 3\0") {
       throw new Error("Backup provider produced a plaintext SQLite file; refusing to publish it.");
     }
+    await assertNoSQLiteSidecars(temporary,fileSystem,"Encrypted backup candidate");
     await fileSystem.rename(temporary, destination);
     return { success:true, destinationPath:destination };
   } catch (error) {
-    try { await fileSystem.unlink(temporary); } catch {}
+    for (const suffix of ["","-journal","-wal","-shm"]) {
+      try { await fileSystem.unlink(temporary + suffix); } catch {}
+    }
     throw error;
   }
 }
 
 async function assertNoSQLiteSidecars(databasePath, fileSystem = fs, label = "SQLite file") {
-  for (const suffix of ["-wal", "-shm"]) {
+  for (const suffix of ["-journal","-wal", "-shm"]) {
     try {
       await fileSystem.stat(databasePath + suffix);
       throw new Error(label + " has an SQLite " + suffix.slice(1) + " sidecar. Close/checkpoint it or create a self-contained backup before copying.");
