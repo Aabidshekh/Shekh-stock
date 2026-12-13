@@ -10,7 +10,7 @@ const LAN_CLIENT_COMMANDS = new Set([
   // Staff-only client surface. Owner-only stock intake, adjustments, catalog
   // administration, supplier/purchase data, and host administration stay local.
   "auth:login", "auth:logout", "auth:change-password",
-  "locations:list", "products:list", "catalog-categories:list", "devices:available",
+  "locations:list", "products:list", "devices:available",
   "inventory:batches", "inventory:batch-by-barcode", "inventory:overview",
   "transfer:details", "transfer:create", "transfer:receive",
   "sale:create", "return:create", "damage:create",
