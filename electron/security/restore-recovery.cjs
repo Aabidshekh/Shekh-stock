@@ -39,6 +39,10 @@ function validateRestoreJournal(record, activeDatabasePath) {
   const expectedStagingDirectory = path.join(directory, ".shekh-stock-restore-" + record.restoreId);
   const expectedStagedPath = path.join(expectedStagingDirectory, path.basename(activePath));
   const expectedReplacedPath = activePath + ".replaced-" + record.restoreId;
+  if (record.preRestoreBackupPath !== null && record.preRestoreBackupPath !== undefined &&
+      (!path.isAbsolute(record.preRestoreBackupPath) || !path.basename(record.preRestoreBackupPath).startsWith("before-restore-"))) {
+    throw new Error("Interrupted restore journal safety-backup path is invalid. No files were changed.");
+  }
   if (path.resolve(record.activePath || "") !== activePath ||
       path.resolve(record.stagingDirectory || "") !== expectedStagingDirectory ||
       path.resolve(record.stagedPath || "") !== expectedStagedPath ||
@@ -53,8 +57,8 @@ function validateRestoreJournal(record, activeDatabasePath) {
   };
 }
 
-async function writeRestoreJournal({ journalPath, activePath, stagingDirectory, stagedPath, replacedPath, restoreId, state, fileSystem = fs }) {
-  const record = { version:1, restoreId, activePath, stagingDirectory, stagedPath, replacedPath, state };
+async function writeRestoreJournal({ journalPath, activePath, stagingDirectory, stagedPath, replacedPath, preRestoreBackupPath, restoreId, state, fileSystem = fs }) {
+  const record = { version:1, restoreId, activePath, stagingDirectory, stagedPath, replacedPath, preRestoreBackupPath:preRestoreBackupPath || null, state };
   validateRestoreJournal(record, activePath);
   try {
     await fileSystem.access(journalPath);
@@ -115,10 +119,17 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
   if (!key) return { recovered:false, pending:true };
 
   if (activeExists && await verifyEncryptedDatabase(paths.activePath, key) === true) {
-    if (replacedExists) await fileSystem.unlink(paths.replacedPath);
+    const safetyBackupVerified = typeof record.preRestoreBackupPath === "string" &&
+      await verifyEncryptedDatabase(record.preRestoreBackupPath, key) === true;
+    if (replacedExists && safetyBackupVerified) await fileSystem.unlink(paths.replacedPath);
     await cleanupStaging(paths.stagingDirectory, fileSystem);
     await clearRestoreJournal({ journalPath, fileSystem });
-    return { recovered:true, action:"completed", databasePath:paths.activePath };
+    return {
+      recovered:true,
+      action:"completed",
+      databasePath:paths.activePath,
+      preservedOriginalPath:replacedExists && !safetyBackupVerified ? paths.replacedPath : null
+    };
   }
 
   if (activeExists && replacedExists && await verifyEncryptedDatabase(paths.replacedPath, key) === true) {
