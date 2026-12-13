@@ -15,7 +15,7 @@ const { createCommerceService } = require("./commerce/service.cjs");
 const { registerInventoryTransactionHandlers } = require("./ipc/inventory-transactions.cjs");
 const { createSupplierLedgerService } = require("./commerce/supplier-ledger.cjs");
 const { createOwnerNotificationService } = require("./notifications/service.cjs");
-const { createAutomaticBackupService } = require("./backup/automatic.cjs");
+const { createAutomaticBackupService, quarantineLegacyPlaintextBackups } = require("./backup/automatic.cjs");
 const { restoreDatabaseFromBackup } = require("./backup/restore.cjs");
 const { validateLegacyBackup } = require("./import/validate-backup.cjs");
 const { parseDelimitedText } = require("./import/external-import.cjs");
@@ -778,6 +778,19 @@ app.whenReady().then(async () => {
     } catch (error) {
       console.error("Saved automatic backup settings could not be loaded; using the default folder:", error);
     }
+    let startupLegacyBackupQuarantines = [];
+    let startupLegacyBackupQuarantineError = null;
+    try {
+      startupLegacyBackupQuarantines = await quarantineLegacyPlaintextBackups([
+        path.join(app.getPath("userData"),"backups"),
+        backupSettings.backupDirectory
+      ], {
+        excludePaths:[database.databasePath,legacyPlaintextPath].filter(Boolean)
+      });
+    } catch (error) {
+      startupLegacyBackupQuarantineError = error.message || "Could not inspect legacy backup files.";
+      console.error("Legacy plaintext backup quarantine needs owner review:",error);
+    }
     automaticBackups = createAutomaticBackupService({
       database,
       backupDirectory: backupSettings.backupDirectory,
@@ -787,13 +800,17 @@ app.whenReady().then(async () => {
     // Run once at startup, then check every six hours. The service creates at most one
     // dated snapshot per calendar day and retains the newest 30 daily snapshots.
     automaticBackups.runIfDue().then(result=>{
-      const quarantined=result?.legacyPlaintextQuarantined||[];
-      if(quarantined.length){
+      const quarantined=[...startupLegacyBackupQuarantines,...(result?.legacyPlaintextQuarantined||[])];
+      if(quarantined.length||startupLegacyBackupQuarantineError){
         void dialog.showMessageBox({
           type:"warning",
-          title:"Old plaintext backups were preserved",
-          message:"Shekh Stock found older plaintext backups and moved them to clearly labelled .legacy-plaintext files.",
-          detail:"They were not deleted. If you select one for restore, Shekh Stock will ask permission and convert it to an encrypted backup first."
+          title:"Legacy backup files need your review",
+          message:quarantined.length
+            ? quarantined.length+" old plaintext backup file(s) were preserved in clearly labelled .legacy-plaintext files."
+            : "Shekh Stock could not inspect every configured backup folder.",
+          detail:
+            "No legacy backup was deleted. If you select a quarantined plaintext backup for restore, Shekh Stock will ask permission and convert it to an encrypted backup first." +
+            (startupLegacyBackupQuarantineError ? "\\n\\nInspection warning: "+startupLegacyBackupQuarantineError : "")
         });
       }
     }).catch(error=>console.error("Automatic backup failed:",error));
