@@ -26,18 +26,15 @@ test("LAN HTTPS transport verifies pinned TLS certificate before dispatching pai
   const received=[];
   const used=new Set();
   const server=createLanHttpsServer({
-   key:identity.privateKey,cert:identity.certificate,host:"127.0.0.1",port:0,allowLoopback:true,
+   key:identity.privateKeyPem,cert:identity.certificatePem,host:"127.0.0.1",port:0,allowLoopback:true,
    redeemPairingCode:async input=>({deviceCredential:"p".repeat(43),deviceId:"paired-new",locationId:"shop-1",label:input.label}),
-   authenticateDevice:async credential=>{
-    if(credential!=="d".repeat(43))throw new Error("revoked");
-    return {deviceId:"device-1",locationId:"shop-1"};
-   },
-   consumeRequestId:async ({deviceId,requestId})=>{
-    const key=deviceId+":"+requestId;
-    if(used.has(key))throw new Error("replay");
+   adapter:{async dispatch(envelope,credential){
+    const key=credential+":"+envelope.requestId;
+    if(used.has(key))throw new Error("already received");
     used.add(key);
-   },
-   adapter:{async dispatch(envelope,credential){received.push({envelope,credential});return {ok:"from-host",locationId:"shop-1"};}}
+    received.push({envelope,credential});
+    return {ok:"from-host",locationId:"shop-1"};
+   }}
   });
   try{
    const address=await listen(server);
@@ -51,7 +48,7 @@ test("LAN HTTPS transport verifies pinned TLS certificate before dispatching pai
    assert.deepEqual(await client.dispatch(envelope),{ok:"from-host",locationId:"shop-1"});
    assert.equal(received.length,1);
    assert.equal(received[0].credential,"d".repeat(43));
-   await assert.rejects(client.dispatch(envelope),/already received/);
+   await assert.rejects(client.dispatch(envelope),/host rejected this command/);
    assert.equal(received.length,1);
   }finally{await server.close();}
  });
@@ -60,13 +57,11 @@ test("LAN HTTPS transport verifies pinned TLS certificate before dispatching pai
 test("LAN HTTPS client blocks a wrong host fingerprint before sending the credential",async()=>{
  await withDirectory(async dir=>{
   const identity=await createLanTlsIdentityStore({safeStorage:safeStorage(),filePath:path.join(dir,"identity.json")}).getOrCreate();
-  let authenticated=0;
+  let dispatchCalls=0;
   const server=createLanHttpsServer({
-   key:identity.privateKey,cert:identity.certificate,host:"127.0.0.1",port:0,allowLoopback:true,
+   key:identity.privateKeyPem,cert:identity.certificatePem,host:"127.0.0.1",port:0,allowLoopback:true,
    redeemPairingCode:async()=>({deviceCredential:"p".repeat(43),deviceId:"paired-new",locationId:"shop-1",label:"Shop PC"}),
-   authenticateDevice:async()=>{authenticated++;return {deviceId:"device-1",locationId:"shop-1"};},
-   consumeRequestId:async()=>{},
-   adapter:{async dispatch(){return {success:true};}}
+   adapter:{async dispatch(){dispatchCalls++;return {success:true};}}
   });
   try{
    const address=await listen(server);
@@ -77,7 +72,7 @@ test("LAN HTTPS client blocks a wrong host fingerprint before sending the creden
     allowLoopback:true
    });
    await assert.rejects(client.dispatch(createLanRequest("sale:create",{})),/fingerprint does not match/);
-   assert.equal(authenticated,0);
+   assert.equal(dispatchCalls,0);
   }finally{await server.close();}
  });
 });
@@ -88,10 +83,8 @@ test("one-time device pairing is redeemed only over the pinned host TLS identity
   const identity=await createLanTlsIdentityStore({safeStorage:safeStorage(),filePath:path.join(dir,"identity.json")}).getOrCreate();
   const redeemed=[];
   const server=createLanHttpsServer({
-   key:identity.privateKey,cert:identity.certificate,host:"127.0.0.1",port:0,allowLoopback:true,
+   key:identity.privateKeyPem,cert:identity.certificatePem,host:"127.0.0.1",port:0,allowLoopback:true,
    redeemPairingCode:async input=>{redeemed.push(input);return {deviceCredential:"p".repeat(43),deviceId:"device-new",locationId:"shop-1",label:input.label};},
-   authenticateDevice:async()=>({deviceId:"device-new",locationId:"shop-1"}),
-   consumeRequestId:async()=>{},
    adapter:{async dispatch(){return {ok:true};}}
   });
   try{
