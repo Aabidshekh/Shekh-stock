@@ -6,6 +6,7 @@ const {CIPHER}=require("../security/encrypted-sqlite.cjs");
 const {openDatabase}=require("../database/database.cjs");
 const {verifySQLiteBackup}=require("./automatic.cjs");
 const {writeRestoreJournal,updateRestoreJournal,clearRestoreJournal}=require("../security/restore-recovery.cjs");
+const {encryptPlaintextDatabaseCopy,cleanupOrphanedMigrationStaging}=require("../security/plaintext-migration.cjs");
 function inspectBackup(filePath,{key,DatabaseProvider}={}){
  let db;
  try{
@@ -19,6 +20,16 @@ function inspectBackup(filePath,{key,DatabaseProvider}={}){
   return version;
  }finally{if(db)db.close();}
 }
+async function hasPlaintextSQLiteHeader(filePath,fileSystem=fs){
+ let handle;
+ try{
+  handle=await fileSystem.open(filePath,"r");
+  const header=Buffer.alloc(16);
+  const result=await handle.read(header,0,16,0);
+  return result.bytesRead===16&&header.toString("binary")==="SQLite format 3\\0";
+ }catch(error){if(error.code==="ENOENT")return false;throw error;}
+ finally{if(handle)await handle.close();}
+}
 async function restoreDatabaseFromBackup({
  sourcePath,
  database,
@@ -29,6 +40,7 @@ async function restoreDatabaseFromBackup({
  open=openDatabase,
  key,
  DatabaseProvider,
+ dialog,
  journalPath
 }){
  if(!sourcePath||typeof sourcePath!=="string")throw new Error("Choose a database backup file.");
@@ -36,8 +48,35 @@ async function restoreDatabaseFromBackup({
  if(!backupDirectory||typeof backupDirectory!=="string")throw new Error("A backup directory is required.");
  const activePath=path.resolve(database.databasePath),source=path.resolve(sourcePath);
  if(source===activePath)throw new Error("The active database cannot be restored over itself.");
- if(verifyBackup(source)!==true)throw new Error("Selected backup failed SQLite integrity verification.");
- const sourceVersion=inspectBackup(source,{key,DatabaseProvider}),stamp=clock().toISOString().replace(/[:.]/g,"-");
+ const stamp=clock().toISOString().replace(/[:.]/g,"-");
+ let effectiveSource=source,convertedLegacyBackupPath=null;
+ if(verifyBackup(source)!==true){
+  if(!Buffer.isBuffer(key)||key.length!==32||!dialog||!(await hasPlaintextSQLiteHeader(source,fileSystem))){
+   throw new Error("Selected backup failed encrypted SQLite verification.");
+  }
+  const consent=await dialog.showMessageBox({
+   type:"warning",
+   title:"Convert a legacy plaintext backup?",
+   message:"The selected backup is not encrypted.",
+   detail:"Shekh Stock can convert this plaintext SQLite backup into an encrypted backup using the current database key. The original selected file will remain unchanged.",
+   buttons:["Convert to encrypted backup","Cancel"],
+   defaultId:1,
+   cancelId:1,
+   noLink:true
+  });
+  if(consent.response!==0)throw new Error("Legacy backup conversion was cancelled. The selected file was not changed.");
+  convertedLegacyBackupPath=path.join(backupDirectory,"converted-legacy-backup-"+stamp+"-"+randomUUID()+".sqlite");
+  await cleanupOrphanedMigrationStaging({destinationPath:convertedLegacyBackupPath,fileSystem});
+  await encryptPlaintextDatabaseCopy({
+   sourcePath:source,
+   destinationPath:convertedLegacyBackupPath,
+   key,
+   fileSystem
+  });
+  if(verifyBackup(convertedLegacyBackupPath)!==true)throw new Error("Converted encrypted backup failed verification.");
+  effectiveSource=convertedLegacyBackupPath;
+ }
+ const sourceVersion=inspectBackup(effectiveSource,{key,DatabaseProvider});
  const restoreId=randomUUID();
  const stagingDirectory=path.join(path.dirname(activePath),".shekh-stock-restore-"+restoreId);
  const stagedPath=path.join(stagingDirectory,path.basename(activePath));
@@ -46,7 +85,7 @@ async function restoreDatabaseFromBackup({
  let activeClosed=false,originalMoved=false,restoredInstalled=false,upgradedSchemaVersion=null,preRestoreBackup=null,journalRecord=null;
  try{
   await fileSystem.mkdir(stagingDirectory,{recursive:true});
-  await fileSystem.copyFile(source,stagedPath);
+  await fileSystem.copyFile(effectiveSource,stagedPath);
   if(verifyBackup(stagedPath)!==true)throw new Error("Staged backup failed SQLite integrity verification.");
   const staged=open(stagingDirectory);
   try{staged.db.pragma("wal_checkpoint(TRUNCATE)");upgradedSchemaVersion=staged.schemaVersion;}finally{staged.close();}
@@ -79,7 +118,7 @@ async function restoreDatabaseFromBackup({
   try { await fileSystem.rm(stagingDirectory,{recursive:true,force:true,maxRetries:10,retryDelay:100}); } catch {}
   await clearRestoreJournal({journalPath:activeJournalPath,fileSystem});
   journalRecord=null;
-  return {success:true,sourceVersion,restoredSchemaVersion:upgradedSchemaVersion,preRestoreBackup,restartRequired:true};
+  return {success:true,sourceVersion,restoredSchemaVersion:upgradedSchemaVersion,preRestoreBackup,convertedLegacyBackupPath,restartRequired:true};
  }catch(error){
   if(restoredInstalled&&originalMoved){try{await fileSystem.rm(activePath,{force:true});}catch{}}
   if(originalMoved){
