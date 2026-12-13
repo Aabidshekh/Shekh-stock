@@ -384,12 +384,24 @@ async function prepareEncryptedDatabase({
           fileSystem
         });
       }
+      if (await sha256File(legacyDatabasePath) !== sourceDigest) {
+        throw new Error("The original plaintext database changed during encryption. The encrypted candidate was not installed; the original remains untouched.");
+      }
+      const postMigrationPreview = await inspectPlaintextDatabase(legacyDatabasePath, { fileSystem });
+      if (postMigrationPreview.schemaVersion !== preview.schemaVersion ||
+          postMigrationPreview.tableCount !== preview.tableCount ||
+          postMigrationPreview.rowCount !== preview.rowCount) {
+        throw new Error("The original database changed during migration. The encrypted candidate was not installed.");
+      }
       await copyEncryptedDatabaseAtomically({
         sourcePath:preMigrationBackupPath,
         destinationPath:encryptedDatabasePath,
         key,
         fileSystem
       });
+      if (await sha256File(legacyDatabasePath) !== sourceDigest) {
+        throw new Error("The original plaintext database changed before migration could be finalized. The encrypted copy was kept separate and the original was not removed.");
+      }
       if (await verifyEncryptedDatabase(encryptedDatabasePath, key) !== true) {
         throw new Error("Encrypted migration output failed final verification. The original plaintext database remains untouched.");
       }
