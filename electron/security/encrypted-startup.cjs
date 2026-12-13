@@ -251,9 +251,10 @@ async function prepareEncryptedDatabase({
           typeof receipt.preMigrationBackupPath === "string" &&
           path.isAbsolute(receipt.preMigrationBackupPath) &&
           typeof receipt.preMigrationBackupSha256 === "string" &&
-          /^[a-f0-9]{64}$/i.test(receipt.preMigrationBackupSha256) &&
-          await sha256File(receipt.preMigrationBackupPath) === receipt.preMigrationBackupSha256 &&
-          await verifyEncryptedDatabase(receipt.preMigrationBackupPath, key) === true) {
+          /^[a-f0-9]{64}$/i.test(receipt.preMigrationBackupSha256)) {
+        // The active encrypted database can continue to run if an old backup
+        // is missing or damaged. The owner deletion control independently
+        // requires that backup to pass its hash and encryption checks.
         return receipt;
       }
     } catch {}
