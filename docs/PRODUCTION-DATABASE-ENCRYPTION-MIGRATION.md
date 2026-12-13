@@ -1,91 +1,76 @@
-# Production Database Encryption Migration Plan
+# Production Database Encryption
 
-**Status:** Design and release gate; production encryption is not enabled.
+**Status:** Production integration in progress; do not treat the current branch as a released encrypted build.
 **Target branch:** `desktop-foundation`
 
-## Non-negotiable safety rules
+## Safety rules
 
-- Never open an existing plaintext database as an encrypted database, or an encrypted database as plaintext.
-- Never create a new empty database when the existing database or its key cannot be opened.
-- Never delete or overwrite the original database during conversion.
-- Never publish a backup until its integrity has been checked with the expected key.
-- Never store the recovery code beside the database, DPAPI-protected key file, or encrypted backups.
-- Do not enable LAN hosting or shop-client connections until the production host opens only the encrypted database.
+- The active desktop database must be encrypted; no plaintext fallback is allowed.
+- A missing/wrong key, unknown file format, or failed integrity check must stop startup. Never silently create an empty replacement database.
+- Never overwrite or delete the original plaintext database during first conversion.
+- Only publish a backup after verifying it with the expected key.
+- Never store the recovery code beside the database, DPAPI-protected key file, or backups.
+- LAN hosting and shop-client connections remain disabled until production encryption and restore gates pass.
 
-## Current state verified in source
+## Current implementation
 
-- `electron/database/database.cjs` opens `shekh-stock.sqlite` using the ordinary `better-sqlite3` provider and applies schema migrations through version 31.
-- `electron/backup/automatic.cjs`, `electron/backup/restore.cjs`, and several import flows assume ordinary SQLite files and use the plaintext backup verifier.
-- `security-prototype/key-store.cjs` creates/loads a 256-bit key protected by Electron asynchronous safeStorage (Windows DPAPI).
-- `security-prototype/recovery-key.cjs` wraps a database key under a separate recovery code.
-- `security-prototype/encrypted-backup.cjs` uses `better-sqlite3-multiple-ciphers` and verifies encrypted snapshots.
-- Windows CI has smoke-tested the encrypted SQLite provider and async safeStorage/DPAPI, but these prototype modules are not wired into the production app.
+- `electron/security/encrypted-sqlite.cjs` provides the SQLite3 Multiple Ciphers open, verify, backup and encrypted-file helpers.
+- `electron/security/database-key-store.cjs` stores the 256-bit database key through Electron asynchronous safeStorage (Windows DPAPI). It also supports re-protecting a key recovered with the owner recovery code.
+- `electron/security/recovery-key.cjs` wraps the database key under a separate high-entropy recovery code.
+- `electron/security/plaintext-migration.cjs` migrates logical schema and rows into an encrypted main database. It attaches the original plaintext source with an explicit empty key, writes only to the encrypted main database, uses in-memory SQLite temp storage, preserves rowids/AUTOINCREMENT sequence values, and leaves the source file unchanged.
+- Migration candidates are encrypted before the source is attached. Startup cleanup removes interrupted migration candidates and sidecars.
+- `electron/security/encrypted-startup.cjs` handles format checks, DPAPI key loading/recovery, owner consent, recovery-code confirmation, encrypted pre-migration backup, and legacy conversion.
+- The active database filename is `shekh-stock.encrypted.sqlite`. A legacy `shekh-stock.sqlite` is preserved unchanged until the owner verifies the new database and backup; it is not automatically deleted.
+- `electron/database/database.cjs` now has an encrypted provider path. Production startup uses it; the ordinary provider remains for explicit legacy/test paths only.
+- Production backup and restore entry points are being switched to the encrypted provider and active key. Interrupted encrypted backup temporary files are cleaned on startup.
+- Owner Settings now exposes recovery-code regeneration. The previous recovery code remains valid unless the owner confirms the replacement code.
 
-## Required production design
+## Migration procedure
 
-### 1. Explicit database format detection
+1. Stop normal application database activity and inspect the legacy file read-only.
+2. Verify the plaintext source with SQLite `quick_check` and `foreign_key_check`; collect schema version, table count and row counts.
+3. Ask the owner to approve conversion.
+4. Load/create the DPAPI-protected key and require the owner to confirm that the recovery code has been saved separately.
+5. Create a digest-named encrypted pre-migration backup. If the source bytes change, a different backup path is used; an existing backup is never silently overwritten.
+6. Create the encrypted active database by copying schema objects, rows, rowids and sequence high-water marks from the attached plaintext source.
+7. Verify the encrypted candidate with the key, `quick_check`, foreign-key checks, schema comparison and row-count comparison before publishing it.
+8. Open the encrypted database and apply any outstanding schema migrations.
+9. Keep the original plaintext file unchanged for rollback. The app informs the owner where it remains; remove it only after owner acceptance and a verified separate backup.
 
-At startup, inspect the database file before opening it with a SQLite provider:
+The source file is not modified during conversion. No additional plaintext staging database is created. A forced process termination test verifies that the candidate remains encrypted and startup cleanup removes it.
 
-- Missing file: create a new encrypted database only after secure key storage and recovery setup have completed.
-- Existing plaintext SQLite header: enter the one-time migration path; do not silently convert during an ordinary startup.
-- Existing encrypted database: load its protected key and verify the database before exposing services.
-- Unknown, truncated, corrupt, or mismatched format/key: stop startup with a clear recovery message. Never initialize a replacement database automatically.
+## Key recovery
 
-Format detection must be bounded, read-only, and covered by tests for empty, truncated, plaintext, encrypted, and unknown files.
+- The DPAPI-protected key file is local to the Windows user/device context.
+- The recovery record contains encrypted key material only; the recovery code itself is shown to the owner and is not persisted by the app.
+- If the DPAPI key file is missing/corrupt while an encrypted database exists, startup asks the owner to select a separate text file containing the recovery code. The recovered key must authenticate the database and is then re-protected by DPAPI.
+- If Windows secure storage is unavailable, recovery cannot be completed and startup fails closed.
+- The owner can regenerate a recovery code from Settings while signed in on the current PC. The old code is replaced only after the owner confirms saving the new one.
 
-### 2. One-time legacy conversion
+## Backup and restore
 
-The migration must be an explicit owner-confirmed maintenance operation:
+- Automatic, manual, pre-import and pre-restore backups must use the encrypted database backup wrapper and be verified with the active key.
+- Restore inspects and stages the encrypted backup using the active key, creates an encrypted safety backup, and verifies the staged database before replacing the active database.
+- A successful restore or a verified rollback requires a clean app restart. If rollback itself fails, the app must not restart into a possibly empty database; the preserved file path is reported for recovery.
+- Interrupted backup temporary files are removed on the next backup-service startup.
+- Legacy plaintext backups are not accepted as encrypted backups. They require an explicit conversion/recovery path; do not silently use them.
 
-1. Stop all database writes and automatic backup jobs; close all database connections.
-2. Checkpoint and close the source database cleanly.
-3. Create a unique, non-overwriting pre-migration backup using the current supported plaintext backup path.
-4. Verify the backup with SQLite integrity and foreign-key checks; record its path and SHA-256 digest in the migration report.
-5. Read the source in read-only mode and collect reconciliation facts: schema version, table row counts, locations, product/batch quantities, IMEI counts, sales/purchase totals, and ledger totals.
-6. Create an encrypted candidate database at a new temporary path with a newly generated key protected by Windows safeStorage.
-7. Copy logical database contents into the encrypted candidate using a supported, tested migration method. Do not copy SQLite/WAL files at the filesystem level while open.
-8. Apply/confirm schema migrations on the candidate, run quick/integrity and foreign-key checks, and compare all reconciliation facts. Any unexplained difference aborts the operation.
-9. Create and verify an encrypted backup of the candidate. Verify recovery-code unwrap in a controlled test without logging or persisting the recovery code.
-10. Close the candidate, atomically stage it for activation, and retain the original plaintext database and verified pre-migration backup untouched until owner acceptance.
-11. Write a migration receipt containing versions, timestamps, counts, digests, and outcome—but no passwords, keys, or recovery code.
+## Verification already performed
 
-The conversion must be restartable after interruption. A partial candidate is never treated as the active database.
+- Windows CI previously passed the isolated encrypted SQLite prototype, encrypted WAL/backup checks, wrong-key rejection, DPAPI/safeStorage verification, Windows installer build, full production schema v31 comparison, and an abrupt process-termination migration test.
+- Additional production provider/startup/restore integration tests are being run on this branch. A green prototype run alone does not mean the installed production app is fully migrated.
+- No user's existing database has been migrated by this code in this development workflow.
 
-### 3. Key custody and recovery
+## Remaining release gates
 
-- Keep the database key only in host process memory while the database is open; zero temporary key buffers when practical.
-- Store the host key only through Electron asynchronous safeStorage. Fail closed if DPAPI-backed storage is unavailable.
-- Generate a separate high-entropy recovery code and show it to the owner once during a guided setup. Require confirmation that it has been saved outside this PC before activation.
-- Store only the authenticated encrypted recovery record beside host application data; the recovery code itself must not be stored there.
-- Recovery to replacement hardware must require the encrypted database/backup plus the separately-held recovery code. Test wrong-code, altered-record, missing-key, and lost-host scenarios.
-- Explain that DPAPI protection is tied to the Windows user/device context; a copied app folder alone must not be sufficient to decrypt the database.
+- All current Windows CI runs must pass after the production startup and backup/restore integration changes.
+- Test actual packaged Electron startup, first-run recovery setup, legacy conversion, wrong/missing key recovery, and owner recovery-code rotation.
+- Test encrypted automatic/manual/pre-import/pre-restore backups and encrypted restore, including interruption/rollback.
+- Convert or explicitly quarantine existing plaintext backups without deleting them silently.
+- Add disk-full, corrupted recovery record, power-loss and restore interruption tests.
+- Verify stock quantities, IMEIs, sales, purchase/supplier ledgers, GST data and audit history against a real owner-approved test database.
+- Perform owner-side Windows PC acceptance and an off-device recovery-code/backup drill before enabling LAN host/client features.
 
-### 4. Backup, restore, imports, and maintenance
+## Sequencing
 
-Replace all production plaintext assumptions as one coordinated change:
-
-- Automatic backups, manual backups, pre-import safety backups, pre-restore safety backups, and database restore must use the encrypted provider and verify with the active key.
-- Restore must stage and verify the encrypted candidate before replacing the active database; preserve rollback capability until the app successfully reopens it.
-- Import workflows must create encrypted pre-import backups.
-- Do not leave plaintext temporary database files behind. Any unavoidable migration-only plaintext copy must be access-restricted, explicitly disclosed, verified, and removed only after owner acceptance and a successful encrypted backup.
-- Update backup filename filters, status UI, disk-space checks, retention/pruning, and recovery documentation for the encrypted format.
-- Keep the existing plaintext restore path only for an explicit, owner-authorized legacy import/migration tool; never let it overwrite an encrypted active database.
-
-### 5. Production release gates
-
-The production integration is not complete until automated tests cover:
-
-- New encrypted database creation and reopen across app restart.
-- Existing plaintext v31 migration preserving all rows, constraints, IMEIs, stock quantities, financial totals, and audit history.
-- Interruption at every migration stage, safe retry, and rollback to the untouched original.
-- Wrong/missing DPAPI key, unavailable safeStorage, corrupt key record, wrong recovery code, and recovery on a replacement Windows profile/device.
-- Encrypted automatic/manual/pre-import/pre-restore backups, retention, restore, and rollback.
-- WAL checkpoint/close behavior, concurrent access, power-loss simulation, and disk-full failures.
-- No plaintext database header in any production backup or temporary output after migration.
-- Existing application tests and a Windows installer build.
-- A documented owner acceptance procedure and verified off-device recovery copy.
-
-## Sequencing decision
-
-Implement the production encrypted database provider and key/recovery lifecycle first. Then migrate backup/restore/import flows. Only after those pass on Windows should the central host server be connected to the encrypted database. LAN transport remains disabled during this work.
+Finish and verify the encrypted production database and backup/restore lifecycle first. Only then resume central-host pairing, TLS, shop-client transport and multi-PC tests. LAN access remains disabled meanwhile.
