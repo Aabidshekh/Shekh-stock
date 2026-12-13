@@ -6,7 +6,7 @@ const path=require("node:path");
 const os=require("node:os");
 const {openDatabase}=require("../electron/database/database.cjs");
 const {restoreDatabaseFromBackup,inspectBackup}=require("../electron/backup/restore.cjs");
-const {verifySQLiteBackup,createAutomaticBackupService}=require("../electron/backup/automatic.cjs");
+const {verifySQLiteBackup,createAutomaticBackupService,cleanupOrphanedBackupTemporaries}=require("../electron/backup/automatic.cjs");
 async function temp(){return fs.mkdtemp(path.join(os.tmpdir(),"shekh-stock-restore-"))}
 test("restore verifies, backs up and atomically replaces the active database",async()=>{
  const root=await temp(),activeDir=path.join(root,"active"),backupDir=path.join(root,"backups"),sourceDir=path.join(root,"source");
@@ -124,3 +124,21 @@ test("automatic backup filenames follow the Asia/Kolkata calendar day",async()=>
  assert.equal(second.skipped,true);
  await fs.rm(root,{recursive:true,force:true});
 });
+
+test("startup cleanup removes only interrupted encrypted backup temporary files",async()=>{
+ const root=await temp();
+ const names=[
+  "automatic-2026-12-14.sqlite.partial",
+  "automatic-2026-12-14.sqlite.partial.partial-550e8400-e29b-41d4-a716-446655440000",
+  "before-import-2026-12-14.sqlite.partial-550e8400-e29b-41d4-a716-446655440001",
+  "keep-this.sqlite",
+  "automatic-2026-12-14.sqlite"
+ ];
+ for(const name of names)await fs.writeFile(path.join(root,name),"fixture");
+ const removed=await cleanupOrphanedBackupTemporaries(root);
+ assert.equal(removed,3);
+ for(const name of names.slice(0,3))await assert.rejects(fs.access(path.join(root,name)));
+ for(const name of names.slice(3))assert.equal(await fs.readFile(path.join(root,name),"utf8"),"fixture");
+ await fs.rm(root,{recursive:true,force:true});
+});
+
