@@ -117,7 +117,13 @@ test("LAN adapter uses the real pairing database to scope and revoke shop device
     const temporary = await auth.login({ username:"shop-b-staff", password:"Staff-Password-42!" });
     await auth.changePassword(temporary.token, "Staff-Password-42!", "Staff-Password-43!");
     const staff = await auth.login({ username:"shop-b-staff", password:"Staff-Password-43!" });
+    let rejectedOwnerToken = null;
     const dispatcher = createCommandDispatcher();
+    dispatcher.register("auth:login", async (_context, input) => {
+      const result = await auth.login(input);
+      if (input.username === "owner") rejectedOwnerToken = result.token;
+      return result;
+    });
     dispatcher.register("sale:create", (context, input) => ({ locationId:context.locationId, sale:input.sale }));
     const adapter = createLanCommandAdapter({
       dispatcher,
@@ -128,11 +134,10 @@ test("LAN adapter uses the real pairing database to scope and revoke shop device
     assert.deepEqual(await adapter.dispatch(request, paired.deviceCredential), {
       locationId:"shop-b", sale:{ total:100 }
     });
-    const ownerLogin = await auth.login({ username:"owner", password:"Correct-Horse-42!" });
     const ownerLoginRequest = { ...request, requestId:"12345678-1234-5678", command:"auth:login", input:{ username:"owner", password:"Correct-Horse-42!" } };
     const ownerResult = await adapter.dispatch(ownerLoginRequest, paired.deviceCredential).catch(error => error);
     assert.match(ownerResult.message, /only staff assigned to its paired shop/);
-    assert.throws(() => auth.requireSession(ownerLogin.token), /Session expired/);
+    assert.throws(() => auth.requireSession(rejectedOwnerToken), /Session expired/);
     pairing.revokeDevice(owner, paired.deviceId);
     await assert.rejects(adapter.dispatch(request, paired.deviceCredential), /not paired or has been revoked/);
   } finally {
