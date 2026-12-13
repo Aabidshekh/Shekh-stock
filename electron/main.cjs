@@ -6,7 +6,7 @@ const crypto = require("node:crypto");
 const { createReadStream } = require("node:fs");
 const { pathToFileURL } = require("node:url");
 const { openEncryptedDatabase } = require("./database/database.cjs");
-const { prepareEncryptedDatabase, ensureRecoveryCode } = require("./security/encrypted-startup.cjs");
+const { prepareEncryptedDatabase, ensureRecoveryCode, verifyMigrationReceipt } = require("./security/encrypted-startup.cjs");
 const { verifyEncryptedDatabase } = require("./security/encrypted-sqlite.cjs");
 const { createAuthService } = require("./security/auth.cjs");
 const { createDevicePairingService } = require("./security/device-pairing.cjs");
@@ -191,7 +191,8 @@ function registerHandlers() {
       legacyExists = stat.isFile() && !stat.isSymbolicLink();
     } catch (error) { if (error.code !== "ENOENT") throw error; }
     const receipt = databaseMigrationReceipt;
-    const receiptMatches = Boolean(receipt && receipt.version === 1 &&
+    const receiptMatches = Boolean(receipt && verifyMigrationReceipt(receipt,databaseKey) &&
+      receipt.version === 1 &&
       receipt.legacyDatabasePath === legacyPath &&
       receipt.encryptedDatabasePath === database?.databasePath &&
       typeof receipt.sourceSha256 === "string" &&
@@ -217,7 +218,7 @@ function registerHandlers() {
     const userDataPath = app.getPath("userData");
     const legacyPath = legacyPlaintextPath || path.join(userDataPath,"shekh-stock.sqlite");
     const receipt = databaseMigrationReceipt;
-    if (!receipt || receipt.version !== 1 ||
+    if (!receipt || !verifyMigrationReceipt(receipt,databaseKey) || receipt.version !== 1 ||
         receipt.legacyDatabasePath !== legacyPath ||
         receipt.encryptedDatabasePath !== database.databasePath ||
         typeof receipt.sourceSha256 !== "string" ||
