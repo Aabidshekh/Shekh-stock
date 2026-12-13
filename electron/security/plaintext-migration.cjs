@@ -161,13 +161,17 @@ function copyLogicalDatabase(sourceDb, targetDb) {
   const hasSequence = sourceDb.prepare(
     "SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'"
   ).get();
-  const sourceSequence = hasSequence
-    ? sourceDb.prepare("SELECT name, seq FROM sqlite_sequence ORDER BY name").all()
-    : [];
+  const sourceSequenceStatement = hasSequence
+    ? sourceDb.prepare("SELECT name, seq FROM sqlite_sequence ORDER BY name")
+    : null;
+  if (sourceSequenceStatement) sourceSequenceStatement.safeIntegers(true);
+  const sourceSequence = sourceSequenceStatement ? sourceSequenceStatement.all() : [];
   if (hasSequence) {
     const insertSequence = targetDb.prepare("INSERT INTO sqlite_sequence(name, seq) VALUES (?, ?)");
     for (const row of sourceSequence) {
-      const existing = targetDb.prepare("SELECT seq FROM sqlite_sequence WHERE name = ?").get(row.name);
+      const existingStatement = targetDb.prepare("SELECT seq FROM sqlite_sequence WHERE name = ?");
+      existingStatement.safeIntegers(true);
+      const existing = existingStatement.get(row.name);
       if (existing) {
         targetDb.prepare("UPDATE sqlite_sequence SET seq = MAX(seq, ?) WHERE name = ?").run(row.seq, row.name);
       } else {
@@ -203,13 +207,15 @@ function copyLogicalDatabase(sourceDb, targetDb) {
       throw new Error("Encrypted migration row data or counts do not exactly match the original database.");
     }
   }
-  const targetSequence = hasSequence
-    ? targetDb.prepare("SELECT name, seq FROM sqlite_sequence ORDER BY name").all()
-    : [];
-  const targetSequenceByName = new Map(targetSequence.map(row => [row.name, Number(row.seq)]));
+  const targetSequenceStatement = hasSequence
+    ? targetDb.prepare("SELECT name, seq FROM sqlite_sequence ORDER BY name")
+    : null;
+  if (targetSequenceStatement) targetSequenceStatement.safeIntegers(true);
+  const targetSequence = targetSequenceStatement ? targetSequenceStatement.all() : [];
+  const targetSequenceByName = new Map(targetSequence.map(row => [row.name, BigInt(row.seq)]));
   for (const row of sourceSequence) {
     const targetSeq = targetSequenceByName.get(row.name);
-    if (targetSeq === undefined || targetSeq < Number(row.seq)) {
+    if (targetSeq === undefined || targetSeq < BigInt(row.seq)) {
       throw new Error("Encrypted migration did not preserve an AUTOINCREMENT high-water mark.");
     }
   }
@@ -220,10 +226,12 @@ function copyLogicalDatabase(sourceDb, targetDb) {
     const primaryKey = targetDb.pragma("table_info(" + quoteSqlString(row.name) + ")")
       .find(column => Number(column.pk) > 0);
     if (!primaryKey) throw new Error("Encrypted migration could not verify an AUTOINCREMENT primary key.");
-    const maxRowid = targetDb.prepare(
+    const maxRowidStatement = targetDb.prepare(
       "SELECT COALESCE(MAX(" + quoteIdentifier(primaryKey.name) + "),0) AS maxId FROM " + quoteIdentifier(row.name)
-    ).get().maxId;
-    if (Number(row.seq) < Number(maxRowid)) {
+    );
+    maxRowidStatement.safeIntegers(true);
+    const maxRowid = maxRowidStatement.get().maxId;
+    if (BigInt(row.seq) < BigInt(maxRowid)) {
       throw new Error("Encrypted migration AUTOINCREMENT sequence is below an existing row ID.");
     }
   }
