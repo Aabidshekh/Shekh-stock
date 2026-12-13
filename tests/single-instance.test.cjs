@@ -65,9 +65,13 @@ test("Electron main process acquires the single-instance lock before opening SQL
   const lockIndex = source.indexOf("const hasSingleInstanceLock = acquireSingleInstanceLock");
   const readyIndex = source.indexOf("app.whenReady().then(async () => {");
   const guardIndex = source.indexOf("if (!hasSingleInstanceLock) return;", readyIndex);
-  const openIndex = source.indexOf("database = openDatabase(", readyIndex);
+  const openIndexes = [
+    source.indexOf("database = openDatabase(", readyIndex),
+    source.indexOf("database = openEncryptedDatabase(", readyIndex)
+  ].filter(index => index >= 0);
+  const openIndex = Math.min(...openIndexes);
   assert.ok(lockIndex >= 0, "main process must acquire the Electron single-instance lock");
   assert.ok(readyIndex > lockIndex, "lock must be acquired before app startup");
-  assert.ok(guardIndex > readyIndex && guardIndex < openIndex,
+  assert.ok(openIndexes.length > 0 && guardIndex > readyIndex && guardIndex < openIndex,
     "a process without the lock must return before opening SQLite");
 });
