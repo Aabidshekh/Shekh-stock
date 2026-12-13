@@ -6,8 +6,8 @@ const path = require("node:path");
 const test = require("node:test");
 const PlainDatabase = require("better-sqlite3");
 const { prepareEncryptedDatabase, ensureRecoveryCode } = require("../electron/security/encrypted-startup.cjs");
-const { openEncryptedDatabase, verifyEncryptedDatabase } = require("../electron/security/encrypted-sqlite.cjs");
-const { openDatabase } = require("../electron/database/database.cjs");
+const { openEncryptedDatabase, openDatabase } = require("../electron/database/database.cjs");
+const { verifyEncryptedDatabase } = require("../electron/security/encrypted-sqlite.cjs");
 const { wrapDatabaseKey } = require("../electron/security/recovery-key.cjs");
 
 async function withTempDirectory(fn) {
