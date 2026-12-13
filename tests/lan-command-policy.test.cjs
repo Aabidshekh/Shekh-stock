@@ -155,3 +155,24 @@ test("LAN adapter uses the real pairing database to scope and revoke shop device
     fs.rmSync(directory, { recursive:true, force:true });
   }
 });
+
+test("LAN adapter returns the authorized post-dispatch location-filtered result", async () => {
+  const dispatcher=createCommandDispatcher();
+  dispatcher.register("locations:list",()=>[
+    {id:"shop-a",name:"Shop A"},
+    {id:"shop-b",name:"Shop B"}
+  ]);
+  const adapter=createLanCommandAdapter({
+    dispatcher,
+    authenticateDevice:async()=>({deviceId:"device-a",locationId:"shop-a"}),
+    authorizeCommand:async()=>({
+      input:{},
+      afterDispatch:result=>result.filter(location=>location.id==="shop-a")
+    }),
+    replayGuard:{consume:()=>({accepted:true})}
+  });
+  const result=await adapter.dispatch({
+    version:1,requestId:"12345678-1234-5678",command:"locations:list",input:{}
+  },"d".repeat(43));
+  assert.deepEqual(result,[{id:"shop-a",name:"Shop A"}]);
+});
