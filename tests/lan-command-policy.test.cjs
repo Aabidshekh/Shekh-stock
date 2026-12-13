@@ -71,8 +71,8 @@ test("LAN adapter rejects unregistered allowlisted commands and oversized reques
   const dispatcher = createCommandDispatcher();
   const adapter = createLanCommandAdapter({ dispatcher });
   const base = { version:1, requestId:"12345678-1234-1234", command:"sale:create", input:{} };
-  await assert.rejects(adapter.dispatch(base, {}), /Unknown host command/);
-  await assert.rejects(adapter.dispatch({ ...base, input:{ blob:"x".repeat(300 * 1024) } }, {}), /size limit/);
+  await assert.rejects(adapter.dispatch(base, { deviceId:"paired-1", locationId:"shop-1" }), /Unknown host command/);
+  await assert.rejects(adapter.dispatch({ ...base, input:{ blob:"x".repeat(300 * 1024) } }, { deviceId:"paired-1", locationId:"shop-1" }), /size limit/);
 });
 
 test("every LAN allowlisted command has a corresponding desktop service handler", () => {
@@ -81,8 +81,8 @@ test("every LAN allowlisted command has a corresponding desktop service handler"
   const main = fs.readFileSync(path.join(__dirname, "..", "electron", "main.cjs"), "utf8");
   const inventory = fs.readFileSync(path.join(__dirname, "..", "electron", "ipc", "inventory-transactions.cjs"), "utf8");
   const registered = new Set([
-    ...[...main.matchAll(/handleTrusted\\("([^"]+)"/g)].map(match => match[1]),
-    ...[...inventory.matchAll(/handleTrusted\\("([^"]+)"/g)].map(match => match[1])
+    ...[...main.matchAll(/handleTrusted\("([^"]+)"/g)].map(match => match[1]),
+    ...[...inventory.matchAll(/handleTrusted\("([^"]+)"/g)].map(match => match[1])
   ]);
   for (const command of LAN_CLIENT_COMMANDS) {
     assert.equal(registered.has(command), true, "Missing desktop handler for " + command);
