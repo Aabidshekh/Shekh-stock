@@ -65,8 +65,9 @@ test("LAN adapter enforces allowlist even when a forbidden command exists in dis
   assert.deepEqual(await adapter.dispatch(request, "d".repeat(43)), { context, input:request.input });
   assert.deepEqual(seenCredentials, ["d".repeat(43)]);
   await assert.rejects(adapter.dispatch(request, null), /Authenticated paired-device context/);
-  await assert.rejects(adapter.dispatch(request, { deviceId:"paired-1", locationId:"" }), /Authenticated paired-device context/);
-  await assert.rejects(adapter.dispatch({ ...request, command:"database:backup" }, context), /not available to shop clients/);
+  const invalidContextAdapter = createLanCommandAdapter({ dispatcher, authenticateDevice: async () => ({ deviceId:"paired-1", locationId:"" }) });
+  await assert.rejects(invalidContextAdapter.dispatch(request, "x".repeat(43)), /Authenticated paired-device context/);
+  await assert.rejects(adapter.dispatch({ ...request, command:"database:backup" }, "d".repeat(43)), /not available to shop clients/);
 });
 
 test("LAN adapter rejects unregistered allowlisted commands and oversized requests", async () => {
