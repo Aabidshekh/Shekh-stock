@@ -768,7 +768,17 @@ app.whenReady().then(async () => {
     });
     // Run once at startup, then check every six hours. The service creates at most one
     // dated snapshot per calendar day and retains the newest 30 daily snapshots.
-    automaticBackups.runIfDue().catch(error => console.error("Automatic backup failed:", error));
+    automaticBackups.runIfDue().then(result=>{
+      const quarantined=result?.legacyPlaintextQuarantined||[];
+      if(quarantined.length){
+        void dialog.showMessageBox({
+          type:"warning",
+          title:"Old plaintext backups were preserved",
+          message:"Shekh Stock found older plaintext backups and moved them to clearly labelled .legacy-plaintext files.",
+          detail:"They were not deleted. If you select one for restore, Shekh Stock will ask permission and convert it to an encrypted backup first."
+        });
+      }
+    }).catch(error=>console.error("Automatic backup failed:",error));
     automaticBackupTimer = setInterval(() => {
       automaticBackups.runIfDue().catch(error => console.error("Automatic backup failed:", error));
     }, 6 * 60 * 60 * 1000);
