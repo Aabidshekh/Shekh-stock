@@ -82,7 +82,7 @@ function copyLogicalDatabase(sourceAndTarget) {
   for (const object of triggers) db.exec(object.sql);
 }
 
-async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, fileSystem = fs }) {
+async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, fileSystem = fs, onEncryptedCandidateReady }) {
   if (typeof sourcePath !== "string" || !path.isAbsolute(sourcePath)) throw new Error("An absolute plaintext source path is required.");
   if (typeof destinationPath !== "string" || !path.isAbsolute(destinationPath)) throw new Error("An absolute encrypted destination path is required.");
   if (!Buffer.isBuffer(key) || key.length !== 32) throw new Error("A 256-bit database key is required.");
@@ -115,6 +115,10 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
 
     // Force the first write only after the encryption key has been installed.
     encrypted.exec("CREATE TABLE __shekh_migration_key_probe (id INTEGER); DROP TABLE __shekh_migration_key_probe;");
+    if (onEncryptedCandidateReady !== undefined) {
+      if (typeof onEncryptedCandidateReady !== "function") throw new Error("Invalid encrypted-candidate test hook.");
+      await onEncryptedCandidateReady({ candidatePath:candidate });
+    }
     encrypted.exec("ATTACH DATABASE " + quoteSqlString(source) + " AS plaintext KEY ''");
     attached = true;
 
