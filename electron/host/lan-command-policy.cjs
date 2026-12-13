@@ -1,58 +1,70 @@
-// Explicit shop-client LAN command policy. This module does not start a server;
-// it is a fail-closed policy primitive for the future authenticated LAN adapter.
+const COMMAND_NAME = /^[a-z][a-z0-9:-]{1,79}$/;
+const PROTOCOL_VERSION = 1;
+const MAX_REQUEST_BYTES = 256 * 1024;
+
+// Explicit shop-client LAN allowlist. Host setup, owner/staff administration,
+// pairing administration, native file dialogs, imports, backups and migrations
+// are deliberately excluded.
 const LAN_CLIENT_COMMANDS = new Set([
-  "auth:login",
-  "auth:logout",
-  "auth:change-password",
-  "locations:list",
-  "products:list",
-  "product:create",
-  "product:update",
-  "product:deactivate",
-  "catalog-categories:list",
-  "devices:available",
-  "inventory:batches",
-  "inventory:batch-by-barcode",
-  "inventory:overview",
-  "inventory:batch-overview",
-  "inventory:adjust",
-  "stock-adjustment:create",
-  "stock-out:create",
-  "transfer:details",
-  "transfer:create",
-  "transfer:receive",
-  "purchase:create",
-  "sale:create",
-  "return:create",
-  "damage:create",
-  "replacement:create",
-  "sales:history",
-  "sales:details",
-  "purchase:history",
-  "purchase:details",
-  "suppliers:list",
-  "suppliers:ledger",
-  "suppliers:account-summary",
-  "operations:history",
-  "dashboard:summary",
-  "notifications:list",
-  "notifications:read",
-  "notifications:read-all"
+  "auth:login", "auth:logout", "auth:change-password",
+  "locations:list", "products:list", "product:create", "product:update",
+  "product:deactivate", "catalog-categories:list", "devices:available",
+  "inventory:batches", "inventory:batch-by-barcode", "inventory:overview",
+  "inventory:batch-overview", "inventory:adjust", "stock-adjustment:create",
+  "stock-out:create", "transfer:details", "transfer:create", "transfer:receive",
+  "purchase:create", "sale:create", "return:create", "damage:create",
+  "replacement:create", "sales:history", "sales:details", "purchase:history",
+  "purchase:details", "suppliers:list", "suppliers:ledger",
+  "suppliers:account-summary", "operations:history", "dashboard:summary",
+  "notifications:list", "notifications:read", "notifications:read-all"
 ]);
 
 function isLanClientCommandAllowed(command) {
-  return typeof command === "string" && LAN_CLIENT_COMMANDS.has(command);
+  return typeof command === "string" && COMMAND_NAME.test(command) && LAN_CLIENT_COMMANDS.has(command);
 }
 
 function assertLanClientCommandAllowed(command) {
-  if (!isLanClientCommandAllowed(command)) {
-    throw new Error("Command is not available to shop clients.");
-  }
+  if (!isLanClientCommandAllowed(command)) throw new Error("Command is not available to shop clients.");
   return command;
 }
 
+function validateLanRequestEnvelope(request) {
+  if (!request || typeof request !== "object" || Array.isArray(request)) {
+    throw new Error("Invalid LAN request envelope.");
+  }
+  if (request.version !== PROTOCOL_VERSION) throw new Error("Unsupported LAN protocol version.");
+  if (typeof request.requestId !== "string" || !/^[a-f0-9-]{16,64}$/i.test(request.requestId)) {
+    throw new Error("Invalid LAN request identifier.");
+  }
+  assertLanClientCommandAllowed(request.command);
+  if (request.input !== undefined &&
+      (!request.input || typeof request.input !== "object" || Array.isArray(request.input))) {
+    throw new Error("LAN command input must be an object.");
+  }
+  let bytes;
+  try { bytes = Buffer.byteLength(JSON.stringify(request), "utf8"); }
+  catch { throw new Error("LAN request is not serializable."); }
+  if (bytes > MAX_REQUEST_BYTES) throw new Error("LAN request exceeds the size limit.");
+  return request;
+}
+
+function createLanCommandAdapter({ dispatcher }) {
+  if (!dispatcher || typeof dispatcher.dispatch !== "function" || typeof dispatcher.has !== "function") {
+    throw new TypeError("A host command dispatcher is required.");
+  }
+  return Object.freeze({
+    async dispatch(request, trustedContext) {
+      const safeRequest = validateLanRequestEnvelope(request);
+      if (!dispatcher.has(safeRequest.command)) throw new Error("Unknown host command.");
+      // Context is created by the host after device authentication. Never trust
+      // client-supplied device identity or shop scope.
+      return dispatcher.dispatch(safeRequest.command, trustedContext, safeRequest.input ?? {});
+    }
+  });
+}
+
 module.exports = {
-  LAN_CLIENT_COMMANDS,
-  isLanClientCommandAllowed,
-  assertLanClientCommandAllowed
+  LAN_CLIENT_COMMANDS, PROTOCOL_VERSION, MAX_REQUEST_BYTES,
+  isLanClientCommandAllowed, assertLanClientCommandAllowed,
+  validateLanRequestEnvelope, createLanCommandAdapter
 };
