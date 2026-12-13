@@ -6,7 +6,7 @@ const PlainDatabase = require("better-sqlite3-multiple-ciphers");
 const { createDatabaseKeyStore } = require("./database-key-store.cjs");
 const { wrapDatabaseKey, unwrapDatabaseKey } = require("./recovery-key.cjs");
 const { verifyEncryptedDatabase } = require("./encrypted-sqlite.cjs");
-const { encryptPlaintextDatabaseCopy, copyEncryptedDatabaseAtomically, cleanupOrphanedMigrationStaging, cleanupOrphanedMigrationCandidatesInDirectory } = require("./plaintext-migration.cjs");
+const { encryptPlaintextDatabaseCopy, copyEncryptedDatabaseAtomically, verifyDatabaseContentsMatch, cleanupOrphanedMigrationStaging, cleanupOrphanedMigrationCandidatesInDirectory } = require("./plaintext-migration.cjs");
 const { recoverInterruptedRestore, validateRestoreJournal } = require("./restore-recovery.cjs");
 
 const SQLITE_HEADER = "SQLite format 3\0";
@@ -256,10 +256,57 @@ async function prepareEncryptedDatabase({
         return receipt;
       }
     } catch {}
-    // A missing or invalid signed receipt cannot be reconstructed from a
-    // filename alone: a different encrypted database could share the key.
-    // Keep the plaintext original and disable automatic removal instead.
-    return null;
+
+    // Recover only an interrupted first migration: the active encrypted DB
+    // must still match the original plaintext DB byte-for-byte at the logical
+    // schema/row level. If the app has already used the encrypted DB and the
+    // receipt was later lost, the mismatch intentionally blocks auto-recovery.
+    if (await verifyDatabaseContentsMatch({
+      plaintextPath:legacyDatabasePath,
+      encryptedPath:encryptedDatabasePath,
+      key
+    }) !== true) return null;
+
+    const sourceDigest = await sha256File(legacyDatabasePath);
+    const preMigrationBackupPath = path.join(
+      backupDirectory,
+      "pre-encryption-legacy-" + sourceDigest.slice(0,20) + ".sqlite"
+    );
+    if (await fileExists(preMigrationBackupPath,fileSystem)) {
+      if (await verifyEncryptedDatabase(preMigrationBackupPath,key) !== true ||
+          await verifyDatabaseContentsMatch({plaintextPath:legacyDatabasePath,encryptedPath:preMigrationBackupPath,key}) !== true) {
+        return null;
+      }
+    } else {
+      await encryptPlaintextDatabaseCopy({
+        sourcePath:legacyDatabasePath,
+        destinationPath:preMigrationBackupPath,
+        key,
+        fileSystem
+      });
+      if (await verifyDatabaseContentsMatch({plaintextPath:legacyDatabasePath,encryptedPath:preMigrationBackupPath,key}) !== true) {
+        return null;
+      }
+    }
+    const preview = await inspectPlaintextDatabase(legacyDatabasePath,{fileSystem});
+    const sourceStat = await fileSystem.stat(legacyDatabasePath);
+    const receipt = signMigrationReceipt({
+      version:1,
+      legacyDatabasePath,
+      encryptedDatabasePath,
+      preMigrationBackupPath,
+      preMigrationBackupSha256:await sha256File(preMigrationBackupPath),
+      sourceSha256:sourceDigest,
+      sourceSizeBytes:sourceStat.size,
+      sourceMtimeMs:sourceStat.mtimeMs,
+      schemaVersion:preview.schemaVersion,
+      tableCount:preview.tableCount,
+      rowCount:preview.rowCount,
+      migratedAt:clock().toISOString(),
+      legacyRemovedAt:null
+    },key);
+    await writeJsonAtomically(migrationReceiptPath,receipt,fileSystem);
+    return receipt;
   }
 
   let key;
