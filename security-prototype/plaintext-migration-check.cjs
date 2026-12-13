@@ -166,6 +166,7 @@ test("startup cleanup removes recognized legacy plaintext staging files and encr
     await fs.writeFile(orphanWal, "orphan WAL");
     await fs.writeFile(encryptedCandidate, "encrypted candidate bytes");
     await fs.writeFile(encryptedCandidateWal, "candidate WAL");
+    await fs.writeFile(sidecarOnly, "orphan sidecar without main candidate");
     await fs.writeFile(unrelated, "leave-malformed-name-alone");
     await fs.writeFile(unrelatedBackup, "leave-backup-alone");
 
@@ -176,6 +177,7 @@ test("startup cleanup removes recognized legacy plaintext staging files and encr
     await assert.rejects(fs.access(orphanWal));
     await assert.rejects(fs.access(encryptedCandidate));
     await assert.rejects(fs.access(encryptedCandidateWal));
+    await assert.rejects(fs.access(sidecarOnly));
     assert.equal(await fs.readFile(unrelated, "utf8"), "leave-malformed-name-alone");
     assert.equal(await fs.readFile(unrelatedBackup, "utf8"), "leave-backup-alone");
   });
