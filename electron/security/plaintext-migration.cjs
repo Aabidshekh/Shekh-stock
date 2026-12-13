@@ -18,7 +18,8 @@ function digestTableRows(db, schema, tableName, columnNames, tableSql) {
   const hash = crypto.createHash("sha256");
   const columns = columnNames.map(quoteIdentifier);
   if (columns.length === 0) return hash.digest("hex");
-  const rowidAlias = /\bWITHOUT\s+ROWID\b/i.test(tableSql)
+  const withoutRowid = /\bWITHOUT\s+ROWID\b/i.test(tableSql);
+  const rowidAlias = withoutRowid
     ? null
     : ["_rowid_","rowid","oid"].find(alias => !columnNames.some(name => name.toLowerCase() === alias));
   let rowidResultName = "__shekh_migration_rowid__";
@@ -26,8 +27,14 @@ function digestTableRows(db, schema, tableName, columnNames, tableSql) {
   const selected = rowidAlias
     ? [rowidAlias + " AS " + quoteIdentifier(rowidResultName), ...columns]
     : columns;
+  const orderColumns = withoutRowid
+    ? db.pragma(schema + ".table_info(" + quoteSqlString(tableName) + ")")
+        .filter(column => Number(column.pk) > 0)
+        .sort((a,b) => Number(a.pk)-Number(b.pk))
+        .map(column => quoteIdentifier(column.name))
+    : rowidAlias ? [rowidAlias] : columns;
   const sql = "SELECT " + selected.join(", ") + " FROM " + schema + "." + quoteIdentifier(tableName) +
-    " ORDER BY " + (rowidAlias ? rowidAlias : columns.join(", "));
+    (orderColumns.length ? " ORDER BY " + orderColumns.join(", ") : "");
   const statement = db.prepare(sql);
   statement.safeIntegers(true);
   for (const row of statement.iterate()) {
