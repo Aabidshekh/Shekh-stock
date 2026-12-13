@@ -63,6 +63,7 @@ async function restoreDatabaseFromBackup({
    stagingDirectory,
    stagedPath,
    replacedPath,
+   preRestoreBackupPath:preRestoreBackup,
    restoreId,
    state:"prepared",
    fileSystem
