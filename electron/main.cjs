@@ -604,6 +604,7 @@ function registerHandlers() {
         backupDirectory:path.join(app.getPath("userData"),"backups"),
         verifyBackup:verifyDatabaseBackup,
         key:databaseKey,
+        dialog,
         open:stagingDirectory => openEncryptedDatabase(stagingDirectory, {
           key:databaseKey,
           databasePath:path.join(stagingDirectory,path.basename(database.databasePath))
