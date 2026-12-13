@@ -14,6 +14,11 @@ function quoteIdentifier(value) {
   return '"' + value.replace(/"/g, '""') + '"';
 }
 
+async function pathExists(filePath, fileSystem = fs) {
+  try { await fileSystem.access(filePath); return true; }
+  catch (error) { if (error.code === "ENOENT") return false; throw error; }
+}
+
 async function assertNoMigrationSidecars(filePath, fileSystem) {
   for (const suffix of ["-journal", "-wal", "-shm"]) {
     try {
@@ -235,7 +240,7 @@ async function copyEncryptedDatabaseAtomically({ sourcePath, destinationPath, ke
   if (path.resolve(sourcePath) === path.resolve(destinationPath)) throw new Error("Encrypted source and destination paths must differ.");
   if (await pathExists(destinationPath, fileSystem)) throw new Error("Encrypted destination already exists; refusing to overwrite it.");
   if (await verifyEncryptedDatabase(sourcePath, key) !== true) throw new Error("Encrypted source database failed verification.");
-  await assertNoSQLiteSidecars(sourcePath, fileSystem);
+  await assertNoMigrationSidecars(sourcePath, fileSystem);
 
   const candidatePath = destinationPath + ".migration-candidate-" + crypto.randomUUID();
   try {
@@ -244,7 +249,7 @@ async function copyEncryptedDatabaseAtomically({ sourcePath, destinationPath, ke
     if (await verifyEncryptedDatabase(candidatePath, key) !== true) {
       throw new Error("Copied encrypted candidate failed verification.");
     }
-    await assertNoSQLiteSidecars(candidatePath, fileSystem);
+    await assertNoMigrationSidecars(candidatePath, fileSystem);
     await fileSystem.rename(candidatePath, destinationPath);
     return { destinationPath, encrypted:true };
   } catch (error) {
