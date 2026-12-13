@@ -144,7 +144,7 @@ test("plaintext migration attaches the original database read-only and preserves
     let writeRejected = false;
     const result = await encryptPlaintextDatabaseCopy({
       sourcePath,destinationPath,key,
-      onPlaintextSourceAttached:({database})=>{
+      onPlaintextSourceOpened:({database})=>{
         assert.throws(
           ()=>database.prepare("INSERT INTO plaintext.app_kv(key,value) VALUES (?,?)").run("tamper","blocked"),
           error=>error.code==="SQLITE_READONLY"
