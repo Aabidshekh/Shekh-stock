@@ -195,7 +195,7 @@ async function prepareEncryptedDatabase({
   // Restore may have moved the old active file just before power loss.
   // Recreate the active path from the preserved encrypted file before key
   // loading, but keep the journal until the key authenticates it.
-  await recoverInterruptedRestore({
+  let restoreRecoveryResult = await recoverInterruptedRestore({
     activeDatabasePath:encryptedDatabasePath,
     journalPath:restoreJournalPath,
     fileSystem
@@ -238,7 +238,7 @@ async function prepareEncryptedDatabase({
   try {
     if (restoreJournalExists) {
       try {
-        await recoverInterruptedRestore({
+        restoreRecoveryResult = await recoverInterruptedRestore({
           activeDatabasePath:encryptedDatabasePath,
           journalPath:restoreJournalPath,
           key,
@@ -254,7 +254,7 @@ async function prepareEncryptedDatabase({
           dialog,
           fileSystem
         });
-        await recoverInterruptedRestore({
+        restoreRecoveryResult = await recoverInterruptedRestore({
           activeDatabasePath:encryptedDatabasePath,
           journalPath:restoreJournalPath,
           key,
@@ -282,7 +282,7 @@ async function prepareEncryptedDatabase({
       await ensureRecoveryCode({
         key, recoveryRecordPath, confirmationPath:recoveryConfirmationPath, dialog, fileSystem, clock
       });
-      return { key, databasePath:encryptedDatabasePath, legacyPlaintextPath:legacyExists ? legacyDatabasePath : null };
+      return { key, databasePath:encryptedDatabasePath, legacyPlaintextPath:legacyExists ? legacyDatabasePath : null, restoreRecovery:restoreRecoveryResult };
     }
 
     if (restoreJournalExists) {
@@ -347,14 +347,15 @@ async function prepareEncryptedDatabase({
         legacyPlaintextPath:legacyDatabasePath,
         preMigrationBackupPath,
         migrationPreview:preview,
-        sourceSha256:sourceDigest
+        sourceSha256:sourceDigest,
+        restoreRecovery:restoreRecoveryResult
       };
     }
 
     await ensureRecoveryCode({
       key, recoveryRecordPath, confirmationPath:recoveryConfirmationPath, dialog, fileSystem, clock
     });
-    return { key, databasePath:encryptedDatabasePath, legacyPlaintextPath:null };
+    return { key, databasePath:encryptedDatabasePath, legacyPlaintextPath:null, restoreRecovery:restoreRecoveryResult };
   } catch (error) {
     if (Buffer.isBuffer(key)) key.fill(0);
     throw error;
