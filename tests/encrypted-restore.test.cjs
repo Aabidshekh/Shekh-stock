@@ -97,6 +97,49 @@ test("legacy plaintext backup is converted to encrypted before restore without c
   });
 });
 
+
+test("disk-full while staging a restore leaves the active encrypted database open and unchanged", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const activeName = "shekh-stock.encrypted.sqlite";
+    const activePath = path.join(directory,activeName);
+    const backupPath = path.join(directory,"restore-source.encrypted.sqlite");
+    const active = openForRestore(directory,key,activeName);
+    active.db.prepare("INSERT OR REPLACE INTO app_kv(key,value) VALUES (?,?)").run("disk-full-restore-proof","live-data");
+    await active.backup(backupPath);
+    const fileSystem = {
+      ...fs,
+      async copyFile(_source,destination){
+        await fs.writeFile(destination,Buffer.from("partial staged encrypted file"));
+        const error = new Error("simulated disk full");
+        error.code = "ENOSPC";
+        throw error;
+      }
+    };
+
+    await assert.rejects(
+      restoreDatabaseFromBackup({
+        sourcePath:backupPath,
+        database:active,
+        backupDirectory:path.join(directory,"backups"),
+        key,
+        fileSystem,
+        verifyBackup:filePath=>verifyEncryptedDatabase(filePath,key),
+        open:stagingDirectory=>openForRestore(stagingDirectory,key,activeName)
+      }),
+      error=>error.code==="ENOSPC"
+    );
+    assert.equal(active.db.open,true);
+    assert.equal(active.db.prepare("SELECT value FROM app_kv WHERE key='disk-full-restore-proof'").get().value,"live-data");
+    assert.equal(await verifyEncryptedDatabase(activePath,key),true);
+    await assert.rejects(fs.access(path.join(directory,"security","restore-journal.json")));
+    const leftovers = await fs.readdir(directory);
+    assert.equal(leftovers.some(name=>name.startsWith(".shekh-stock-restore-")),false);
+    active.close();
+    key.fill(0);
+  });
+});
+
 test("wrong-key encrypted restore leaves the active database unchanged", async () => {
   await withTempDirectory(async directory => {
     const key = crypto.randomBytes(32);
