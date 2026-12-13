@@ -185,13 +185,13 @@ function createLanHttpsServer({
     key, cert,
     minVersion:"TLSv1.2",
     maxVersion:"TLSv1.3",
-    honorCipherOrder:true,
-    requestTimeout:15_000,
-    headersTimeout:10_000,
-    keepAliveTimeout:5_000,
-    maxRequestsPerSocket:50
+    honorCipherOrder:true
   },(request,response)=>{ void handle(request,response); });
   server.timeout = 15_000;
+  server.requestTimeout = 15_000;
+  server.headersTimeout = 10_000;
+  server.keepAliveTimeout = 5_000;
+  server.maxRequestsPerSocket = 50;
   server.on("clientError",(_error,socket)=>{
     if (socket.writable) socket.end("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
   });
