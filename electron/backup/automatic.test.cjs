@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
-const Database = require("better-sqlite3");
+const Database = require("better-sqlite3-multiple-ciphers");
 const { createAutomaticBackupService, verifySQLiteBackup } = require("./automatic.cjs");
 
 test("automatic backup creates one daily snapshot and prunes old snapshots", async () => {
