@@ -195,6 +195,32 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
     return { recovered:true, action:"completed", databasePath:paths.activePath };
   }
 
+  if (typeof record.preRestoreBackupPath === "string" &&
+      await verifyEncryptedDatabase(record.preRestoreBackupPath, key) === true) {
+    const failedPath = paths.activePath + ".failed-restore-" + record.restoreId;
+    if (activeExists) await fileSystem.rename(paths.activePath, failedPath);
+    try {
+      await fileSystem.copyFile(record.preRestoreBackupPath, paths.activePath);
+      if (await verifyEncryptedDatabase(paths.activePath, key) !== true) {
+        throw new Error("The encrypted pre-restore safety backup failed verification after recovery.");
+      }
+    } catch (error) {
+      if (activeExists) {
+        try { await fileSystem.rename(failedPath, paths.activePath); } catch {}
+      }
+      throw new Error("The encrypted pre-restore safety backup could not be restored. " + error.message);
+    }
+    if (activeExists) { try { await fileSystem.unlink(failedPath); } catch {} }
+    await cleanupStaging(paths.stagingDirectory, fileSystem);
+    await clearRestoreJournal({ journalPath, fileSystem });
+    return {
+      recovered:true,
+      action:"rolled-back",
+      databasePath:paths.activePath,
+      preservedOriginalPath:replacedExists ? paths.replacedPath : null
+    };
+  }
+
   throw new Error(
     "Interrupted database restore could not be recovered safely. Preserve these files: " +
     [paths.activePath, paths.replacedPath, paths.stagedPath].join(", ")
