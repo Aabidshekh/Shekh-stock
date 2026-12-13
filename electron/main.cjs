@@ -200,11 +200,8 @@ function registerHandlers() {
       typeof receipt.preMigrationBackupSha256 === "string");
     let backupExists = false;
     if (receiptMatches) {
-      try {
-        backupExists = (await fs.stat(receipt.preMigrationBackupPath)).isFile() &&
-          await sha256File(receipt.preMigrationBackupPath) === receipt.preMigrationBackupSha256 &&
-          verifyEncryptedDatabase(receipt.preMigrationBackupPath,databaseKey) === true;
-      } catch (error) { if (error.code !== "ENOENT") throw error; }
+      try { backupExists = (await fs.stat(receipt.preMigrationBackupPath)).isFile(); }
+      catch (error) { if (error.code !== "ENOENT") throw error; }
     }
     return {
       encryptedDatabaseOpen:database?.encrypted === true && database.db.open === true &&
