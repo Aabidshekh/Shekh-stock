@@ -57,6 +57,7 @@ test("restore startup recovery rolls back a crash between moving original and in
     createEncryptedDatabase(directory, activePath, key, "original");
     const paths = journalPaths(directory, activePath);
     await fs.rename(activePath, paths.replacedPath);
+    await fs.mkdir(paths.stagingDirectory,{recursive:true});
     await fs.copyFile(paths.replacedPath, paths.stagedPath);
     await writeJournal(paths, "original-moved");
 
