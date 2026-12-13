@@ -612,6 +612,18 @@ app.whenReady().then(async () => {
       key:databaseKey,
       databasePath:preparedDatabase.databasePath
     });
+    if (preparedDatabase.restoreRecovery?.recovered) {
+      const preserved = preparedDatabase.restoreRecovery.preservedOriginalPath
+        ? "\\nPreserved original copy: " + preparedDatabase.restoreRecovery.preservedOriginalPath
+        : "";
+      await dialog.showMessageBox({
+        type:"info",
+        title:"Interrupted database restore recovered",
+        message:"Shekh Stock verified and recovered the database safely.",
+        detail:"The application checked the active database before continuing. Recovery action: " +
+          preparedDatabase.restoreRecovery.action + "." + preserved
+      });
+    }
     if (preparedDatabase.migrationPreview) {
       await dialog.showMessageBox({
         type:"info",
