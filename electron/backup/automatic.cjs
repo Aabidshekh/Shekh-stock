@@ -22,6 +22,30 @@ function verifySQLiteBackup(filePath) {
   }
 }
 
+async function cleanupOrphanedBackupTemporaries(directory, fileSystem = fs) {
+  let entries;
+  try { entries = await fileSystem.readdir(directory, { withFileTypes:true }); }
+  catch (error) {
+    if (error.code === "ENOENT") return 0;
+    throw error;
+  }
+  let removed = 0;
+  const temporaryName = /\\.sqlite(?:\\.partial){1,2}(?:-[0-9a-f-]{36})?$/i;
+  for (const entry of entries) {
+    if (!entry.isFile() || !temporaryName.test(entry.name)) continue;
+    const filePath = path.join(directory, entry.name);
+    try {
+      const stat = await fileSystem.lstat(filePath);
+      if (!stat.isFile() || stat.isSymbolicLink()) continue;
+      await fileSystem.unlink(filePath);
+      removed += 1;
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
+  return removed;
+}
+
 function createAutomaticBackupService({ database, backupDirectory, retentionDays = 30, clock = () => new Date(), fileSystem = fs, verifyBackup = verifySQLiteBackup }) {
   if (!database || typeof database.backup !== "function") throw new Error("A SQLite backup provider is required.");
   if (!backupDirectory || typeof backupDirectory !== "string" || !path.isAbsolute(backupDirectory)) throw new Error("An absolute backup directory is required.");
@@ -70,6 +94,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
 
     running = (async () => {
       await fileSystem.mkdir(activeDirectory, { recursive: true });
+      await cleanupOrphanedBackupTemporaries(activeDirectory, fileSystem);
       const finalPath = path.join(activeDirectory, `automatic-${today}.sqlite`);
       const temporaryPath = finalPath + ".partial";
       try {
@@ -151,4 +176,4 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
   return { runIfDue, waitForIdle, configure, getStatus };
 }
 
-module.exports = { createAutomaticBackupService, verifySQLiteBackup, indiaCalendarDate };
+module.exports = { createAutomaticBackupService, verifySQLiteBackup, indiaCalendarDate, cleanupOrphanedBackupTemporaries };
