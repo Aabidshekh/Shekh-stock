@@ -36,6 +36,7 @@ function copyLogicalDatabase(sourceAndTarget) {
   const indexes = objects.filter(row => row.type === "index");
   const views = objects.filter(row => row.type === "view");
   const triggers = objects.filter(row => row.type === "trigger");
+  const autoIncrementTables = new Set(tables.filter(table => /\\bAUTOINCREMENT\\b/i.test(table.sql)).map(table => table.name));
   const sourceSchema = objects.map(row => ({ type:row.type, name:row.name, sql:row.sql }));
   const sourceCounts = tables.map(table => ({
     name:table.name,
@@ -108,8 +109,23 @@ function copyLogicalDatabase(sourceAndTarget) {
   const targetSequence = hasSequence
     ? db.prepare("SELECT name, seq FROM main.sqlite_sequence ORDER BY name").all()
     : [];
-  if (JSON.stringify(targetSequence) !== JSON.stringify(sourceSequence)) {
-    throw new Error("Encrypted migration AUTOINCREMENT sequence values do not match the original database.");
+  const targetSequenceByName = new Map(targetSequence.map(row => [row.name, Number(row.seq)]));
+  for (const row of sourceSequence) {
+    const targetSeq = targetSequenceByName.get(row.name);
+    if (targetSeq === undefined || targetSeq < Number(row.seq)) {
+      throw new Error("Encrypted migration did not preserve an AUTOINCREMENT high-water mark.");
+    }
+  }
+  for (const row of targetSequence) {
+    if (!autoIncrementTables.has(row.name)) {
+      throw new Error("Encrypted migration produced an unexpected AUTOINCREMENT sequence entry.");
+    }
+    const maxRowid = db.prepare(
+      "SELECT COALESCE(MAX(_rowid_),0) AS maxId FROM main." + quoteIdentifier(row.name)
+    ).get().maxId;
+    if (Number(row.seq) < Number(maxRowid)) {
+      throw new Error("Encrypted migration AUTOINCREMENT sequence is below an existing row ID.");
+    }
   }
   const targetVersion = db.prepare(
     "SELECT COALESCE(MAX(version),0) AS version FROM main.schema_migrations"
