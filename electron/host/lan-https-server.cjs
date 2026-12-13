@@ -1,6 +1,7 @@
 const https = require("node:https");
 const crypto = require("node:crypto");
 const net = require("node:net");
+const os = require("node:os");
 const { X509Certificate } = require("node:crypto");
 const { validateLanRequestEnvelope, MAX_REQUEST_BYTES } = require("./lan-command-policy.cjs");
 const { assertCertificateKeyPair } = require("../security/lan-tls-identity.cjs");
@@ -20,15 +21,28 @@ function isPrivateIpv4(address, { allowLoopback = false } = {}) {
   return false;
 }
 
+function listPrivateIpv4Addresses(networkInterfaces = os.networkInterfaces()) {
+  const addresses = [];
+  for (const entries of Object.values(networkInterfaces)) {
+    for (const entry of entries || []) {
+      if (entry && entry.family === "IPv4" && !entry.internal && isPrivateIpv4(entry.address)) {
+        addresses.push(entry.address);
+      }
+    }
+  }
+  return [...new Set(addresses)].sort();
+}
+
 function createLanHttpsServer({
-  key, cert, adapter, authenticateDevice, consumeRequestId,
+  key, cert, adapter, authenticateDevice, consumeRequestId, redeemPairingCode,
   host, port = DEFAULT_PORT, allowLoopback = false,
   now = () => Date.now(), rateLimit = DEFAULT_RATE_LIMIT
 }) {
   if (typeof key !== "string" || typeof cert !== "string") throw new TypeError("A TLS certificate and private key are required.");
   if (!adapter || typeof adapter.dispatch !== "function") throw new TypeError("A LAN command adapter is required.");
-  if (typeof authenticateDevice !== "function" || typeof consumeRequestId !== "function") {
-    throw new TypeError("Paired-device authentication and persistent replay protection are required.");
+  if (typeof authenticateDevice !== "function" || typeof consumeRequestId !== "function" ||
+      typeof redeemPairingCode !== "function") {
+    throw new TypeError("Pairing redemption, paired-device authentication and persistent replay protection are required.");
   }
   if (!isPrivateIpv4(host,{allowLoopback})) throw new Error("The LAN server must bind to one private IPv4 address, not a public or wildcard interface.");
   if (!Number.isInteger(port) || port < 0 || port > 65535 || (port === 0 && !allowLoopback)) {
@@ -70,16 +84,18 @@ function createLanHttpsServer({
 
   async function handle(request,response) {
     response.shouldKeepAlive = false;
-    if (request.method !== "POST" || request.url !== "/v1/command") {
+    if (request.method !== "POST" || !["/v1/command","/v1/pair"].includes(request.url)) {
       send(response,404,{ok:false,error:"Endpoint not found."});
       return;
     }
+    const isPairingRequest = request.url === "/v1/pair";
     if (request.headers["content-type"] !== "application/json") {
       send(response,415,{ok:false,error:"JSON content type is required."});
       return;
     }
     const declaredLength = Number(request.headers["content-length"] || 0);
-    if (declaredLength > MAX_REQUEST_BYTES) {
+    const requestLimit = isPairingRequest ? 2048 : MAX_REQUEST_BYTES;
+    if (declaredLength > requestLimit) {
       send(response,413,{ok:false,error:"Request exceeds the safe size limit."});
       request.resume();
       return;
@@ -91,8 +107,8 @@ function createLanHttpsServer({
       return;
     }
     const credential = request.headers["x-shekh-device-credential"];
-    if (typeof credential !== "string" || credential.length < 40 || credential.length > 128 ||
-        !/^[A-Za-z0-9_-]+$/.test(credential)) {
+    if (!isPairingRequest && (typeof credential !== "string" || credential.length < 40 || credential.length > 128 ||
+        !/^[A-Za-z0-9_-]+$/.test(credential))) {
       send(response,401,{ok:false,error:"This shop device is not paired or has been revoked."});
       request.resume();
       return;
@@ -107,7 +123,27 @@ function createLanHttpsServer({
     });
     request.on("error",()=>{ if (!response.headersSent) send(response,400,{ok:false,error:"Invalid request body."}); });
     request.on("end",async()=>{
-      if (tooLarge) { send(response,413,{ok:false,error:"Request exceeds the safe size limit."}); return; }
+      if (tooLarge || size > requestLimit) { send(response,413,{ok:false,error:"Request exceeds the safe size limit."}); return; }
+      if (isPairingRequest) {
+        let pairing;
+        try { pairing = JSON.parse(Buffer.concat(chunks).toString("utf8")); }
+        catch { send(response,400,{ok:false,error:"Invalid pairing request."}); return; }
+        if (!pairing || typeof pairing !== "object" || Array.isArray(pairing) ||
+            Object.keys(pairing).some(field=>!["version","pairingCode","label"].includes(field)) ||
+            pairing.version !== 1 ||
+            typeof pairing.pairingCode !== "string" ||
+            typeof pairing.label !== "string") {
+          send(response,400,{ok:false,error:"Invalid pairing request."});
+          return;
+        }
+        try {
+          const result = await redeemPairingCode({pairingCode:pairing.pairingCode,label:pairing.label});
+          send(response,200,{ok:true,deviceCredential:result.deviceCredential,deviceId:result.deviceId,locationId:result.locationId,label:result.label});
+        } catch {
+          send(response,401,{ok:false,error:"Pairing code is invalid, expired or already used."});
+        }
+        return;
+      }
       let envelope;
       try {
         envelope = validateLanRequestEnvelope(JSON.parse(Buffer.concat(chunks).toString("utf8")));
@@ -182,4 +218,4 @@ function createLanHttpsServer({
   return Object.freeze({start,close,get listening(){return listening;},fingerprint});
 }
 
-module.exports = { createLanHttpsServer, isPrivateIpv4, DEFAULT_PORT, MAX_RESPONSE_BYTES, DEFAULT_RATE_LIMIT };
+module.exports = { createLanHttpsServer, isPrivateIpv4, listPrivateIpv4Addresses, DEFAULT_PORT, MAX_RESPONSE_BYTES, DEFAULT_RATE_LIMIT };
