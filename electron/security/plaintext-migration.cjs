@@ -210,8 +210,11 @@ function copyLogicalDatabase(sourceDb, targetDb) {
     if (!autoIncrementTables.has(row.name)) {
       throw new Error("Encrypted migration produced an unexpected AUTOINCREMENT sequence entry.");
     }
+    const primaryKey = targetDb.pragma("table_info(" + quoteSqlString(row.name) + ")")
+      .find(column => Number(column.pk) > 0);
+    if (!primaryKey) throw new Error("Encrypted migration could not verify an AUTOINCREMENT primary key.");
     const maxRowid = targetDb.prepare(
-      "SELECT COALESCE(MAX(_rowid_),0) AS maxId FROM " + quoteIdentifier(row.name)
+      "SELECT COALESCE(MAX(" + quoteIdentifier(primaryKey.name) + "),0) AS maxId FROM " + quoteIdentifier(row.name)
     ).get().maxId;
     if (Number(row.seq) < Number(maxRowid)) {
       throw new Error("Encrypted migration AUTOINCREMENT sequence is below an existing row ID.");
