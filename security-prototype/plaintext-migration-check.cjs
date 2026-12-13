@@ -40,6 +40,7 @@ test("plaintext v29 database is copied, encrypted and retains schema/data withou
     const key = crypto.randomBytes(32);
     const source = createPlainDatabase(sourcePath);
     source.close();
+    const sourceBefore = await fs.readFile(sourcePath);
 
     const result = await encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key });
     assert.equal(result.success, true);
