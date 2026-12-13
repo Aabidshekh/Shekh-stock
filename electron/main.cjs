@@ -93,6 +93,26 @@ async function assertNoDatabaseSidecars(databasePath) {
   }
 }
 
+function persistClientUiStorage() {
+  if (!clientUiStoragePath) return;
+  const temporary = clientUiStoragePath + ".tmp";
+  try {
+    fsSync.writeFileSync(temporary,JSON.stringify(clientUiStorage),"utf8");
+    fsSync.renameSync(temporary,clientUiStoragePath);
+  } catch (error) {
+    try { fsSync.rmSync(temporary,{force:true}); } catch {}
+    throw error;
+  }
+}
+
+function loadClientUiStorage(userDataPath) {
+  clientUiStoragePath = path.join(userDataPath,"shop-client-ui-state.json");
+  try {
+    const parsed = JSON.parse(fsSync.readFileSync(clientUiStoragePath,"utf8"));
+    clientUiStorage = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch { clientUiStorage = {}; }
+}
+
 function registerHandlers() {
   // The legacy renderer only needs these three browser-storage keys. Never let
   // renderer code enumerate or erase unrelated application/database records.
@@ -154,7 +174,10 @@ function registerHandlers() {
   ipcMain.on("storage:get", (event, key) => {
     if (!isTrustedAppFrame(event)) { event.returnValue = null; return; }
     try {
-      event.returnValue = database.db.prepare("SELECT value FROM app_kv WHERE key = ?").get(readStorageKey(key))?.value ?? null;
+      const safeKey = readStorageKey(key);
+      event.returnValue = shopClientMode
+        ? (clientUiStorage[safeKey] ?? null)
+        : (database.db.prepare("SELECT value FROM app_kv WHERE key = ?").get(safeKey)?.value ?? null);
     } catch { event.returnValue = null; }
   });
   ipcMain.on("storage:set", (event, key, value) => {
@@ -169,26 +192,44 @@ function registerHandlers() {
       event.returnValue = { ok: false, error: "Application data exceeds the 25 MB safety limit." };
       return;
     }
-    database.db.prepare(`INSERT INTO app_kv(key,value,updated_at) VALUES (?,?,CURRENT_TIMESTAMP)
-      ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP`).run(safeKey,safeValue);
-    event.returnValue = { ok: true };
+    if (shopClientMode) {
+      clientUiStorage[safeKey] = safeValue;
+      try { persistClientUiStorage(); event.returnValue = { ok:true }; }
+      catch (error) { event.returnValue = { ok:false, error:error.message }; }
+    } else {
+      database.db.prepare(`INSERT INTO app_kv(key,value,updated_at) VALUES (?,?,CURRENT_TIMESTAMP)
+        ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP`).run(safeKey,safeValue);
+      event.returnValue = { ok:true };
+    }
   });
   ipcMain.on("storage:remove", (event, key) => {
     if (!isTrustedAppFrame(event)) { event.returnValue = { ok: false }; return; }
-    try { database.db.prepare("DELETE FROM app_kv WHERE key = ?").run(readStorageKey(key)); event.returnValue = { ok: true }; }
-    catch { event.returnValue = { ok: false }; }
+    try {
+      const safeKey = readStorageKey(key);
+      if (shopClientMode) { delete clientUiStorage[safeKey]; persistClientUiStorage(); }
+      else database.db.prepare("DELETE FROM app_kv WHERE key = ?").run(safeKey);
+      event.returnValue = { ok:true };
+    } catch { event.returnValue = { ok:false }; }
   });
   ipcMain.on("storage:clear", event => {
     if (!isTrustedAppFrame(event)) { event.returnValue = { ok: false }; return; }
-    const placeholders = [...legacyStorageKeys].map(() => "?").join(",");
-    database.db.prepare(`DELETE FROM app_kv WHERE key IN (${placeholders})`).run(...legacyStorageKeys);
-    event.returnValue = { ok: true };
+    if (shopClientMode) {
+      clientUiStorage = {};
+      try { persistClientUiStorage(); event.returnValue = { ok:true }; }
+      catch { event.returnValue = { ok:false }; }
+    } else {
+      const placeholders = [...legacyStorageKeys].map(() => "?").join(",");
+      database.db.prepare(`DELETE FROM app_kv WHERE key IN (${placeholders})`).run(...legacyStorageKeys);
+      event.returnValue = { ok:true };
+    }
   });
   ipcMain.on("storage:keys", event => {
     if (!isTrustedAppFrame(event)) { event.returnValue = []; return; }
-    event.returnValue = database.db.prepare(
-      `SELECT key FROM app_kv WHERE key IN (${[...legacyStorageKeys].map(() => "?").join(",")}) ORDER BY key`
-    ).all(...legacyStorageKeys).map(row => row.key);
+    event.returnValue = shopClientMode
+      ? Object.keys(clientUiStorage).filter(key=>legacyStorageKeys.has(key)).sort()
+      : database.db.prepare(
+        `SELECT key FROM app_kv WHERE key IN (${[...legacyStorageKeys].map(() => "?").join(",")}) ORDER BY key`
+      ).all(...legacyStorageKeys).map(row => row.key);
   });
 
   handleTrusted("app:status", () => ({
