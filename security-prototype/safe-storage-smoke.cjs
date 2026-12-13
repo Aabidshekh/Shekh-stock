@@ -5,6 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { app, safeStorage } = require("electron");
 const { createDatabaseKeyStore, KEY_BYTES } = require("./key-store.cjs");
+const { createDeviceCredentialStore } = require("../electron/security/device-credential-store.cjs");
 
 async function run() {
   if (process.platform !== "win32") throw new Error("This smoke test must run on Windows.");
