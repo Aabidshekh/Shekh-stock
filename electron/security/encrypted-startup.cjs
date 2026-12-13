@@ -218,6 +218,48 @@ async function prepareEncryptedDatabase({
     return [paths.replacedPath, paths.stagedPath];
   }
 
+  const migrationReceiptPath = path.join(userDataPath, "security", "database-encryption-migration.json");
+  async function loadMigrationReceipt() {
+    if (!legacyExists) return null;
+    try {
+      const receipt = await readJson(migrationReceiptPath, fileSystem);
+      if (receipt.version === 1 &&
+          receipt.legacyDatabasePath === legacyDatabasePath &&
+          receipt.encryptedDatabasePath === encryptedDatabasePath &&
+          typeof receipt.sourceSha256 === "string" &&
+          /^[a-f0-9]{64}$/i.test(receipt.sourceSha256) &&
+          typeof receipt.preMigrationBackupPath === "string" &&
+          path.isAbsolute(receipt.preMigrationBackupPath) &&
+          await verifyEncryptedDatabase(receipt.preMigrationBackupPath, key) === true) {
+        return receipt;
+      }
+    } catch {}
+    const sourceDigest = await sha256File(legacyDatabasePath);
+    const preMigrationBackupPath = path.join(
+      backupDirectory,
+      "pre-encryption-legacy-" + sourceDigest.slice(0, 20) + ".sqlite"
+    );
+    if (await verifyEncryptedDatabase(preMigrationBackupPath, key) !== true) return null;
+    const preview = await inspectPlaintextDatabase(legacyDatabasePath, { fileSystem });
+    const sourceStat = await fileSystem.stat(legacyDatabasePath);
+    const receipt = {
+      version:1,
+      legacyDatabasePath,
+      encryptedDatabasePath,
+      preMigrationBackupPath,
+      sourceSha256:sourceDigest,
+      sourceSizeBytes:sourceStat.size,
+      sourceMtimeMs:sourceStat.mtimeMs,
+      schemaVersion:preview.schemaVersion,
+      tableCount:preview.tableCount,
+      rowCount:preview.rowCount,
+      migratedAt:clock().toISOString(),
+      legacyRemovedAt:null
+    };
+    await writeJsonAtomically(migrationReceiptPath, receipt, fileSystem);
+    return receipt;
+  }
+
   let key;
   try {
     key = await keyStore.loadOrCreate();
@@ -282,7 +324,15 @@ async function prepareEncryptedDatabase({
       await ensureRecoveryCode({
         key, recoveryRecordPath, confirmationPath:recoveryConfirmationPath, dialog, fileSystem, clock
       });
-      return { key, databasePath:encryptedDatabasePath, legacyPlaintextPath:legacyExists ? legacyDatabasePath : null, restoreRecovery:restoreRecoveryResult };
+      const migrationReceipt = await loadMigrationReceipt();
+      return {
+        key,
+        databasePath:encryptedDatabasePath,
+        legacyPlaintextPath:legacyExists ? legacyDatabasePath : null,
+        preMigrationBackupPath:migrationReceipt?.preMigrationBackupPath || null,
+        migrationReceipt,
+        restoreRecovery:restoreRecoveryResult
+      };
     }
 
     if (restoreJournalExists) {
@@ -341,12 +391,29 @@ async function prepareEncryptedDatabase({
       if (await verifyEncryptedDatabase(encryptedDatabasePath, key) !== true) {
         throw new Error("Encrypted migration output failed final verification. The original plaintext database remains untouched.");
       }
+      const sourceStat = await fileSystem.stat(legacyDatabasePath);
+      const migrationReceipt = {
+        version:1,
+        legacyDatabasePath,
+        encryptedDatabasePath,
+        preMigrationBackupPath,
+        sourceSha256:sourceDigest,
+        sourceSizeBytes:sourceStat.size,
+        sourceMtimeMs:sourceStat.mtimeMs,
+        schemaVersion:preview.schemaVersion,
+        tableCount:preview.tableCount,
+        rowCount:preview.rowCount,
+        migratedAt:clock().toISOString(),
+        legacyRemovedAt:null
+      };
+      await writeJsonAtomically(migrationReceiptPath, migrationReceipt, fileSystem);
       return {
         key,
         databasePath:encryptedDatabasePath,
         legacyPlaintextPath:legacyDatabasePath,
         preMigrationBackupPath,
         migrationPreview:preview,
+        migrationReceipt,
         sourceSha256:sourceDigest,
         restoreRecovery:restoreRecoveryResult
       };
