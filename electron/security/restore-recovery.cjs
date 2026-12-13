@@ -139,6 +139,32 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
     return { recovered:true, action:"rolled-back", databasePath:paths.activePath };
   }
 
+  if (activeExists && stagedExists &&
+      (!replacedExists || await verifyEncryptedDatabase(paths.replacedPath, key) !== true) &&
+      await verifyEncryptedDatabase(paths.stagedPath, key) === true) {
+    const failedPath = paths.activePath + ".failed-restore-" + record.restoreId;
+    await fileSystem.rename(paths.activePath, failedPath);
+    try {
+      await fileSystem.rename(paths.stagedPath, paths.activePath);
+      if (await verifyEncryptedDatabase(paths.activePath, key) !== true) {
+        throw new Error("The staged encrypted restore failed verification after installation.");
+      }
+    } catch (error) {
+      try { await fileSystem.rename(paths.activePath, paths.stagedPath); } catch {}
+      try { await fileSystem.rename(failedPath, paths.activePath); } catch {}
+      throw new Error("Interrupted restore candidate could not be installed safely. " + error.message);
+    }
+    try { await fileSystem.unlink(failedPath); } catch {}
+    await cleanupStaging(paths.stagingDirectory, fileSystem);
+    await clearRestoreJournal({ journalPath, fileSystem });
+    return {
+      recovered:true,
+      action:"completed",
+      databasePath:paths.activePath,
+      preservedUnverifiedOriginal:replacedExists ? paths.replacedPath : null
+    };
+  }
+
   if (!activeExists && !replacedExists && stagedExists && await verifyEncryptedDatabase(paths.stagedPath, key) === true) {
     await fileSystem.rename(paths.stagedPath, paths.activePath);
     if (await verifyEncryptedDatabase(paths.activePath, key) !== true) {
