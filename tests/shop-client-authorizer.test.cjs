@@ -86,3 +86,31 @@ test("shop client authorizer requires central auth and paired device scope", () 
     deviceContext:{ deviceId:"device-a", locationId:"shop-b" }
   }), /not assigned to the paired shop/);
 });
+
+test("shop client forcibly scopes location lists, category queries and history filters to its paired shop", async () => {
+  const { authorize } = setup();
+  const locations = await authorize({
+    command:"locations:list",
+    input:{token:"staff-shop-a"},
+    deviceContext:shopA
+  });
+  assert.deepEqual(
+    locations.afterDispatch([{id:"shop-a"},{id:"shop-b"}]),
+    [{id:"shop-a"}]
+  );
+
+  const categories = await authorize({
+    command:"catalog-categories:list",
+    input:{token:"staff-shop-a",locationId:"shop-b"},
+    deviceContext:shopA
+  });
+  assert.equal(categories.input.locationId,"shop-a");
+
+  const history = await authorize({
+    command:"sales:history",
+    input:{token:"staff-shop-a",filters:{locationId:"shop-b",from:"2026-01-01"}},
+    deviceContext:shopA
+  });
+  assert.deepEqual(history.input.filters,{locationId:"shop-a",from:"2026-01-01"});
+});
+
