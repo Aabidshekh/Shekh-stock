@@ -285,10 +285,8 @@ test("SQLite3MC can attach a plaintext source and create an encrypted target wit
       const sqlLiteral = value => "'" + value.replace(/'/g, "''") + "'";
       // ATTACH KEY accepts a passphrase expression. SQLite3MC's
       // unambiguous raw-key notation preserves the exact 32-byte key.
-      const { pathToFileURL } = require("node:url");
-      const encryptedUri = pathToFileURL(encryptedPath).href + "?cipher=" + CIPHER;
       migration.exec(
-        "ATTACH DATABASE " + sqlLiteral(encryptedUri) +
+        "ATTACH DATABASE " + sqlLiteral(encryptedPath) +
         " AS encrypted KEY " + sqlLiteral("raw:" + key.toString("hex"))
       );
       migration.exec("CREATE TABLE encrypted.probe (id INTEGER PRIMARY KEY, sku TEXT NOT NULL UNIQUE)");
