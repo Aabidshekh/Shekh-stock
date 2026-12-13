@@ -34,7 +34,7 @@ test("production restore inspects, stages and installs an encrypted backup using
     source.close();
 
     const active = openForRestore(directory, key, activeName);
-    active.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("restore-proof", "old-live");
+    active.db.prepare("UPDATE app_kv SET value=? WHERE key=?").run("old-live", "restore-proof");
     const result = await restoreDatabaseFromBackup({
       sourcePath:backupPath,
       database:active,
@@ -68,7 +68,7 @@ test("wrong-key encrypted restore leaves the active database unchanged", async (
     source.close();
 
     const active = openForRestore(directory, key, activeName);
-    active.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("restore-proof", "live-value");
+    active.db.prepare("UPDATE app_kv SET value=? WHERE key=?").run("live-value", "restore-proof");
     const before = await fs.readFile(activeName === "shekh-stock.encrypted.sqlite" ? path.join(directory, activeName) : activeName);
     await assert.rejects(
       restoreDatabaseFromBackup({
@@ -101,7 +101,7 @@ test("encrypted restore failure after closing the live DB rolls back and marks a
     source.close();
 
     const active = openForRestore(directory, key, activeName);
-    active.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("restore-proof", "live-value");
+    active.db.prepare("UPDATE app_kv SET value=? WHERE key=?").run("live-value", "restore-proof");
     const realFs = fs;
     let failedInstall = false;
     const fileSystem = {
