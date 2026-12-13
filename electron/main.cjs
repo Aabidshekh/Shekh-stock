@@ -151,7 +151,17 @@ function registerHandlers() {
       if(!lanClient)throw new Error("This shop PC is not paired with a central host.");
       let input=args[0]??{};
       if(channel==="auth:logout"&&typeof input==="string")input={token:input};
-      return lanClient.dispatch(createLanRequest(channel,input));
+      const request=await shopClientBootstrap.createRequest(channel,input);
+      try{
+        const result=await lanClient.dispatch(request);
+        await shopClientBootstrap.completeRequest(request.requestId).catch(error=>console.error("Could not clear completed shop request receipt:",error));
+        return result;
+      }catch(error){
+        if(error?.code==="LAN_COMMAND_REJECTED"){
+          await shopClientBootstrap.completeRequest(request.requestId).catch(()=>{});
+        }
+        throw error;
+      }
     });
   };
 
