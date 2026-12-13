@@ -1,0 +1,178 @@
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const CipherDatabase = require("better-sqlite3-multiple-ciphers");
+const { CIPHER, verifyEncryptedDatabase } = require("./encrypted-sqlite.cjs");
+
+function quoteSqlString(value) {
+  if (typeof value !== "string" || value.includes("\0")) throw new Error("Invalid SQLite file path.");
+  return "'" + value.replace(/'/g, "''") + "'";
+}
+
+function quoteIdentifier(value) {
+  if (typeof value !== "string" || value.includes("\0")) throw new Error("Invalid SQLite identifier.");
+  return '"' + value.replace(/"/g, '""') + '"';
+}
+
+async function assertNoMigrationSidecars(filePath, fileSystem) {
+  for (const suffix of ["-journal", "-wal", "-shm"]) {
+    try {
+      await fileSystem.lstat(filePath + suffix);
+      throw new Error("Migration source has an SQLite " + suffix.slice(1) + " sidecar; close and checkpoint it before migration.");
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
+}
+
+function copyLogicalDatabase(sourceAndTarget) {
+  const db = sourceAndTarget;
+  const tableList = db.pragma("plaintext.table_list");
+  const shadowTables = new Set(tableList.filter(row => row.type === "shadow").map(row => row.name));
+  const objects = db.prepare(
+    "SELECT type, name, sql FROM plaintext.sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY type, name"
+  ).all();
+  const tables = objects.filter(row => row.type === "table" && !shadowTables.has(row.name));
+  const indexes = objects.filter(row => row.type === "index");
+  const views = objects.filter(row => row.type === "view");
+  const triggers = objects.filter(row => row.type === "trigger");
+
+  for (const table of tables) db.exec(table.sql);
+
+  for (const table of tables) {
+    const info = db.pragma("plaintext.table_info(" + quoteSqlString(table.name) + ")");
+    const columns = info.map(column => column.name);
+    if (columns.length === 0) continue;
+    const withoutRowid = /\bWITHOUT\s+ROWID\b/i.test(table.sql);
+    const primaryKeys = info.filter(column => Number(column.pk) > 0);
+    const integerPrimaryKeyAlias = !withoutRowid &&
+      primaryKeys.length === 1 &&
+      String(primaryKeys[0].type).trim().toUpperCase() === "INTEGER";
+    const targetColumns = columns.map(quoteIdentifier);
+    const sourceColumns = columns.map(quoteIdentifier);
+    if (!withoutRowid && !integerPrimaryKeyAlias) {
+      targetColumns.unshift("_rowid_");
+      sourceColumns.unshift("_rowid_");
+    }
+    db.exec(
+      "INSERT INTO main." + quoteIdentifier(table.name) +
+      " (" + targetColumns.join(", ") + ") SELECT " + sourceColumns.join(", ") +
+      " FROM plaintext." + quoteIdentifier(table.name)
+    );
+  }
+
+  // Preserve AUTOINCREMENT high-water marks, including IDs previously deleted.
+  const hasSequence = db.prepare(
+    "SELECT 1 AS found FROM plaintext.sqlite_master WHERE type='table' AND name='sqlite_sequence'"
+  ).get();
+  if (hasSequence) {
+    const insertSequence = db.prepare("INSERT INTO main.sqlite_sequence(name, seq) VALUES (?, ?)");
+    for (const row of db.prepare("SELECT name, seq FROM plaintext.sqlite_sequence").all()) {
+      const existing = db.prepare("SELECT seq FROM main.sqlite_sequence WHERE name = ?").get(row.name);
+      if (existing) {
+        db.prepare("UPDATE main.sqlite_sequence SET seq = MAX(seq, ?) WHERE name = ?").run(row.seq, row.name);
+      } else {
+        insertSequence.run(row.name, row.seq);
+      }
+    }
+  }
+
+  for (const object of indexes) db.exec(object.sql);
+  for (const object of views) db.exec(object.sql);
+  for (const object of triggers) db.exec(object.sql);
+}
+
+async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, fileSystem = fs, onEncryptedCandidateReady }) {
+  if (typeof sourcePath !== "string" || !path.isAbsolute(sourcePath)) throw new Error("An absolute plaintext source path is required.");
+  if (typeof destinationPath !== "string" || !path.isAbsolute(destinationPath)) throw new Error("An absolute encrypted destination path is required.");
+  if (!Buffer.isBuffer(key) || key.length !== 32) throw new Error("A 256-bit database key is required.");
+  const source = path.resolve(sourcePath);
+  const destination = path.resolve(destinationPath);
+  if (source === destination) throw new Error("Encryption migration must never modify the original database in place.");
+
+  await assertNoMigrationSidecars(source, fileSystem);
+  await fileSystem.mkdir(path.dirname(destination), { recursive:true });
+  try {
+    await fileSystem.access(destination);
+    throw new Error("Encrypted migration destination already exists; refusing to overwrite it.");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+
+  // The candidate is encrypted before the plaintext source is attached. The
+  // source is attached with an explicit empty key, so it remains read-only in
+  // practice and is never copied to another plaintext file.
+  const candidate = destination + ".migration-candidate-" + crypto.randomUUID();
+  let encrypted;
+  let attached = false;
+  try {
+    encrypted = new CipherDatabase(candidate);
+    encrypted.pragma(`cipher = '${CIPHER}'`);
+    encrypted.key(key);
+    encrypted.pragma("journal_mode = DELETE");
+    encrypted.pragma("temp_store = MEMORY");
+    encrypted.pragma("foreign_keys = OFF");
+
+    // Force the first write only after the encryption key has been installed.
+    encrypted.exec("CREATE TABLE __shekh_migration_key_probe (id INTEGER); DROP TABLE __shekh_migration_key_probe;");
+    if (onEncryptedCandidateReady !== undefined) {
+      if (typeof onEncryptedCandidateReady !== "function") throw new Error("Invalid encrypted-candidate test hook.");
+      await onEncryptedCandidateReady({ candidatePath:candidate });
+    }
+    encrypted.exec("ATTACH DATABASE " + quoteSqlString(source) + " AS plaintext KEY ''");
+    attached = true;
+
+    const sourceIntegrity = encrypted.pragma("plaintext.quick_check");
+    if (!Array.isArray(sourceIntegrity) || sourceIntegrity.length !== 1 || sourceIntegrity[0].quick_check !== "ok") {
+      throw new Error("Original plaintext database failed integrity verification.");
+    }
+    const sourceForeignKeys = encrypted.pragma("plaintext.foreign_key_check");
+    if (!Array.isArray(sourceForeignKeys) || sourceForeignKeys.length !== 0) {
+      throw new Error("Original plaintext database has foreign-key violations.");
+    }
+
+    const migrate = encrypted.transaction(() => copyLogicalDatabase(encrypted));
+    migrate();
+
+    encrypted.exec("DETACH DATABASE plaintext");
+    attached = false;
+    encrypted.pragma("foreign_keys = ON");
+    const integrity = encrypted.pragma("quick_check");
+    if (!Array.isArray(integrity) || integrity.length !== 1 || integrity[0].quick_check !== "ok") {
+      throw new Error("Encrypted migration candidate failed integrity verification.");
+    }
+    const foreignKeys = encrypted.pragma("foreign_key_check");
+    if (!Array.isArray(foreignKeys) || foreignKeys.length !== 0) {
+      throw new Error("Encrypted migration candidate has foreign-key violations.");
+    }
+    encrypted.close();
+    encrypted = null;
+
+    if (await verifyEncryptedDatabase(candidate, key) !== true) {
+      throw new Error("Encrypted migration candidate failed key or integrity verification.");
+    }
+    const handle = await fileSystem.open(candidate, "r");
+    const header = Buffer.alloc(16);
+    try { await handle.read(header, 0, 16, 0); }
+    finally { await handle.close(); }
+    if (header.toString("binary") === "SQLite format 3\0") {
+      throw new Error("Migration candidate is still plaintext; refusing to publish it.");
+    }
+    await assertNoMigrationSidecars(candidate, fileSystem);
+    await fileSystem.rename(candidate, destination);
+    return { success:true, sourcePath:source, destinationPath:destination };
+  } finally {
+    if (encrypted) {
+      if (attached) { try { encrypted.exec("DETACH DATABASE plaintext"); } catch {} }
+      try { encrypted.close(); } catch {}
+    }
+    // A crash may leave only an encrypted candidate, never a plaintext copy.
+    for (const suffix of ["", "-journal", "-wal", "-shm"]) {
+      try { await fileSystem.unlink(candidate + suffix); } catch {}
+    }
+  }
+}
+
+const { cleanupOrphanedMigrationStaging } = require("./migration-staging-cleanup.cjs");
+
+module.exports = { encryptPlaintextDatabaseCopy, cleanupOrphanedMigrationStaging };
