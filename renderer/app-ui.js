@@ -570,6 +570,28 @@ function setupStaffManager(){
  });
  renderStaffManager();
 }
+function setupDatabaseSecurity(){
+ const panel=$("databaseSecurityPanel"),button=$("regenerateRecoveryCodeButton"),message=$("recoveryCodeMessage");
+ if(!panel||!button)return;
+ const session=window.shekhDesktopSession;
+ if(session?.role!=="owner"){panel.style.display="none";return;}
+ panel.style.display="block";
+ if(button.dataset.bound)return;
+ button.dataset.bound="1";
+ button.addEventListener("click",async()=>{
+  const token=window.shekhDesktopSession?.token;
+  if(!token)return appNotify("Please sign in again.");
+  if(!confirm("A new recovery code will replace the previous code. Save the new code separately from this PC. Continue?"))return;
+  button.disabled=true;
+  if(message)message.textContent="Generating a new recovery code…";
+  try{
+   await window.shekhDesktop.regenerateDatabaseRecoveryCode(token);
+   if(message)message.textContent="Recovery code updated. The previous code is no longer valid.";
+  }catch(error){
+   if(message)message.textContent=error.message||"Recovery code could not be updated.";
+  }finally{button.disabled=false;}
+ });
+}
 function show(id){if(document.body.classList.contains("ss-desktop-mode")){if(id==="stock")id="purchase";if(id==="history"||id==="outHistory")id="reports";}document.querySelectorAll("main > section").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll("#sidebar button").forEach(b=>b.classList.toggle("nav-active",b.getAttribute("onclick")===("show('"+id+"')")));render();if(id==="productList"||id==="barcodes")void refreshSqliteCatalogCache().then(()=>render()).catch(error=>console.warn("SQLite catalog refresh failed:",error));}
 function setActiveLocation(location){if(!locations.includes(location))return;activeLocation=location;localStorage.setItem(ACTIVE_LOCATION_KEY,location);render()}
 
