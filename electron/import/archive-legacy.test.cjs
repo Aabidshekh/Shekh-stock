@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const Database = require("better-sqlite3");
+const Database = require("better-sqlite3-multiple-ciphers");
 const { archiveLegacyData, createLegacyImportId } = require("./archive-legacy.cjs");
 
 function makeDb() {
