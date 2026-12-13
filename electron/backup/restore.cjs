@@ -81,7 +81,7 @@ async function restoreDatabaseFromBackup({
   journalRecord=null;
   return {success:true,sourceVersion,restoredSchemaVersion:upgradedSchemaVersion,preRestoreBackup,restartRequired:true};
  }catch(error){
-  if(restoredInstalled){try{await fileSystem.rm(activePath,{force:true});}catch{}}
+  if(restoredInstalled&&originalMoved){try{await fileSystem.rm(activePath,{force:true});}catch{}}
   if(originalMoved){
    try{await fileSystem.rename(replacedPath,activePath);originalMoved=false;}
    catch(rollbackError){
