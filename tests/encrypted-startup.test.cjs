@@ -130,7 +130,7 @@ test("legacy plaintext migration creates encrypted backup and active DB while pr
 });
 
 
-test("plaintext migration attaches the original database read-only and preserves its bytes", async () => {
+test("plaintext migration opens the original database read-only and preserves its bytes", async () => {
   await withTempDirectory(async userDataPath => {
     const sourcePath = path.join(userDataPath,"legacy.sqlite");
     const destinationPath = path.join(userDataPath,"candidate.encrypted.sqlite");
