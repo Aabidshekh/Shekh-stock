@@ -96,11 +96,12 @@ function createLanCommandAdapter({ dispatcher, authenticateDevice, authorizeComm
           !Object.prototype.hasOwnProperty.call(authorized, "input")) {
         throw new Error("Shop-client authorization did not return a valid command input.");
       }
-      const result = await dispatcher.dispatch(
+      let result = await dispatcher.dispatch(
         safeRequest.command, trustedContext, authorized.input
       );
       if (typeof authorized.afterDispatch === "function") {
-        await authorized.afterDispatch(result);
+        const transformed = await authorized.afterDispatch(result);
+        if (transformed !== undefined) result = transformed;
       }
       return result;
     }
