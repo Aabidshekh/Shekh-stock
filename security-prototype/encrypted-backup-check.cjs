@@ -281,7 +281,7 @@ test("SQLite3MC can attach a plaintext source and create an encrypted target wit
       "db.exec('CREATE TABLE probe (id INTEGER PRIMARY KEY, sku TEXT NOT NULL UNIQUE)');",
       "db.prepare('INSERT INTO probe(sku) VALUES (?)').run('ATTACH-MIGRATION-PROBE');",
       "db.close();"
-    ].join("\\n"), sourcePath], { encoding:"utf8" });
+    ].join("\n"), sourcePath], { encoding:"utf8" });
     assert.equal(createPlaintextSource.status, 0, createPlaintextSource.stderr || "Could not create plaintext migration source");
 
     const migration = new (require("better-sqlite3-multiple-ciphers"))(sourcePath);
