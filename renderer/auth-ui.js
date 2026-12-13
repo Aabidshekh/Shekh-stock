@@ -512,6 +512,7 @@
       window.shekhDesktopSession=Object.freeze({role:"owner",displayName:owner.displayName,token});
       setupStaffManager();
       setupDatabaseSecurity();
+      setupPairingManager();
       void refreshSqliteCatalogCache().then(()=>render()).catch(error=>console.warn("SQLite catalog hydration failed:",error));
     }
     $("ss-auth-form").addEventListener("submit",async event=>{
