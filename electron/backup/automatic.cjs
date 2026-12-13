@@ -90,7 +90,9 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
       } else {
         const isPlaintext = await hasPlaintextSQLiteHeader(filePath, fileSystem);
         const suffix = isPlaintext ? ".legacy-plaintext-" : ".corrupt-pruned-";
-        const quarantinePath = filePath + suffix + clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID();
+        const extension = path.extname(filePath) || ".sqlite";
+        const basePath = filePath.slice(0, -extension.length);
+        const quarantinePath = basePath + suffix + clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID() + extension;
         await fileSystem.rename(filePath, quarantinePath);
         if (isPlaintext) lastLegacyPlaintextQuarantined.push(quarantinePath);
       }
@@ -134,7 +136,9 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
             }
             const isPlaintext = await hasPlaintextSQLiteHeader(finalPath, fileSystem);
             const suffix = isPlaintext ? ".legacy-plaintext-" : ".corrupt-";
-            const quarantinePath = finalPath + suffix + clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID();
+            const extension = path.extname(finalPath) || ".sqlite";
+            const basePath = finalPath.slice(0, -extension.length);
+            const quarantinePath = basePath + suffix + clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID() + extension;
             await fileSystem.rename(finalPath, quarantinePath);
             if (isPlaintext) lastLegacyPlaintextQuarantined.push(quarantinePath);
           } else {
