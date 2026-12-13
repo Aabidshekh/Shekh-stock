@@ -9,6 +9,7 @@ const { openEncryptedDatabase, openDatabase } = require("../electron/database/da
 const { verifyEncryptedDatabase } = require("../electron/security/encrypted-sqlite.cjs");
 const { wrapDatabaseKey } = require("../electron/security/recovery-key.cjs");
 const { createDatabaseKeyStore } = require("../electron/security/database-key-store.cjs");
+const { copyEncryptedDatabaseAtomically } = require("../electron/security/plaintext-migration.cjs");
 const { writeRestoreJournal } = require("../electron/security/restore-recovery.cjs");
 
 async function withTempDirectory(fn) {
@@ -129,6 +130,39 @@ test("startup refuses legacy cleanup when the signed encrypted backup bytes have
     assert.equal(await fs.stat(legacyPath).then(s=>s.isFile()),true);
     assert.equal(await verifyEncryptedDatabase(second.databasePath,second.key),true);
     second.key.fill(0);
+  });
+});
+
+
+test("disk-full during encrypted database copy removes the partial candidate and preserves the source", async () => {
+  await withTempDirectory(async userDataPath => {
+    const key = crypto.randomBytes(32);
+    const sourcePath = path.join(userDataPath,"source.encrypted.sqlite");
+    const destinationPath = path.join(userDataPath,"destination.encrypted.sqlite");
+    const source = openEncryptedDatabase(userDataPath,{key,databasePath:sourcePath});
+    source.db.prepare("INSERT OR REPLACE INTO app_kv(key,value) VALUES (?,?)").run("disk-full-proof","source");
+    source.db.pragma("wal_checkpoint(TRUNCATE)");
+    source.db.pragma("journal_mode = DELETE");
+    source.close();
+
+    const fileSystem = {
+      ...fs,
+      async copyFile(_source,_destination){
+        await fs.writeFile(_destination,Buffer.from("partial encrypted candidate"));
+        const error = new Error("simulated disk full");
+        error.code = "ENOSPC";
+        throw error;
+      }
+    };
+    await assert.rejects(
+      copyEncryptedDatabaseAtomically({sourcePath,destinationPath,key,fileSystem}),
+      error=>error.code==="ENOSPC"
+    );
+    assert.equal(await verifyEncryptedDatabase(sourcePath,key),true);
+    await assert.rejects(fs.access(destinationPath));
+    const leftovers = (await fs.readdir(userDataPath)).filter(name=>name.includes("destination.encrypted.sqlite.migration-candidate-"));
+    assert.deepEqual(leftovers,[]);
+    key.fill(0);
   });
 });
 
