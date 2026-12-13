@@ -109,6 +109,18 @@ test("one-time device pairing is redeemed only over the pinned host TLS identity
   }finally{await server.close();}
  });
 });
+test("LAN host address discovery returns only active private IPv4 interfaces",()=>{
+ const addresses=listPrivateIpv4Addresses({
+  ethernet:[
+   {family:"IPv4",address:"192.168.1.20",internal:false},
+   {family:"IPv4",address:"8.8.8.8",internal:false},
+   {family:"IPv4",address:"127.0.0.1",internal:true}
+  ],
+  wifi:[{family:"IPv4",address:"10.0.0.5",internal:false}]
+ });
+ assert.deepEqual(addresses,["10.0.0.5","192.168.1.20"]);
+});
+
 test("LAN server binds only to a private IPv4 address and rejects wildcard/public interfaces",()=>{
  assert.equal(isPrivateIpv4("192.168.1.20"),true);
  assert.equal(isPrivateIpv4("10.0.0.4"),true);
