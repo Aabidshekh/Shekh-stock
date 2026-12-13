@@ -262,7 +262,7 @@ test("retention keeps recent snapshots without rescanning them and quarantines p
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-prune-corrupt-"));
   const files = {
     "automatic-2026-12-08.sqlite": "good-8",
-    "automatic-2026-12-07.sqlite": Buffer.from("SQLite format 3\\0","binary"),
+    "automatic-2026-12-07.sqlite": Buffer.from("SQLite format 3\0","binary"),
     "automatic-2026-12-06.sqlite": "good-6",
     "automatic-2026-12-05.sqlite": "good-5"
   };
