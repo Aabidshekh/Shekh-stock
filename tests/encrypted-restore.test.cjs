@@ -4,7 +4,7 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
-const { openEncryptedDatabase } = require("../electron/database/database.cjs");
+const { openEncryptedDatabase, openDatabase } = require("../electron/database/database.cjs");
 const { verifyEncryptedDatabase } = require("../electron/security/encrypted-sqlite.cjs");
 const { restoreDatabaseFromBackup } = require("../electron/backup/restore.cjs");
 
@@ -50,6 +50,48 @@ test("production restore inspects, stages and installs an encrypted backup using
     assert.equal(await verifyEncryptedDatabase(result.preRestoreBackup, key), true);
     const restored = openForRestore(directory, key, activeName);
     assert.equal(restored.db.prepare("SELECT value FROM app_kv WHERE key='restore-proof'").get().value, "from-backup");
+    restored.close();
+    key.fill(0);
+  });
+});
+
+
+test("legacy plaintext backup is converted to encrypted before restore without changing the original", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const activeName = "shekh-stock.encrypted.sqlite";
+    const activePath = path.join(directory,activeName);
+    const backupDirectory = path.join(directory,"backups");
+    const legacyDirectory = path.join(directory,"legacy-backups");
+    await fs.mkdir(legacyDirectory,{recursive:true});
+    const legacyPath = path.join(legacyDirectory,"old-automatic.sqlite");
+    const legacy = openDatabase(legacyDirectory,{databasePath:legacyPath});
+    legacy.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("legacy-restore-proof","from-plaintext-backup");
+    legacy.db.pragma("wal_checkpoint(TRUNCATE)");
+    legacy.db.pragma("journal_mode = DELETE");
+    legacy.close();
+    const originalBytes = await fs.readFile(legacyPath);
+
+    const active = openForRestore(directory,key,activeName);
+    active.db.prepare("INSERT OR REPLACE INTO app_kv(key,value) VALUES (?,?)").run("restore-live-proof","old-live");
+    const dialog = { async showMessageBox(){ return { response:0 }; } };
+    const result = await restoreDatabaseFromBackup({
+      sourcePath:legacyPath,
+      database:active,
+      backupDirectory,
+      key,
+      dialog,
+      verifyBackup:filePath=>verifyEncryptedDatabase(filePath,key),
+      open:stagingDirectory=>openForRestore(stagingDirectory,key,activeName)
+    });
+
+    assert.equal(result.success,true);
+    assert.ok(result.convertedLegacyBackupPath);
+    assert.equal(await verifyEncryptedDatabase(result.convertedLegacyBackupPath,key),true);
+    assert.equal(await verifyEncryptedDatabase(result.preRestoreBackup,key),true);
+    assert.deepEqual(await fs.readFile(legacyPath),originalBytes);
+    const restored = openForRestore(directory,key,activeName);
+    assert.equal(restored.db.prepare("SELECT value FROM app_kv WHERE key='legacy-restore-proof'").get().value,"from-plaintext-backup");
     restored.close();
     key.fill(0);
   });
