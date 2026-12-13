@@ -630,6 +630,10 @@ app.whenReady().then(async () => {
       dialog
     });
     databaseKey = preparedDatabase.key;
+    databaseMigrationReceipt = preparedDatabase.migrationReceipt || null;
+    legacyPlaintextPath = preparedDatabase.legacyPlaintextPath || null;
+    preMigrationBackupPath = preparedDatabase.preMigrationBackupPath ||
+      preparedDatabase.migrationReceipt?.preMigrationBackupPath || null;
     database = openEncryptedDatabase(userDataPath, {
       key:databaseKey,
       databasePath:preparedDatabase.databasePath
