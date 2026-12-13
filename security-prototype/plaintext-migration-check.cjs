@@ -100,14 +100,16 @@ test("interrupted migration removes staging file and leaves source untouched", a
     );
     assert.equal((await fs.readFile(sourcePath)).subarray(0,16).toString("binary"), "SQLite format 3\0");
     await assert.rejects(fs.access(destinationPath));
-    const leftovers = (await fs.readdir(directory)).filter(name => name.includes(".migration-staging-"));
+    const leftovers = (await fs.readdir(directory)).filter(name =>
+      name.includes(".migration-staging-") || name.includes(".migration-candidate-")
+    );
     assert.deepEqual(leftovers, []);
     key.fill(0);
   });
 });
 
 
-test("startup cleanup removes only recognized orphaned plaintext migration staging files", async () => {
+test("startup cleanup removes recognized legacy plaintext staging files and encrypted migration candidates", async () => {
   await withTempDirectory(async directory => {
     const destinationPath = path.join(directory, "shekh-stock.sqlite");
     const orphan = destinationPath + ".migration-staging-550e8400-e29b-41d4-a716-446655440000";
@@ -118,14 +120,18 @@ test("startup cleanup removes only recognized orphaned plaintext migration stagi
     await fs.writeFile(orphan, "possibly-plaintext-staging");
     await fs.writeFile(orphanJournal, "orphan rollback journal");
     await fs.writeFile(orphanWal, "orphan WAL");
+    await fs.writeFile(encryptedCandidate, "encrypted candidate bytes");
+    await fs.writeFile(encryptedCandidateWal, "candidate WAL");
     await fs.writeFile(unrelated, "leave-malformed-name-alone");
     await fs.writeFile(unrelatedBackup, "leave-backup-alone");
 
     const removed = await cleanupOrphanedMigrationStaging({ destinationPath });
-    assert.equal(removed, 1);
+    assert.equal(removed, 2);
     await assert.rejects(fs.access(orphan));
     await assert.rejects(fs.access(orphanJournal));
     await assert.rejects(fs.access(orphanWal));
+    await assert.rejects(fs.access(encryptedCandidate));
+    await assert.rejects(fs.access(encryptedCandidateWal));
     assert.equal(await fs.readFile(unrelated, "utf8"), "leave-malformed-name-alone");
     assert.equal(await fs.readFile(unrelatedBackup, "utf8"), "leave-backup-alone");
   });
