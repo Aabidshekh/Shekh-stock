@@ -22,8 +22,10 @@ function digestTableRows(db, schema, tableName, columnNames, tableSql) {
   const rowidAlias = /\\bWITHOUT\\s+ROWID\\b/i.test(tableSql)
     ? null
     : ["_rowid_","rowid","oid"].find(alias => !columnNames.some(name => name.toLowerCase() === alias));
+  let rowidResultName = "__shekh_migration_rowid__";
+  while (columnNames.some(name => name.toLowerCase() === rowidResultName.toLowerCase())) rowidResultName += "_";
   const selected = rowidAlias
-    ? [rowidAlias + ' AS "__shekh_migration_rowid__"', ...columns]
+    ? [rowidAlias + " AS " + quoteIdentifier(rowidResultName), ...columns]
     : columns;
   const sql = "SELECT " + selected.join(", ") + " FROM " + schema + "." + quoteIdentifier(tableName) +
     " ORDER BY " + (rowidAlias ? rowidAlias : columns.join(", "));
@@ -31,7 +33,7 @@ function digestTableRows(db, schema, tableName, columnNames, tableSql) {
   statement.safeIntegers(true);
   for (const row of statement.iterate()) {
     const values = rowidAlias
-      ? [row.__shekh_migration_rowid__, ...columnNames.map(name => row[name])]
+      ? [row[rowidResultName], ...columnNames.map(name => row[name])]
       : columnNames.map(name => row[name]);
     for (const value of values) {
       if (value === null) {
