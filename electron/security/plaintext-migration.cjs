@@ -36,7 +36,7 @@ function copyLogicalDatabase(sourceAndTarget) {
   const indexes = objects.filter(row => row.type === "index");
   const views = objects.filter(row => row.type === "view");
   const triggers = objects.filter(row => row.type === "trigger");
-  const autoIncrementTables = new Set(tables.filter(table => /\\bAUTOINCREMENT\\b/i.test(table.sql)).map(table => table.name));
+  const autoIncrementTables = new Set(tables.filter(table => /\bAUTOINCREMENT\b/i.test(table.sql)).map(table => table.name));
   const sourceSchema = objects.map(row => ({ type:row.type, name:row.name, sql:row.sql }));
   const sourceCounts = tables.map(table => ({
     name:table.name,
