@@ -92,7 +92,9 @@ test("legacy plaintext migration creates encrypted backup and active DB while pr
     assert.equal(prepared.migrationPreview.schemaVersion, 31);
     assert.ok(prepared.preMigrationBackupPath);
     assert.equal(verifyMigrationReceipt(prepared.migrationReceipt,prepared.key),true);
+    assert.equal(verifyMigrationReceipt({...prepared.migrationReceipt,sourceSha256:"f".repeat(64)},prepared.key),false);
     assert.equal(prepared.migrationReceipt.preMigrationBackupPath,prepared.preMigrationBackupPath);
+    assert.match(prepared.migrationReceipt.preMigrationBackupSha256,/^[a-f0-9]{64}$/i);
     assert.equal(await verifyEncryptedDatabase(prepared.databasePath, prepared.key), true);
     assert.equal(await verifyEncryptedDatabase(prepared.preMigrationBackupPath, prepared.key), true);
     assert.deepEqual(await fs.readFile(legacyPath), originalBytes);
