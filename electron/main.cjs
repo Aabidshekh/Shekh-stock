@@ -1036,7 +1036,9 @@ app.whenReady().then(async () => {
     return;
   }
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow(shopClientMode && !lanClient ? "client-setup.html" : "index.html");
+    }
   });
 });
 
