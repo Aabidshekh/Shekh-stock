@@ -1,0 +1,47 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs/promises");
+const os=require("node:os");
+const path=require("node:path");
+const {createShopClientBootstrap}=require("../electron/host/shop-client-bootstrap.cjs");
+
+function fakeSafeStorage(){
+ return {
+  async isAsyncEncryptionAvailable(){return true;},
+  async encryptStringAsync(value){return Buffer.from("protected:"+value);},
+  async decryptStringAsync(value){const text=value.toString();if(!text.startsWith("protected:"))throw new Error("bad");return {result:text.slice(10),shouldReEncrypt:false};}
+ };
+}
+async function withDirectory(fn){const dir=await fs.mkdtemp(path.join(os.tmpdir(),"shekh-client-bootstrap-"));try{await fn(dir);}finally{await fs.rm(dir,{recursive:true,force:true});}}
+
+test("shop client bootstrap stores pairing credential only in safeStorage and reloads pinned client",async()=>{
+ await withDirectory(async userDataPath=>{
+  const bootstrap=createShopClientBootstrap({
+   userDataPath,safeStorage:fakeSafeStorage(),
+   redeem:async input=>({deviceCredential:"d".repeat(43),deviceId:"device-1",locationId:"shop-1",label:input.label})
+  });
+  const paired=await bootstrap.pair({baseUrl:"https://192.168.1.10:47652",fingerprint:"a".repeat(64),pairingCode:"p".repeat(43),label:"Shop 1 PC"});
+  assert.equal(paired.success,true);
+  const raw=await fs.readFile(path.join(userDataPath,"security","shop-device-credential.json"),"utf8");
+  assert.equal(raw.includes("d".repeat(43)),false);
+  const loaded=await bootstrap.load();
+  assert.equal(loaded.paired,true);
+  assert.equal(loaded.config.deviceId,"device-1");
+  assert.equal(loaded.client.baseUrl,"https://192.168.1.10:47652");
+  assert.equal(loaded.client.fingerprint,"a".repeat(64));
+  await bootstrap.reset();
+  assert.equal((await bootstrap.load()).paired,false);
+ });
+});
+
+test("shop client bootstrap fails closed if DPAPI storage is unavailable",async()=>{
+ await withDirectory(async userDataPath=>{
+  const bootstrap=createShopClientBootstrap({
+   userDataPath,
+   safeStorage:{async isAsyncEncryptionAvailable(){return false;}},
+   redeem:async input=>({deviceCredential:"d".repeat(43),deviceId:"device-1",locationId:"shop-1",label:input.label})
+  });
+  await assert.rejects(bootstrap.pair({baseUrl:"https://192.168.1.10:47652",fingerprint:"a".repeat(64),pairingCode:"p".repeat(43),label:"Shop PC"}),/secure credential storage is unavailable/);
+  assert.equal(await fs.access(path.join(userDataPath,"shop-client-config.json")).then(()=>true).catch(()=>false),false);
+ });
+});
