@@ -4,7 +4,7 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
-const PlainDatabase = require("better-sqlite3");
+const PlainDatabase = require("better-sqlite3-multiple-ciphers");
 const { openEncryptedDatabase, SCHEMA_VERSION } = require("../electron/database/database.cjs");
 const { verifyEncryptedDatabase } = require("../electron/security/encrypted-sqlite.cjs");
 
