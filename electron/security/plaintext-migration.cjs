@@ -19,7 +19,7 @@ function digestTableRows(db, schema, tableName, columnNames, tableSql) {
   const hash = crypto.createHash("sha256");
   const columns = columnNames.map(quoteIdentifier);
   if (columns.length === 0) return hash.digest("hex");
-  const rowidAlias = /\\bWITHOUT\\s+ROWID\\b/i.test(tableSql)
+  const rowidAlias = /\bWITHOUT\s+ROWID\b/i.test(tableSql)
     ? null
     : ["_rowid_","rowid","oid"].find(alias => !columnNames.some(name => name.toLowerCase() === alias));
   let rowidResultName = "__shekh_migration_rowid__";
@@ -59,7 +59,7 @@ function digestTableRows(db, schema, tableName, columnNames, tableSql) {
       }
       hash.update("|");
     }
-    hash.update("\\n");
+    hash.update("\n");
   }
   return hash.digest("hex");
 }
