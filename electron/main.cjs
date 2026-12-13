@@ -200,8 +200,11 @@ function registerHandlers() {
       typeof receipt.preMigrationBackupSha256 === "string");
     let backupExists = false;
     if (receiptMatches) {
-      try { backupExists = (await fs.stat(receipt.preMigrationBackupPath)).isFile(); }
-      catch (error) { if (error.code !== "ENOENT") throw error; }
+      try {
+        backupExists = (await fs.stat(receipt.preMigrationBackupPath)).isFile() &&
+          await sha256File(receipt.preMigrationBackupPath) === receipt.preMigrationBackupSha256 &&
+          verifyEncryptedDatabase(receipt.preMigrationBackupPath,databaseKey) === true;
+      } catch (error) { if (error.code !== "ENOENT") throw error; }
     }
     return {
       encryptedDatabaseOpen:database?.encrypted === true && database.db.open === true &&
@@ -230,7 +233,8 @@ function registerHandlers() {
       throw new Error("A verified migration receipt is missing. The plaintext database was not removed.");
     }
     if (verifyEncryptedDatabase(database.databasePath,databaseKey) !== true ||
-        verifyEncryptedDatabase(receipt.preMigrationBackupPath,databaseKey) !== true) {
+        verifyEncryptedDatabase(receipt.preMigrationBackupPath,databaseKey) !== true ||
+        await sha256File(receipt.preMigrationBackupPath) !== receipt.preMigrationBackupSha256) {
       throw new Error("The active encrypted database or its pre-migration backup failed verification. The plaintext copy was not removed.");
     }
     if (await sha256File(receipt.preMigrationBackupPath) !== receipt.preMigrationBackupSha256) {
