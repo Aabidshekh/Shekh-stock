@@ -212,7 +212,7 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
       }
       throw new Error("The encrypted pre-restore safety backup could not be restored. " + error.message);
     }
-    if (activeExists) { try { await fileSystem.unlink(failedPath); } catch {} }
+    try { await fileSystem.unlink(failedPath); } catch {}
     await cleanupStaging(paths.stagingDirectory, fileSystem);
     await clearRestoreJournal({ journalPath, fileSystem });
     return {
