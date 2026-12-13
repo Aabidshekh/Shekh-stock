@@ -14,6 +14,53 @@ function quoteIdentifier(value) {
   return '"' + value.replace(/"/g, '""') + '"';
 }
 
+function digestTableRows(db, schema, tableName, columnNames, tableSql) {
+  const hash = crypto.createHash("sha256");
+  const columns = columnNames.map(quoteIdentifier);
+  if (columns.length === 0) return hash.digest("hex");
+  const rowidAlias = /\\bWITHOUT\\s+ROWID\\b/i.test(tableSql)
+    ? null
+    : ["_rowid_","rowid","oid"].find(alias => !columnNames.some(name => name.toLowerCase() === alias));
+  const selected = rowidAlias
+    ? [rowidAlias + ' AS "__shekh_migration_rowid__"', ...columns]
+    : columns;
+  const sql = "SELECT " + selected.join(", ") + " FROM " + schema + "." + quoteIdentifier(tableName) +
+    " ORDER BY " + (rowidAlias ? rowidAlias : columns.join(", "));
+  const statement = db.prepare(sql);
+  statement.safeIntegers(true);
+  for (const row of statement.iterate()) {
+    const values = rowidAlias
+      ? [row.__shekh_migration_rowid__, ...columnNames.map(name => row[name])]
+      : columnNames.map(name => row[name]);
+    for (const value of values) {
+      if (value === null) {
+        hash.update("N;");
+      } else if (typeof value === "bigint") {
+        const encoded = Buffer.from(value.toString(), "utf8");
+        hash.update("I" + encoded.length + ":");
+        hash.update(encoded);
+      } else if (typeof value === "number") {
+        const encoded = Buffer.allocUnsafe(8);
+        encoded.writeDoubleBE(value, 0);
+        hash.update("R");
+        hash.update(encoded);
+      } else if (typeof value === "string") {
+        const encoded = Buffer.from(value, "utf8");
+        hash.update("T" + encoded.length + ":");
+        hash.update(encoded);
+      } else if (Buffer.isBuffer(value)) {
+        hash.update("B" + value.length + ":");
+        hash.update(value);
+      } else {
+        throw new Error("Encrypted migration encountered an unsupported SQLite value type.");
+      }
+      hash.update("|");
+    }
+    hash.update("\\n");
+  }
+  return hash.digest("hex");
+}
+
 async function pathExists(filePath, fileSystem = fs) {
   try { await fileSystem.access(filePath); return true; }
   catch (error) { if (error.code === "ENOENT") return false; throw error; }
@@ -43,10 +90,15 @@ function copyLogicalDatabase(sourceAndTarget) {
   const triggers = objects.filter(row => row.type === "trigger");
   const autoIncrementTables = new Set(tables.filter(table => /\bAUTOINCREMENT\b/i.test(table.sql)).map(table => table.name));
   const sourceSchema = objects.map(row => ({ type:row.type, name:row.name, sql:row.sql }));
-  const sourceCounts = tables.map(table => ({
-    name:table.name,
-    count:db.prepare("SELECT COUNT(*) AS count FROM plaintext." + quoteIdentifier(table.name)).get().count
-  }));
+  const sourceCounts = tables.map(table => {
+    const info = db.pragma("plaintext.table_info(" + quoteSqlString(table.name) + ")");
+    const columns = info.map(column => column.name);
+    return {
+      name:table.name,
+      count:db.prepare("SELECT COUNT(*) AS count FROM plaintext." + quoteIdentifier(table.name)).get().count,
+      digest:digestTableRows(db,"plaintext",table.name,columns,table.sql)
+    };
+  });
   const sourceVersion = db.prepare(
     "SELECT COALESCE(MAX(version),0) AS version FROM plaintext.schema_migrations"
   ).get().version;
@@ -108,12 +160,17 @@ function copyLogicalDatabase(sourceAndTarget) {
   if (JSON.stringify(targetSchema) !== JSON.stringify(sourceSchema)) {
     throw new Error("Encrypted migration schema does not match the original database.");
   }
-  const targetCounts = tables.map(table => ({
-    name:table.name,
-    count:db.prepare("SELECT COUNT(*) AS count FROM main." + quoteIdentifier(table.name)).get().count
-  }));
+  const targetCounts = tables.map(table => {
+    const info = db.pragma("main.table_info(" + quoteSqlString(table.name) + ")");
+    const columns = info.map(column => column.name);
+    return {
+      name:table.name,
+      count:db.prepare("SELECT COUNT(*) AS count FROM main." + quoteIdentifier(table.name)).get().count,
+      digest:digestTableRows(db,"main",table.name,columns,table.sql)
+    };
+  });
   if (JSON.stringify(targetCounts) !== JSON.stringify(sourceCounts)) {
-    throw new Error("Encrypted migration row counts do not match the original database.");
+    throw new Error("Encrypted migration row data or counts do not exactly match the original database.");
   }
   const targetSequence = hasSequence
     ? db.prepare("SELECT name, seq FROM main.sqlite_sequence ORDER BY name").all()
