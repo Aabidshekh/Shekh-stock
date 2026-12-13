@@ -510,10 +510,16 @@ function registerHandlers() {
           databasePath:path.join(stagingDirectory,path.basename(database.databasePath))
         })
       });
-      setTimeout(()=>{app.relaunch();app.exit(0);},500);
+      database = null;
+      app.relaunch();
+      app.quit();
       return { ...result, restartScheduled:true };
     } catch (error) {
-      if (database && database.db.open === false) setTimeout(()=>{app.relaunch();app.exit(0);},500);
+      if (error.restartRequired || (database && database.db.open === false)) {
+        database = null;
+        app.relaunch();
+        app.quit();
+      }
       throw error;
     }
   });
