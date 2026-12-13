@@ -110,13 +110,16 @@ test("legacy plaintext migration creates encrypted backup and active DB while pr
 
     const opened = openEncryptedDatabase(userDataPath, { key:prepared.key, databasePath:prepared.databasePath });
     assert.equal(opened.db.prepare("SELECT value FROM app_kv WHERE key='legacy-proof'").get().value, "keep-this");
-    assert.deepEqual(opened.db.prepare("SELECT text_value,blob_value,integer_value,real_value,nullable_value FROM migration_digest_probe").get(), {
+    assert.deepEqual(opened.db.prepare("SELECT text_value,blob_value,real_value,nullable_value FROM migration_digest_probe").get(), {
       text_value:"हिंदी",
       blob_value:Buffer.from([0,1,255]),
-      integer_value:9223372036854770000,
       real_value:1.25,
       nullable_value:null
     });
+    assert.equal(
+      opened.db.prepare("SELECT integer_value FROM migration_digest_probe").safeIntegers(true).get().integer_value,
+      9223372036854770000n
+    );
     assert.equal(opened.db.prepare("SELECT key_a,key_b,hex(payload) AS payload FROM migration_without_rowid_probe").get().payload,"00FF");
     assert.equal(opened.db.prepare("SELECT base_value,doubled_value FROM migration_generated_probe").get().doubled_value,42);
     assert.equal(opened.db.prepare("SELECT seq FROM sqlite_sequence WHERE name='migration_digest_probe'").get().seq,1);
