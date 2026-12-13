@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
   getLanNetworkStatus: token => ipcRenderer.invoke("network:lan:status", token),
   startLanNetwork: input => ipcRenderer.invoke("network:lan:start", input),
   stopLanNetwork: token => ipcRenderer.invoke("network:lan:stop", token),
+  pairShopClient: input => ipcRenderer.invoke("network:client:pair", input),
   createStockOut: input => ipcRenderer.invoke("stock-out:create", input),
   createStockAdjustment: input => ipcRenderer.invoke("stock-adjustment:create", input),
   getAvailableBatches: input => ipcRenderer.invoke("inventory:batches", input),
