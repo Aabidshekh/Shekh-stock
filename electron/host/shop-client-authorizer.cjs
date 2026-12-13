@@ -38,9 +38,31 @@ function createShopClientAuthorizer({ auth }) {
       throw new Error("This staff account is not assigned to the paired shop.");
     }
 
-    // The desktop IPC logout handler accepts a raw token. The LAN envelope
-    // remains an object and never lets the caller choose a different location.
-    return { input:command === "auth:logout" ? token : input };
+    // Never trust a client-supplied shop/location filter. Bind every
+    // location-scoped read to the shop assigned to the authenticated device.
+    const safeInput = command === "auth:logout" ? token : { ...input };
+    const scopedFilters = ["devices:available","inventory:batches","inventory:batch-by-barcode",
+      "sales:history","operations:history","dashboard:summary"];
+    if (command === "catalog-categories:list") {
+      safeInput.locationId = deviceContext.locationId;
+    }
+    if (scopedFilters.includes(command)) {
+      safeInput.filters = { ...(safeInput.filters && typeof safeInput.filters === "object" ? safeInput.filters : {}),
+        locationId:deviceContext.locationId };
+    }
+    if (command === "locations:list") {
+      return {
+        input:safeInput,
+        afterDispatch(result) {
+          if (Array.isArray(result)) return result.filter(location=>location?.id===deviceContext.locationId);
+          if (result && Array.isArray(result.locations)) {
+            return { ...result, locations:result.locations.filter(location=>location?.id===deviceContext.locationId) };
+          }
+          throw new Error("Host returned an invalid shop-location list.");
+        }
+      };
+    }
+    return { input:safeInput };
   };
 }
 
