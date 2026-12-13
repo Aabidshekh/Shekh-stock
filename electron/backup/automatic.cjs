@@ -74,6 +74,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
   let lastPruneDate = null;
   let lastPruneRetentionDays = null;
   let lastError = null;
+  let lastLegacyPlaintextQuarantined = [];
 
   async function pruneOldSnapshots(today) {
     const entries = await fileSystem.readdir(activeDirectory, { withFileTypes: true });
@@ -87,9 +88,11 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
       if (await verifyBackup(filePath) === true) {
         verified.push(candidate);
       } else {
-        const suffix = await hasPlaintextSQLiteHeader(filePath, fileSystem) ? ".legacy-plaintext-" : ".corrupt-pruned-";
+        const isPlaintext = await hasPlaintextSQLiteHeader(filePath, fileSystem);
+        const suffix = isPlaintext ? ".legacy-plaintext-" : ".corrupt-pruned-";
         const quarantinePath = filePath + suffix + clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID();
         await fileSystem.rename(filePath, quarantinePath);
+        if (isPlaintext) lastLegacyPlaintextQuarantined.push(quarantinePath);
       }
     }
     for (const old of verified.slice(activeRetentionDays)) {
@@ -109,6 +112,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
     }
 
     running = (async () => {
+      lastLegacyPlaintextQuarantined = [];
       await fileSystem.mkdir(activeDirectory, { recursive: true });
       await cleanupOrphanedBackupTemporaries(backupDirectory, fileSystem);
       await cleanupOrphanedBackupTemporaries(activeDirectory, fileSystem);
@@ -126,11 +130,13 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
             if (await verifyBackup(finalPath) === true) {
               lastBackupDate = today;
               const retained = await pruneOldSnapshots(today);
-              return { skipped: true, reason: "today-backup-already-exists", filePath: finalPath, retained };
+              return { skipped: true, reason: "today-backup-already-exists", filePath: finalPath, retained, legacyPlaintextQuarantined:lastLegacyPlaintextQuarantined.slice() };
             }
-            const suffix = await hasPlaintextSQLiteHeader(finalPath, fileSystem) ? ".legacy-plaintext-" : ".corrupt-";
+            const isPlaintext = await hasPlaintextSQLiteHeader(finalPath, fileSystem);
+            const suffix = isPlaintext ? ".legacy-plaintext-" : ".corrupt-";
             const quarantinePath = finalPath + suffix + clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID();
             await fileSystem.rename(finalPath, quarantinePath);
+            if (isPlaintext) lastLegacyPlaintextQuarantined.push(quarantinePath);
           } else {
             await fileSystem.unlink(finalPath);
           }
@@ -144,7 +150,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
         await fileSystem.rename(temporaryPath, finalPath);
         lastBackupDate = today;
         const retained = await pruneOldSnapshots(today);
-        return { skipped: false, filePath: finalPath, retained };
+        return { skipped: false, filePath: finalPath, retained, legacyPlaintextQuarantined:lastLegacyPlaintextQuarantined.slice() };
       } catch (error) {
         try { await fileSystem.unlink(temporaryPath); } catch {}
         lastError = error.message || "Automatic backup failed.";
@@ -190,7 +196,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
     } catch (error) {
       lastError = error.message || "Could not read the automatic backup folder.";
     }
-    return { backupDirectory: activeDirectory, retentionDays: activeRetentionDays, latestBackup, legacyPlaintextBackupCount, lastError };
+    return { backupDirectory: activeDirectory, retentionDays: activeRetentionDays, latestBackup, legacyPlaintextBackupCount, lastLegacyPlaintextQuarantined:lastLegacyPlaintextQuarantined.slice(), lastError };
   }
 
   return { runIfDue, waitForIdle, configure, getStatus };
