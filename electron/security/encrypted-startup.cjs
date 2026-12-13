@@ -167,6 +167,7 @@ async function prepareEncryptedDatabase({
 
   const preMigrationBackupPath = path.join(backupDirectory, "pre-encryption-legacy.sqlite");
   await cleanupOrphanedMigrationStaging({ destinationPath:encryptedDatabasePath, fileSystem });
+  await cleanupOrphanedMigrationStaging({ destinationPath:legacyDatabasePath, fileSystem });
   await cleanupOrphanedMigrationStaging({ destinationPath:preMigrationBackupPath, fileSystem });
 
   const encryptedExists = await fileExists(encryptedDatabasePath, fileSystem);
