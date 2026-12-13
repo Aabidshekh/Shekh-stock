@@ -9,6 +9,8 @@ const { prepareEncryptedDatabase, ensureRecoveryCode } = require("../electron/se
 const { openEncryptedDatabase, openDatabase } = require("../electron/database/database.cjs");
 const { verifyEncryptedDatabase } = require("../electron/security/encrypted-sqlite.cjs");
 const { wrapDatabaseKey } = require("../electron/security/recovery-key.cjs");
+const { createDatabaseKeyStore } = require("../electron/security/database-key-store.cjs");
+const { writeRestoreJournal } = require("../electron/security/restore-recovery.cjs");
 
 async function withTempDirectory(fn) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-encrypted-startup-"));
@@ -135,6 +137,58 @@ test("missing DPAPI key is recovered from the separate owner recovery code and r
   });
 });
 
+
+
+test("production startup recovers an interrupted restore before it can create an empty database", async () => {
+  await withTempDirectory(async userDataPath => {
+    const key = crypto.randomBytes(32);
+    const encryptedPath = path.join(userDataPath, "shekh-stock.encrypted.sqlite");
+    const original = openEncryptedDatabase(userDataPath, { key, databasePath:encryptedPath });
+    original.db.prepare("INSERT OR REPLACE INTO app_kv(key,value) VALUES (?,?)").run("restore-startup-proof", "preserved");
+    original.db.pragma("wal_checkpoint(TRUNCATE)");
+    original.db.pragma("journal_mode = DELETE");
+    original.close();
+
+    const securityPath = path.join(userDataPath, "security");
+    const keyStore = createDatabaseKeyStore({
+      safeStorage:fakeSafeStorage(),
+      keyFilePath:path.join(securityPath,"database-key.json"),
+      databaseExists:() => true
+    });
+    await keyStore.save(key);
+    const wrapped = wrapDatabaseKey(key);
+    await fs.mkdir(securityPath,{recursive:true});
+    await fs.writeFile(path.join(securityPath,"database-key-recovery.json"),JSON.stringify(wrapped.record));
+    await fs.writeFile(path.join(securityPath,"recovery-code-confirmed.json"),JSON.stringify({version:1,confirmedAt:"2026-01-01T00:00:00.000Z"}));
+
+    const restoreId = crypto.randomUUID();
+    const stagingDirectory = path.join(userDataPath,".shekh-stock-restore-"+restoreId);
+    const stagedPath = path.join(stagingDirectory,path.basename(encryptedPath));
+    const replacedPath = encryptedPath+".replaced-"+restoreId;
+    const journalPath = path.join(securityPath,"restore-journal.json");
+    await fs.mkdir(stagingDirectory,{recursive:true});
+    await fs.rename(encryptedPath,replacedPath);
+    await fs.copyFile(replacedPath,stagedPath);
+    await writeRestoreJournal({
+      journalPath,activePath:encryptedPath,stagingDirectory,stagedPath,replacedPath,restoreId,state:"original-moved"
+    });
+
+    const dialog = fakeDialog();
+    const prepared = await prepareEncryptedDatabase({
+      userDataPath,safeStorage:fakeSafeStorage(),dialog
+    });
+    assert.deepEqual(prepared.key,key);
+    assert.equal(await fs.stat(encryptedPath).then(s=>s.isFile()),true);
+    assert.equal(await fs.stat(replacedPath).then(s=>s.isFile()).catch(()=>false),false);
+    assert.equal(await fs.stat(journalPath).then(s=>s.isFile()).catch(()=>false),false);
+    const reopened = openEncryptedDatabase(userDataPath,{key:prepared.key,databasePath:encryptedPath});
+    assert.equal(reopened.db.prepare("SELECT value FROM app_kv WHERE key='restore-startup-proof'").get().value,"preserved");
+    reopened.close();
+    assert.equal(dialog.messages.length,0);
+    prepared.key.fill(0);
+    key.fill(0);
+  });
+});
 
 test("recovery code rotation keeps the old record unless the owner confirms the new code", async () => {
   await withTempDirectory(async userDataPath => {
