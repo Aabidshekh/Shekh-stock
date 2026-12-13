@@ -572,26 +572,49 @@ function setupStaffManager(){
 }
 function setupDatabaseSecurity(){
  const panel=$("databaseSecurityPanel"),button=$("regenerateRecoveryCodeButton"),message=$("recoveryCodeMessage");
+ const remove=$("removeLegacyPlaintextButton"),legacyMessage=$("legacyPlaintextMessage");
  if(!panel||!button)return;
  const session=window.shekhDesktopSession;
  if(session?.role!=="owner"){panel.style.display="none";return;}
  panel.style.display="block";
- if(button.dataset.bound)return;
- button.dataset.bound="1";
- button.addEventListener("click",async()=>{
+ if(!button.dataset.bound){
+  button.dataset.bound="1";
+  button.addEventListener("click",async()=>{
+   const token=window.shekhDesktopSession?.token;
+   if(!token)return appNotify("Please sign in again.");
+   if(!confirm("A new recovery code replaces the previous code. Save it separately from this PC. Continue?"))return;
+   button.disabled=true;
+   if(message)message.textContent="Generating recovery code…";
+   try{await window.shekhDesktop.regenerateDatabaseRecoveryCode(token);if(message)message.textContent="Recovery code updated. Previous code is no longer valid.";}
+   catch(error){if(message)message.textContent=error.message||"Could not update recovery code.";}
+   finally{button.disabled=false;}
+  });
+ }
+ if(remove&&!remove.dataset.bound){
+  remove.dataset.bound="1";
+  remove.addEventListener("click",async()=>{
+   const token=window.shekhDesktopSession?.token;
+   if(!token)return appNotify("Please sign in again.");
+   remove.disabled=true;
+   if(legacyMessage)legacyMessage.textContent="Verifying encrypted database and backup…";
+   try{
+    const result=await window.shekhDesktop.removeLegacyPlaintextDatabase(token);
+    if(result.success){remove.style.display="none";if(legacyMessage)legacyMessage.textContent="Old plaintext database removed after verification.";}
+    else if(legacyMessage)legacyMessage.textContent="The plaintext database was kept. No file was removed.";
+   }catch(error){if(legacyMessage)legacyMessage.textContent=error.message||"The plaintext database was not removed.";}
+   finally{remove.disabled=false;}
+  });
+ }
+ if(remove){
+  remove.style.display="none";
   const token=window.shekhDesktopSession?.token;
-  if(!token)return appNotify("Please sign in again.");
-  if(!confirm("A new recovery code will replace the previous code. Save the new code separately from this PC. Continue?"))return;
-  button.disabled=true;
-  if(message)message.textContent="Generating a new recovery code…";
-  try{
-   await window.shekhDesktop.regenerateDatabaseRecoveryCode(token);
-   if(message)message.textContent="Recovery code updated. The previous code is no longer valid.";
-  }catch(error){
-   if(message)message.textContent=error.message||"Recovery code could not be updated.";
-  }finally{button.disabled=false;}
- });
+  if(token)void window.shekhDesktop.getDatabaseSecurityStatus(token).then(status=>{
+   if(status.legacyPlaintextRemovalAvailable)remove.style.display="inline-block";
+   else if(status.legacyPlaintextExists&&legacyMessage)legacyMessage.textContent="A plaintext copy exists, but its verified migration receipt or encrypted backup is not ready for removal.";
+  }).catch(error=>{if(legacyMessage)legacyMessage.textContent=error.message||"Could not check legacy database status.";});
+ }
 }
+
 function show(id){if(document.body.classList.contains("ss-desktop-mode")){if(id==="stock")id="purchase";if(id==="history"||id==="outHistory")id="reports";}document.querySelectorAll("main > section").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll("#sidebar button").forEach(b=>b.classList.toggle("nav-active",b.getAttribute("onclick")===("show('"+id+"')")));render();if(id==="productList"||id==="barcodes")void refreshSqliteCatalogCache().then(()=>render()).catch(error=>console.warn("SQLite catalog refresh failed:",error));}
 function setActiveLocation(location){if(!locations.includes(location))return;activeLocation=location;localStorage.setItem(ACTIVE_LOCATION_KEY,location);render()}
 
