@@ -37,6 +37,39 @@ async function hasPlaintextSQLiteHeader(filePath, fileSystem = fs) {
   }
 }
 
+async function quarantineLegacyPlaintextBackups(directoryPaths, {
+  fileSystem = fs,
+  clock = () => new Date(),
+  excludePaths = []
+} = {}) {
+  const directories = [...new Set((Array.isArray(directoryPaths) ? directoryPaths : [directoryPaths])
+    .filter(value => typeof value === "string" && path.isAbsolute(value))
+    .map(value => path.resolve(value)))];
+  const excluded = new Set(excludePaths.filter(value => typeof value === "string").map(value => path.resolve(value)));
+  const quarantined = [];
+  for (const directory of directories) {
+    let entries;
+    try { entries = await fileSystem.readdir(directory, { withFileTypes:true }); }
+    catch (error) { if (error.code === "ENOENT") continue; throw error; }
+    for (const entry of entries) {
+      if (!entry.isFile() || !/\\.(?:sqlite|db)$/i.test(entry.name) || entry.name.includes(".legacy-plaintext-")) continue;
+      const sourcePath = path.join(directory, entry.name);
+      if (excluded.has(path.resolve(sourcePath))) continue;
+      let stat;
+      try { stat = await fileSystem.lstat(sourcePath); }
+      catch (error) { if (error.code === "ENOENT") continue; throw error; }
+      if (!stat.isFile() || stat.isSymbolicLink() || !(await hasPlaintextSQLiteHeader(sourcePath, fileSystem))) continue;
+      const extension = path.extname(sourcePath) || ".sqlite";
+      const basePath = sourcePath.slice(0, -extension.length);
+      const quarantinePath = basePath + ".legacy-plaintext-" +
+        clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID() + extension;
+      await fileSystem.rename(sourcePath, quarantinePath);
+      quarantined.push(quarantinePath);
+    }
+  }
+  return quarantined;
+}
+
 async function cleanupOrphanedBackupTemporaries(directory, fileSystem = fs) {
   let entries;
   try { entries = await fileSystem.readdir(directory, { withFileTypes:true }); }
@@ -208,4 +241,4 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
   return { runIfDue, waitForIdle, configure, getStatus };
 }
 
-module.exports = { createAutomaticBackupService, verifySQLiteBackup, indiaCalendarDate, cleanupOrphanedBackupTemporaries };
+module.exports = { createAutomaticBackupService, verifySQLiteBackup, indiaCalendarDate, cleanupOrphanedBackupTemporaries, quarantineLegacyPlaintextBackups };
