@@ -283,7 +283,7 @@ test("retention counts only verified snapshots and quarantines corrupt daily fil
     assert.ok(names.includes("automatic-2026-12-06.sqlite"));
     assert.ok(!names.includes("automatic-2026-12-05.sqlite"));
     assert.ok(!names.includes("automatic-2026-12-07.sqlite"));
-    const quarantined = names.find(name => name.includes("automatic-2026-12-07.sqlite.corrupt-pruned-"));
+    const quarantined = names.find(name => name.startsWith("automatic-2026-12-07.corrupt-pruned-") && name.endsWith(".sqlite"));
     assert.ok(quarantined, "corrupt snapshot should be quarantined, not counted as a retained backup");
     assert.equal(await fs.readFile(path.join(directory, quarantined), "utf8"), "corrupt");
   } finally {
