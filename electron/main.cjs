@@ -906,9 +906,16 @@ app.on("before-quit", event => {
   if (database && !isFinalQuit) {
     event.preventDefault();
     isFinalQuit = true;
-    // Do not close SQLite while an automatic snapshot is still reading it.
-    Promise.resolve(automaticBackups?.waitForIdle())
-      .catch(error => console.error("Automatic backup did not finish cleanly:", error))
+    // Stop accepting LAN commands before waiting for backups and closing SQLite.
+    const closeLanServer = lanServer
+      ? lanServer.server.close().catch(error => console.error("LAN server close failed:",error))
+      : Promise.resolve();
+    lanServer = null;
+    Promise.all([
+      closeLanServer,
+      Promise.resolve(automaticBackups?.waitForIdle())
+    ])
+      .catch(error => console.error("Shutdown cleanup did not finish cleanly:", error))
       .finally(() => {
         if (database) {
           try { database.close(); } catch (error) { console.error("Database close failed:", error); }
