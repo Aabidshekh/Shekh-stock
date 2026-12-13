@@ -28,7 +28,7 @@ test("every preload IPC channel has exactly one matching main-process handler", 
     registered.slice().sort(),
     "preload and main-process IPC channel sets must match exactly"
   );
-  assert.equal(invokeChannels.length, 78, "unexpected change to privileged invoke surface");
+  assert.equal(invokeChannels.length, 80, "unexpected change to privileged invoke surface");
   assert.equal(new Set(syncChannels).size, 5, "unexpected change to unique synchronous storage channels");
 });
 
@@ -51,4 +51,13 @@ test("synchronous renderer storage channels are explicitly handled and bounded",
   assert.match(main, /const legacyStorageKeys = new Set\(/);
   assert.match(main, /safeValue\.length > 25 \* 1024 \* 1024/);
   assert.match(main, /DELETE FROM app_kv WHERE key IN/);
+});
+
+test("legacy plaintext database removal is owner-gated and requires verified encrypted backups", () => {
+  assert.match(main, /handleTrusted\(["']security:database:status["']/);
+  assert.match(main, /handleTrusted\(["']security:legacy-database:remove["']/);
+  assert.match(main, /verifyMigrationReceipt\(receipt,databaseKey\)/);
+  assert.match(main, /verifyEncryptedDatabase\(receipt\.preMigrationBackupPath,databaseKey\)/);
+  assert.match(main, /sourceDigest !== receipt\.sourceSha256/);
+  assert.match(main, /Delete plaintext copy/);
 });
