@@ -90,8 +90,20 @@ async function cleanupOrphanedMigrationStaging({ destinationPath, fileSystem = f
     if (!entry.isFile() || !entry.name.startsWith(prefix)) continue;
     const suffix = entry.name.slice(prefix.length);
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(suffix)) continue;
-    await fileSystem.unlink(path.join(directory, entry.name));
-    removed += 1;
+
+    // A forced shutdown can leave the plaintext staging database and SQLite
+    // rollback/WAL sidecars behind. Remove only the exact UUID-owned staging
+    // file and its known SQLite sidecars; never sweep arbitrary neighboring files.
+    for (const candidate of [entry.name, entry.name + "-journal", entry.name + "-wal", entry.name + "-shm"]) {
+      try {
+        const stat = await fileSystem.lstat(path.join(directory, candidate));
+        if (!stat.isFile() || stat.isSymbolicLink()) continue;
+        await fileSystem.unlink(path.join(directory, candidate));
+        if (candidate === entry.name) removed += 1;
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+      }
+    }
   }
   return removed;
 }
