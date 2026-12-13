@@ -190,7 +190,7 @@ function createLanHostServer({
       send(response,429,{error:"Too many requests. Wait a moment and try again."});
       return;
     }
-    if (!/^application\\/json(?:;|$)/i.test(request.headers["content-type"] || "")) {
+    if (!/^application\/json(?:;|$)/i.test(request.headers["content-type"] || "")) {
       send(response,415,{error:"Content-Type must be application/json."});
       return;
     }
