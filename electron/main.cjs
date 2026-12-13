@@ -10,6 +10,7 @@ const { prepareEncryptedDatabase, ensureRecoveryCode, verifyMigrationReceipt } =
 const { verifyEncryptedDatabase } = require("./security/encrypted-sqlite.cjs");
 const { createAuthService } = require("./security/auth.cjs");
 const { createDevicePairingService } = require("./security/device-pairing.cjs");
+const { createLanRequestReplayGuard } = require("./security/lan-request-replay.cjs");
 const { createInventoryService } = require("./inventory/service.cjs");
 const { createCommerceService } = require("./commerce/service.cjs");
 const { registerInventoryTransactionHandlers } = require("./ipc/inventory-transactions.cjs");
@@ -44,6 +45,7 @@ let legacyPlaintextPath = null;
 let preMigrationBackupPath = null;
 let auth;
 let devicePairing;
+let lanRequestReplayGuard;
 let inventory;
 let commerce;
 let supplierLedger;
@@ -759,6 +761,7 @@ app.whenReady().then(async () => {
     }
     auth = createAuthService(database.db);
     devicePairing = createDevicePairingService(database.db, auth);
+    lanRequestReplayGuard = createLanRequestReplayGuard(database.db);
     inventory = createInventoryService(database.db, auth);
     commerce = createCommerceService(database.db, auth);
     externalImport = createExternalImportService(database.db);
