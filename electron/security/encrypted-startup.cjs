@@ -6,7 +6,7 @@ const PlainDatabase = require("better-sqlite3-multiple-ciphers");
 const { createDatabaseKeyStore } = require("./database-key-store.cjs");
 const { wrapDatabaseKey, unwrapDatabaseKey } = require("./recovery-key.cjs");
 const { verifyEncryptedDatabase } = require("./encrypted-sqlite.cjs");
-const { encryptPlaintextDatabaseCopy, copyEncryptedDatabaseAtomically, cleanupOrphanedMigrationStaging } = require("./plaintext-migration.cjs");
+const { encryptPlaintextDatabaseCopy, copyEncryptedDatabaseAtomically, cleanupOrphanedMigrationStaging, cleanupOrphanedMigrationCandidatesInDirectory } = require("./plaintext-migration.cjs");
 const { recoverInterruptedRestore, validateRestoreJournal } = require("./restore-recovery.cjs");
 
 const SQLITE_HEADER = "SQLite format 3\0";
@@ -206,6 +206,7 @@ async function prepareEncryptedDatabase({
   }
 
   const restoreJournalPath = path.join(userDataPath, "security", "restore-journal.json");
+  await cleanupOrphanedMigrationCandidatesInDirectory(backupDirectory, fileSystem);
   await cleanupOrphanedMigrationStaging({ destinationPath:encryptedDatabasePath, fileSystem });
   await cleanupOrphanedMigrationStaging({ destinationPath:legacyDatabasePath, fileSystem });
 
