@@ -87,6 +87,7 @@ test("legacy plaintext migration creates encrypted backup and active DB while pr
       "CREATE TABLE migration_generated_probe (base_value INTEGER, doubled_value INTEGER GENERATED ALWAYS AS (base_value * 2) STORED);" +
       "INSERT INTO migration_generated_probe(base_value) VALUES (21);"
     );
+    legacy.db.prepare("UPDATE sqlite_sequence SET seq=? WHERE name=?").run(9223372036854770000n,"migration_digest_probe");
     legacy.db.pragma("wal_checkpoint(TRUNCATE)");
     legacy.db.pragma("journal_mode = DELETE");
     legacy.close();
@@ -123,7 +124,10 @@ test("legacy plaintext migration creates encrypted backup and active DB while pr
     );
     assert.equal(opened.db.prepare("SELECT key_a,key_b,hex(payload) AS payload FROM migration_without_rowid_probe").get().payload,"00FF");
     assert.equal(opened.db.prepare("SELECT base_value,doubled_value FROM migration_generated_probe").get().doubled_value,42);
-    assert.equal(opened.db.prepare("SELECT seq FROM sqlite_sequence WHERE name='migration_digest_probe'").get().seq,1);
+    assert.equal(
+      opened.db.prepare("SELECT seq FROM sqlite_sequence WHERE name='migration_digest_probe'").safeIntegers(true).get().seq,
+      9223372036854770000n
+    );
     opened.close();
     prepared.key.fill(0);
   });
