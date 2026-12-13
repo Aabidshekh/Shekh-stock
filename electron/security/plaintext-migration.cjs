@@ -50,6 +50,8 @@ function copyLogicalDatabase(sourceAndTarget) {
   const sourceVersion = db.prepare(
     "SELECT COALESCE(MAX(version),0) AS version FROM plaintext.schema_migrations"
   ).get().version;
+  const sourceUserVersion = db.pragma("plaintext.user_version", { simple:true });
+  const sourceApplicationId = db.pragma("plaintext.application_id", { simple:true });
 
   for (const table of tables) db.exec(table.sql);
 
@@ -97,6 +99,8 @@ function copyLogicalDatabase(sourceAndTarget) {
   for (const object of indexes) db.exec(object.sql);
   for (const object of views) db.exec(object.sql);
   for (const object of triggers) db.exec(object.sql);
+  db.pragma("main.user_version = " + Number(sourceUserVersion));
+  db.pragma("main.application_id = " + Number(sourceApplicationId));
 
   const targetSchema = db.prepare(
     "SELECT type, name, sql FROM main.sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY type, name"
@@ -137,6 +141,10 @@ function copyLogicalDatabase(sourceAndTarget) {
   ).get().version;
   if (targetVersion !== sourceVersion) {
     throw new Error("Encrypted migration schema version does not match the original database.");
+  }
+  if (db.pragma("main.user_version", { simple:true }) !== sourceUserVersion ||
+      db.pragma("main.application_id", { simple:true }) !== sourceApplicationId) {
+    throw new Error("Encrypted migration database metadata does not match the original database.");
   }
 }
 
