@@ -5,7 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 const PlainDatabase = require("better-sqlite3");
-const { prepareEncryptedDatabase } = require("../electron/security/encrypted-startup.cjs");
+const { prepareEncryptedDatabase, ensureRecoveryCode } = require("../electron/security/encrypted-startup.cjs");
 const { openEncryptedDatabase, verifyEncryptedDatabase } = require("../electron/security/encrypted-sqlite.cjs");
 const { openDatabase } = require("../electron/database/database.cjs");
 const { wrapDatabaseKey } = require("../electron/security/recovery-key.cjs");
@@ -130,6 +130,35 @@ test("missing DPAPI key is recovered from the separate owner recovery code and r
       await fs.rm(recoveryFilePath, { force:true });
       key.fill(0);
     }
+  });
+});
+
+
+test("recovery code rotation keeps the old record unless the owner confirms the new code", async () => {
+  await withTempDirectory(async userDataPath => {
+    const key = crypto.randomBytes(32);
+    const securityPath = path.join(userDataPath, "security");
+    const recoveryRecordPath = path.join(securityPath, "database-key-recovery.json");
+    const confirmationPath = path.join(securityPath, "recovery-code-confirmed.json");
+    await fs.mkdir(securityPath, { recursive:true });
+    const oldWrapped = wrapDatabaseKey(key);
+    await fs.writeFile(recoveryRecordPath, JSON.stringify(oldWrapped.record));
+    await fs.writeFile(confirmationPath, JSON.stringify({version:1,confirmedAt:"2026-01-01T00:00:00.000Z"}));
+    const before = await fs.readFile(recoveryRecordPath);
+    await assert.rejects(
+      ensureRecoveryCode({
+        key,recoveryRecordPath,confirmationPath,dialog:fakeDialog({responses:[1]}),force:true
+      }),
+      /was cancelled/i
+    );
+    assert.deepEqual(await fs.readFile(recoveryRecordPath), before);
+
+    const dialog = fakeDialog({responses:[0]});
+    const result = await ensureRecoveryCode({key,recoveryRecordPath,confirmationPath,dialog,force:true});
+    assert.equal(result.shown, true);
+    assert.notDeepEqual(await fs.readFile(recoveryRecordPath), before);
+    assert.ok(dialog.messages[0].detail.match(/[A-Za-z0-9_-]{43}/)?.[0]);
+    key.fill(0);
   });
 });
 
