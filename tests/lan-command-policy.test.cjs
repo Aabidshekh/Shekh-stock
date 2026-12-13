@@ -32,7 +32,13 @@ test("shop-client LAN policy denies host administration and local file operation
     "database:backup", "database:restore", "database:configure-backups",
     "import:preview-external", "import:validate-json", "import:commit-json",
     "migration:commit-catalog", "migration:commit-stock", "migration:commit-transactions",
-    "app:status", "database:raw-query", "../database", "transfer:approve"
+    "app:status", "database:raw-query", "../database", "transfer:approve",
+    "product:create", "product:update", "product:deactivate",
+    "purchase:create", "purchase:history", "purchase:details",
+    "inventory:adjust", "stock-adjustment:create", "stock-out:create",
+    "inventory:batch-overview", "replacement:create",
+    "suppliers:list", "suppliers:ledger", "suppliers:account-summary",
+    "operations:history", "notifications:list", "notifications:read", "notifications:read-all"
   ];
   for (const command of denied) {
     assert.equal(isLanClientCommandAllowed(command), false, command);
