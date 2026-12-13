@@ -181,6 +181,82 @@ function registerHandlers() {
     return { success:true };
   });
 
+  handleTrusted("security:database:status", async (_event, token) => {
+    auth.requireOwner(token);
+    const userDataPath = app.getPath("userData");
+    const legacyPath = legacyPlaintextPath || path.join(userDataPath,"shekh-stock.sqlite");
+    let legacyExists = false;
+    try {
+      const stat = await fs.lstat(legacyPath);
+      legacyExists = stat.isFile() && !stat.isSymbolicLink();
+    } catch (error) { if (error.code !== "ENOENT") throw error; }
+    const receipt = databaseMigrationReceipt;
+    const receiptMatches = Boolean(receipt && receipt.version === 1 &&
+      receipt.legacyDatabasePath === legacyPath &&
+      receipt.encryptedDatabasePath === database?.databasePath &&
+      typeof receipt.sourceSha256 === "string" &&
+      typeof receipt.preMigrationBackupPath === "string");
+    let backupExists = false;
+    if (receiptMatches) {
+      try { backupExists = (await fs.stat(receipt.preMigrationBackupPath)).isFile(); }
+      catch (error) { if (error.code !== "ENOENT") throw error; }
+    }
+    return {
+      encryptedDatabaseOpen:database?.encrypted === true && database.db.open === true &&
+        Buffer.isBuffer(databaseKey) && databaseKey.length === 32,
+      legacyPlaintextExists:legacyExists,
+      legacyPlaintextRemovalAvailable:legacyExists && receiptMatches && backupExists
+    };
+  });
+
+  handleTrusted("security:legacy-database:remove", async (_event, token) => {
+    auth.requireOwner(token);
+    if (!Buffer.isBuffer(databaseKey) || databaseKey.length !== 32 || database?.encrypted !== true) {
+      throw new Error("The encrypted database is not ready; the plaintext copy was not removed.");
+    }
+    const userDataPath = app.getPath("userData");
+    const legacyPath = legacyPlaintextPath || path.join(userDataPath,"shekh-stock.sqlite");
+    const receipt = databaseMigrationReceipt;
+    if (!receipt || receipt.version !== 1 ||
+        receipt.legacyDatabasePath !== legacyPath ||
+        receipt.encryptedDatabasePath !== database.databasePath ||
+        typeof receipt.sourceSha256 !== "string" ||
+        !/^[a-f0-9]{64}$/i.test(receipt.sourceSha256) ||
+        typeof receipt.preMigrationBackupPath !== "string") {
+      throw new Error("A verified migration receipt is missing. The plaintext database was not removed.");
+    }
+    if (verifyEncryptedDatabase(database.databasePath,databaseKey) !== true ||
+        verifyEncryptedDatabase(receipt.preMigrationBackupPath,databaseKey) !== true) {
+      throw new Error("The active encrypted database or its pre-migration backup failed verification. The plaintext copy was not removed.");
+    }
+    const stat = await fs.lstat(legacyPath);
+    if (!stat.isFile() || stat.isSymbolicLink()) {
+      throw new Error("The legacy database path is not a regular file. It was not removed.");
+    }
+    await assertNoDatabaseSidecars(legacyPath);
+    const sourceDigest = await sha256File(legacyPath);
+    if (sourceDigest !== receipt.sourceSha256) {
+      throw new Error("The plaintext database changed after migration. It may contain newer data, so it was not removed.");
+    }
+    const confirmation = await dialog.showMessageBox({
+      type:"warning",
+      title:"Remove the old plaintext database?",
+      message:"The encrypted database and encrypted pre-migration backup have both passed verification.",
+      detail:
+        "This will delete the old plaintext database file:\\n" + legacyPath +
+        "\\n\\nOnly continue after checking your stock, IMEI, sales, purchase and GST records, and confirming that your recovery code is stored separately. " +
+        "This is a normal file deletion, not a guaranteed forensic/SSD secure erase.",
+      buttons:["Delete plaintext copy","Keep plaintext copy"],
+      defaultId:1,
+      cancelId:1,
+      noLink:true
+    });
+    if (confirmation.response !== 0) return { success:false, cancelled:true };
+    await fs.unlink(legacyPath);
+    legacyPlaintextPath = null;
+    return { success:true, removedPath:legacyPath };
+  });
+
   registerInventoryTransactionHandlers({ handleTrusted, inventory, commerce });
   handleTrusted("stock-adjustment:create", (_event, input) => inventory.createStockAdjustment(input.token,input.adjustment));
   handleTrusted("inventory:batches", (_event, input) => inventory.getAvailableBatches(input.token,input.filters));
