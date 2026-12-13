@@ -276,6 +276,9 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
     encrypted.key(key);
     encrypted.pragma("journal_mode = DELETE");
     encrypted.pragma("temp_store = MEMORY");
+    if (encrypted.pragma("temp_store", { simple:true }) !== 2) {
+      throw new Error("SQLite cannot guarantee in-memory temporary storage for the encrypted migration candidate.");
+    }
     encrypted.pragma("foreign_keys = OFF");
 
     // Force the first write only after the encryption key has been installed.
@@ -289,6 +292,9 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
     // Prevent SQLite sorts or temporary indexes from spilling plaintext rows
     // into OS temp files during a large logical migration.
     plaintextSource.pragma("temp_store = MEMORY");
+    if (plaintextSource.pragma("temp_store", { simple:true }) !== 2) {
+      throw new Error("SQLite cannot guarantee in-memory temporary storage for the plaintext migration source.");
+    }
     if (onPlaintextSourceOpened !== undefined) {
       if (typeof onPlaintextSourceOpened !== "function") throw new Error("Invalid read-only source test hook.");
       await onPlaintextSourceOpened({ database:plaintextSource, sourcePath:source, candidatePath:candidate });
