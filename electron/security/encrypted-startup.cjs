@@ -187,7 +187,7 @@ async function prepareEncryptedDatabase({
   try {
     key = await keyStore.loadOrCreate();
   } catch (keyError) {
-    if (!encryptedExists) throw keyError;
+    if (!encryptedExists || /secure key storage is unavailable/i.test(keyError.message || "")) throw keyError;
     key = await recoverDatabaseKey({
       encryptedDatabasePath,
       recoveryRecordPath,
