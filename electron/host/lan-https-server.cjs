@@ -165,8 +165,12 @@ function createLanHttpsServer({
       try {
         const result = await adapter.dispatch(envelope,credential);
         send(response,200,{ok:true,requestId:envelope.requestId,result});
-      } catch {
-        send(response,400,{ok:false,requestId:envelope.requestId,error:"The host rejected this command. Check the data and staff permissions."});
+      } catch (error) {
+        if (error?.code === "LAN_REQUEST_REPLAY") {
+          send(response,409,{ok:false,requestId:envelope.requestId,error:"This request was already received. Check the result before retrying."});
+        } else {
+          send(response,400,{ok:false,requestId:envelope.requestId,error:"The host rejected this command. Check the data and staff permissions."});
+        }
       }
     });
   }
