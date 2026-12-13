@@ -160,6 +160,9 @@ test("startup cleanup removes recognized legacy plaintext staging files and encr
     const unrelated = destinationPath + ".migration-staging-not-a-uuid";
     const orphanJournal = orphan + "-journal";
     const orphanWal = orphan + "-wal";
+    const encryptedCandidate = destinationPath + ".migration-candidate-550e8400-e29b-41d4-a716-446655440001";
+    const encryptedCandidateWal = encryptedCandidate + "-wal";
+    const sidecarOnly = destinationPath + ".migration-candidate-550e8400-e29b-41d4-a716-446655440002-shm";
     const unrelatedBackup = path.join(directory, "before-migration.sqlite");
     await fs.writeFile(orphan, "possibly-plaintext-staging");
     await fs.writeFile(orphanJournal, "orphan rollback journal");
