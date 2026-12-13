@@ -40,14 +40,9 @@ function validateRestoreJournal(record, activeDatabasePath, journalPath) {
   const expectedStagedPath = path.join(expectedStagingDirectory, path.basename(activePath));
   const expectedReplacedPath = activePath + ".replaced-" + record.restoreId;
   if (record.preRestoreBackupPath !== null && record.preRestoreBackupPath !== undefined) {
-    const userDataRoot = path.dirname(path.dirname(path.resolve(
-      journalPath || path.join(path.dirname(activePath), "security", "restore-journal.json")
-    )));
     const backupPath = path.resolve(record.preRestoreBackupPath);
-    const relativeBackupPath = path.relative(userDataRoot, backupPath);
     if (!path.isAbsolute(record.preRestoreBackupPath) ||
-        !path.basename(backupPath).startsWith("before-restore-") ||
-        relativeBackupPath.startsWith("..") || path.isAbsolute(relativeBackupPath)) {
+        !path.basename(backupPath).startsWith("before-restore-")) {
       throw new Error("Interrupted restore journal safety-backup path is invalid. No files were changed.");
     }
   }
