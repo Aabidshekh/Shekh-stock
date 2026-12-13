@@ -1,16 +1,34 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const Database = require("better-sqlite3");
+const CipherDatabase = require("better-sqlite3-multiple-ciphers");
+const { CIPHER, backupEncryptedDatabase } = require("../security/encrypted-sqlite.cjs");
 
 const SCHEMA_VERSION = 31;
 
-function openDatabase(userDataPath) {
-  fs.mkdirSync(userDataPath, { recursive: true });
-  const databasePath = path.join(userDataPath, "shekh-stock.sqlite");
-  const db = new Database(databasePath);
-  db.pragma("journal_mode = WAL");
-  db.pragma("foreign_keys = ON");
-  db.pragma("busy_timeout = 5000");
+function openDatabase(userDataPath, options = {}) {
+  const databasePath = path.resolve(options.databasePath || path.join(userDataPath, "shekh-stock.sqlite"));
+  fs.mkdirSync(path.dirname(databasePath), { recursive:true });
+  const encrypted = options.key !== undefined;
+  if (encrypted && (!Buffer.isBuffer(options.key) || options.key.length !== 32)) {
+    throw new Error("A 256-bit database key is required for encrypted database access.");
+  }
+  const DatabaseProvider = options.Database || (encrypted ? CipherDatabase : Database);
+  const db = new DatabaseProvider(databasePath);
+  try {
+    if (encrypted) {
+      // Cipher and key must be configured before any database read or write.
+      db.pragma(`cipher = '${CIPHER}'`);
+      db.key(options.key);
+      db.prepare("SELECT name FROM sqlite_master LIMIT 1").all();
+    }
+    db.pragma("journal_mode = WAL");
+    db.pragma("foreign_keys = ON");
+    db.pragma("busy_timeout = 5000");
+  } catch (error) {
+    try { db.close(); } catch {}
+    throw error;
+  }
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -340,8 +358,15 @@ function openDatabase(userDataPath) {
     databasePath,
     schemaVersion: current,
     close: () => db.close(),
-    backup: async (destinationPath) => db.backup(destinationPath)
+    encrypted,
+    backup: async (destinationPath) => encrypted
+      ? backupEncryptedDatabase({ database:db, key:options.key, destinationPath })
+      : db.backup(destinationPath)
   };
 }
 
-module.exports = { openDatabase, SCHEMA_VERSION };
+function openEncryptedDatabase(userDataPath, { key, databasePath } = {}) {
+  return openDatabase(userDataPath, { key, databasePath, Database:CipherDatabase });
+}
+
+module.exports = { openDatabase, openEncryptedDatabase, SCHEMA_VERSION };
