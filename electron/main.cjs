@@ -4,7 +4,7 @@ const { createCommandDispatcher, createElectronCommandAdapter } = require("./hos
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { openEncryptedDatabase } = require("./database/database.cjs");
-const { prepareEncryptedDatabase } = require("./security/encrypted-startup.cjs");
+const { prepareEncryptedDatabase, ensureRecoveryCode } = require("./security/encrypted-startup.cjs");
 const { verifyEncryptedDatabase } = require("./security/encrypted-sqlite.cjs");
 const { createAuthService } = require("./security/auth.cjs");
 const { createDevicePairingService } = require("./security/device-pairing.cjs");
@@ -142,6 +142,22 @@ function registerHandlers() {
   handleTrusted("devices:pairing:create", (_event, input) => devicePairing.createPairingCode(input.token,input.locationId));
   handleTrusted("devices:pairing:list", (_event, token) => devicePairing.listDevices(token));
   handleTrusted("devices:pairing:revoke", (_event, input) => devicePairing.revokeDevice(input.token,input.deviceId));
+
+  handleTrusted("security:recovery:regenerate", async (_event, token) => {
+    auth.requireOwner(token);
+    if (!Buffer.isBuffer(databaseKey) || databaseKey.length !== 32) {
+      throw new Error("The encrypted database key is not available.");
+    }
+    const userDataPath = app.getPath("userData");
+    await ensureRecoveryCode({
+      key:databaseKey,
+      recoveryRecordPath:path.join(userDataPath,"security","database-key-recovery.json"),
+      confirmationPath:path.join(userDataPath,"security","recovery-code-confirmed.json"),
+      dialog,
+      force:true
+    });
+    return { success:true };
+  });
 
   registerInventoryTransactionHandlers({ handleTrusted, inventory, commerce });
   handleTrusted("stock-adjustment:create", (_event, input) => inventory.createStockAdjustment(input.token,input.adjustment));
