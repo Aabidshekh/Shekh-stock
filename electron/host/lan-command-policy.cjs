@@ -1,3 +1,4 @@
+const crypto = require("node:crypto");
 const COMMAND_NAME = /^[a-z][a-z0-9:-]{1,79}$/;
 const PROTOCOL_VERSION = 1;
 const MAX_REQUEST_BYTES = 256 * 1024;
@@ -49,7 +50,7 @@ function validateLanRequestEnvelope(request) {
   return request;
 }
 
-function createLanCommandAdapter({ dispatcher, authenticateDevice, authorizeCommand }) {
+function createLanCommandAdapter({ dispatcher, authenticateDevice, authorizeCommand, replayGuard }) {
   if (!dispatcher || typeof dispatcher.dispatch !== "function" || typeof dispatcher.has !== "function") {
     throw new TypeError("A host command dispatcher is required.");
   }
@@ -58,6 +59,9 @@ function createLanCommandAdapter({ dispatcher, authenticateDevice, authorizeComm
   }
   if (typeof authorizeCommand !== "function") {
     throw new TypeError("A shop-client command authorizer is required.");
+  }
+  if (!replayGuard || typeof replayGuard.consume !== "function") {
+    throw new TypeError("A persistent LAN replay guard is required.");
   }
   return Object.freeze({
     async dispatch(request, deviceCredential) {
@@ -74,6 +78,13 @@ function createLanCommandAdapter({ dispatcher, authenticateDevice, authorizeComm
         throw new Error("Authenticated paired-device context is required.");
       }
       if (!dispatcher.has(safeRequest.command)) throw new Error("Unknown host command.");
+      const requestHash = crypto.createHash("sha256")
+        .update(JSON.stringify(safeRequest),"utf8").digest("hex");
+      replayGuard.consume({
+        deviceId:trustedContext.deviceId,
+        requestId:safeRequest.requestId,
+        requestHash
+      });
       // Authorization resolves the staff session against the paired device's
       // shop before dispatch. The client cannot supply trusted shop identity.
       const authorized = await authorizeCommand({
