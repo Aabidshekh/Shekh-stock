@@ -53,7 +53,11 @@ async function restoreDatabaseFromBackup({sourcePath,database,backupDirectory,fi
  }catch(error){
   if(restoredInstalled){try{await fileSystem.rm(activePath,{force:true});}catch{}}
   if(originalMoved){try{await fileSystem.rename(replacedPath,activePath);originalMoved=false;}catch(rollbackError){throw new Error(error.message+" Rollback also failed: "+rollbackError.message+". Preserve "+replacedPath+" and "+(preRestoreBackup||"the available safety backup")+".");}}
-  if(activeClosed)error.message+=" The application will reopen the preserved database.";
+  if(activeClosed){
+   error.restartRequired=true;
+   error.restoredDatabasePath=activePath;
+   error.message+=" The application will reopen the preserved database.";
+  }
   try{await fileSystem.rm(stagingDirectory,{recursive:true,force:true});}catch{}
   throw error;
  }
