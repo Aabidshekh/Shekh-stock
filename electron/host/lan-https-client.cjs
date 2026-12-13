@@ -21,6 +21,7 @@ function createLanClient({baseUrl,fingerprint,deviceCredential,timeoutMs=15_000,
       (url.pathname!=="/" && url.pathname!=="")) {
     throw new Error("The shop host must be an HTTPS IP address without a path or credentials.");
   }
+  if(!url.port || Number(url.port)!==47652)throw new Error("Use the host's configured Shekh Stock LAN port 47652.");
   const address=url.hostname.replace(/^\[|\]$/g,"");
   const privateAddress=net.isIP(address)===4 &&
     (address.startsWith("10.") ||
