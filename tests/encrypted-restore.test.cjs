@@ -87,3 +87,54 @@ test("wrong-key encrypted restore leaves the active database unchanged", async (
     wrongKey.fill(0);
   });
 });
+
+test("encrypted restore failure after closing the live DB rolls back and marks a safe restart", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const activeName = "shekh-stock.encrypted.sqlite";
+    const activePath = path.join(directory, activeName);
+    const backupDirectory = path.join(directory, "backups");
+    const source = openForRestore(directory, key, activeName);
+    source.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("restore-proof", "backup-value");
+    const backupPath = path.join(backupDirectory, "backup.sqlite");
+    await source.backup(backupPath);
+    source.close();
+
+    const active = openForRestore(directory, key, activeName);
+    active.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("restore-proof", "live-value");
+    const realFs = fs;
+    let failedInstall = false;
+    const fileSystem = {
+      ...fs,
+      async rename(oldPath, newPath) {
+        if (!failedInstall && oldPath.includes(".shekh-stock-restore-") && newPath === activePath) {
+          failedInstall = true;
+          throw new Error("simulated encrypted restore install failure");
+        }
+        return realFs.rename(oldPath, newPath);
+      }
+    };
+
+    let failure;
+    try {
+      await restoreDatabaseFromBackup({
+        sourcePath:backupPath,
+        database:active,
+        backupDirectory,
+        fileSystem,
+        key,
+        verifyBackup:filePath => verifyEncryptedDatabase(filePath, key),
+        open:stagingDirectory => openForRestore(stagingDirectory, key, activeName)
+      });
+    } catch (error) { failure = error; }
+
+    assert.ok(failure);
+    assert.equal(failure.restartRequired, true);
+    assert.match(failure.message, /application will reopen/i);
+    const recovered = openForRestore(directory, key, activeName);
+    assert.equal(recovered.db.prepare("SELECT value FROM app_kv WHERE key='restore-proof'").get().value, "live-value");
+    recovered.close();
+    key.fill(0);
+  });
+});
+
