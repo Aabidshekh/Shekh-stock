@@ -52,18 +52,27 @@ function validateLanRequestEnvelope(request) {
   return request;
 }
 
-function createLanCommandAdapter({ dispatcher }) {
+function createLanCommandAdapter({ dispatcher, authenticateDevice }) {
   if (!dispatcher || typeof dispatcher.dispatch !== "function" || typeof dispatcher.has !== "function") {
     throw new TypeError("A host command dispatcher is required.");
   }
+  if (typeof authenticateDevice !== "function") {
+    throw new TypeError("A paired-device authenticator is required.");
+  }
   return Object.freeze({
-    async dispatch(request, trustedContext) {
+    async dispatch(request, deviceCredential) {
+      const safeRequest = validateLanRequestEnvelope(request);
+      if (typeof deviceCredential !== "string" || deviceCredential.length < 40 || deviceCredential.length > 128) {
+        throw new Error("Authenticated paired-device context is required.");
+      }
+      // The host resolves identity and shop assignment from its pairing database;
+      // no device ID or location ID is accepted from the client payload.
+      const trustedContext = await authenticateDevice(deviceCredential);
       if (!trustedContext || typeof trustedContext !== "object" || Array.isArray(trustedContext) ||
           typeof trustedContext.deviceId !== "string" || !trustedContext.deviceId ||
           typeof trustedContext.locationId !== "string" || !trustedContext.locationId) {
         throw new Error("Authenticated paired-device context is required.");
       }
-      const safeRequest = validateLanRequestEnvelope(request);
       if (!dispatcher.has(safeRequest.command)) throw new Error("Unknown host command.");
       // Context is created by the host after device authentication. Never trust
       // client-supplied device identity or shop scope.
