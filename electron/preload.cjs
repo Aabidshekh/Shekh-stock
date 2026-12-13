@@ -94,5 +94,7 @@ contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
   getAutomaticBackupStatus: token => ipcRenderer.invoke("database:get-backup-status", token),
   configureAutomaticBackups: input => ipcRenderer.invoke("database:configure-backups", input),
   restoreDatabase: token => ipcRenderer.invoke("database:restore", token),
-  regenerateDatabaseRecoveryCode: token => ipcRenderer.invoke("security:recovery:regenerate", token)
+  regenerateDatabaseRecoveryCode: token => ipcRenderer.invoke("security:recovery:regenerate", token),
+  getDatabaseSecurityStatus: token => ipcRenderer.invoke("security:database:status", token),
+  removeLegacyPlaintextDatabase: token => ipcRenderer.invoke("security:legacy-database:remove", token)
 }));
