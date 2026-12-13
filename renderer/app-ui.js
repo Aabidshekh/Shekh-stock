@@ -570,6 +570,66 @@ function setupStaffManager(){
  });
  renderStaffManager();
 }
+async function renderPairedDevices(){
+ const token=window.shekhDesktopSession?.token,body=$("pairedDeviceRows"),shopSelect=$("pairingShopSelect");
+ if(!token||!body||!shopSelect)return;
+ try{
+  const [devices,locations]=await Promise.all([window.shekhDesktop.listPairedDevices(token),window.shekhDesktop.getLocations({token})]);
+  const shops=locations.filter(x=>x.type==="shop"&&x.is_active);
+  const selected=shopSelect.value;
+  shopSelect.innerHTML=shops.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")||'<option value="">No active shops available</option>';
+  if(shops.some(x=>x.id===selected))shopSelect.value=selected;
+  body.innerHTML="";
+  devices.forEach(device=>{
+   const tr=document.createElement("tr");
+   for(const value of [device.label||"Shop PC",device.locationName,new Date(device.createdAt).toLocaleString(),device.lastSeenAt?new Date(device.lastSeenAt).toLocaleString():"Never",device.revokedAt?"Revoked":"Active"]){
+    const td=document.createElement("td");td.textContent=value;tr.appendChild(td);
+   }
+   const action=document.createElement("td");
+   const revoke=document.createElement("button");revoke.type="button";revoke.textContent="Revoke";revoke.disabled=Boolean(device.revokedAt);
+   revoke.addEventListener("click",async()=>{
+    if(!confirm("Revoke this paired device? It will no longer be allowed to connect."))return;
+    revoke.disabled=true;
+    try{await window.shekhDesktop.revokePairedDevice({token,deviceId:device.id});$("pairingCodeStatus").textContent="Device revoked.";await renderPairedDevices();}
+    catch(error){$("pairingCodeStatus").textContent=error.message;revoke.disabled=false;}
+   });
+   action.appendChild(revoke);tr.appendChild(action);body.appendChild(tr);
+  });
+  if(!body.children.length)body.innerHTML='<tr><td colspan="6">No paired devices yet.</td></tr>';
+ }catch(error){body.innerHTML='<tr><td colspan="6">Could not load paired devices.</td></tr>';$("pairingCodeStatus").textContent=error.message;}
+}
+function setupPairingManager(){
+ const panel=$("devicePairingPanel"),create=$("createPairingCodeButton"),refresh=$("refreshPairedDevicesButton"),copy=$("copyPairingCodeButton");
+ if(!panel||!create)return;
+ if(window.shekhDesktopSession?.role!=="owner"){panel.style.display="none";return;}
+ panel.style.display="block";
+ if(!create.dataset.bound){
+  create.dataset.bound="1";
+  create.addEventListener("click",async()=>{
+   const token=window.shekhDesktopSession?.token,locationId=$("pairingShopSelect").value;
+   if(!token||!locationId)return;
+   create.disabled=true;$("pairingCodeStatus").textContent="Generating one-time code…";
+   $("pairingCodeValue").textContent="";copy.style.display="none";
+   try{
+    const result=await window.shekhDesktop.createDevicePairingCode({token,locationId});
+    $("pairingCodeValue").textContent=result.pairingCode;
+    $("pairingCodeStatus").textContent="Expires at "+new Date(result.expiresAt).toLocaleTimeString()+". Use this code once on the shop PC.";
+    copy.style.display="inline-block";
+    await renderPairedDevices();
+   }catch(error){$("pairingCodeStatus").textContent=error.message||"Could not create pairing code.";}
+   finally{create.disabled=false;}
+  });
+ }
+ if(copy&&!copy.dataset.bound){
+  copy.dataset.bound="1";
+  copy.addEventListener("click",async()=>{
+   try{await navigator.clipboard.writeText($("pairingCodeValue").textContent);$("pairingCodeStatus").textContent="Pairing code copied. Treat it like a password.";}
+   catch{$("pairingCodeStatus").textContent="Copy was unavailable. Select and copy the code manually.";}
+  });
+ }
+ if(refresh&&!refresh.dataset.bound){refresh.dataset.bound="1";refresh.addEventListener("click",()=>void renderPairedDevices());}
+ void renderPairedDevices();
+}
 function setupDatabaseSecurity(){
  const panel=$("databaseSecurityPanel"),button=$("regenerateRecoveryCodeButton"),message=$("recoveryCodeMessage");
  const remove=$("removeLegacyPlaintextButton"),legacyMessage=$("legacyPlaintextMessage");
