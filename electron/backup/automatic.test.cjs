@@ -4,7 +4,7 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const Database = require("better-sqlite3-multiple-ciphers");
-const { createAutomaticBackupService, verifySQLiteBackup } = require("./automatic.cjs");
+const { createAutomaticBackupService, verifySQLiteBackup, quarantineLegacyPlaintextBackups } = require("./automatic.cjs");
 
 test("automatic backup creates one daily snapshot and prunes old snapshots", async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-"));
