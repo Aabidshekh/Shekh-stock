@@ -190,6 +190,39 @@ test("startup never reconstructs a missing signed migration receipt from a backu
   });
 });
 
+
+test("corrupted recovery record is not overwritten unless the owner confirms a replacement code", async () => {
+  await withTempDirectory(async userDataPath => {
+    const key = crypto.randomBytes(32);
+    const encryptedPath = path.join(userDataPath,"shekh-stock.encrypted.sqlite");
+    const opened = openEncryptedDatabase(userDataPath,{key,databasePath:encryptedPath});
+    opened.db.pragma("journal_mode = DELETE");
+    opened.close();
+    const securityPath = path.join(userDataPath,"security");
+    const recoveryRecordPath = path.join(securityPath,"database-key-recovery.json");
+    const confirmationPath = path.join(securityPath,"recovery-code-confirmed.json");
+    await fs.mkdir(securityPath,{recursive:true});
+    const corruptRecord = Buffer.from("{invalid recovery record");
+    await fs.writeFile(recoveryRecordPath,corruptRecord);
+    await fs.writeFile(confirmationPath,JSON.stringify({version:1,confirmedAt:"2026-01-01T00:00:00.000Z"}));
+    const keyStore = createDatabaseKeyStore({
+      safeStorage:fakeSafeStorage(),
+      keyFilePath:path.join(securityPath,"database-key.json"),
+      databaseExists:()=>true
+    });
+    await keyStore.save(key);
+
+    await assert.rejects(
+      prepareEncryptedDatabase({userDataPath,safeStorage:fakeSafeStorage(),dialog:fakeDialog({responses:[1]})}),
+      /Recovery-code setup was cancelled/
+    );
+    assert.deepEqual(await fs.readFile(recoveryRecordPath),corruptRecord);
+    assert.equal(await verifyEncryptedDatabase(encryptedPath,key),true);
+    assert.equal((await fs.readdir(securityPath)).some(name=>name.includes(".pending-")),false);
+    key.fill(0);
+  });
+});
+
 test("missing DPAPI key is recovered from the separate owner recovery code and re-protected", async () => {
   await withTempDirectory(async userDataPath => {
     const encryptedPath = path.join(userDataPath, "shekh-stock.encrypted.sqlite");
