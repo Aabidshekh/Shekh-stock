@@ -1,87 +1,73 @@
-# Central Host Command Boundary
+# Central Host and Shop Client Security Boundary
 
-**Status:** Implementation prerequisite; this document does not enable a network listener.
+**Status:** LAN host/client implementation is now wired into the desktop app, but it remains disabled by default and is not approved for live multi-PC use until the current Windows CI and physical host/client acceptance checks pass.
 
-## Current boundary
+## Architecture
 
-The desktop app already has a transport-neutral command dispatcher in `electron/host/command-dispatcher.cjs`. Electron IPC is currently one adapter over that dispatcher. Business services are constructed in `electron/main.cjs`, and command handlers are registered there.
+- The **host PC** owns the only business database and encryption key. The database stays in the host's per-user application-data directory.
+- A **shop client PC** stores only its paired-device credential (protected by Windows DPAPI/safeStorage), the pinned host address/fingerprint, pending request IDs (DPAPI-encrypted), and non-sensitive UI preferences.
+- A first-run shop client selection opens `client-setup.html`. It does not initialize or fall back to a local stock database.
+- The owner starts and stops the host listener from Settings. It binds to one active private IPv4 interface on port **47652**; it is not started automatically.
+- Windows Firewall is not modified by the app. The owner must allow the app on **Private networks only**, never Public networks.
 
-The dispatcher is intentionally generic: it accepts any registered command and forwards arguments to its handler. It is not, by itself, a safe network API. A future LAN adapter must not expose every registered command or accept arbitrary command names from a client.
+## Pairing and transport
 
-## Separate commands by trust boundary
+1. The owner generates a one-time pairing code for one shop. It expires after 10 minutes and can be redeemed only once.
+2. The host presents its HTTPS address and SHA-256 certificate fingerprint.
+3. The client checks the pinned fingerprint before sending the pairing code. The host returns a device credential once; the client protects it with asynchronous safeStorage/DPAPI.
+4. Every command uses HTTPS with TLS 1.2 or later. The client checks the host certificate fingerprint before transmitting its paired-device credential or command.
+5. The host accepts connections only from private IPv4 clients, applies request/body limits and per-IP rate limits, and exposes only the explicit staff command allowlist.
+6. Pairing identifies the device; staff must still sign in separately. The host rejects owner accounts and staff not assigned to the device's paired shop.
+7. The host resolves device ID and shop assignment from its own pairing database. Client-supplied device/location IDs are never trusted.
 
-### Candidate LAN business commands
+## Shop-client command boundary
 
-These commands may be considered for the explicit LAN allowlist after request schemas, device authentication, staff authorization, shop scoping, request-size limits, rate limits and audit behavior are implemented and tested:
+The current allowlist is intentionally limited to staff workflows:
+- Staff login, logout and password change.
+- Safe location names and staff-visible product catalog reads.
+- Shop-scoped device, batch and inventory reads.
+- Transfer request, transfer details and transfer receipt.
+- Sales, customer returns and damage transactions.
+- Shop-scoped sales history/details and dashboard summary.
 
-- Authentication: `auth:login`, `auth:logout`, `auth:change-password`
-- Shop-scoped inventory and commerce: product/category reads and writes, stock and batch reads, purchases, sales, returns, damage, replacement, transfer requests/approval/dispatch/receipt, inventory overview, sales history/details, purchase history/details, supplier ledger, notifications, and dashboard summary.
-- Owner administration: location and staff management, paired-device listing/revocation, and owner-only global reports. Each operation must retain its existing owner check and be revalidated by the host.
-- Device bootstrap: a dedicated pairing-code redemption operation and device-authentication operation. These are not yet exposed through the current Electron preload bridge and must not be treated as implemented LAN endpoints.
+Owner-only product/category administration, purchases, supplier ledgers/payments, stock adjustments/out, transfer approval/dispatch, global reports, database backup/restore, imports, migrations, recovery-code management and paired-device administration remain host-local.
 
-This is a candidate list, not authorization to publish the current IPC surface as an HTTP API. Each command must be reviewed individually before inclusion.
+The shop-client authorizer binds location filters for device, batch, sales-history and dashboard reads to the paired shop. Existing business services continue to enforce staff location and role permissions on writes and detail reads. The safe staff location list contains location names only; it does not expose other shops' stock, valuation or GSTIN.
 
-### Host-local / desktop-only commands
+## Replay and uncertain network outcomes
 
-Do not expose these through the shop-client LAN API:
+- Schema v32 adds persistent per-device LAN request receipts with unique request IDs and SHA-256 request fingerprints.
+- The host consumes a request ID only after paired-device and staff-session authorization.
+- The client keeps pending write request IDs in a DPAPI-encrypted file. If the network drops after a request may have reached the host, the client reuses the same ID rather than silently issuing a new write.
+- Successful requests clear their pending receipt. An explicit host rejection clears it; uncertain network failures keep it. A replay receives HTTP 409 and asks the user to check the host records before retrying.
+- Pending requests older than the replay-retention window are blocked rather than automatically assigned a new ID.
 
-- File-picker based import and backup selection: `import:preview-external`, `import:validate-json`, `database:backup`, `database:restore`, and `database:configure-backups`.
-- Legacy migration and local-file import workflows until they have a dedicated host-admin interface and explicit host-side safeguards.
-- App status details that reveal host setup or filesystem state beyond a minimal health response.
-- Any future command that accepts a local filesystem path, opens a native dialog, restarts the host process, or accesses host-only files.
+## Host-local boundary
 
-These operations remain available only through a trusted local owner session on the host desktop.
+The LAN API must never expose:
+- Native file pickers or local filesystem paths.
+- Backup selection, backup restore, import, or legacy migration.
+- Raw SQLite access, SQL execution, database paths, encryption keys or recovery codes.
+- Owner-only administration, staff management, global inventory valuation or host shutdown/restart controls.
 
-## Required adapter contract
+Errors returned to a shop client are sanitized. The client has no local stock database fallback: if the host is offline, business commands fail rather than writing to a separate ledger.
 
-1. Keep business services and command handlers transport-neutral. Do not make business services depend on Electron events, renderer objects, HTTP requests, or sockets.
-2. Keep Electron IPC and LAN transport as separate adapters. The IPC adapter must continue to verify the trusted app frame.
-3. The LAN adapter must use a fixed, reviewed allowlist. Never dispatch a client-supplied arbitrary command name.
-4. Validate a versioned request envelope and per-command input schema before dispatch. Reject unknown fields where practical, oversized bodies, malformed identifiers, and invalid types.
-5. Authenticate the paired device before dispatch. Bind the authenticated device ID and assigned shop to a server-created request context; never trust a client-supplied device ID or shop ID as proof of identity.
-6. Authenticate the staff session independently. Re-check role and shop scope inside the business service for every request; device pairing does not grant staff privileges.
-7. Apply replay/idempotency protection to writes, with transaction-level enforcement and audit records. Retries must not create duplicate sales, purchases, transfers or payments.
-8. Return sanitized errors. Never expose stack traces, SQL, filesystem paths, secrets, session tokens, database keys or internal exception details to clients.
-9. Do not offer a local database fallback on shop clients. If the host is unavailable, clearly report disconnected status and pause stock-changing operations.
-10. Keep the database and encryption key exclusively on the host. The client must never receive a database path, raw SQLite file, SQL capability or encryption key.
+## Current implementation files
 
-## Test gates before enabling LAN transport
+- `electron/host/lan-command-policy.cjs`: fixed allowlist, versioned request envelope, size limit, device authentication, staff authorization and persistent replay guard.
+- `electron/host/lan-https-server.cjs`: private-interface HTTPS listener, pairing endpoint, command endpoint, rate limits and bounded request/response sizes.
+- `electron/host/lan-https-client.cjs`: pinned HTTPS command transport and one-time pairing redemption.
+- `electron/security/lan-tls-identity.cjs`: self-signed host identity with private key protected by asynchronous safeStorage/DPAPI.
+- `electron/security/lan-request-replay.cjs` and migration `032_lan_request_replay.sql`: persistent replay receipts.
+- `electron/host/shop-client-bootstrap.cjs` and `shop-client-config.cjs`: pairing, DPAPI credential storage, host pin configuration and encrypted pending-write IDs.
+- `electron/main.cjs`, `electron/preload.cjs`, `client-setup.html`, and the owner Settings panel: host/client startup mode, owner listener controls and shop-client pairing.
 
-- A client cannot invoke a command outside the explicit allowlist, even if that command is registered for Electron IPC.
-- A client cannot call host-local import, backup, restore or migration commands.
-- An unpaired or revoked device is rejected before command dispatch.
-- A paired device cannot change its assigned shop by editing request fields.
-- Staff cannot elevate to owner or read another shop's data by changing IDs or filters.
-- Duplicate/replayed writes are safely rejected or return the original idempotent result.
-- Malformed, oversized and unsupported-version requests fail closed.
-- Error responses contain no secrets, stack traces or host filesystem details.
-- Host shutdown/network loss does not create or silently switch to a separate client database.
-- Windows integration tests cover TLS certificate pinning, LAN binding, firewall guidance, simultaneous shop writes, restart and backup recovery.
+## Verification still required before live use
 
-## Current implementation gaps
+- Current Windows CI must pass the new LAN transport, pairing, DPAPI, replay, shop-scope and shop-client no-local-database tests, plus installer build.
+- Test two or more physical shop PCs on a private LAN with concurrent sales, returns, damage, transfers and host restart.
+- Verify Windows Firewall is limited to Private networks and that public interfaces are not listening.
+- Verify revoked devices, wrong-shop staff, host shutdown, interrupted writes, backup/restore and certificate-fingerprint mismatch on real Windows PCs.
+- Owner must confirm the host's encrypted data, recovery code and a separate encrypted backup before using the host as the live source of truth.
 
-- No LAN server or client transport adapter is enabled.
-- Pairing-code redemption exists in the service but has no Electron IPC/preload endpoint or client credential-protection workflow.
-- Current command handlers are registered in `electron/main.cjs`; a reusable service/command-registration module has not yet been extracted.
-- The current app opens a local SQLite database on each installation. It is not yet a shared multi-shop ledger.
-- Production database encryption is integrated in the Windows desktop startup path. Existing plaintext databases are migrated into a separately verified encrypted database; the original is retained until owner verification and explicit deletion. This does not enable LAN transport.
-
-Do not claim multi-PC pairing or shared-shop operation until the test gates above pass.
-
-## Implementation progress (desktop-foundation)
-
-The following security building blocks now exist, but they are not yet a working network service:
-
-- `electron/host/lan-command-policy.cjs`: fixed shop-client command allowlist, versioned envelope validation, strict top-level fields and 256 KB request cap.
-- `createLanCommandAdapter`: requires host-side paired-device authentication and a separate authorization callback before dispatch. It does not accept a caller-supplied device/shop context.
-- `electron/host/shop-client-authorizer.cjs`: allows shop-client sign-in only for staff assigned to the paired shop; checks the active staff session and shop assignment for subsequent commands; normalizes logout input; revokes an owner/wrong-shop login session.
-- `electron/security/device-credential-store.cjs`: stores a paired-device credential using Electron asynchronous safeStorage and atomic file replacement. It fails closed when secure storage is unavailable.
-- Tests cover allowlist bypass, malformed/oversized envelopes, pairing/revocation, shop assignment, owner-login rejection and credential persistence. The Windows safeStorage smoke test now also exercises paired-device credential protection.
-
-Still not integrated / not enabled:
-
-- The LAN adapter is not registered to a network listener. There is no TLS server, certificate pinning, firewall setup or shop-client transport.
-- Owner Settings now has a pairing-code generator, paired-device list and revoke controls. Pairing redemption and credential storage are not yet connected to a shop-client startup flow.
-- The existing desktop IPC handlers still live in `electron/main.cjs`; the LAN allowlist/adapter is not yet connected to those production handlers.
-- The new credential store is a reusable security module, not yet called by the installed app.
-- The production encrypted SQLite database, DPAPI safeStorage key custody, separate owner recovery-code workflow, encrypted backup/restore, migration receipt and plaintext-retention safeguards are integrated. Windows CI verifies the encrypted SQLite native module under Electron and Windows DPAPI. The shop-client LAN transport remains disabled.
+Do not describe multi-PC operation as production-ready until these gates and physical Windows acceptance are complete.
