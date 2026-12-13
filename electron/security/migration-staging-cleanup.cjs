@@ -11,6 +11,7 @@ async function cleanupOrphanedMigrationStaging({ destinationPath, fileSystem = f
     base + ".migration-staging-",
     base + ".migration-candidate-"
   ];
+  const sidecars = ["-journal", "-wal", "-shm"];
   let entries;
   try { entries = await fileSystem.readdir(directory, { withFileTypes:true }); }
   catch (error) {
@@ -20,19 +21,31 @@ async function cleanupOrphanedMigrationStaging({ destinationPath, fileSystem = f
   let removed = 0;
   for (const entry of entries) {
     if (!entry.isFile()) continue;
-    const prefix = prefixes.find(value => entry.name.startsWith(value));
-    if (!prefix) continue;
-    const suffix = entry.name.slice(prefix.length);
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(suffix)) continue;
-    // Legacy staging names may be plaintext. New migration candidates are
-    // encrypted from their first database write. Remove only owned UUID files.
-    for (const candidate of [entry.name, entry.name + "-journal", entry.name + "-wal", entry.name + "-shm"]) {
+    const matched = prefixes.map(prefix => {
+      let fileName = entry.name;
+      for (const suffix of sidecars) {
+        if (fileName.endsWith(suffix)) {
+          fileName = fileName.slice(0, -suffix.length);
+          break;
+        }
+      }
+      if (!fileName.startsWith(prefix)) return null;
+      const uuid = fileName.slice(prefix.length);
+      return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uuid)
+        ? fileName : null;
+    }).find(Boolean);
+    if (!matched) continue;
+
+    // Legacy staging names may be plaintext. New candidates are encrypted
+    // before their first write. Also remove orphan sidecars if the main file
+    // was already removed by an earlier interrupted cleanup.
+    for (const candidate of [matched, ...sidecars.map(suffix => matched + suffix)]) {
       try {
         const candidatePath = path.join(directory, candidate);
         const stat = await fileSystem.lstat(candidatePath);
         if (!stat.isFile() || stat.isSymbolicLink()) continue;
         await fileSystem.unlink(candidatePath);
-        if (candidate === entry.name) removed += 1;
+        if (candidate === matched) removed += 1;
       } catch (error) {
         if (error.code !== "ENOENT") throw error;
       }
