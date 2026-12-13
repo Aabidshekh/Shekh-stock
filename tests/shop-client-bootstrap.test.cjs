@@ -32,6 +32,8 @@ test("shop client bootstrap stores pairing credential only in safeStorage and re
   const firstRequest=await bootstrap.createRequest("sale:create",{token:"staff-session-a",sale:{items:[{productId:"p1",quantity:1}],totalMinor:100}});
   const retryRequest=await bootstrap.createRequest("sale:create",{token:"staff-session-b",sale:{items:[{productId:"p1",quantity:1}],totalMinor:100}});
   assert.equal(retryRequest.requestId,firstRequest.requestId);
+  const pendingRaw=await fs.readFile(path.join(userDataPath,"shop-client-pending-requests.json"),"utf8");
+  assert.equal(pendingRaw.includes(firstRequest.requestId),false);
   await bootstrap.completeRequest(firstRequest.requestId);
   const newIntent=await bootstrap.createRequest("sale:create",{token:"staff-session-b",sale:{items:[{productId:"p1",quantity:1}],totalMinor:100}});
   assert.notEqual(newIntent.requestId,firstRequest.requestId);
