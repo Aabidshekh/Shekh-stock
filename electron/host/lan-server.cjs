@@ -62,47 +62,55 @@ function createRateLimiter({ now = () => Date.now(), limit, windowMs }) {
 
 function readJsonBody(request, { maxBytes = MAX_BODY_BYTES } = {}) {
   return new Promise((resolve,reject)=>{
+    let total = 0;
+    let settled = false;
+    const chunks = [];
+    const fail = (error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+      request.resume();
+    };
     const declared = request.headers["content-length"];
     if (declared !== undefined) {
       const size = Number(declared);
       if (!Number.isSafeInteger(size) || size < 0 || size > maxBytes) {
-        reject(Object.assign(new Error("Request body exceeds the size limit."),{ statusCode:413 }));
-        request.destroy();
+        fail(Object.assign(new Error("Request body exceeds the size limit."),{ statusCode:413 }));
         return;
       }
     }
-    const chunks = [];
-    let total = 0;
     request.on("data",chunk=>{
+      if (settled) return;
       total += chunk.length;
       if (total > maxBytes) {
-        reject(Object.assign(new Error("Request body exceeds the size limit."),{ statusCode:413 }));
-        request.destroy();
+        fail(Object.assign(new Error("Request body exceeds the size limit."),{ statusCode:413 }));
         return;
       }
       chunks.push(chunk);
     });
     request.on("end",()=>{
+      if (settled) return;
       try {
         const raw = Buffer.concat(chunks).toString("utf8");
         const value = JSON.parse(raw);
         if (!value || typeof value !== "object" || Array.isArray(value)) {
           throw new Error("Request body must be a JSON object.");
         }
+        settled = true;
         resolve(value);
       } catch {
-        reject(Object.assign(new Error("Request body is not valid JSON."),{ statusCode:400 }));
+        fail(Object.assign(new Error("Request body is not valid JSON."),{ statusCode:400 }));
       }
     });
-    request.on("error",reject);
-    request.on("aborted",()=>reject(new Error("Request was interrupted.")));
+    request.on("error",fail);
+    request.on("aborted",()=>fail(new Error("Request was interrupted.")));
   });
 }
 
 function safeErrorMessage(error) {
   const message = typeof error?.message === "string" ? error.message.trim() : "";
   if (!message || message.length > 240 ||
-      /SQLITE_|\\bSELECT\\b|\\bINSERT\\b|\\bUPDATE\\b|\\bDELETE\\b|(?:[A-Za-z]:\\\\)|(?:\\\\Users\\\\)|(?:\\/Users\\/)|stack trace/i.test(message)) {
+      /SQLITE_|\bSELECT\b|\bINSERT\b|\bUPDATE\b|\bDELETE\b|(?:[A-Za-z]:\\)|(?:\\Users\\)|(?:\/Users\/)|stack trace/i.test(message)) {
     return "The host could not complete this request. Check the host application for details.";
   }
   return message;
@@ -180,6 +188,10 @@ function createLanHostServer({
     const limiter = pairing ? pairLimiter : commandLimiter;
     if (!limiter.allow(remoteAddress)) {
       send(response,429,{error:"Too many requests. Wait a moment and try again."});
+      return;
+    }
+    if (!/^application\\/json(?:;|$)/i.test(request.headers["content-type"] || "")) {
+      send(response,415,{error:"Content-Type must be application/json."});
       return;
     }
     let payload;
