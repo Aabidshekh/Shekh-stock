@@ -296,6 +296,19 @@ test("SQLite3MC can attach a plaintext source and create an encrypted target wit
       migration.close();
     }
 
+    let verificationError = null;
+    try {
+      const reopened = new (require("better-sqlite3-multiple-ciphers"))(encryptedPath, { readonly:true, fileMustExist:true });
+      try {
+        reopened.pragma(`cipher = '${CIPHER}'`);
+        reopened.key(key);
+        reopened.prepare("SELECT name FROM sqlite_master").all();
+        reopened.prepare("PRAGMA quick_check").all();
+      } finally { reopened.close(); }
+    } catch (error) {
+      verificationError = error;
+    }
+    assert.equal(verificationError, null, "ATTACH-created database could not be reopened: " + (verificationError?.message || "unknown verification error"));
     assert.equal(await verifyEncryptedDatabase(encryptedPath, key), true);
     const header = await fs.readFile(encryptedPath);
     assert.notEqual(header.subarray(0,16).toString("binary"), "SQLite format 3\\0");
