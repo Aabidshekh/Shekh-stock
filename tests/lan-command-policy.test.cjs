@@ -15,6 +15,7 @@ const path = require("node:path");
 const { openDatabase } = require("../electron/database/database.cjs");
 const { createAuthService } = require("../electron/security/auth.cjs");
 const { createDevicePairingService } = require("../electron/security/device-pairing.cjs");
+const { createShopClientAuthorizer } = require("../electron/host/shop-client-authorizer.cjs");
 
 test("shop-client LAN policy allows only explicitly reviewed business commands", () => {
   for (const command of LAN_CLIENT_COMMANDS) {
@@ -109,13 +110,29 @@ test("LAN adapter uses the real pairing database to scope and revoke shop device
     const pairing = createDevicePairingService(database.db, auth);
     const issued = pairing.createPairingCode(owner, "shop-b");
     const paired = pairing.redeemPairingCode({ pairingCode:issued.pairingCode, label:"Shop B PC" });
+    await auth.createStaff(owner, {
+      username:"shop-b-staff", displayName:"Shop B Staff",
+      password:"Staff-Password-42!", locationId:"shop-b"
+    });
+    const temporary = await auth.login({ username:"shop-b-staff", password:"Staff-Password-42!" });
+    await auth.changePassword(temporary.token, "Staff-Password-42!", "Staff-Password-43!");
+    const staff = await auth.login({ username:"shop-b-staff", password:"Staff-Password-43!" });
     const dispatcher = createCommandDispatcher();
     dispatcher.register("sale:create", (context, input) => ({ locationId:context.locationId, sale:input.sale }));
-    const adapter = createLanCommandAdapter({ dispatcher, authenticateDevice:credential => pairing.authenticateDevice(credential), authorizeCommand:async ({input}) => ({input}) });
-    const request = { version:1, requestId:"12345678-1234-1234", command:"sale:create", input:{ sale:{ total:100 } } };
+    const adapter = createLanCommandAdapter({
+      dispatcher,
+      authenticateDevice:credential => pairing.authenticateDevice(credential),
+      authorizeCommand:createShopClientAuthorizer({ auth })
+    });
+    const request = { version:1, requestId:"12345678-1234-1234", command:"sale:create", input:{ token:staff.token, sale:{ total:100 } } };
     assert.deepEqual(await adapter.dispatch(request, paired.deviceCredential), {
       locationId:"shop-b", sale:{ total:100 }
     });
+    const ownerLogin = await auth.login({ username:"owner", password:"Correct-Horse-42!" });
+    const ownerLoginRequest = { ...request, requestId:"12345678-1234-5678", command:"auth:login", input:{ username:"owner", password:"Correct-Horse-42!" } };
+    const ownerResult = await adapter.dispatch(ownerLoginRequest, paired.deviceCredential).catch(error => error);
+    assert.match(ownerResult.message, /only staff assigned to its paired shop/);
+    assert.throws(() => auth.requireSession(ownerLogin.token), /Session expired/);
     pairing.revokeDevice(owner, paired.deviceId);
     await assert.rejects(adapter.dispatch(request, paired.deviceCredential), /not paired or has been revoked/);
   } finally {
