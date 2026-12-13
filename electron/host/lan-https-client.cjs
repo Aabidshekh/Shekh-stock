@@ -10,8 +10,8 @@ function normalizeFingerprint(value) {
   return normalized;
 }
 
-function createLanRequest(command,input={}) {
-  return {version:1,requestId:crypto.randomUUID(),command,input};
+function createLanRequest(command,input={},requestId=crypto.randomUUID()) {
+  return {version:1,requestId,command,input};
 }
 
 function createLanClient({baseUrl,fingerprint,deviceCredential,timeoutMs=15_000,allowLoopback=false}) {
