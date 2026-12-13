@@ -13,7 +13,7 @@ function validateShopClientConfig(value){
  const privateIp=/^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host)&&octets.every(x=>Number.isInteger(x)&&x>=0&&x<=255)&&(
   octets[0]===10||(octets[0]===192&&octets[1]===168)||(octets[0]===172&&octets[1]>=16&&octets[1]<=31)
  );
- if(url.protocol!=="https:"||!privateIp||url.username||url.password||url.search||url.hash||(url.pathname!=="/"&&url.pathname!==""))throw new Error("Shop client host must be a private HTTPS IPv4 address.");
+ if(url.protocol!=="https:"||!privateIp||Number(url.port)!==47652||url.username||url.password||url.search||url.hash||(url.pathname!=="/"&&url.pathname!==""))throw new Error("Shop client host must be a private HTTPS IPv4 address on port 47652.");
  const fingerprint=typeof value.fingerprint==="string"?value.fingerprint.replace(/:/g,"").toLowerCase():"";
  if(!/^[a-f0-9]{64}$/.test(fingerprint))throw new Error("Shop client TLS fingerprint is invalid.");
  for(const field of ["deviceId","locationId","label"]){
