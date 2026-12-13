@@ -1,0 +1,159 @@
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const { verifyEncryptedDatabase } = require("./encrypted-sqlite.cjs");
+
+async function exists(filePath, fileSystem = fs) {
+  try { return (await fileSystem.stat(filePath)).isFile(); }
+  catch (error) {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  }
+}
+
+async function writeJsonAtomically(filePath, value, fileSystem = fs) {
+  await fileSystem.mkdir(path.dirname(filePath), { recursive:true });
+  const temporaryPath = filePath + "." + require("node:crypto").randomUUID() + ".tmp";
+  let handle;
+  try {
+    handle = await fileSystem.open(temporaryPath, "wx", 0o600);
+    await handle.writeFile(JSON.stringify(value) + "\n", "utf8");
+    await handle.sync();
+    await handle.close();
+    handle = null;
+    await fileSystem.rename(temporaryPath, filePath);
+  } catch (error) {
+    if (handle) { try { await handle.close(); } catch {} }
+    try { await fileSystem.unlink(temporaryPath); } catch {}
+    throw error;
+  }
+}
+
+function validateRestoreJournal(record, activeDatabasePath) {
+  if (!record || record.version !== 1 || typeof record.restoreId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(record.restoreId)) {
+    throw new Error("Interrupted restore journal is invalid. Database files were not changed.");
+  }
+  const activePath = path.resolve(activeDatabasePath);
+  const directory = path.dirname(activePath);
+  const expectedStagingDirectory = path.join(directory, ".shekh-stock-restore-" + record.restoreId);
+  const expectedStagedPath = path.join(expectedStagingDirectory, path.basename(activePath));
+  const expectedReplacedPath = activePath + ".replaced-" + record.restoreId;
+  if (path.resolve(record.activePath || "") !== activePath ||
+      path.resolve(record.stagingDirectory || "") !== expectedStagingDirectory ||
+      path.resolve(record.stagedPath || "") !== expectedStagedPath ||
+      path.resolve(record.replacedPath || "") !== expectedReplacedPath) {
+    throw new Error("Interrupted restore journal paths do not match the active Shekh Stock database. No files were changed.");
+  }
+  return {
+    activePath,
+    stagingDirectory:expectedStagingDirectory,
+    stagedPath:expectedStagedPath,
+    replacedPath:expectedReplacedPath
+  };
+}
+
+async function writeRestoreJournal({ journalPath, activePath, stagingDirectory, stagedPath, replacedPath, restoreId, state, fileSystem = fs }) {
+  const record = { version:1, restoreId, activePath, stagingDirectory, stagedPath, replacedPath, state };
+  validateRestoreJournal(record, activePath);
+  try {
+    await fileSystem.access(journalPath);
+    throw new Error("An interrupted database restore must be recovered before another restore can start.");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  await writeJsonAtomically(journalPath, record, fileSystem);
+  return record;
+}
+
+async function updateRestoreJournal({ journalPath, record, state, fileSystem = fs }) {
+  const updated = { ...record, state };
+  validateRestoreJournal(updated, record.activePath);
+  await writeJsonAtomically(journalPath, updated, fileSystem);
+  return updated;
+}
+
+async function clearRestoreJournal({ journalPath, fileSystem = fs }) {
+  try { await fileSystem.unlink(journalPath); }
+  catch (error) { if (error.code !== "ENOENT") throw error; }
+}
+
+async function cleanupStaging(stagingDirectory, fileSystem) {
+  try { await fileSystem.rm(stagingDirectory, { recursive:true, force:true, maxRetries:10, retryDelay:100 }); }
+  catch (error) { if (error.code !== "ENOENT") throw error; }
+}
+
+async function recoverInterruptedRestore({ activeDatabasePath, journalPath = path.join(path.dirname(activeDatabasePath), "security", "restore-journal.json"), key, fileSystem = fs }) {
+  let record;
+  try { record = JSON.parse(await fileSystem.readFile(journalPath, "utf8")); }
+  catch (error) {
+    if (error.code === "ENOENT") return { recovered:false };
+    throw new Error("Interrupted restore journal is unreadable. Database files were left untouched: " + error.message);
+  }
+  const paths = validateRestoreJournal(record, activeDatabasePath);
+  const activeExists = await exists(paths.activePath, fileSystem);
+  const replacedExists = await exists(paths.replacedPath, fileSystem);
+  const stagedExists = await exists(paths.stagedPath, fileSystem);
+
+  // The original was moved but the replacement was not installed: restore
+  // the original path before key loading, so startup cannot create a new DB.
+  if (!activeExists && replacedExists) {
+    await fileSystem.rename(paths.replacedPath, paths.activePath);
+    if (key && await verifyEncryptedDatabase(paths.activePath, key) !== true) {
+      throw new Error("The preserved pre-restore database failed key or integrity verification. It remains at " + paths.activePath);
+    }
+    await cleanupStaging(paths.stagingDirectory, fileSystem);
+    await clearRestoreJournal({ journalPath, fileSystem });
+    return { recovered:true, action:"rolled-back", databasePath:paths.activePath };
+  }
+
+  if (!key) return { recovered:false, pending:true };
+
+  if (activeExists && await verifyEncryptedDatabase(paths.activePath, key) === true) {
+    if (replacedExists) await fileSystem.unlink(paths.replacedPath);
+    await cleanupStaging(paths.stagingDirectory, fileSystem);
+    await clearRestoreJournal({ journalPath, fileSystem });
+    return { recovered:true, action:"completed", databasePath:paths.activePath };
+  }
+
+  if (activeExists && replacedExists && await verifyEncryptedDatabase(paths.replacedPath, key) === true) {
+    const failedPath = paths.activePath + ".failed-restore-" + record.restoreId;
+    await fileSystem.rename(paths.activePath, failedPath);
+    try {
+      await fileSystem.rename(paths.replacedPath, paths.activePath);
+      if (await verifyEncryptedDatabase(paths.activePath, key) !== true) {
+        throw new Error("The preserved pre-restore database failed verification after rollback.");
+      }
+    } catch (error) {
+      try { await fileSystem.rename(paths.activePath, paths.replacedPath); } catch {}
+      try { await fileSystem.rename(failedPath, paths.activePath); } catch {}
+      throw new Error("Interrupted restore rollback failed. Preserve " + paths.replacedPath + " and " + failedPath + ". " + error.message);
+    }
+    try { await fileSystem.unlink(failedPath); } catch {}
+    await cleanupStaging(paths.stagingDirectory, fileSystem);
+    await clearRestoreJournal({ journalPath, fileSystem });
+    return { recovered:true, action:"rolled-back", databasePath:paths.activePath };
+  }
+
+  if (!activeExists && !replacedExists && stagedExists && await verifyEncryptedDatabase(paths.stagedPath, key) === true) {
+    await fileSystem.rename(paths.stagedPath, paths.activePath);
+    if (await verifyEncryptedDatabase(paths.activePath, key) !== true) {
+      throw new Error("Interrupted encrypted restore could not be verified after installation.");
+    }
+    await cleanupStaging(paths.stagingDirectory, fileSystem);
+    await clearRestoreJournal({ journalPath, fileSystem });
+    return { recovered:true, action:"completed", databasePath:paths.activePath };
+  }
+
+  throw new Error(
+    "Interrupted database restore could not be recovered safely. Preserve these files: " +
+    [paths.activePath, paths.replacedPath, paths.stagedPath].join(", ")
+  );
+}
+
+module.exports = {
+  writeRestoreJournal,
+  updateRestoreJournal,
+  clearRestoreJournal,
+  recoverInterruptedRestore,
+  validateRestoreJournal
+};
