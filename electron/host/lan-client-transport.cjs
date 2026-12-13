@@ -74,9 +74,10 @@ function createLanClientTransport({
   httpsModule = https,
   tlsModule = tls,
   timeoutMs = 10_000,
-  maxResponseBytes = MAX_RESPONSE_BYTES
+  maxResponseBytes = MAX_RESPONSE_BYTES,
+  allowLoopbackForTests = false
 }) {
-  if (!isPrivateIPv4(host)) throw new Error("Shop clients can connect only to a private IPv4 central-host address.");
+  if (!isPrivateIPv4(host,{allowLoopback:allowLoopbackForTests})) throw new Error("Shop clients can connect only to a private IPv4 central-host address.");
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Central host port is invalid.");
   const pin = normalizeFingerprint(fingerprint);
   if (deviceCredential !== null &&
