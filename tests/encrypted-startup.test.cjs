@@ -187,7 +187,7 @@ test("startup cleanup removes only UUID-named orphan migration candidates and th
   });
 });
 
-test("startup refuses legacy cleanup when the signed encrypted backup bytes have changed", async () => {
+test("startup stops when the signed pre-migration backup bytes have changed", async () => {
   await withTempDirectory(async userDataPath => {
     const legacyPath = path.join(userDataPath,"shekh-stock.sqlite");
     const legacy = openDatabase(userDataPath);
@@ -203,16 +203,15 @@ test("startup refuses legacy cleanup when the signed encrypted backup bytes have
     await fs.writeFile(backupPath,backupBytes);
     first.key.fill(0);
 
-    const second = await prepareEncryptedDatabase({userDataPath,safeStorage:fakeSafeStorage(),dialog:fakeDialog()});
-    assert.equal(verifyMigrationReceipt(second.migrationReceipt,second.key),true);
-    assert.equal(second.migrationReceipt.legacyDatabasePath,legacyPath);
-    assert.equal(await fs.stat(second.migrationReceipt.preMigrationBackupPath).then(s=>s.isFile()),true);
+    await assert.rejects(
+      prepareEncryptedDatabase({userDataPath,safeStorage:fakeSafeStorage(),dialog:fakeDialog()}),
+      /migration relationship could not be verified/
+    );
     assert.equal(await fs.stat(legacyPath).then(s=>s.isFile()),true);
-    assert.equal(await verifyEncryptedDatabase(second.databasePath,second.key),true);
-    second.key.fill(0);
+    assert.equal(await fs.stat(path.join(userDataPath,"shekh-stock.encrypted.sqlite")).then(s=>s.isFile()),true);
+    assert.deepEqual(await fs.readFile(backupPath),backupBytes);
   });
 });
-
 
 test("disk-full during encrypted database copy removes the partial candidate and preserves the source", async () => {
   await withTempDirectory(async userDataPath => {
