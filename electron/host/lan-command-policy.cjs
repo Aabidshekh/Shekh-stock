@@ -77,9 +77,24 @@ function createLanCommandAdapter({ dispatcher, authenticateDevice, authorizeComm
         throw new Error("Authenticated paired-device context is required.");
       }
       if (!dispatcher.has(safeRequest.command)) throw new Error("Unknown host command.");
-      // Context is created by the host after device authentication. Never trust
-      // client-supplied device identity or shop scope.
-      return dispatcher.dispatch(safeRequest.command, trustedContext, safeRequest.input ?? {});
+      // Authorization resolves the staff session against the paired device's
+      // shop before dispatch. The client cannot supply trusted shop identity.
+      const authorized = await authorizeCommand({
+        command:safeRequest.command,
+        input:safeRequest.input ?? {},
+        deviceContext:trustedContext
+      });
+      if (!authorized || typeof authorized !== "object" ||
+          !Object.prototype.hasOwnProperty.call(authorized, "input")) {
+        throw new Error("Shop-client authorization did not return a valid command input.");
+      }
+      const result = await dispatcher.dispatch(
+        safeRequest.command, trustedContext, authorized.input
+      );
+      if (typeof authorized.afterDispatch === "function") {
+        await authorized.afterDispatch(result);
+      }
+      return result;
     }
   });
 }
