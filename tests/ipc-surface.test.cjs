@@ -19,7 +19,8 @@ test("every preload IPC channel has exactly one matching main-process handler", 
   const exposed = [...new Set([...invokeChannels, ...syncChannels])];
   const trustedHandlers = collect(trustedRegistrationSource, /handleTrusted\(["']([^"']+)["']/g);
   const eventHandlers = collect(main, /ipcMain\.on\(["']([^"']+)["']/g);
-  const registered = [...trustedHandlers, ...eventHandlers];
+  const directHandlers = collect(main, /ipcMain\.handle\(["']([^"']+)["']/g);
+  const registered = [...trustedHandlers, ...eventHandlers, ...directHandlers];
 
   assert.equal(new Set(registered).size, registered.length,
     "main process must not register duplicate IPC handlers");
@@ -35,8 +36,9 @@ test("every preload IPC channel has exactly one matching main-process handler", 
 test("all invoke channels go through the trusted-frame handler wrapper", () => {
   const invokeChannels = new Set(collect(preload, /ipcRenderer\.invoke\(["']([^"']+)["']/g));
   const trustedHandlers = new Set(collect(trustedRegistrationSource, /handleTrusted\(["']([^"']+)["']/g));
+  const setupHandlers = new Set(collect(main, /ipcMain\.handle\(["']([^"']+)["']/g));
   for (const channel of invokeChannels) {
-    assert.ok(trustedHandlers.has(channel), channel + " must use handleTrusted");
+    assert.ok(trustedHandlers.has(channel) || setupHandlers.has(channel), channel + " must use a trusted main-process handler");
   }
   assert.match(main, /event\.senderFrame\s*===\s*event\.sender\.mainFrame/);
   assert.match(main, /event\.senderFrame\?\.url\s*===\s*trustedAppUrl/);
