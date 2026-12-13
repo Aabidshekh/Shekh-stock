@@ -192,9 +192,9 @@ async function prepareEncryptedDatabase({
   await cleanupOrphanedMigrationStaging({ destinationPath:encryptedDatabasePath, fileSystem });
   await cleanupOrphanedMigrationStaging({ destinationPath:legacyDatabasePath, fileSystem });
 
-  // If the active path disappeared between the two restore renames, copy the
-  // preserved encrypted original back before key loading. Keep the journal
-  // until the key authenticates that copy.
+  // Restore may have moved the old active file just before power loss.
+  // Recreate the active path from the preserved encrypted file before key
+  // loading, but keep the journal until the key authenticates it.
   await recoverInterruptedRestore({
     activeDatabasePath:encryptedDatabasePath,
     journalPath:restoreJournalPath,
@@ -222,7 +222,9 @@ async function prepareEncryptedDatabase({
   try {
     key = await keyStore.loadOrCreate();
   } catch (keyError) {
-    if ((!encryptedExists && !restoreJournalExists) || /secure key storage is unavailable/i.test(keyError.message || "")) throw keyError;
+    if ((!encryptedExists && !restoreJournalExists) || /secure key storage is unavailable/i.test(keyError.message || "")) {
+      throw keyError;
+    }
     key = await recoverDatabaseKey({
       encryptedDatabasePath,
       additionalDatabasePaths:await restoreCandidatePaths(),
@@ -263,18 +265,6 @@ async function prepareEncryptedDatabase({
       restoreJournalExists = await fileExists(restoreJournalPath, fileSystem);
     }
 
-    if (encryptedExists && await verifyEncryptedDatabase(encryptedDatabasePath, key) !== true) {
-      key.fill(0);
-      key = await recoverDatabaseKey({
-        encryptedDatabasePath,
-        recoveryRecordPath,
-        keyStore,
-        dialog,
-        fileSystem
-      });
-    }
-
-  try {
     if (encryptedExists) {
       if (await verifyEncryptedDatabase(encryptedDatabasePath, key) !== true) {
         key.fill(0);
@@ -293,6 +283,10 @@ async function prepareEncryptedDatabase({
         key, recoveryRecordPath, confirmationPath:recoveryConfirmationPath, dialog, fileSystem, clock
       });
       return { key, databasePath:encryptedDatabasePath, legacyPlaintextPath:legacyExists ? legacyDatabasePath : null };
+    }
+
+    if (restoreJournalExists) {
+      throw new Error("An interrupted database restore is still unresolved. No new database was created.");
     }
 
     if (legacyExists) {
