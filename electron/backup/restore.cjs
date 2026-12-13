@@ -88,6 +88,7 @@ async function restoreDatabaseFromBackup({
    catch(rollbackError){
     const fatal=new Error(error.message+" Rollback also failed: "+rollbackError.message+". Preserve "+replacedPath+" and "+(preRestoreBackup||"the available safety backup")+".");
     fatal.restoreRecoveryRequired=true;
+    fatal.restartRequired=true;
     throw fatal;
    }
   }
