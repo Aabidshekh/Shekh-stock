@@ -317,3 +317,35 @@ test("automatic backup quarantines legacy plaintext snapshots instead of silentl
   }
 });
 
+
+test("startup quarantines legacy plaintext backups in configured folders but excludes the active database", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(),"shekh-stock-backup-quarantine-"));
+  const automaticDirectory = path.join(directory,"automatic");
+  await fs.mkdir(automaticDirectory,{recursive:true});
+  const legacyBackup = path.join(directory,"before-import.sqlite");
+  const legacyAutomatic = path.join(automaticDirectory,"automatic-2026-11-01.sqlite");
+  const activeDatabase = path.join(directory,"shekh-stock.sqlite");
+  const encryptedBackup = path.join(directory,"manual-encrypted.sqlite");
+  const header = Buffer.from("SQLite format 3\\0","binary");
+  try {
+    await fs.writeFile(legacyBackup,header);
+    await fs.writeFile(legacyAutomatic,header);
+    await fs.writeFile(activeDatabase,header);
+    await fs.writeFile(encryptedBackup,"encrypted bytes");
+    const quarantined = await quarantineLegacyPlaintextBackups(
+      [directory,automaticDirectory,directory],
+      { excludePaths:[activeDatabase], clock:()=>new Date("2026-12-14T00:00:00.000Z") }
+    );
+    assert.equal(quarantined.length,2);
+    assert.ok(quarantined.every(filePath=>filePath.endsWith(".sqlite")));
+    assert.ok(quarantined.every(filePath=>filePath.includes(".legacy-plaintext-")));
+    for(const filePath of quarantined)assert.deepEqual(await fs.readFile(filePath),header);
+    await assert.rejects(fs.access(legacyBackup));
+    await assert.rejects(fs.access(legacyAutomatic));
+    assert.deepEqual(await fs.readFile(activeDatabase),header);
+    assert.equal(await fs.readFile(encryptedBackup,"utf8"),"encrypted bytes");
+  } finally {
+    await fs.rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});
+  }
+});
+
