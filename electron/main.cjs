@@ -404,7 +404,11 @@ function registerHandlers() {
     return { success:true, removedPath:legacyPath };
   });
 
-  registerInventoryTransactionHandlers({ handleTrusted, inventory, commerce });
+  registerInventoryTransactionHandlers({
+    handleTrusted,
+    inventory:shopClientMode ? { createStockOut:()=>{ throw new Error("Host-only operation."); } } : inventory,
+    commerce:shopClientMode ? { createReturn:()=>{ throw new Error("Host-only operation."); } } : commerce
+  });
   handleTrusted("stock-adjustment:create", (_event, input) => inventory.createStockAdjustment(input.token,input.adjustment));
   handleTrusted("inventory:batches", (_event, input) => inventory.getAvailableBatches(input.token,input.filters));
   handleTrusted("inventory:batch-by-barcode", (_event, input) => inventory.getBatchByBarcode(input.token,input.filters));
