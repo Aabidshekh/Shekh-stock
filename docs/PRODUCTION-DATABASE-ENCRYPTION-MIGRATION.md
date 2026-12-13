@@ -17,8 +17,11 @@
 - `electron/security/encrypted-sqlite.cjs` provides the SQLite3 Multiple Ciphers open, verify, backup and encrypted-file helpers.
 - `electron/security/database-key-store.cjs` stores the 256-bit database key through Electron asynchronous safeStorage (Windows DPAPI). It also supports re-protecting a key recovered with the owner recovery code.
 - `electron/security/recovery-key.cjs` wraps the database key under a separate high-entropy recovery code.
-- `electron/security/plaintext-migration.cjs` migrates logical schema and rows into an encrypted main database. It attaches the original plaintext source with an explicit empty key, writes only to the encrypted main database, uses in-memory SQLite temp storage, preserves rowids/AUTOINCREMENT sequence values, and leaves the source file unchanged.
-- Migration candidates are encrypted before the source is attached. Startup cleanup removes interrupted migration candidates and sidecars.
+- `electron/security/plaintext-migration.cjs` migrates logical schema and rows into an encrypted main database. It creates and keys the candidate before attaching the original plaintext source, writes only to the encrypted main database, uses in-memory SQLite temp storage, preserves rowids/AUTOINCREMENT sequence values and SQLite metadata, and leaves the source file unchanged.
+- Migration candidates are encrypted before the source is attached. Startup cleanup removes interrupted encrypted candidates and sidecars from both the database and backup directories; no additional plaintext staging database is created.
+- The migration receipt is HMAC-authenticated with the database key and binds the exact source digest and exact encrypted pre-migration backup digest. A missing/invalid receipt or altered backup disables automatic plaintext deletion; the app never reconstructs deletion approval from a filename alone.
+- Owner Settings offers plaintext database removal only after verifying the active encrypted database, exact encrypted backup bytes, signed receipt, unchanged source digest and absence of SQLite sidecars. A second owner confirmation is required. This is ordinary file deletion, not forensic SSD erasure.
+- Old plaintext automatic backups are moved to clearly labelled quarantine names that retain the `.sqlite` extension for selection. They are not deleted; the owner is warned. Restore requires explicit consent and converts the selected plaintext backup to an encrypted backup before staging it.
 - `electron/security/encrypted-startup.cjs` handles format checks, DPAPI key loading/recovery, owner consent, recovery-code confirmation, encrypted pre-migration backup, and legacy conversion.
 - The active database filename is `shekh-stock.encrypted.sqlite`. A legacy `shekh-stock.sqlite` is preserved unchanged until the owner verifies the new database and backup; it is not automatically deleted.
 - `electron/database/database.cjs` now has an encrypted provider path. Production startup uses it; the ordinary provider remains for explicit legacy/test paths only.
@@ -53,12 +56,12 @@ The source file is not modified during conversion. No additional plaintext stagi
 - Restore inspects and stages the encrypted backup using the active key, creates an encrypted safety backup, and verifies the staged database before replacing the active database.
 - A successful restore or a verified rollback requires a clean app restart. If rollback itself fails, the app must not restart into a possibly empty database; the preserved file path is reported for recovery.
 - Interrupted backup temporary files are removed on the next backup-service startup.
-- Legacy plaintext backups are not accepted as encrypted backups. They require an explicit conversion/recovery path; do not silently use them.
+- Legacy plaintext backups are not accepted as encrypted backups. Automatic backups are quarantined, not silently deleted. Restore requires an explicit owner conversion confirmation; the original selected file remains unchanged.
 
 ## Verification already performed
 
-- Windows CI previously passed the isolated encrypted SQLite prototype, encrypted WAL/backup checks, wrong-key rejection, DPAPI/safeStorage verification, Windows installer build, full production schema v31 comparison, and an abrupt process-termination migration test.
-- Additional production provider/startup/restore integration tests are being run on this branch. A green prototype run alone does not mean the installed production app is fully migrated.
+- Windows CI has passed a full run for the production migration, legacy-backup conversion, encrypted SQLite/WAL/wrong-key checks, Windows installer build, Electron native-module verification and async safeStorage/DPAPI checks on the tested commit.
+- Follow-up CI runs cover signed receipt loss/tampering, backup quarantine and async restore verification. The latest branch changes still require a final green run before release; a green earlier commit does not certify later changes.
 - No user's existing database has been migrated by this code in this development workflow.
 
 ## Remaining release gates
@@ -66,8 +69,8 @@ The source file is not modified during conversion. No additional plaintext stagi
 - All current Windows CI runs must pass after the production startup and backup/restore integration changes.
 - Test actual packaged Electron startup, first-run recovery setup, legacy conversion, wrong/missing key recovery, and owner recovery-code rotation.
 - Test encrypted automatic/manual/pre-import/pre-restore backups and encrypted restore, including interruption/rollback.
-- Convert or explicitly quarantine existing plaintext backups without deleting them silently.
-- Add disk-full, corrupted recovery record, power-loss and restore interruption tests.
+- Keep quarantined plaintext backups until the owner has reviewed them; verify restore conversion and any manual backup-directory choices.
+- Add/finish disk-full and corrupted recovery-record tests; re-run power-loss and restore interruption tests on the final branch tip.
 - Verify stock quantities, IMEIs, sales, purchase/supplier ledgers, GST data and audit history against a real owner-approved test database.
 - Perform owner-side Windows PC acceptance and an off-device recovery-code/backup drill before enabling LAN host/client features.
 
