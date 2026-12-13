@@ -63,6 +63,8 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
       throw new Error("Original plaintext database has foreign-key violations.");
     }
 
+    // Prevent SQLite temporary work files from becoming plaintext disk artifacts.
+    plain.pragma("temp_store = MEMORY");
     const targetUri = encryptedFileUri(candidate, key);
     plain.exec("VACUUM INTO " + quoteSqlString(targetUri));
     if (await verifyEncryptedDatabase(candidate, key) !== true) {
