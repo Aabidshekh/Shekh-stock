@@ -107,7 +107,7 @@ test("legacy plaintext migration creates encrypted backup and active DB while pr
 });
 
 
-test("startup reconstructs a missing migration receipt only from the matching encrypted backup", async () => {
+test("startup never reconstructs a missing signed migration receipt from a backup filename", async () => {
   await withTempDirectory(async userDataPath => {
     const legacyPath = path.join(userDataPath,"shekh-stock.sqlite");
     const legacy = openDatabase(userDataPath);
@@ -122,12 +122,11 @@ test("startup reconstructs a missing migration receipt only from the matching en
     first.key.fill(0);
     await fs.unlink(receiptPath);
 
-    const dialog = fakeDialog();
-    const second = await prepareEncryptedDatabase({userDataPath,safeStorage:fakeSafeStorage(),dialog});
-    assert.equal(verifyMigrationReceipt(second.migrationReceipt,second.key),true);
-    assert.equal(second.migrationReceipt.legacyDatabasePath,legacyPath);
-    assert.equal(await fs.stat(second.migrationReceipt.preMigrationBackupPath).then(s=>s.isFile()),true);
-    assert.equal(dialog.messages.length,0);
+    const second = await prepareEncryptedDatabase({userDataPath,safeStorage:fakeSafeStorage(),dialog:fakeDialog()});
+    assert.equal(second.migrationReceipt,null);
+    assert.equal(second.preMigrationBackupPath,null);
+    assert.equal(await fs.stat(legacyPath).then(s=>s.isFile()),true);
+    assert.equal(await verifyEncryptedDatabase(second.databasePath,second.key),true);
     second.key.fill(0);
   });
 });
