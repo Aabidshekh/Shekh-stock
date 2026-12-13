@@ -11,6 +11,7 @@ const { wrapDatabaseKey } = require("../electron/security/recovery-key.cjs");
 const { createDatabaseKeyStore } = require("../electron/security/database-key-store.cjs");
 const { encryptPlaintextDatabaseCopy, copyEncryptedDatabaseAtomically } = require("../electron/security/plaintext-migration.cjs");
 const { writeRestoreJournal } = require("../electron/security/restore-recovery.cjs");
+const { cleanupOrphanedMigrationCandidatesInDirectory } = require("../electron/security/migration-staging-cleanup.cjs");
 
 async function withTempDirectory(fn) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-encrypted-startup-"));
@@ -160,6 +161,25 @@ test("plaintext migration attaches the original database read-only and preserves
     assert.equal(opened.db.prepare("SELECT COUNT(*) AS count FROM app_kv WHERE key='tamper'").get().count,0);
     opened.close();
     key.fill(0);
+  });
+});
+
+test("startup cleanup removes only UUID-named orphan migration candidates and their sidecars", async () => {
+  await withTempDirectory(async userDataPath => {
+    const id = crypto.randomUUID();
+    const orphan = path.join(userDataPath,"shekh-stock.encrypted.sqlite.migration-candidate-"+id);
+    const malformed = path.join(userDataPath,"shekh-stock.encrypted.sqlite.migration-candidate-not-a-uuid");
+    const unrelated = path.join(userDataPath,"important-user-file.sqlite");
+    await fs.writeFile(orphan,Buffer.from("encrypted-candidate"));
+    await fs.writeFile(orphan+"-wal",Buffer.from("orphan wal"));
+    await fs.writeFile(malformed,Buffer.from("keep malformed name"));
+    await fs.writeFile(unrelated,Buffer.from("keep user file"));
+    const removed = await cleanupOrphanedMigrationCandidatesInDirectory(userDataPath);
+    assert.equal(removed,1);
+    await assert.rejects(fs.access(orphan));
+    await assert.rejects(fs.access(orphan+"-wal"));
+    assert.equal(await fs.readFile(malformed,"utf8"),"keep malformed name");
+    assert.equal(await fs.readFile(unrelated,"utf8"),"keep user file");
   });
 });
 
