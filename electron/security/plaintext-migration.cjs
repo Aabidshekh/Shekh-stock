@@ -271,6 +271,9 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
     }
 
     plaintextSource = new CipherDatabase(source, { readonly:true, fileMustExist:true });
+    // Prevent SQLite sorts or temporary indexes from spilling plaintext rows
+    // into OS temp files during a large logical migration.
+    plaintextSource.pragma("temp_store = MEMORY");
     if (onPlaintextSourceOpened !== undefined) {
       if (typeof onPlaintextSourceOpened !== "function") throw new Error("Invalid read-only source test hook.");
       await onPlaintextSourceOpened({ database:plaintextSource, sourcePath:source, candidatePath:candidate });
