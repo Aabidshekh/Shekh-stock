@@ -1,0 +1,89 @@
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const test = require("node:test");
+const { openEncryptedDatabase } = require("../electron/database/database.cjs");
+const { verifyEncryptedDatabase } = require("../electron/security/encrypted-sqlite.cjs");
+const { restoreDatabaseFromBackup } = require("../electron/backup/restore.cjs");
+
+async function withTempDirectory(fn) {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-encrypted-restore-"));
+  try { return await fn(directory); }
+  finally { await fs.rm(directory, { recursive:true, force:true }); }
+}
+
+function openForRestore(directory, key, activeName) {
+  return openEncryptedDatabase(directory, {
+    key,
+    databasePath:path.join(directory, activeName)
+  });
+}
+
+test("production restore inspects, stages and installs an encrypted backup using the active key", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const activeName = "shekh-stock.encrypted.sqlite";
+    const activePath = path.join(directory, activeName);
+    const backupDirectory = path.join(directory, "backups");
+    const source = openForRestore(directory, key, activeName);
+    source.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("restore-proof", "from-backup");
+    const backupPath = path.join(backupDirectory, "known-good.sqlite");
+    await source.backup(backupPath);
+    source.close();
+
+    const active = openForRestore(directory, key, activeName);
+    active.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("restore-proof", "old-live");
+    const result = await restoreDatabaseFromBackup({
+      sourcePath:backupPath,
+      database:active,
+      backupDirectory,
+      key,
+      verifyBackup:filePath => verifyEncryptedDatabase(filePath, key),
+      open:stagingDirectory => openForRestore(stagingDirectory, key, activeName)
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(result.restartRequired, true);
+    assert.equal(await verifyEncryptedDatabase(activePath, key), true);
+    assert.equal(await verifyEncryptedDatabase(result.preRestoreBackup, key), true);
+    const restored = openForRestore(directory, key, activeName);
+    assert.equal(restored.db.prepare("SELECT value FROM app_kv WHERE key='restore-proof'").get().value, "from-backup");
+    restored.close();
+    key.fill(0);
+  });
+});
+
+test("wrong-key encrypted restore leaves the active database unchanged", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const wrongKey = crypto.randomBytes(32);
+    const activeName = "shekh-stock.encrypted.sqlite";
+    const backupDirectory = path.join(directory, "backups");
+    const source = openForRestore(directory, key, activeName);
+    source.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("restore-proof", "backup-value");
+    const backupPath = path.join(backupDirectory, "backup.sqlite");
+    await source.backup(backupPath);
+    source.close();
+
+    const active = openForRestore(directory, key, activeName);
+    active.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("restore-proof", "live-value");
+    const before = await fs.readFile(activeName === "shekh-stock.encrypted.sqlite" ? path.join(directory, activeName) : activeName);
+    await assert.rejects(
+      restoreDatabaseFromBackup({
+        sourcePath:backupPath,
+        database:active,
+        backupDirectory,
+        key:wrongKey,
+        verifyBackup:filePath => verifyEncryptedDatabase(filePath, wrongKey),
+        open:stagingDirectory => openForRestore(stagingDirectory, wrongKey, activeName)
+      }),
+      /integrity verification/i
+    );
+    assert.deepEqual(await fs.readFile(path.join(directory, activeName)), before);
+    active.close();
+    key.fill(0);
+    wrongKey.fill(0);
+  });
+});
