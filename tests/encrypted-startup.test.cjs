@@ -4,8 +4,7 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
-const PlainDatabase = require("better-sqlite3-multiple-ciphers");
-const { prepareEncryptedDatabase, ensureRecoveryCode } = require("../electron/security/encrypted-startup.cjs");
+const { prepareEncryptedDatabase, ensureRecoveryCode, verifyMigrationReceipt } = require("../electron/security/encrypted-startup.cjs");
 const { openEncryptedDatabase, openDatabase } = require("../electron/database/database.cjs");
 const { verifyEncryptedDatabase } = require("../electron/security/encrypted-sqlite.cjs");
 const { wrapDatabaseKey } = require("../electron/security/recovery-key.cjs");
@@ -92,6 +91,8 @@ test("legacy plaintext migration creates encrypted backup and active DB while pr
     assert.equal(prepared.legacyPlaintextPath, legacyPath);
     assert.equal(prepared.migrationPreview.schemaVersion, 31);
     assert.ok(prepared.preMigrationBackupPath);
+    assert.equal(verifyMigrationReceipt(prepared.migrationReceipt,prepared.key),true);
+    assert.equal(prepared.migrationReceipt.preMigrationBackupPath,prepared.preMigrationBackupPath);
     assert.equal(await verifyEncryptedDatabase(prepared.databasePath, prepared.key), true);
     assert.equal(await verifyEncryptedDatabase(prepared.preMigrationBackupPath, prepared.key), true);
     assert.deepEqual(await fs.readFile(legacyPath), originalBytes);
@@ -100,6 +101,32 @@ test("legacy plaintext migration creates encrypted backup and active DB while pr
     assert.equal(opened.db.prepare("SELECT value FROM app_kv WHERE key='legacy-proof'").get().value, "keep-this");
     opened.close();
     prepared.key.fill(0);
+  });
+});
+
+
+test("startup reconstructs a missing migration receipt only from the matching encrypted backup", async () => {
+  await withTempDirectory(async userDataPath => {
+    const legacyPath = path.join(userDataPath,"shekh-stock.sqlite");
+    const legacy = openDatabase(userDataPath);
+    legacy.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("receipt-proof","kept");
+    legacy.db.pragma("wal_checkpoint(TRUNCATE)");
+    legacy.db.pragma("journal_mode = DELETE");
+    legacy.close();
+
+    const first = await prepareEncryptedDatabase({userDataPath,safeStorage:fakeSafeStorage(),dialog:fakeDialog({responses:[0,0]})});
+    const receiptPath = path.join(userDataPath,"security","database-encryption-migration.json");
+    assert.equal(verifyMigrationReceipt(first.migrationReceipt,first.key),true);
+    first.key.fill(0);
+    await fs.unlink(receiptPath);
+
+    const dialog = fakeDialog();
+    const second = await prepareEncryptedDatabase({userDataPath,safeStorage:fakeSafeStorage(),dialog});
+    assert.equal(verifyMigrationReceipt(second.migrationReceipt,second.key),true);
+    assert.equal(second.migrationReceipt.legacyDatabasePath,legacyPath);
+    assert.equal(await fs.stat(second.migrationReceipt.preMigrationBackupPath).then(s=>s.isFile()),true);
+    assert.equal(dialog.messages.length,0);
+    second.key.fill(0);
   });
 });
 
