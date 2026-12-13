@@ -1,13 +1,33 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const PlainDatabase = require("better-sqlite3");
+const { pathToFileURL } = require("node:url");
 const CipherDatabase = require("better-sqlite3-multiple-ciphers");
 const { CIPHER, verifyEncryptedDatabase } = require("./encrypted-backup.cjs");
 
 function quoteSqlString(value) {
   if (typeof value !== "string" || value.includes("\0")) throw new Error("Invalid SQLite file path.");
   return "'" + value.replace(/'/g, "''") + "'";
+}
+
+function encryptedFileUri(filePath, key) {
+  const uri = pathToFileURL(filePath);
+  uri.searchParams.set("cipher", CIPHER);
+  // SQLite3MC accepts raw hexadecimal keys through its URI key parameter.
+  // The key never appears in a filesystem path or a plaintext staging file.
+  uri.searchParams.set("key", "raw:hex:" + key.toString("hex"));
+  return uri.href;
+}
+
+async function assertNoMigrationSidecars(filePath, fileSystem) {
+  for (const suffix of ["-journal", "-wal", "-shm"]) {
+    try {
+      await fileSystem.lstat(filePath + suffix);
+      throw new Error("Migration source has an SQLite " + suffix.slice(1) + " sidecar; close and checkpoint it before migration.");
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
 }
 
 async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, fileSystem = fs }) {
@@ -18,6 +38,7 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
   const destination = path.resolve(destinationPath);
   if (source === destination) throw new Error("Encryption migration must never modify the original database in place.");
 
+  await assertNoMigrationSidecars(source, fileSystem);
   await fileSystem.mkdir(path.dirname(destination), { recursive:true });
   try {
     await fileSystem.access(destination);
@@ -26,11 +47,13 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
     if (error.code !== "ENOENT") throw error;
   }
 
-  const temporaryPlain = destination + ".migration-staging-" + crypto.randomUUID();
+  // VACUUM INTO writes the destination through SQLite3MC's encrypted VFS.
+  // Unlike backup()+rekey(), this does not create a plaintext disk staging DB.
+  // A crash can leave only this encrypted candidate, which startup cleanup removes.
+  const candidate = destination + ".migration-candidate-" + crypto.randomUUID();
   let plain;
-  let encrypted;
   try {
-    plain = new PlainDatabase(source, { readonly:true, fileMustExist:true });
+    plain = new CipherDatabase(source, { readonly:true, fileMustExist:true });
     const integrity = plain.pragma("quick_check");
     if (!Array.isArray(integrity) || integrity.length !== 1 || integrity[0].quick_check !== "ok") {
       throw new Error("Original plaintext database failed integrity verification.");
@@ -39,37 +62,27 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
     if (!Array.isArray(foreignKeys) || foreignKeys.length !== 0) {
       throw new Error("Original plaintext database has foreign-key violations.");
     }
-    await plain.backup(temporaryPlain);
-    plain.close();
-    plain = null;
 
-    encrypted = new CipherDatabase(temporaryPlain);
-    encrypted.pragma(`cipher = '${CIPHER}'`);
-    encrypted.pragma("journal_mode = DELETE");
-    const rekeyResult = encrypted.rekey(key);
-    if (rekeyResult !== 0) throw new Error("SQLite encryption rekey did not return success.");
-    encrypted.close();
-    encrypted = null;
-
-    if (await verifyEncryptedDatabase(temporaryPlain, key) !== true) {
+    const targetUri = encryptedFileUri(candidate, key);
+    plain.exec("VACUUM INTO " + quoteSqlString(targetUri));
+    if (await verifyEncryptedDatabase(candidate, key) !== true) {
       throw new Error("Encrypted migration candidate failed key or integrity verification.");
     }
-    const handle = await fileSystem.open(temporaryPlain, "r");
+    const handle = await fileSystem.open(candidate, "r");
     const header = Buffer.alloc(16);
     try { await handle.read(header, 0, 16, 0); }
     finally { await handle.close(); }
     if (header.toString("binary") === "SQLite format 3\0") {
-      throw new Error("Encryption migration candidate is still plaintext.");
+      throw new Error("Migration candidate is still plaintext; refusing to publish it.");
     }
-
-    await fileSystem.rename(temporaryPlain, destination);
+    await assertNoMigrationSidecars(candidate, fileSystem);
+    await fileSystem.rename(candidate, destination);
     return { success:true, sourcePath:source, destinationPath:destination };
-  } catch (error) {
-    throw error;
   } finally {
     if (plain) { try { plain.close(); } catch {} }
-    if (encrypted) { try { encrypted.close(); } catch {} }
-    try { await fileSystem.unlink(temporaryPlain); } catch {}
+    // On errors this removes the partial encrypted candidate. If the process
+    // is terminated before finally runs, startup cleanup removes its UUID name.
+    try { await fileSystem.unlink(candidate); } catch {}
   }
 }
 
