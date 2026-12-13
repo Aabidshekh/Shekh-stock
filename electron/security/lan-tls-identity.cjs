@@ -35,6 +35,14 @@ function validateIdentity(certificatePem, privateKeyPem, expectedFingerprint, no
   return { certificatePem, privateKeyPem, fingerprint, validTo };
 }
 
+function assertCertificateKeyPair(certificatePem, privateKeyPem, now = new Date()) {
+  const certificate = new X509Certificate(certificatePem);
+  const fingerprint = certificateFingerprint(certificatePem);
+  const timestamp = now instanceof Date ? now.getTime() : Number(now);
+  const identity = validateIdentity(certificatePem,privateKeyPem,fingerprint,timestamp);
+  return { fingerprint:identity.fingerprint, validTo:identity.validTo, subject:certificate.subject };
+}
+
 function createLanTlsIdentityStore({ safeStorage, filePath, fileSystem = fs, now = () => Date.now() }) {
   if (!safeStorage ||
       typeof safeStorage.isAsyncEncryptionAvailable !== "function" ||
@@ -163,13 +171,14 @@ function createLanTlsIdentityStore({ safeStorage, filePath, fileSystem = fs, now
     return generateIdentity();
   }
 
-  return Object.freeze({ load, loadOrCreate, rotate });
+  return Object.freeze({ load, loadOrCreate, getOrCreate:loadOrCreate, rotate });
 }
 
 module.exports = {
   createLanTlsIdentityStore,
   certificateFingerprint,
   validateIdentity,
+  assertCertificateKeyPair,
   RECORD_VERSION,
   MAX_RECORD_BYTES
 };
