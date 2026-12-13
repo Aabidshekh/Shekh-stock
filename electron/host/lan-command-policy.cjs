@@ -32,6 +32,10 @@ function validateLanRequestEnvelope(request) {
   if (!request || typeof request !== "object" || Array.isArray(request)) {
     throw new Error("Invalid LAN request envelope.");
   }
+  const allowedFields = new Set(["version", "requestId", "command", "input"]);
+  if (Object.keys(request).some(key => !allowedFields.has(key))) {
+    throw new Error("LAN request contains unsupported fields.");
+  }
   if (request.version !== PROTOCOL_VERSION) throw new Error("Unsupported LAN protocol version.");
   if (typeof request.requestId !== "string" || !/^[a-f0-9-]{16,64}$/i.test(request.requestId)) {
     throw new Error("Invalid LAN request identifier.");
@@ -54,6 +58,11 @@ function createLanCommandAdapter({ dispatcher }) {
   }
   return Object.freeze({
     async dispatch(request, trustedContext) {
+      if (!trustedContext || typeof trustedContext !== "object" || Array.isArray(trustedContext) ||
+          typeof trustedContext.deviceId !== "string" || !trustedContext.deviceId ||
+          typeof trustedContext.locationId !== "string" || !trustedContext.locationId) {
+        throw new Error("Authenticated paired-device context is required.");
+      }
       const safeRequest = validateLanRequestEnvelope(request);
       if (!dispatcher.has(safeRequest.command)) throw new Error("Unknown host command.");
       // Context is created by the host after device authentication. Never trust
