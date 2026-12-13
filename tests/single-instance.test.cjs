@@ -63,7 +63,7 @@ test("single-instance helper rejects incomplete Electron dependencies", () => {
 test("Electron main process acquires the single-instance lock before opening SQLite", () => {
   const source = fs.readFileSync(path.join(__dirname, "../electron/main.cjs"), "utf8");
   const lockIndex = source.indexOf("const hasSingleInstanceLock = acquireSingleInstanceLock");
-  const readyIndex = source.indexOf("app.whenReady().then(() => {");
+  const readyIndex = source.indexOf("app.whenReady().then(async () => {");
   const guardIndex = source.indexOf("if (!hasSingleInstanceLock) return;", readyIndex);
   const openIndex = source.indexOf("database = openDatabase(", readyIndex);
   assert.ok(lockIndex >= 0, "main process must acquire the Electron single-instance lock");
