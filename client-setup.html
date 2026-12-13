@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-src 'none'">
 <title>Connect Shop PC — Shekh Stock</title>
 <style>
 :root{color-scheme:dark;font-family:Segoe UI,Arial,sans-serif;background:#0b1220;color:#e5e7eb}
@@ -36,22 +37,7 @@ button:disabled{opacity:.5;cursor:wait}
 <p id="status" role="status" aria-live="polite"></p>
 <p class="small">The host certificate is checked before the pairing code is sent. The device credential is protected by Windows secure storage. If the host is offline, this PC will not switch to a local database.</p>
 </main>
-<script>
-const form=document.getElementById("pairForm"),button=document.getElementById("pairButton"),status=document.getElementById("status");
-form.addEventListener("submit",async event=>{
- event.preventDefault();
- button.disabled=true;status.textContent="Checking the host certificate and redeeming the one-time code…";
- try{
-  const result=await window.shekhDesktop.pairShopClient({
-   baseUrl:document.getElementById("host").value.trim(),
-   fingerprint:document.getElementById("fingerprint").value.trim(),
-   pairingCode:document.getElementById("code").value.trim(),
-   label:document.getElementById("label").value.trim()
-  });
-  status.textContent="This PC is paired with "+result.label+". Opening Shekh Stock…";
- }catch(error){status.textContent=error.message||"Pairing failed. No local stock database was created.";}
- finally{button.disabled=false;}
-});
-</script>
+<script src="client-setup.js" defer></script>
+
 </body>
 </html>
