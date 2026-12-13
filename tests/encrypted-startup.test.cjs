@@ -107,6 +107,31 @@ test("legacy plaintext migration creates encrypted backup and active DB while pr
 });
 
 
+test("startup refuses legacy cleanup when the signed encrypted backup bytes have changed", async () => {
+  await withTempDirectory(async userDataPath => {
+    const legacyPath = path.join(userDataPath,"shekh-stock.sqlite");
+    const legacy = openDatabase(userDataPath);
+    legacy.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("backup-hash-proof","kept");
+    legacy.db.pragma("wal_checkpoint(TRUNCATE)");
+    legacy.db.pragma("journal_mode = DELETE");
+    legacy.close();
+
+    const first = await prepareEncryptedDatabase({userDataPath,safeStorage:fakeSafeStorage(),dialog:fakeDialog({responses:[0,0]})});
+    const backupPath = first.preMigrationBackupPath;
+    const backupBytes = await fs.readFile(backupPath);
+    backupBytes[40] ^= 0x01;
+    await fs.writeFile(backupPath,backupBytes);
+    first.key.fill(0);
+
+    const second = await prepareEncryptedDatabase({userDataPath,safeStorage:fakeSafeStorage(),dialog:fakeDialog()});
+    assert.equal(second.migrationReceipt,null);
+    assert.equal(second.preMigrationBackupPath,null);
+    assert.equal(await fs.stat(legacyPath).then(s=>s.isFile()),true);
+    assert.equal(await verifyEncryptedDatabase(second.databasePath,second.key),true);
+    second.key.fill(0);
+  });
+});
+
 test("startup never reconstructs a missing signed migration receipt from a backup filename", async () => {
   await withTempDirectory(async userDataPath => {
     const legacyPath = path.join(userDataPath,"shekh-stock.sqlite");
