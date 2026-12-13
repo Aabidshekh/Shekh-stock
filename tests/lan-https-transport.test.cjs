@@ -30,7 +30,7 @@ test("LAN HTTPS transport verifies pinned TLS certificate before dispatching pai
    redeemPairingCode:async input=>({deviceCredential:"p".repeat(43),deviceId:"paired-new",locationId:"shop-1",label:input.label}),
    adapter:{async dispatch(envelope,credential){
     const key=credential+":"+envelope.requestId;
-    if(used.has(key))throw new Error("already received");
+    if(used.has(key)){const error=new Error("already received");error.code="LAN_REQUEST_REPLAY";throw error;}
     used.add(key);
     received.push({envelope,credential});
     return {ok:"from-host",locationId:"shop-1"};
