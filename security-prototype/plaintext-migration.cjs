@@ -66,16 +66,13 @@ function copyLogicalDatabase(sourceAndTarget) {
     "SELECT 1 AS found FROM plaintext.sqlite_master WHERE type='table' AND name='sqlite_sequence'"
   ).get();
   if (hasSequence) {
-    const upsertSequence = db.prepare(
-      "INSERT INTO main.sqlite_sequence(name, seq) VALUES (?, ?) " +
-      "ON CONFLICT(name) DO UPDATE SET seq = MAX(seq, excluded.seq)"
-    );
+    const insertSequence = db.prepare("INSERT INTO main.sqlite_sequence(name, seq) VALUES (?, ?)");
     for (const row of db.prepare("SELECT name, seq FROM plaintext.sqlite_sequence").all()) {
       const existing = db.prepare("SELECT seq FROM main.sqlite_sequence WHERE name = ?").get(row.name);
       if (existing) {
         db.prepare("UPDATE main.sqlite_sequence SET seq = MAX(seq, ?) WHERE name = ?").run(row.seq, row.name);
       } else {
-        upsertSequence.run(row.name, row.seq);
+        insertSequence.run(row.name, row.seq);
       }
     }
   }
