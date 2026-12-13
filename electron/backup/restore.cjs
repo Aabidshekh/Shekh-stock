@@ -50,7 +50,7 @@ async function restoreDatabaseFromBackup({
  if(source===activePath)throw new Error("The active database cannot be restored over itself.");
  const stamp=clock().toISOString().replace(/[:.]/g,"-");
  let effectiveSource=source,convertedLegacyBackupPath=null;
- if(verifyBackup(source)!==true){
+ if(await verifyBackup(source)!==true){
   if(!Buffer.isBuffer(key)||key.length!==32||!dialog||!(await hasPlaintextSQLiteHeader(source,fileSystem))){
    throw new Error("Selected backup failed SQLite integrity verification or encrypted-key verification.");
   }
@@ -73,7 +73,7 @@ async function restoreDatabaseFromBackup({
    key,
    fileSystem
   });
-  if(verifyBackup(convertedLegacyBackupPath)!==true)throw new Error("Converted encrypted backup failed verification.");
+  if(await verifyBackup(convertedLegacyBackupPath)!==true)throw new Error("Converted encrypted backup failed verification.");
   effectiveSource=convertedLegacyBackupPath;
  }
  const sourceVersion=inspectBackup(effectiveSource,{key,DatabaseProvider});
@@ -86,14 +86,14 @@ async function restoreDatabaseFromBackup({
  try{
   await fileSystem.mkdir(stagingDirectory,{recursive:true});
   await fileSystem.copyFile(effectiveSource,stagedPath);
-  if(verifyBackup(stagedPath)!==true)throw new Error("Staged backup failed SQLite integrity verification.");
+  if(await verifyBackup(stagedPath)!==true)throw new Error("Staged backup failed SQLite integrity verification.");
   const staged=open(stagingDirectory);
   try{staged.db.pragma("wal_checkpoint(TRUNCATE)");upgradedSchemaVersion=staged.schemaVersion;}finally{staged.close();}
-  if(verifyBackup(stagedPath)!==true)throw new Error("Upgraded restore candidate failed SQLite integrity verification.");
+  if(await verifyBackup(stagedPath)!==true)throw new Error("Upgraded restore candidate failed SQLite integrity verification.");
   await fileSystem.mkdir(backupDirectory,{recursive:true});
   preRestoreBackup=path.join(backupDirectory,"before-restore-"+stamp+".sqlite");
   await database.backup(preRestoreBackup);
-  if(verifyBackup(preRestoreBackup)!==true)throw new Error("Safety backup of the current database failed verification. Restore was stopped.");
+  if(await verifyBackup(preRestoreBackup)!==true)throw new Error("Safety backup of the current database failed verification. Restore was stopped.");
 
   journalRecord=await writeRestoreJournal({
    journalPath:activeJournalPath,
@@ -113,7 +113,7 @@ async function restoreDatabaseFromBackup({
   journalRecord=await updateRestoreJournal({journalPath:activeJournalPath,record:journalRecord,state:"original-moved",fileSystem});
   await fileSystem.rename(stagedPath,activePath);restoredInstalled=true;
   journalRecord=await updateRestoreJournal({journalPath:activeJournalPath,record:journalRecord,state:"new-installed",fileSystem});
-  if(verifyBackup(activePath)!==true)throw new Error("Restored database failed final integrity verification.");
+  if(await verifyBackup(activePath)!==true)throw new Error("Restored database failed final integrity verification.");
   await fileSystem.rm(replacedPath,{force:true});originalMoved=false;
   try { await fileSystem.rm(stagingDirectory,{recursive:true,force:true,maxRetries:10,retryDelay:100}); } catch {}
   await clearRestoreJournal({journalPath:activeJournalPath,fileSystem});
