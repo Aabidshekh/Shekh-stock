@@ -30,7 +30,7 @@ async function cleanupOrphanedBackupTemporaries(directory, fileSystem = fs) {
     throw error;
   }
   let removed = 0;
-  const temporaryName = /\\.sqlite(?:\\.partial){1,2}(?:-[0-9a-f-]{36})?$/i;
+  const temporaryName = /\.sqlite(?:\.partial){1,2}(?:-[0-9a-f-]{36})?$/i;
   for (const entry of entries) {
     if (!entry.isFile() || !temporaryName.test(entry.name)) continue;
     const filePath = path.join(directory, entry.name);
