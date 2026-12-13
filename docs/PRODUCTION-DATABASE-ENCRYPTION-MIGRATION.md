@@ -17,7 +17,7 @@
 - `electron/security/encrypted-sqlite.cjs` provides the SQLite3 Multiple Ciphers open, verify, backup and encrypted-file helpers.
 - `electron/security/database-key-store.cjs` stores the 256-bit database key through Electron asynchronous safeStorage (Windows DPAPI). It also supports re-protecting a key recovered with the owner recovery code.
 - `electron/security/recovery-key.cjs` wraps the database key under a separate high-entropy recovery code.
-- `electron/security/plaintext-migration.cjs` migrates logical schema and rows into an encrypted main database. It creates and keys the candidate before attaching the original plaintext source read-only (`mode=ro`), writes only to the encrypted main database, uses in-memory SQLite temp storage, preserves rowids/AUTOINCREMENT sequence values and SQLite metadata, and compares streaming per-table row-data digests before publishing the candidate.
+- `electron/security/plaintext-migration.cjs` migrates logical schema and rows into an encrypted main database. It creates and keys the candidate first, then opens the original plaintext source through a separate OS-level read-only SQLite connection. It uses no `ATTACH` and creates no plaintext staging database; it uses in-memory SQLite temp storage, preserves rowids/AUTOINCREMENT sequence values and SQLite metadata, and compares streaming per-table row-data digests before publishing the candidate.
 - Migration candidates are encrypted before the source is attached. Startup cleanup removes interrupted encrypted candidates and sidecars from both the database and backup directories; no additional plaintext staging database is created.
 - The migration receipt is HMAC-authenticated with the database key and binds the exact source digest and exact encrypted pre-migration backup digest. A missing/invalid receipt or altered backup disables automatic plaintext deletion; the app never reconstructs deletion approval from a filename alone.
 - Owner Settings offers plaintext database removal only after verifying the active encrypted database, exact encrypted backup bytes, signed receipt, unchanged source digest and absence of SQLite sidecars. A second owner confirmation is required. This is ordinary file deletion, not forensic SSD erasure.
@@ -35,7 +35,7 @@
 3. Ask the owner to approve conversion.
 4. Load/create the DPAPI-protected key and require the owner to confirm that the recovery code has been saved separately.
 5. Create a digest-named encrypted pre-migration backup. If the source bytes change, a different backup path is used; an existing backup is never silently overwritten.
-6. Create the encrypted active database by copying schema objects, rows, rowids and sequence high-water marks from the attached plaintext source.
+6. Create the encrypted active database by streaming schema objects, rows, rowids and sequence high-water marks from a separate OS read-only source connection.
 7. Verify the encrypted candidate with the key, `quick_check`, foreign-key checks, schema comparison and row-count comparison before publishing it.
 8. Open the encrypted database and apply any outstanding schema migrations.
 9. Keep the original plaintext file unchanged for rollback. The app informs the owner where it remains; remove it only after owner acceptance and a verified separate backup.
