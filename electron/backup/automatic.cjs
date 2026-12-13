@@ -1,7 +1,7 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
-const Database = require("better-sqlite3");
+const Database = require("better-sqlite3-multiple-ciphers");
 
 const BACKUP_NAME = /^automatic-[0-9]{4}-[0-9]{2}-[0-9]{2}[.]sqlite$/;
 const INDIA_OFFSET_MINUTES = 330;
