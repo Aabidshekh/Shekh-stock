@@ -130,6 +130,8 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
     const safetyBackupVerified = typeof record.preRestoreBackupPath === "string" &&
       await verifyEncryptedDatabase(record.preRestoreBackupPath, key) === true;
     if (replacedExists && safetyBackupVerified) await fileSystem.unlink(paths.replacedPath);
+    const failedPath = paths.activePath + ".failed-restore-" + record.restoreId;
+    try { await fileSystem.unlink(failedPath); } catch (error) { if (error.code !== "ENOENT") throw error; }
     await cleanupStaging(paths.stagingDirectory, fileSystem);
     await clearRestoreJournal({ journalPath, fileSystem });
     return {
