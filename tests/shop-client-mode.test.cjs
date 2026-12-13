@@ -16,7 +16,9 @@ test("shop client mode is resolved before any local database migration or creati
 
 test("shop client IPC has no local database fallback and allows only the LAN command allowlist",()=>{
  assert.match(main,/if\(!LAN_CLIENT_COMMANDS\.has\(channel\)\)throw new Error/);
- assert.match(main,/return lanClient\.dispatch\(createLanRequest\(channel,input\)\)/);
+ assert.match(main,/shopClientBootstrap\.createRequest\(channel,input\)/);
+ assert.match(main,/lanClient\.dispatch\(request\)/);
+ assert.match(main,/shopClientBootstrap\.completeRequest\(request\.requestId\)/);
  assert.match(main,/if\(channel==="app:status"\)return \{databaseReady:true,schemaVersion:32,ownerSetupRequired:false,shopClientMode:true\}/);
 });
 
