@@ -374,6 +374,13 @@ async function prepareEncryptedDatabase({
         key, recoveryRecordPath, confirmationPath:recoveryConfirmationPath, dialog, fileSystem, clock
       });
       const migrationReceipt = await loadMigrationReceipt();
+      if (legacyExists && !migrationReceipt) {
+        throw new Error(
+          "Both encrypted and plaintext databases exist, but their migration relationship could not be verified. " +
+          "To protect your stock, IMEI and sales data, startup has stopped without changing either database. " +
+          "Keep both files and restore only after a verified comparison."
+        );
+      }
       return {
         key,
         databasePath:encryptedDatabasePath,
