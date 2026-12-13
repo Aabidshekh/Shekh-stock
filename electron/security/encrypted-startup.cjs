@@ -136,6 +136,23 @@ async function ensureRecoveryCode({ key, recoveryRecordPath, confirmationPath, d
   }
 }
 
+function signMigrationReceipt(receipt, key) {
+  const payload = { ...receipt };
+  delete payload.mac;
+  const mac = crypto.createHmac("sha256", key).update(JSON.stringify(payload)).digest("hex");
+  return { ...payload, mac };
+}
+
+function verifyMigrationReceipt(receipt, key) {
+  if (!receipt || !Buffer.isBuffer(key) || key.length !== 32 ||
+      typeof receipt.mac !== "string" || !/^[a-f0-9]{64}$/i.test(receipt.mac)) return false;
+  const payload = { ...receipt };
+  delete payload.mac;
+  const expected = crypto.createHmac("sha256", key).update(JSON.stringify(payload)).digest();
+  const supplied = Buffer.from(receipt.mac, "hex");
+  return supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
+}
+
 async function recoverDatabaseKey({ encryptedDatabasePath, additionalDatabasePaths = [], recoveryRecordPath, keyStore, dialog, fileSystem = fs }) {
   const record = await readJson(recoveryRecordPath, fileSystem);
   if (!record) throw new Error("The protected database key is missing and no recovery record exists. The encrypted database was left untouched.");
@@ -223,7 +240,8 @@ async function prepareEncryptedDatabase({
     if (!legacyExists) return null;
     try {
       const receipt = await readJson(migrationReceiptPath, fileSystem);
-      if (receipt.version === 1 &&
+      if (verifyMigrationReceipt(receipt, key) &&
+          receipt.version === 1 &&
           receipt.legacyDatabasePath === legacyDatabasePath &&
           receipt.encryptedDatabasePath === encryptedDatabasePath &&
           typeof receipt.sourceSha256 === "string" &&
@@ -256,8 +274,9 @@ async function prepareEncryptedDatabase({
       migratedAt:clock().toISOString(),
       legacyRemovedAt:null
     };
-    await writeJsonAtomically(migrationReceiptPath, receipt, fileSystem);
-    return receipt;
+    const signedReceipt = signMigrationReceipt(receipt, key);
+    await writeJsonAtomically(migrationReceiptPath, signedReceipt, fileSystem);
+    return signedReceipt;
   }
 
   let key;
@@ -406,14 +425,15 @@ async function prepareEncryptedDatabase({
         migratedAt:clock().toISOString(),
         legacyRemovedAt:null
       };
-      await writeJsonAtomically(migrationReceiptPath, migrationReceipt, fileSystem);
+      const signedMigrationReceipt = signMigrationReceipt(migrationReceipt, key);
+      await writeJsonAtomically(migrationReceiptPath, signedMigrationReceipt, fileSystem);
       return {
         key,
         databasePath:encryptedDatabasePath,
         legacyPlaintextPath:legacyDatabasePath,
         preMigrationBackupPath,
         migrationPreview:preview,
-        migrationReceipt,
+        migrationReceipt:signedMigrationReceipt,
         sourceSha256:sourceDigest,
         restoreRecovery:restoreRecoveryResult
       };
