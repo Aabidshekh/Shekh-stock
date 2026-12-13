@@ -28,7 +28,7 @@ async function hasPlaintextSQLiteHeader(filePath, fileSystem = fs) {
     handle = await fileSystem.open(filePath, "r");
     const header = Buffer.alloc(16);
     const result = await handle.read(header, 0, 16, 0);
-    return result.bytesRead === 16 && header.toString("binary") === "SQLite format 3\\0";
+    return result.bytesRead === 16 && header.toString("binary") === "SQLite format 3\0";
   } catch (error) {
     if (error.code === "ENOENT") return false;
     throw error;
