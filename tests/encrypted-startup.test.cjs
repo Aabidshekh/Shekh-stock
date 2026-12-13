@@ -78,6 +78,14 @@ test("legacy plaintext migration creates encrypted backup and active DB while pr
     const legacyPath = path.join(userDataPath, "shekh-stock.sqlite");
     const legacy = openDatabase(userDataPath);
     legacy.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("legacy-proof", "keep-this");
+    legacy.db.exec(
+      "CREATE TABLE migration_digest_probe (id INTEGER PRIMARY KEY AUTOINCREMENT, text_value TEXT, blob_value BLOB, integer_value INTEGER, real_value REAL, nullable_value TEXT);" +
+      "INSERT INTO migration_digest_probe(text_value,blob_value,integer_value,real_value,nullable_value) VALUES ('हिंदी',X'0001FF',9223372036854770000,1.25,NULL);" +
+      "CREATE TABLE migration_without_rowid_probe (key_a TEXT, key_b INTEGER, payload BLOB, PRIMARY KEY(key_a,key_b)) WITHOUT ROWID;" +
+      "INSERT INTO migration_without_rowid_probe VALUES ('alpha',7,X'00FF');" +
+      "CREATE TABLE migration_generated_probe (base_value INTEGER, doubled_value INTEGER GENERATED ALWAYS AS (base_value * 2) STORED);" +
+      "INSERT INTO migration_generated_probe(base_value) VALUES (21);"
+    );
     legacy.db.pragma("wal_checkpoint(TRUNCATE)");
     legacy.db.pragma("journal_mode = DELETE");
     legacy.close();
@@ -102,6 +110,16 @@ test("legacy plaintext migration creates encrypted backup and active DB while pr
 
     const opened = openEncryptedDatabase(userDataPath, { key:prepared.key, databasePath:prepared.databasePath });
     assert.equal(opened.db.prepare("SELECT value FROM app_kv WHERE key='legacy-proof'").get().value, "keep-this");
+    assert.deepEqual(opened.db.prepare("SELECT text_value,blob_value,integer_value,real_value,nullable_value FROM migration_digest_probe").get(), {
+      text_value:"हिंदी",
+      blob_value:Buffer.from([0,1,255]),
+      integer_value:9223372036854770000,
+      real_value:1.25,
+      nullable_value:null
+    });
+    assert.equal(opened.db.prepare("SELECT key_a,key_b,hex(payload) AS payload FROM migration_without_rowid_probe").get().payload,"00FF");
+    assert.equal(opened.db.prepare("SELECT base_value,doubled_value FROM migration_generated_probe").get().doubled_value,42);
+    assert.equal(opened.db.prepare("SELECT seq FROM sqlite_sequence WHERE name='migration_digest_probe'").get().seq,1);
     opened.close();
     prepared.key.fill(0);
   });
