@@ -197,20 +197,20 @@ function registerHandlers() {
       receipt.encryptedDatabasePath === database?.databasePath &&
       typeof receipt.sourceSha256 === "string" &&
       typeof receipt.preMigrationBackupPath === "string" &&
-      typeof receipt.preMigrationBackupSha256 === "string");
-    let backupVerified = false;
+      typeof receipt.preMigrationBackupSha256 === "string" &&
+      /^[a-f0-9]{64}$/i.test(receipt.preMigrationBackupSha256));
+    let backupExists = false;
     if (receiptMatches) {
-      try {
-        backupVerified = (await fs.stat(receipt.preMigrationBackupPath)).isFile() &&
-          await sha256File(receipt.preMigrationBackupPath) === receipt.preMigrationBackupSha256 &&
-          verifyEncryptedDatabase(receipt.preMigrationBackupPath,databaseKey) === true;
-      } catch (error) { if (error.code !== "ENOENT") throw error; }
+      try { backupExists = (await fs.stat(receipt.preMigrationBackupPath)).isFile(); }
+      catch (error) { if (error.code !== "ENOENT") throw error; }
     }
     return {
       encryptedDatabaseOpen:database?.encrypted === true && database.db.open === true &&
         Buffer.isBuffer(databaseKey) && databaseKey.length === 32,
       legacyPlaintextExists:legacyExists,
-      legacyPlaintextRemovalAvailable:legacyExists && receiptMatches && backupVerified
+      // Keep status checks cheap for multi-GB databases. The deletion handler
+      // re-hashes and fully verifies the backup immediately before deletion.
+      legacyPlaintextRemovalAvailable:legacyExists && receiptMatches && backupExists
     };
   });
 
