@@ -29,6 +29,7 @@ Numbered migrations add:
 - Persistent login throttling state, including failed-attempt counts and temporary lock expiry (schema v29).
 - Sale request fingerprints used to detect duplicate or altered retries independently of the sale idempotency key (schema v30).
 - One-time shop-device pairing codes and paired-device records with hashed credentials, last-seen timestamps and revocation metadata (schema v31).
+- Persistent per-device LAN request IDs and SHA-256 request fingerprints, rejecting duplicate request IDs across host restarts (schema v32).
 
 Quantities are stored as numeric values with application-level whole-unit validation for the current phone/accessory inventory workflows. Currency values are stored as integer minor units (paise) to avoid floating-point currency errors.
 
