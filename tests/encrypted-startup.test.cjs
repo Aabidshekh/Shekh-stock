@@ -204,8 +204,9 @@ test("startup refuses legacy cleanup when the signed encrypted backup bytes have
     first.key.fill(0);
 
     const second = await prepareEncryptedDatabase({userDataPath,safeStorage:fakeSafeStorage(),dialog:fakeDialog()});
-    assert.equal(second.migrationReceipt,null);
-    assert.equal(second.preMigrationBackupPath,null);
+    assert.equal(verifyMigrationReceipt(second.migrationReceipt,second.key),true);
+    assert.equal(second.migrationReceipt.legacyDatabasePath,legacyPath);
+    assert.equal(await fs.stat(second.migrationReceipt.preMigrationBackupPath).then(s=>s.isFile()),true);
     assert.equal(await fs.stat(legacyPath).then(s=>s.isFile()),true);
     assert.equal(await verifyEncryptedDatabase(second.databasePath,second.key),true);
     second.key.fill(0);
@@ -245,7 +246,7 @@ test("disk-full during encrypted database copy removes the partial candidate and
   });
 });
 
-test("startup never reconstructs a missing signed migration receipt from a backup filename", async () => {
+test("startup reconstructs a missing migration receipt only after matching both databases", async () => {
   await withTempDirectory(async userDataPath => {
     const legacyPath = path.join(userDataPath,"shekh-stock.sqlite");
     const legacy = openDatabase(userDataPath);
@@ -269,6 +270,33 @@ test("startup never reconstructs a missing signed migration receipt from a backu
   });
 });
 
+
+test("startup stops when the migration receipt is missing and the two databases differ", async () => {
+  await withTempDirectory(async userDataPath => {
+    const legacyPath = path.join(userDataPath,"shekh-stock.sqlite");
+    const legacy = openDatabase(userDataPath);
+    legacy.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("original-proof","original");
+    legacy.db.pragma("wal_checkpoint(TRUNCATE)");
+    legacy.db.pragma("journal_mode = DELETE");
+    legacy.close();
+
+    const first = await prepareEncryptedDatabase({userDataPath,safeStorage:fakeSafeStorage(),dialog:fakeDialog({responses:[0,0]})});
+    const encrypted = openEncryptedDatabase(userDataPath,{key:first.key,databasePath:first.databasePath});
+    encrypted.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("encrypted-only-proof","newer-data");
+    encrypted.db.pragma("wal_checkpoint(TRUNCATE)");
+    encrypted.db.pragma("journal_mode = DELETE");
+    encrypted.close();
+    first.key.fill(0);
+    await fs.unlink(path.join(userDataPath,"security","database-encryption-migration.json"));
+
+    await assert.rejects(
+      prepareEncryptedDatabase({userDataPath,safeStorage:fakeSafeStorage(),dialog:fakeDialog()}),
+      /migration relationship could not be verified/
+    );
+    assert.equal(await fs.stat(legacyPath).then(s=>s.isFile()),true);
+    assert.equal(await fs.stat(path.join(userDataPath,"shekh-stock.encrypted.sqlite")).then(s=>s.isFile()),true);
+  });
+});
 
 test("corrupted recovery record is not overwritten unless the owner confirms a replacement code", async () => {
   await withTempDirectory(async userDataPath => {
