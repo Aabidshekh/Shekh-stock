@@ -76,6 +76,8 @@ test("legacy plaintext migration creates encrypted backup and active DB while pr
     const legacyPath = path.join(userDataPath, "shekh-stock.sqlite");
     const legacy = openDatabase(userDataPath);
     legacy.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("legacy-proof", "keep-this");
+    legacy.db.pragma("wal_checkpoint(TRUNCATE)");
+    legacy.db.pragma("journal_mode = DELETE");
     legacy.close();
     const originalBytes = await fs.readFile(legacyPath);
     const dialog = fakeDialog({ responses:[0,0] });
