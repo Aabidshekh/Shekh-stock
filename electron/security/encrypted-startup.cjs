@@ -249,6 +249,8 @@ async function prepareEncryptedDatabase({
           /^[a-f0-9]{64}$/i.test(receipt.sourceSha256) &&
           typeof receipt.preMigrationBackupPath === "string" &&
           path.isAbsolute(receipt.preMigrationBackupPath) &&
+          typeof receipt.preMigrationBackupSha256 === "string" &&
+          /^[a-f0-9]{64}$/i.test(receipt.preMigrationBackupSha256) &&
           await verifyEncryptedDatabase(receipt.preMigrationBackupPath, key) === true) {
         return receipt;
       }
@@ -261,11 +263,13 @@ async function prepareEncryptedDatabase({
     if (await verifyEncryptedDatabase(preMigrationBackupPath, key) !== true) return null;
     const preview = await inspectPlaintextDatabase(legacyDatabasePath, { fileSystem });
     const sourceStat = await fileSystem.stat(legacyDatabasePath);
+    const preMigrationBackupSha256 = await sha256File(preMigrationBackupPath);
     const receipt = {
       version:1,
       legacyDatabasePath,
       encryptedDatabasePath,
       preMigrationBackupPath,
+      preMigrationBackupSha256,
       sourceSha256:sourceDigest,
       sourceSizeBytes:sourceStat.size,
       sourceMtimeMs:sourceStat.mtimeMs,
@@ -412,11 +416,13 @@ async function prepareEncryptedDatabase({
         throw new Error("Encrypted migration output failed final verification. The original plaintext database remains untouched.");
       }
       const sourceStat = await fileSystem.stat(legacyDatabasePath);
+      const preMigrationBackupSha256 = await sha256File(preMigrationBackupPath);
       const migrationReceipt = {
         version:1,
         legacyDatabasePath,
         encryptedDatabasePath,
         preMigrationBackupPath,
+        preMigrationBackupSha256,
         sourceSha256:sourceDigest,
         sourceSizeBytes:sourceStat.size,
         sourceMtimeMs:sourceStat.mtimeMs,
