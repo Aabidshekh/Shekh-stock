@@ -1,8 +1,7 @@
 const fs=require("node:fs/promises");
 const path=require("node:path");
 const {randomUUID}=require("node:crypto");
-const Database=require("better-sqlite3");
-const CipherDatabase=require("better-sqlite3-multiple-ciphers");
+const Database=require("better-sqlite3-multiple-ciphers");
 const {CIPHER}=require("../security/encrypted-sqlite.cjs");
 const {openDatabase}=require("../database/database.cjs");
 const {verifySQLiteBackup}=require("./automatic.cjs");
@@ -10,7 +9,7 @@ const {writeRestoreJournal,updateRestoreJournal,clearRestoreJournal}=require("..
 function inspectBackup(filePath,{key,DatabaseProvider}={}){
  let db;
  try{
-  const Provider=DatabaseProvider||(key?CipherDatabase:Database);
+  const Provider=DatabaseProvider||Database;
   db=new Provider(filePath,{readonly:true,fileMustExist:true});
   if(key){db.pragma(`cipher = '${CIPHER}'`);db.key(key);db.prepare("SELECT name FROM sqlite_master LIMIT 1").all();}
   const table=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='schema_migrations'").get();
