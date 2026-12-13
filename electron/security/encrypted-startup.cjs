@@ -1,5 +1,5 @@
 const fs = require("node:fs/promises");
-const { existsSync } = require("node:fs");
+const { existsSync, createReadStream } = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const PlainDatabase = require("better-sqlite3");
@@ -48,6 +48,12 @@ async function readJson(filePath, fileSystem = fs) {
     if (error.code === "ENOENT") return null;
     throw new Error("Security recovery record is unreadable or corrupt: " + error.message);
   }
+}
+
+async function sha256File(filePath) {
+  const hash = crypto.createHash("sha256");
+  for await (const chunk of createReadStream(filePath)) hash.update(chunk);
+  return hash.digest("hex");
 }
 
 async function inspectPlaintextDatabase(filePath, { fileSystem = fs } = {}) {
@@ -165,10 +171,8 @@ async function prepareEncryptedDatabase({
     if (typeof value !== "string" || !path.isAbsolute(value)) throw new Error("Encrypted database paths must be absolute.");
   }
 
-  const preMigrationBackupPath = path.join(backupDirectory, "pre-encryption-legacy.sqlite");
   await cleanupOrphanedMigrationStaging({ destinationPath:encryptedDatabasePath, fileSystem });
   await cleanupOrphanedMigrationStaging({ destinationPath:legacyDatabasePath, fileSystem });
-  await cleanupOrphanedMigrationStaging({ destinationPath:preMigrationBackupPath, fileSystem });
 
   const encryptedExists = await fileExists(encryptedDatabasePath, fileSystem);
   const legacyExists = await fileExists(legacyDatabasePath, fileSystem);
@@ -239,6 +243,12 @@ async function prepareEncryptedDatabase({
         key, recoveryRecordPath, confirmationPath:recoveryConfirmationPath, dialog, fileSystem, clock
       });
       await fileSystem.mkdir(backupDirectory, { recursive:true });
+      const sourceDigest = await sha256File(legacyDatabasePath);
+      const preMigrationBackupPath = path.join(
+        backupDirectory,
+        "pre-encryption-legacy-" + sourceDigest.slice(0, 20) + ".sqlite"
+      );
+      await cleanupOrphanedMigrationStaging({ destinationPath:preMigrationBackupPath, fileSystem });
       if (await fileExists(preMigrationBackupPath, fileSystem)) {
         if (await verifyEncryptedDatabase(preMigrationBackupPath, key) !== true) {
           throw new Error("The existing pre-encryption backup path is occupied by an invalid file. It was not overwritten.");
@@ -265,7 +275,8 @@ async function prepareEncryptedDatabase({
         databasePath:encryptedDatabasePath,
         legacyPlaintextPath:legacyDatabasePath,
         preMigrationBackupPath,
-        migrationPreview:preview
+        migrationPreview:preview,
+        sourceSha256:sourceDigest
       };
     }
 
