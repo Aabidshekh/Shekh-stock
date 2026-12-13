@@ -6,7 +6,7 @@ const PlainDatabase = require("better-sqlite3");
 const { createDatabaseKeyStore } = require("./database-key-store.cjs");
 const { wrapDatabaseKey, unwrapDatabaseKey } = require("./recovery-key.cjs");
 const { verifyEncryptedDatabase } = require("./encrypted-sqlite.cjs");
-const { encryptPlaintextDatabaseCopy, cleanupOrphanedMigrationStaging } = require("./plaintext-migration.cjs");
+const { encryptPlaintextDatabaseCopy, copyEncryptedDatabaseAtomically, cleanupOrphanedMigrationStaging } = require("./plaintext-migration.cjs");
 const { recoverInterruptedRestore, validateRestoreJournal } = require("./restore-recovery.cjs");
 
 const SQLITE_HEADER = "SQLite format 3\0";
@@ -332,8 +332,8 @@ async function prepareEncryptedDatabase({
           fileSystem
         });
       }
-      await encryptPlaintextDatabaseCopy({
-        sourcePath:legacyDatabasePath,
+      await copyEncryptedDatabaseAtomically({
+        sourcePath:preMigrationBackupPath,
         destinationPath:encryptedDatabasePath,
         key,
         fileSystem
