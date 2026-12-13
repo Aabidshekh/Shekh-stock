@@ -1,0 +1,145 @@
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const test = require("node:test");
+const { openEncryptedDatabase } = require("../electron/database/database.cjs");
+const { writeRestoreJournal, recoverInterruptedRestore } = require("../electron/security/restore-recovery.cjs");
+
+async function withTempDirectory(fn) {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-restore-recovery-"));
+  try { return await fn(directory); }
+  finally { await fs.rm(directory, { recursive:true, force:true, maxRetries:10, retryDelay:100 }); }
+}
+
+function journalPaths(directory, activePath, restoreId = crypto.randomUUID()) {
+  const stagingDirectory = path.join(directory, ".shekh-stock-restore-" + restoreId);
+  return {
+    restoreId,
+    activePath,
+    stagingDirectory,
+    stagedPath:path.join(stagingDirectory, path.basename(activePath)),
+    replacedPath:activePath + ".replaced-" + restoreId,
+    journalPath:path.join(directory, "security", "restore-journal.json")
+  };
+}
+
+function createEncryptedDatabase(directory, databasePath, key, value) {
+  const opened = openEncryptedDatabase(directory, { key, databasePath });
+  opened.db.prepare("INSERT OR REPLACE INTO app_kv(key,value) VALUES (?,?)").run("restore-journal-proof", value);
+  opened.db.pragma("wal_checkpoint(TRUNCATE)");
+  opened.db.pragma("journal_mode = DELETE");
+  opened.close();
+}
+
+function readValue(directory, databasePath, key) {
+  const opened = openEncryptedDatabase(directory, { key, databasePath });
+  const value = opened.db.prepare("SELECT value FROM app_kv WHERE key='restore-journal-proof'").get().value;
+  opened.close();
+  return value;
+}
+
+async function writeJournal(paths, state) {
+  await fs.mkdir(paths.stagingDirectory, { recursive:true });
+  await writeRestoreJournal({ ...paths, state });
+}
+
+test("restore startup recovery rolls back a crash between moving original and installing replacement", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const activePath = path.join(directory, "shekh-stock.encrypted.sqlite");
+    createEncryptedDatabase(directory, activePath, key, "original");
+    const paths = journalPaths(directory, activePath);
+    await fs.rename(activePath, paths.replacedPath);
+    await fs.copyFile(paths.replacedPath, paths.stagedPath);
+    await writeJournal(paths, "original-moved");
+
+    const preKey = await recoverInterruptedRestore({
+      activeDatabasePath:activePath,
+      journalPath:paths.journalPath
+    });
+    assert.equal(preKey.pending, true);
+    assert.equal(await fs.stat(activePath).then(s=>s.isFile()), true);
+    assert.equal(await fs.stat(paths.replacedPath).then(s=>s.isFile()), true);
+
+    const recovered = await recoverInterruptedRestore({
+      activeDatabasePath:activePath,
+      journalPath:paths.journalPath,
+      key
+    });
+    assert.equal(recovered.action, "completed");
+    assert.equal(readValue(directory, activePath, key), "original");
+    await assert.rejects(fs.access(paths.journalPath));
+    key.fill(0);
+  });
+});
+
+test("restore startup recovery accepts a verified new database after installation", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const activePath = path.join(directory, "shekh-stock.encrypted.sqlite");
+    const paths = journalPaths(directory, activePath);
+    createEncryptedDatabase(directory, paths.replacedPath, key, "original");
+    createEncryptedDatabase(directory, paths.stagedPath, key, "restored");
+    await fs.copyFile(paths.stagedPath, activePath);
+    await writeJournal(paths, "new-installed");
+
+    const recovered = await recoverInterruptedRestore({
+      activeDatabasePath:activePath,
+      journalPath:paths.journalPath,
+      key
+    });
+    assert.equal(recovered.action, "completed");
+    assert.equal(readValue(directory, activePath, key), "restored");
+    await assert.rejects(fs.access(paths.replacedPath));
+    await assert.rejects(fs.access(paths.journalPath));
+    key.fill(0);
+  });
+});
+
+test("restore startup recovery rolls back an invalid installed candidate to the verified original", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const activePath = path.join(directory, "shekh-stock.encrypted.sqlite");
+    const paths = journalPaths(directory, activePath);
+    await fs.writeFile(activePath, "corrupt candidate");
+    createEncryptedDatabase(directory, paths.replacedPath, key, "original");
+    createEncryptedDatabase(directory, paths.stagedPath, key, "restored");
+    await writeJournal(paths, "new-installed");
+
+    const recovered = await recoverInterruptedRestore({
+      activeDatabasePath:activePath,
+      journalPath:paths.journalPath,
+      key
+    });
+    assert.equal(recovered.action, "rolled-back");
+    assert.equal(readValue(directory, activePath, key), "original");
+    await assert.rejects(fs.access(paths.journalPath));
+    key.fill(0);
+  });
+});
+
+test("restore startup recovery installs a verified staged backup if the active and replaced files are unusable", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const activePath = path.join(directory, "shekh-stock.encrypted.sqlite");
+    const paths = journalPaths(directory, activePath);
+    await fs.writeFile(activePath, "corrupt active");
+    await fs.writeFile(paths.replacedPath, "corrupt original");
+    createEncryptedDatabase(directory, paths.stagedPath, key, "verified-staged");
+    await writeJournal(paths, "new-installed");
+
+    const recovered = await recoverInterruptedRestore({
+      activeDatabasePath:activePath,
+      journalPath:paths.journalPath,
+      key
+    });
+    assert.equal(recovered.action, "completed");
+    assert.equal(recovered.preservedUnverifiedOriginal, paths.replacedPath);
+    assert.equal(readValue(directory, activePath, key), "verified-staged");
+    assert.equal(await fs.readFile(paths.replacedPath, "utf8"), "corrupt original");
+    await assert.rejects(fs.access(paths.journalPath));
+    key.fill(0);
+  });
+});
