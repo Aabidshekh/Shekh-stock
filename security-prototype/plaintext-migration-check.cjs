@@ -4,6 +4,7 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
+const { fork } = require("node:child_process");
 const PlainDatabase = require("better-sqlite3");
 const { openEncrypted, verifyEncryptedDatabase } = require("./encrypted-backup.cjs");
 const { encryptPlaintextDatabaseCopy, cleanupOrphanedMigrationStaging } = require("./plaintext-migration.cjs");
@@ -158,6 +159,76 @@ test("interrupted migration removes staging file and leaves source untouched", a
   });
 });
 
+
+
+test("hard process interruption leaves only an encrypted candidate that startup cleanup removes", async () => {
+  await withTempDirectory(async directory => {
+    const sourcePath = path.join(directory, "existing-plaintext.sqlite");
+    const destinationPath = path.join(directory, "encrypted", "shekh-stock.sqlite");
+    const key = crypto.randomBytes(32);
+    const source = createPlainDatabase(sourcePath);
+    source.close();
+    const sourceBefore = await fs.readFile(sourcePath);
+    await fs.mkdir(path.dirname(destinationPath), { recursive:true });
+
+    const workerPath = path.join(directory, "migration-crash-worker.cjs");
+    const migrationModule = require.resolve("./plaintext-migration.cjs");
+    const workerSource = `
+      const { encryptPlaintextDatabaseCopy } = require(${JSON.stringify(migrationModule)});
+      encryptPlaintextDatabaseCopy({
+        sourcePath: process.argv[2],
+        destinationPath: process.argv[3],
+        key: Buffer.from(process.argv[4], "hex"),
+        onEncryptedCandidateReady: async ({ candidatePath }) => {
+          process.send({ candidatePath });
+          await new Promise(() => {});
+        }
+      }).catch(error => {
+        if (process.send) process.send({ error: error.message });
+        process.exitCode = 1;
+      });
+    `;
+    await fs.writeFile(workerPath, workerSource, "utf8");
+
+    const child = fork(workerPath, [sourcePath, destinationPath, key.toString("hex")], {
+      stdio:["ignore","ignore","ignore","ipc"]
+    });
+    const candidatePath = await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        child.kill("SIGKILL");
+        reject(new Error("Migration crash worker did not reach the encrypted-candidate checkpoint."));
+      }, 15000);
+      child.once("error", error => { clearTimeout(timeout); reject(error); });
+      child.on("message", message => {
+        if (message?.candidatePath) {
+          clearTimeout(timeout);
+          resolve(message.candidatePath);
+        } else if (message?.error) {
+          clearTimeout(timeout);
+          reject(new Error(message.error));
+        }
+      });
+      child.once("exit", code => {
+        if (code !== null) {
+          clearTimeout(timeout);
+          reject(new Error("Migration worker exited before reaching the encrypted-candidate checkpoint."));
+        }
+      });
+    });
+
+    const candidateBytes = await fs.readFile(candidatePath);
+    assert.notEqual(candidateBytes.subarray(0,16).toString("binary"), "SQLite format 3\\0");
+    child.kill("SIGKILL");
+    await new Promise(resolve => child.once("exit", resolve));
+
+    const removed = await cleanupOrphanedMigrationStaging({ destinationPath });
+    assert.equal(removed, 1);
+    await assert.rejects(fs.access(candidatePath));
+    assert.deepEqual(await fs.readFile(sourcePath), sourceBefore);
+    assert.equal((await fs.readdir(directory)).includes("existing-plaintext.sqlite"), true);
+    key.fill(0);
+  });
+});
 
 test("startup cleanup removes recognized legacy plaintext staging files and encrypted migration candidates", async () => {
   await withTempDirectory(async directory => {
