@@ -115,9 +115,12 @@ function copyLogicalDatabase(sourceDb, targetDb) {
     if (columns.length === 0) continue;
     const withoutRowid = /\\bWITHOUT\\s+ROWID\\b/i.test(table.sql);
     const primaryKeys = info.filter(column => Number(column.pk) > 0);
+    const primaryKeyIndexes = sourceDb.pragma("index_list(" + quoteSqlString(table.name) + ")")
+      .filter(index => index.origin === "pk");
     const integerPrimaryKeyAlias = !withoutRowid &&
       primaryKeys.length === 1 &&
-      String(primaryKeys[0].type).trim().toUpperCase() === "INTEGER";
+      String(primaryKeys[0].type).trim().toUpperCase() === "INTEGER" &&
+      primaryKeyIndexes.length === 0;
     const rowidAlias = withoutRowid || integerPrimaryKeyAlias
       ? null
       : ["_rowid_","rowid","oid"].find(alias => !columns.some(name => name.toLowerCase() === alias));
