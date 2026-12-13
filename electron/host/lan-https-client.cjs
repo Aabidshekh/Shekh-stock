@@ -76,7 +76,11 @@ function createLanClient({baseUrl,fingerprint,deviceCredential,timeoutMs=15_000,
           try{parsed=JSON.parse(Buffer.concat(chunks).toString("utf8"));}
           catch{return finish(new Error("The shop host returned an invalid response."));}
           if(response.statusCode<200||response.statusCode>=300||parsed.ok!==true){
-            return finish(new Error(typeof parsed.error==="string"?parsed.error:"The shop host rejected the request."));
+            const error=new Error(typeof parsed.error==="string"?parsed.error:"The shop host rejected the request.");
+            if(response.statusCode===409)error.code="LAN_REQUEST_REPLAY";
+            else if(response.statusCode===400)error.code="LAN_COMMAND_REJECTED";
+            else if(response.statusCode===401)error.code="LAN_DEVICE_UNAUTHORIZED";
+            return finish(error);
           }
           if(parsed.requestId!==envelope.requestId)return finish(new Error("The shop host response did not match the request."));
           finish(null,parsed.result);
