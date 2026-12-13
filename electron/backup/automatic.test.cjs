@@ -4,7 +4,27 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const Database = require("better-sqlite3-multiple-ciphers");
-const { createAutomaticBackupService, verifySQLiteBackup, quarantineLegacyPlaintextBackups } = require("./automatic.cjs");
+const { createAutomaticBackupService, verifySQLiteBackup, quarantineLegacyPlaintextBackups, cleanupOrphanedBackupTemporaries } = require("./automatic.cjs");
+
+test("startup cleanup removes orphaned encrypted backup temporary files and SQLite sidecars", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(),"shekh-stock-backup-temp-cleanup-"));
+  const id = require("node:crypto").randomUUID();
+  const candidate = path.join(directory,"automatic-2026-12-14.sqlite.partial.partial-"+id);
+  const unrelated = path.join(directory,"manual-backup.sqlite");
+  try {
+    await fs.writeFile(candidate,"partial encrypted bytes");
+    await fs.writeFile(candidate+"-journal","encrypted journal");
+    await fs.writeFile(candidate+"-wal","encrypted wal");
+    await fs.writeFile(unrelated,"keep user backup");
+    assert.equal(await cleanupOrphanedBackupTemporaries(directory),1);
+    await assert.rejects(fs.access(candidate));
+    await assert.rejects(fs.access(candidate+"-journal"));
+    await assert.rejects(fs.access(candidate+"-wal"));
+    assert.equal(await fs.readFile(unrelated,"utf8"),"keep user backup");
+  } finally {
+    await fs.rm(directory,{recursive:true,force:true});
+  }
+});
 
 test("automatic backup creates one daily snapshot and prunes old snapshots", async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-"));
