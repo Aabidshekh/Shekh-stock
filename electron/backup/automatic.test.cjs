@@ -296,7 +296,7 @@ test("automatic backup quarantines legacy plaintext snapshots instead of silentl
   const legacyPath = path.join(directory,"automatic-2026-11-20.sqlite");
   const database = { backup: async target => fs.writeFile(target,"new-encrypted-backup") };
   try {
-    await fs.writeFile(legacyPath,Buffer.from("SQLite format 3\\0","binary"));
+    await fs.writeFile(legacyPath,Buffer.from("SQLite format 3\0","binary"));
     const service = createAutomaticBackupService({
       database,
       backupDirectory:directory,
@@ -307,7 +307,7 @@ test("automatic backup quarantines legacy plaintext snapshots instead of silentl
     const result = await service.runIfDue();
     assert.equal(result.skipped,false);
     assert.equal(result.legacyPlaintextQuarantined.length,1);
-    assert.match(result.legacyPlaintextQuarantined[0],/\\.legacy-plaintext-/);
+    assert.match(result.legacyPlaintextQuarantined[0],/\.legacy-plaintext-/);
     assert.equal(await fs.stat(result.legacyPlaintextQuarantined[0]).then(s=>s.isFile()),true);
     await assert.rejects(fs.access(legacyPath));
     assert.equal((await service.getStatus()).legacyPlaintextBackupCount,1);
