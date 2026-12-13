@@ -65,6 +65,17 @@ function createDatabaseKeyStore({
     }
   }
 
+  async function save(key) {
+    if (!Buffer.isBuffer(key) || key.length !== KEY_BYTES) {
+      throw new Error("A 256-bit database key is required.");
+    }
+    if (await safeStorage.isAsyncEncryptionAvailable() !== true) {
+      throw new Error("Windows secure key storage is unavailable. The database key was not saved.");
+    }
+    await writeEncryptedRecord(key.toString("base64"));
+    return true;
+  }
+
   async function loadOrCreate() {
     if (await safeStorage.isAsyncEncryptionAvailable() !== true) {
       throw new Error("Windows secure key storage is unavailable. Shekh Stock will not open or create a database without protected key storage.");
@@ -133,7 +144,7 @@ function createDatabaseKeyStore({
     return key;
   }
 
-  return { loadOrCreate };
+  return { loadOrCreate, save };
 }
 
 module.exports = { createDatabaseKeyStore, KEY_BYTES };
