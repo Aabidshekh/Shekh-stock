@@ -82,28 +82,30 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
       .filter(entry => entry.isFile() && BACKUP_NAME.test(entry.name))
       .map(entry => ({ name: entry.name, date: entry.name.slice("automatic-".length, -".sqlite".length) }))
       .sort((a, b) => b.date.localeCompare(a.date));
-    const verified = [];
+    const retained = [];
     for (const candidate of candidates) {
       const filePath = path.join(activeDirectory, candidate.name);
-      if (await verifyBackup(filePath) === true) {
-        verified.push(candidate);
-      } else {
-        const isPlaintext = await hasPlaintextSQLiteHeader(filePath, fileSystem);
-        const suffix = isPlaintext ? ".legacy-plaintext-" : ".corrupt-pruned-";
+      // Detect old plaintext files cheaply by their SQLite header. Encrypted
+      // backups were verified when created and are always re-verified before
+      // restore; rescanning every 5-10 GB snapshot every day is unnecessary.
+      if (await hasPlaintextSQLiteHeader(filePath, fileSystem)) {
         const extension = path.extname(filePath) || ".sqlite";
         const basePath = filePath.slice(0, -extension.length);
-        const quarantinePath = basePath + suffix + clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID() + extension;
+        const quarantinePath = basePath + ".legacy-plaintext-" +
+          clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID() + extension;
         await fileSystem.rename(filePath, quarantinePath);
-        if (isPlaintext) lastLegacyPlaintextQuarantined.push(quarantinePath);
+        lastLegacyPlaintextQuarantined.push(quarantinePath);
+        continue;
       }
+      retained.push(candidate);
     }
-    for (const old of verified.slice(activeRetentionDays)) {
+    for (const old of retained.slice(activeRetentionDays)) {
       await fileSystem.unlink(path.join(activeDirectory, old.name));
     }
     lastPruneDate = today;
     lastPruneRetentionDays = activeRetentionDays;
     lastError = null;
-    return Math.min(verified.length, activeRetentionDays);
+    return Math.min(retained.length, activeRetentionDays);
   }
 
   async function runIfDue() {
