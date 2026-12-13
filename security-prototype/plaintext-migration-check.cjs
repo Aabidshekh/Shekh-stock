@@ -7,6 +7,7 @@ const test = require("node:test");
 const PlainDatabase = require("better-sqlite3");
 const { openEncrypted, verifyEncryptedDatabase } = require("./encrypted-backup.cjs");
 const { encryptPlaintextDatabaseCopy, cleanupOrphanedMigrationStaging } = require("./plaintext-migration.cjs");
+const { openDatabase, SCHEMA_VERSION } = require("../electron/database/database.cjs");
 
 async function withTempDirectory(fn) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-migration-"));
@@ -56,6 +57,48 @@ test("plaintext v29 database is copied, encrypted and retains schema/data withou
     assert.equal(encrypted.prepare("SELECT name FROM sqlite_master WHERE type='index' AND name='idx_batches_product'").get().name, "idx_batches_product");
     assert.equal(encrypted.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name='batches_quantity_guard'").get().name, "batches_quantity_guard");
     assert.throws(() => encrypted.prepare("UPDATE batches SET quantity=-1 WHERE id=1").run(), /negative quantity/i);
+    encrypted.close();
+    key.fill(0);
+  });
+});
+
+
+test("full production schema v31 survives encrypted migration with every table row count", async () => {
+  await withTempDirectory(async directory => {
+    const userData = path.join(directory, "profile");
+    const opened = openDatabase(userData);
+    const sourcePath = opened.databasePath;
+    const source = opened.db;
+    assert.equal(opened.schemaVersion, SCHEMA_VERSION);
+    assert.equal(SCHEMA_VERSION, 31);
+
+    const schemaSnapshot = source.prepare(
+      "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name"
+    ).all();
+    const tableNames = source.prepare(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+    ).all().map(row => row.name);
+    const rowCounts = tableNames.map(name => {
+      const safeName = '"' + name.replace(/"/g, '""') + '"';
+      return [name, source.prepare("SELECT COUNT(*) AS count FROM " + safeName).get().count];
+    });
+    opened.close();
+
+    const destinationPath = path.join(directory, "encrypted", "shekh-stock.sqlite");
+    const key = crypto.randomBytes(32);
+    await encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key });
+
+    const encrypted = openEncrypted(destinationPath, key, { readonly:true, fileMustExist:true });
+    const migratedSchema = encrypted.prepare(
+      "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name"
+    ).all();
+    assert.deepEqual(migratedSchema, schemaSnapshot);
+    const migratedCounts = tableNames.map(name => {
+      const safeName = '"' + name.replace(/"/g, '""') + '"';
+      return [name, encrypted.prepare("SELECT COUNT(*) AS count FROM " + safeName).get().count];
+    });
+    assert.deepEqual(migratedCounts, rowCounts);
+    assert.equal(encrypted.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version, 31);
     encrypted.close();
     key.fill(0);
   });
