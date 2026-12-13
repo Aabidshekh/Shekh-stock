@@ -67,3 +67,21 @@ These operations remain available only through a trusted local owner session on 
 - Production database encryption and recovery-key workflow are not integrated.
 
 Do not claim multi-PC pairing or shared-shop operation until the test gates above pass.
+
+## Implementation progress (desktop-foundation)
+
+The following security building blocks now exist, but they are not yet a working network service:
+
+- `electron/host/lan-command-policy.cjs`: fixed shop-client command allowlist, versioned envelope validation, strict top-level fields and 256 KB request cap.
+- `createLanCommandAdapter`: requires host-side paired-device authentication and a separate authorization callback before dispatch. It does not accept a caller-supplied device/shop context.
+- `electron/host/shop-client-authorizer.cjs`: allows shop-client sign-in only for staff assigned to the paired shop; checks the active staff session and shop assignment for subsequent commands; normalizes logout input; revokes an owner/wrong-shop login session.
+- `electron/security/device-credential-store.cjs`: stores a paired-device credential using Electron asynchronous safeStorage and atomic file replacement. It fails closed when secure storage is unavailable.
+- Tests cover allowlist bypass, malformed/oversized envelopes, pairing/revocation, shop assignment, owner-login rejection and credential persistence. The Windows safeStorage smoke test now also exercises paired-device credential protection.
+
+Still not integrated / not enabled:
+
+- The LAN adapter is not registered to a network listener. There is no TLS server, certificate pinning, firewall setup or shop-client transport.
+- Pairing redemption and credential storage are not yet connected to an end-user pairing screen or a client startup flow.
+- The existing desktop IPC handlers still live in `electron/main.cjs`; the LAN allowlist/adapter is not yet connected to those production handlers.
+- The new credential store is a reusable security module, not yet called by the installed app.
+- Production database encryption and recovery-key migration remain separate work; the existing encrypted SQLite and DPAPI key-store files are still prototypes.
