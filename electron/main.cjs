@@ -4,6 +4,7 @@ const { createCommandDispatcher, createElectronCommandAdapter } = require("./hos
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { openDatabase } = require("./database/database.cjs");
+const { cleanupOrphanedMigrationStaging } = require("../security-prototype/plaintext-migration.cjs");
 const { createAuthService } = require("./security/auth.cjs");
 const { createDevicePairingService } = require("./security/device-pairing.cjs");
 const { createInventoryService } = require("./inventory/service.cjs");
@@ -563,10 +564,19 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, "..", "index.html"));
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   if (!hasSingleInstanceLock) return;
   try {
-    database = openDatabase(app.getPath("userData"));
+    const userDataPath = app.getPath("userData");
+    // Clean up plaintext migration staging files left by a power loss or
+    // forced process termination before opening the production database.
+    const orphanedMigrationFiles = await cleanupOrphanedMigrationStaging({
+      destinationPath: path.join(userDataPath, "shekh-stock.sqlite")
+    });
+    if (orphanedMigrationFiles > 0) {
+      console.warn(`Removed ${orphanedMigrationFiles} orphaned plaintext database migration staging file(s).`);
+    }
+    database = openDatabase(userDataPath);
     auth = createAuthService(database.db);
     devicePairing = createDevicePairingService(database.db, auth);
     inventory = createInventoryService(database.db, auth);
