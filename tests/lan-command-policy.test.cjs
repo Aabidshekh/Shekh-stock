@@ -9,6 +9,12 @@ const {
   assertLanClientCommandAllowed
 } = require("../electron/host/lan-command-policy.cjs");
 const { createCommandDispatcher } = require("../electron/host/command-dispatcher.cjs");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { openDatabase } = require("../electron/database/database.cjs");
+const { createAuthService } = require("../electron/security/auth.cjs");
+const { createDevicePairingService } = require("../electron/security/device-pairing.cjs");
 
 test("shop-client LAN policy allows only explicitly reviewed business commands", () => {
   for (const command of LAN_CLIENT_COMMANDS) {
@@ -89,5 +95,31 @@ test("every LAN allowlisted command has a corresponding desktop service handler"
   ]);
   for (const command of LAN_CLIENT_COMMANDS) {
     assert.equal(registered.has(command), true, "Missing desktop handler for " + command);
+  }
+});
+
+test("LAN adapter uses the real pairing database to scope and revoke shop devices", async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "shekh-lan-pairing-"));
+  const database = openDatabase(directory);
+  try {
+    const auth = createAuthService(database.db);
+    await auth.setupFirstOwner({ username:"owner", displayName:"Owner", password:"Correct-Horse-42!" });
+    const owner = (await auth.login({ username:"owner", password:"Correct-Horse-42!" })).token;
+    database.db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+    const pairing = createDevicePairingService(database.db, auth);
+    const issued = pairing.createPairingCode(owner, "shop-b");
+    const paired = pairing.redeemPairingCode({ pairingCode:issued.pairingCode, label:"Shop B PC" });
+    const dispatcher = createCommandDispatcher();
+    dispatcher.register("sale:create", (context, input) => ({ locationId:context.locationId, sale:input.sale }));
+    const adapter = createLanCommandAdapter({ dispatcher, authenticateDevice:credential => pairing.authenticateDevice(credential) });
+    const request = { version:1, requestId:"12345678-1234-1234", command:"sale:create", input:{ sale:{ total:100 } } };
+    assert.deepEqual(await adapter.dispatch(request, paired.deviceCredential), {
+      locationId:"shop-b", sale:{ total:100 }
+    });
+    pairing.revokeDevice(owner, paired.deviceId);
+    await assert.rejects(adapter.dispatch(request, paired.deviceCredential), /not paired or has been revoked/);
+  } finally {
+    database.close();
+    fs.rmSync(directory, { recursive:true, force:true });
   }
 });
