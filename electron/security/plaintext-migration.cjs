@@ -1,6 +1,7 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { pathToFileURL } = require("node:url");
 const CipherDatabase = require("better-sqlite3-multiple-ciphers");
 const { CIPHER, verifyEncryptedDatabase } = require("./encrypted-sqlite.cjs");
 
@@ -229,7 +230,7 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
   let encrypted;
   let attached = false;
   try {
-    encrypted = new CipherDatabase(candidate);
+    encrypted = new CipherDatabase(candidate, { uriPath:true });
     encrypted.pragma(`cipher = '${CIPHER}'`);
     encrypted.key(key);
     encrypted.pragma("journal_mode = DELETE");
@@ -242,8 +243,13 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
       if (typeof onEncryptedCandidateReady !== "function") throw new Error("Invalid encrypted-candidate test hook.");
       await onEncryptedCandidateReady({ candidatePath:candidate });
     }
-    encrypted.exec("ATTACH DATABASE " + quoteSqlString(source) + " AS plaintext KEY ''");
+    const readOnlySourceUri = pathToFileURL(source).href + "?mode=ro";
+    encrypted.exec("ATTACH DATABASE " + quoteSqlString(readOnlySourceUri) + " AS plaintext KEY ''");
     attached = true;
+    if (onPlaintextSourceAttached !== undefined) {
+      if (typeof onPlaintextSourceAttached !== "function") throw new Error("Invalid read-only source test hook.");
+      await onPlaintextSourceAttached({ database:encrypted, sourcePath:source, candidatePath:candidate });
+    }
 
     const sourceIntegrity = encrypted.pragma("plaintext.quick_check");
     if (!Array.isArray(sourceIntegrity) || sourceIntegrity.length !== 1 || sourceIntegrity[0].quick_check !== "ok") {
