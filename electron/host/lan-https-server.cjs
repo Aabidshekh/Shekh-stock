@@ -34,15 +34,14 @@ function listPrivateIpv4Addresses(networkInterfaces = os.networkInterfaces()) {
 }
 
 function createLanHttpsServer({
-  key, cert, adapter, authenticateDevice, consumeRequestId, redeemPairingCode,
+  key, cert, adapter, redeemPairingCode,
   host, port = DEFAULT_PORT, allowLoopback = false,
   now = () => Date.now(), rateLimit = DEFAULT_RATE_LIMIT
 }) {
   if (typeof key !== "string" || typeof cert !== "string") throw new TypeError("A TLS certificate and private key are required.");
   if (!adapter || typeof adapter.dispatch !== "function") throw new TypeError("A LAN command adapter is required.");
-  if (typeof authenticateDevice !== "function" || typeof consumeRequestId !== "function" ||
-      typeof redeemPairingCode !== "function") {
-    throw new TypeError("Pairing redemption, paired-device authentication and persistent replay protection are required.");
+  if (typeof redeemPairingCode !== "function") {
+    throw new TypeError("A host pairing-code redemption service is required.");
   }
   if (!isPrivateIpv4(host,{allowLoopback})) throw new Error("The LAN server must bind to one private IPv4 address, not a public or wildcard interface.");
   if (!Number.isInteger(port) || port < 0 || port > 65535 || (port === 0 && !allowLoopback)) {
@@ -71,15 +70,21 @@ function createLanHttpsServer({
     response.end(payload);
   }
 
-  function allowRate(remoteAddress) {
+  function allowRate(remoteAddress, limit = rateLimit) {
     const timestamp = now();
-    const current = rateBuckets.get(remoteAddress);
+    const key = remoteAddress;
+    const current = rateBuckets.get(key);
     if (!current || timestamp - current.startedAt >= RATE_WINDOW_MS) {
-      rateBuckets.set(remoteAddress,{startedAt:timestamp,count:1});
+      rateBuckets.set(key,{startedAt:timestamp,count:1});
+      if (rateBuckets.size > 4096) {
+        for (const [candidate,bucket] of rateBuckets) {
+          if (timestamp - bucket.startedAt >= RATE_WINDOW_MS) rateBuckets.delete(candidate);
+        }
+      }
       return true;
     }
     current.count += 1;
-    return current.count <= rateLimit;
+    return current.count <= limit;
   }
 
   async function handle(request,response) {
@@ -89,19 +94,28 @@ function createLanHttpsServer({
       return;
     }
     const isPairingRequest = request.url === "/v1/pair";
-    if (request.headers["content-type"] !== "application/json") {
+    const rawRemoteAddress = request.socket.remoteAddress || "unknown";
+    const remoteAddress = rawRemoteAddress.startsWith("::ffff:") ? rawRemoteAddress.slice(7) : rawRemoteAddress;
+    if (!isPrivateIpv4(remoteAddress,{allowLoopback})) {
+      send(response,403,{ok:false,error:"Only private-network clients are allowed."});
+      request.resume();
+      return;
+    }
+    if (!/^application\\/json(?:;|$)/i.test(request.headers["content-type"] || "")) {
       send(response,415,{ok:false,error:"JSON content type is required."});
       return;
     }
-    const declaredLength = Number(request.headers["content-length"] || 0);
     const requestLimit = isPairingRequest ? 2048 : MAX_REQUEST_BYTES;
-    if (declaredLength > requestLimit) {
+    const declaredHeader = request.headers["content-length"];
+    const declaredLength = declaredHeader === undefined ? null : Number(declaredHeader);
+    if (declaredLength !== null &&
+        (!Number.isSafeInteger(declaredLength) || declaredLength < 0 || declaredLength > requestLimit)) {
       send(response,413,{ok:false,error:"Request exceeds the safe size limit."});
       request.resume();
       return;
     }
     const remoteAddress = request.socket.remoteAddress || "unknown";
-    if (!allowRate(remoteAddress)) {
+    if (!allowRate(remoteAddress,isPairingRequest ? 5 : rateLimit)) {
       send(response,429,{ok:false,error:"Too many requests. Wait before trying again."});
       request.resume();
       return;
@@ -151,27 +165,6 @@ function createLanHttpsServer({
         send(response,400,{ok:false,error:"Invalid LAN request."});
         return;
       }
-      let trustedContext;
-      try {
-        trustedContext = await authenticateDevice(credential);
-        if (!trustedContext || typeof trustedContext.deviceId !== "string" || !trustedContext.deviceId) {
-          throw new Error("Device authentication failed.");
-        }
-      } catch {
-        send(response,401,{ok:false,error:"This shop device is not paired or has been revoked."});
-        return;
-      }
-      const requestHash = crypto.createHash("sha256").update(Buffer.concat(chunks)).digest("hex");
-      try {
-        await consumeRequestId({
-          deviceId:trustedContext.deviceId,
-          requestId:envelope.requestId,
-          requestHash
-        });
-      } catch {
-        send(response,409,{ok:false,error:"This request was already received. Check the result before retrying."});
-        return;
-      }
       try {
         const result = await adapter.dispatch(envelope,credential);
         send(response,200,{ok:true,requestId:envelope.requestId,result});
@@ -192,6 +185,7 @@ function createLanHttpsServer({
   server.headersTimeout = 10_000;
   server.keepAliveTimeout = 5_000;
   server.maxRequestsPerSocket = 50;
+  server.maxConnections = 32;
   server.on("clientError",(_error,socket)=>{
     if (socket.writable) socket.end("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
   });
