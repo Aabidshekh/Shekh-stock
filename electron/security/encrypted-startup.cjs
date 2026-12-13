@@ -247,6 +247,7 @@ async function prepareEncryptedDatabase({
           receipt.encryptedDatabasePath === encryptedDatabasePath &&
           typeof receipt.sourceSha256 === "string" &&
           /^[a-f0-9]{64}$/i.test(receipt.sourceSha256) &&
+          await sha256File(legacyDatabasePath) === receipt.sourceSha256 &&
           typeof receipt.preMigrationBackupPath === "string" &&
           path.isAbsolute(receipt.preMigrationBackupPath) &&
           typeof receipt.preMigrationBackupSha256 === "string" &&
