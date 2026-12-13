@@ -30,7 +30,9 @@ function createLanRequestReplayGuard(db, { now = () => Date.now(), retentionMs =
     } catch (error) {
       if (error.code === "SQLITE_CONSTRAINT_PRIMARYKEY" ||
           error.code === "SQLITE_CONSTRAINT_UNIQUE") {
-        throw new Error("This LAN request was already received. Check its result before retrying.");
+        const replayError = new Error("This LAN request was already received. Check its result before retrying.");
+        replayError.code = "LAN_REQUEST_REPLAY";
+        throw replayError;
       }
       throw error;
     }
