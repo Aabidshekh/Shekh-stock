@@ -4,7 +4,7 @@ const fs=require("node:fs/promises");
 const os=require("node:os");
 const path=require("node:path");
 const {createLanTlsIdentityStore}=require("../electron/security/lan-tls-identity.cjs");
-const {createLanHttpsServer,isPrivateIpv4}=require("../electron/host/lan-https-server.cjs");
+const {createLanHttpsServer,isPrivateIpv4,listPrivateIpv4Addresses}=require("../electron/host/lan-https-server.cjs");
 const {createLanClient,createLanRequest,redeemLanPairingCode}=require("../electron/host/lan-https-client.cjs");
 
 function safeStorage(){
@@ -118,4 +118,12 @@ test("LAN server binds only to a private IPv4 address and rejects wildcard/publi
  assert.equal(isPrivateIpv4("0.0.0.0"),false);
  assert.equal(isPrivateIpv4("127.0.0.1"),false);
  assert.equal(isPrivateIpv4("127.0.0.1",{allowLoopback:true}),true);
+ assert.deepEqual(listPrivateIpv4Addresses({
+  Ethernet:[
+   {address:"192.168.1.20",family:"IPv4",internal:false},
+   {address:"8.8.8.8",family:"IPv4",internal:false},
+   {address:"127.0.0.1",family:"IPv4",internal:true}
+  ],
+  WiFi:[{address:"10.0.0.4",family:"IPv4",internal:false}]
+ }),["10.0.0.4","192.168.1.20"]);
 });
