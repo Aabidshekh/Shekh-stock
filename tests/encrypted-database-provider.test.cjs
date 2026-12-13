@@ -11,7 +11,7 @@ const { verifyEncryptedDatabase } = require("../electron/security/encrypted-sqli
 async function withTempDirectory(fn) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-production-encrypted-"));
   try { return await fn(directory); }
-  finally { await fs.rm(directory, { recursive:true, force:true }); }
+  finally { await fs.rm(directory, { recursive:true, force:true, maxRetries:10, retryDelay:100 }); }
 }
 
 test("production database provider creates and reopens a fully encrypted schema v31 database", async () => {
