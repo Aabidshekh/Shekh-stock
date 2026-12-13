@@ -239,7 +239,7 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
   }
 }
 
-const { cleanupOrphanedMigrationStaging } = require("./migration-staging-cleanup.cjs");
+const { cleanupOrphanedMigrationStaging, cleanupOrphanedMigrationCandidatesInDirectory } = require("./migration-staging-cleanup.cjs");
 
 async function copyEncryptedDatabaseAtomically({ sourcePath, destinationPath, key, fileSystem = fs }) {
   if (typeof sourcePath !== "string" || !path.isAbsolute(sourcePath)) throw new Error("An absolute encrypted source path is required.");
@@ -271,4 +271,4 @@ async function copyEncryptedDatabaseAtomically({ sourcePath, destinationPath, ke
 
 
 
-module.exports = { encryptPlaintextDatabaseCopy, copyEncryptedDatabaseAtomically, cleanupOrphanedMigrationStaging };
+module.exports = { encryptPlaintextDatabaseCopy, copyEncryptedDatabaseAtomically, cleanupOrphanedMigrationStaging, cleanupOrphanedMigrationCandidatesInDirectory };
