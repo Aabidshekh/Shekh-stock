@@ -283,12 +283,11 @@ test("SQLite3MC can attach a plaintext source and create an encrypted target wit
       migration.pragma("temp_store = MEMORY");
       migration.prepare("SELECT sku FROM main.probe").get();
       const sqlLiteral = value => "'" + value.replace(/'/g, "''") + "'";
-      // ATTACH's KEY grammar is extension-specific; use an explicit SQL
-      // literal and SQLCipher-compatible raw-key notation rather than bind
-      // parameters, whose handling may differ across SQLite wrappers.
+      // ATTACH KEY accepts a passphrase expression. SQLite3MC's
+      // unambiguous raw-key notation preserves the exact 32-byte key.
       migration.exec(
         "ATTACH DATABASE " + sqlLiteral(encryptedPath) +
-        " AS encrypted KEY " + sqlLiteral("x'" + key.toString("hex") + "'")
+        " AS encrypted KEY " + sqlLiteral("raw:hex:" + key.toString("hex"))
       );
       migration.exec("CREATE TABLE encrypted.probe (id INTEGER PRIMARY KEY, sku TEXT NOT NULL UNIQUE)");
       migration.exec("INSERT INTO encrypted.probe(id, sku) SELECT id, sku FROM main.probe");
