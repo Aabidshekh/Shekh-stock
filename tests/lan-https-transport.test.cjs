@@ -5,7 +5,7 @@ const os=require("node:os");
 const path=require("node:path");
 const {createLanTlsIdentityStore}=require("../electron/security/lan-tls-identity.cjs");
 const {createLanHttpsServer,isPrivateIpv4}=require("../electron/host/lan-https-server.cjs");
-const {createLanClient,createLanRequest}=require("../electron/host/lan-https-client.cjs");
+const {createLanClient,createLanRequest,redeemLanPairingCode}=require("../electron/host/lan-https-client.cjs");
 
 function safeStorage(){
  return {
@@ -27,6 +27,7 @@ test("LAN HTTPS transport verifies pinned TLS certificate before dispatching pai
   const used=new Set();
   const server=createLanHttpsServer({
    key:identity.privateKey,cert:identity.certificate,host:"127.0.0.1",port:0,allowLoopback:true,
+   redeemPairingCode:async input=>({deviceCredential:"p".repeat(43),deviceId:"paired-new",locationId:"shop-1",label:input.label}),
    authenticateDevice:async credential=>{
     if(credential!=="d".repeat(43))throw new Error("revoked");
     return {deviceId:"device-1",locationId:"shop-1"};
@@ -62,6 +63,7 @@ test("LAN HTTPS client blocks a wrong host fingerprint before sending the creden
   let authenticated=0;
   const server=createLanHttpsServer({
    key:identity.privateKey,cert:identity.certificate,host:"127.0.0.1",port:0,allowLoopback:true,
+   redeemPairingCode:async()=>({deviceCredential:"p".repeat(43),deviceId:"paired-new",locationId:"shop-1",label:"Shop PC"}),
    authenticateDevice:async()=>{authenticated++;return {deviceId:"device-1",locationId:"shop-1"};},
    consumeRequestId:async()=>{},
    adapter:{async dispatch(){return {success:true};}}
@@ -80,6 +82,40 @@ test("LAN HTTPS client blocks a wrong host fingerprint before sending the creden
  });
 });
 
+
+test("one-time device pairing is redeemed only over the pinned host TLS identity",async()=>{
+ await withDirectory(async dir=>{
+  const identity=await createLanTlsIdentityStore({safeStorage:safeStorage(),filePath:path.join(dir,"identity.json")}).getOrCreate();
+  const redeemed=[];
+  const server=createLanHttpsServer({
+   key:identity.privateKey,cert:identity.certificate,host:"127.0.0.1",port:0,allowLoopback:true,
+   redeemPairingCode:async input=>{redeemed.push(input);return {deviceCredential:"p".repeat(43),deviceId:"device-new",locationId:"shop-1",label:input.label};},
+   authenticateDevice:async()=>({deviceId:"device-new",locationId:"shop-1"}),
+   consumeRequestId:async()=>{},
+   adapter:{async dispatch(){return {ok:true};}}
+  });
+  try{
+   const address=await listen(server);
+   const result=await redeemLanPairingCode({
+    baseUrl:"https://127.0.0.1:"+address.port,
+    fingerprint:identity.fingerprint,
+    pairingCode:"c".repeat(43),
+    label:"Shop 1 Counter PC",
+    allowLoopback:true
+   });
+   assert.deepEqual(result,{deviceCredential:"p".repeat(43),deviceId:"device-new",locationId:"shop-1",label:"Shop 1 Counter PC"});
+   assert.deepEqual(redeemed,[{pairingCode:"c".repeat(43),label:"Shop 1 Counter PC"}]);
+   await assert.rejects(redeemLanPairingCode({
+    baseUrl:"https://127.0.0.1:"+address.port,
+    fingerprint:"f".repeat(64),
+    pairingCode:"c".repeat(43),
+    label:"Other PC",
+    allowLoopback:true
+   }),/fingerprint does not match/);
+   assert.equal(redeemed.length,1);
+  }finally{await server.close();}
+ });
+});
 test("LAN server binds only to a private IPv4 address and rejects wildcard/public interfaces",()=>{
  assert.equal(isPrivateIpv4("192.168.1.20"),true);
  assert.equal(isPrivateIpv4("10.0.0.4"),true);
