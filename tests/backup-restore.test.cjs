@@ -40,7 +40,7 @@ test("newer backup schema is rejected before closing active database",async()=>{
 test("restore upgrades an older supported backup schema through the current version before activation",async()=>{
  const root=await temp(),activeDir=path.join(root,"active"),sourceDir=path.join(root,"old-source"),backupDir=path.join(root,"backups");
  const active=openDatabase(activeDir),legacyDir=await fs.mkdir(sourceDir,{recursive:true}).then(()=>sourceDir);
- const legacyFile=path.join(legacyDir,"shekh-stock.sqlite"),legacy=new (require("better-sqlite3"))(legacyFile);
+ const legacyFile=path.join(legacyDir,"shekh-stock.sqlite"),legacy=new (require("better-sqlite3-multiple-ciphers"))(legacyFile);
  legacy.pragma("foreign_keys = ON");
  legacy.exec("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
  legacy.exec(fsSync.readFileSync(path.join(__dirname,"../electron/database/schema.sql"),"utf8"));
@@ -95,7 +95,7 @@ test("restore stops before closing the active database when its safety backup ca
 
 test("SQLite backup verification rejects foreign-key violations even when quick_check passes",async()=>{
  const root=await temp(),filePath=path.join(root,"orphaned.sqlite");
- const Database=require("better-sqlite3"),db=new Database(filePath);
+ const Database=require("better-sqlite3-multiple-ciphers"),db=new Database(filePath);
  db.pragma("foreign_keys = OFF");
  db.exec("CREATE TABLE parent(id INTEGER PRIMARY KEY); CREATE TABLE child(parent_id INTEGER REFERENCES parent(id)); INSERT INTO child(parent_id) VALUES (404);");
  db.close();
