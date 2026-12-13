@@ -52,7 +52,7 @@ async function restoreDatabaseFromBackup({
  let effectiveSource=source,convertedLegacyBackupPath=null;
  if(verifyBackup(source)!==true){
   if(!Buffer.isBuffer(key)||key.length!==32||!dialog||!(await hasPlaintextSQLiteHeader(source,fileSystem))){
-   throw new Error("Selected backup failed encrypted SQLite verification.");
+   throw new Error("Selected backup failed SQLite integrity verification or encrypted-key verification.");
   }
   const consent=await dialog.showMessageBox({
    type:"warning",
