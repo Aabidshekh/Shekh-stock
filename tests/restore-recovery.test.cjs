@@ -21,6 +21,7 @@ function journalPaths(directory, activePath, restoreId = crypto.randomUUID()) {
     stagingDirectory,
     stagedPath:path.join(stagingDirectory, path.basename(activePath)),
     replacedPath:activePath + ".replaced-" + restoreId,
+    preRestoreBackupPath:path.join(directory,"backups","before-restore-"+restoreId+".sqlite"),
     journalPath:path.join(directory, "security", "restore-journal.json")
   };
 }
@@ -42,6 +43,10 @@ function readValue(directory, databasePath, key) {
 
 async function writeJournal(paths, state) {
   await fs.mkdir(paths.stagingDirectory, { recursive:true });
+  await fs.mkdir(path.dirname(paths.preRestoreBackupPath), { recursive:true });
+  if (await fs.stat(paths.replacedPath).then(s=>s.isFile()).catch(()=>false)) {
+    await fs.copyFile(paths.replacedPath, paths.preRestoreBackupPath);
+  }
   await writeRestoreJournal({ ...paths, state });
 }
 
