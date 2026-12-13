@@ -32,7 +32,7 @@ test("shop client accepts only staff assigned to the paired shop at login", asyn
     deviceContext:shopA
   });
   assert.deepEqual(approved.input, { username:"shop-a-staff", password:"secret" });
-  await approved.afterDispatch({ token:"staff-shop-a", user:{ role:"staff", locationId:"shop-a" } });
+  await approved.afterDispatch({ token:"staff-shop-a".padEnd(64, "a"), user:{ role:"staff", locationId:"shop-a" } });
 
   await assert.rejects(
     approved.afterDispatch({ token:"owner-token", user:{ role:"owner", locationId:null } }),
