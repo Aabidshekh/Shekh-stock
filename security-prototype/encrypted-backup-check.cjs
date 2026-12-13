@@ -291,6 +291,8 @@ test("SQLite3MC can attach a plaintext source and create an encrypted target wit
       );
       migration.exec("CREATE TABLE encrypted.probe (id INTEGER PRIMARY KEY, sku TEXT NOT NULL UNIQUE)");
       migration.exec("INSERT INTO encrypted.probe(id, sku) SELECT id, sku FROM main.probe");
+      const attachedCipher = migration.prepare("SELECT sqlite3mc_codec_data('cipher_salt', 'encrypted') AS salt").get();
+      assert.ok(attachedCipher.salt, "ATTACH target did not report an active encrypted cipher salt");
       migration.exec("DETACH DATABASE encrypted");
     } finally {
       migration.close();
@@ -308,7 +310,8 @@ test("SQLite3MC can attach a plaintext source and create an encrypted target wit
     } catch (error) {
       verificationError = error;
     }
-    assert.equal(verificationError, null, "ATTACH-created database could not be reopened: " + (verificationError?.message || "unknown verification error"));
+    const attachedHeader = await fs.readFile(encryptedPath);
+    assert.equal(verificationError, null, "ATTACH-created database could not be reopened: " + (verificationError?.message || "unknown verification error") + "; header=" + attachedHeader.subarray(0,16).toString("hex"));
     assert.equal(await verifyEncryptedDatabase(encryptedPath, key), true);
     const header = await fs.readFile(encryptedPath);
     assert.notEqual(header.subarray(0,16).toString("binary"), "SQLite format 3\\0");
