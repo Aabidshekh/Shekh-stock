@@ -1,0 +1,164 @@
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const test = require("node:test");
+const PlainDatabase = require("better-sqlite3");
+const { prepareEncryptedDatabase } = require("../electron/security/encrypted-startup.cjs");
+const { openEncryptedDatabase, verifyEncryptedDatabase } = require("../electron/security/encrypted-sqlite.cjs");
+const { openDatabase } = require("../electron/database/database.cjs");
+const { wrapDatabaseKey } = require("../electron/security/recovery-key.cjs");
+
+async function withTempDirectory(fn) {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-encrypted-startup-"));
+  try { return await fn(directory); }
+  finally { await fs.rm(directory, { recursive:true, force:true }); }
+}
+
+function fakeSafeStorage() {
+  return {
+    async isAsyncEncryptionAvailable() { return true; },
+    async encryptStringAsync(value) { return Buffer.from("windows-protected-test:" + value, "utf8"); },
+    async decryptStringAsync(value) {
+      const text = value.toString("utf8");
+      if (!text.startsWith("windows-protected-test:")) throw new Error("protected key cannot be decrypted");
+      return { result:text.slice("windows-protected-test:".length), shouldReEncrypt:false };
+    }
+  };
+}
+
+function fakeDialog({ responses = [], recoveryFilePath = null } = {}) {
+  const messages = [];
+  return {
+    messages,
+    async showMessageBox(options) {
+      messages.push(options);
+      return { response:responses.length ? responses.shift() : 0 };
+    },
+    async showOpenDialog() {
+      return recoveryFilePath
+        ? { canceled:false, filePaths:[recoveryFilePath] }
+        : { canceled:true, filePaths:[] };
+    }
+  };
+}
+
+test("fresh installation requires recovery-code confirmation before creating an encrypted database", async () => {
+  await withTempDirectory(async userDataPath => {
+    const dialog = fakeDialog({ responses:[0] });
+    const prepared = await prepareEncryptedDatabase({
+      userDataPath,
+      safeStorage:fakeSafeStorage(),
+      dialog
+    });
+    assert.equal(prepared.databasePath, path.join(userDataPath, "shekh-stock.encrypted.sqlite"));
+    assert.equal(prepared.legacyPlaintextPath, null);
+    assert.equal(await fs.stat(path.join(userDataPath, "security", "database-key.json")).then(s=>s.isFile()), true);
+    assert.equal(await fs.stat(path.join(userDataPath, "security", "database-key-recovery.json")).then(s=>s.isFile()), true);
+    assert.equal(await fs.stat(path.join(userDataPath, "security", "recovery-code-confirmed.json")).then(s=>s.isFile()), true);
+    assert.equal(dialog.messages.length, 1);
+    const shownCode = dialog.messages[0].detail.match(/[A-Za-z0-9_-]{43}/)?.[0];
+    assert.ok(shownCode, "a 256-bit recovery code must be shown to the owner");
+    const recordText = await fs.readFile(path.join(userDataPath, "security", "database-key-recovery.json"), "utf8");
+    assert.equal(recordText.includes(shownCode), false);
+    assert.equal(await verifyEncryptedDatabase(prepared.databasePath, prepared.key), false,
+      "startup preparation must not silently create an empty database before the owner opens it");
+    const opened = openEncryptedDatabase(userDataPath, { key:prepared.key, databasePath:prepared.databasePath });
+    assert.equal(opened.schemaVersion, 31);
+    opened.close();
+    prepared.key.fill(0);
+  });
+});
+
+test("legacy plaintext migration creates encrypted backup and active DB while preserving original bytes", async () => {
+  await withTempDirectory(async userDataPath => {
+    const legacyPath = path.join(userDataPath, "shekh-stock.sqlite");
+    const legacy = openDatabase(userDataPath);
+    legacy.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("legacy-proof", "keep-this");
+    legacy.close();
+    const originalBytes = await fs.readFile(legacyPath);
+    const dialog = fakeDialog({ responses:[0,0] });
+
+    const prepared = await prepareEncryptedDatabase({
+      userDataPath,
+      safeStorage:fakeSafeStorage(),
+      dialog
+    });
+    assert.equal(prepared.legacyPlaintextPath, legacyPath);
+    assert.equal(prepared.migrationPreview.schemaVersion, 31);
+    assert.ok(prepared.preMigrationBackupPath);
+    assert.equal(await verifyEncryptedDatabase(prepared.databasePath, prepared.key), true);
+    assert.equal(await verifyEncryptedDatabase(prepared.preMigrationBackupPath, prepared.key), true);
+    assert.deepEqual(await fs.readFile(legacyPath), originalBytes);
+
+    const opened = openEncryptedDatabase(userDataPath, { key:prepared.key, databasePath:prepared.databasePath });
+    assert.equal(opened.db.prepare("SELECT value FROM app_kv WHERE key='legacy-proof'").get().value, "keep-this");
+    opened.close();
+    prepared.key.fill(0);
+  });
+});
+
+test("missing DPAPI key is recovered from the separate owner recovery code and re-protected", async () => {
+  await withTempDirectory(async userDataPath => {
+    const encryptedPath = path.join(userDataPath, "shekh-stock.encrypted.sqlite");
+    const key = crypto.randomBytes(32);
+    const db = openEncryptedDatabase(userDataPath, { key, databasePath:encryptedPath });
+    db.close();
+
+    const securityPath = path.join(userDataPath, "security");
+    await fs.mkdir(securityPath, { recursive:true });
+    const wrapped = wrapDatabaseKey(key);
+    await fs.writeFile(path.join(securityPath, "database-key-recovery.json"), JSON.stringify(wrapped.record));
+    await fs.writeFile(path.join(securityPath, "recovery-code-confirmed.json"), JSON.stringify({version:1,confirmedAt:"2026-01-01T00:00:00.000Z"}));
+    const recoveryFilePath = path.join(os.tmpdir(), "shekh-stock-recovery-" + crypto.randomUUID() + ".txt");
+    await fs.writeFile(recoveryFilePath, wrapped.recoveryCode, "utf8");
+    const dialog = fakeDialog({ recoveryFilePath });
+
+    try {
+      const prepared = await prepareEncryptedDatabase({
+        userDataPath,
+        safeStorage:fakeSafeStorage(),
+        dialog
+      });
+      assert.deepEqual(prepared.key, key);
+      assert.equal(await fs.stat(path.join(securityPath, "database-key.json")).then(s=>s.isFile()), true);
+      assert.equal(await verifyEncryptedDatabase(encryptedPath, prepared.key), true);
+      assert.equal(dialog.messages.length, 0);
+      prepared.key.fill(0);
+    } finally {
+      await fs.rm(recoveryFilePath, { force:true });
+      key.fill(0);
+    }
+  });
+});
+
+test("migration cancellation and unknown legacy formats never alter the original database", async () => {
+  await withTempDirectory(async userDataPath => {
+    const legacyPath = path.join(userDataPath, "shekh-stock.sqlite");
+    const legacy = new PlainDatabase(legacyPath);
+    legacy.exec("CREATE TABLE legacy_probe(value TEXT); INSERT INTO legacy_probe VALUES ('preserve');");
+    legacy.close();
+    const originalBytes = await fs.readFile(legacyPath);
+    const dialog = fakeDialog({ responses:[1] });
+    await assert.rejects(
+      prepareEncryptedDatabase({ userDataPath, safeStorage:fakeSafeStorage(), dialog }),
+      /migration was cancelled/i
+    );
+    assert.deepEqual(await fs.readFile(legacyPath), originalBytes);
+    await assert.rejects(fs.access(path.join(userDataPath, "shekh-stock.encrypted.sqlite")));
+
+    const unknownPath = path.join(userDataPath, "unknown.sqlite");
+    await fs.writeFile(unknownPath, "not a database");
+    await assert.rejects(
+      prepareEncryptedDatabase({
+        userDataPath:path.join(userDataPath, "unknown-profile"),
+        legacyDatabasePath:unknownPath,
+        safeStorage:fakeSafeStorage(),
+        dialog:fakeDialog({ responses:[0] })
+      }),
+      /not a recognized plaintext SQLite file/i
+    );
+    assert.equal(await fs.readFile(unknownPath, "utf8"), "not a database");
+  });
+});
