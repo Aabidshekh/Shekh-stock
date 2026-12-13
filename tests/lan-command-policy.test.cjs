@@ -49,7 +49,8 @@ test("LAN envelope validates protocol, request id, command and object payload", 
     { ...request, version:2 },
     { ...request, requestId:"x" },
     { ...request, command:"database:backup" },
-    { ...request, input:"not-an-object" }
+    { ...request, input:"not-an-object" },
+    { ...request, locationId:"attacker-shop" }
   ]) assert.throws(() => validateLanRequestEnvelope(bad));
 });
 
@@ -61,6 +62,8 @@ test("LAN adapter enforces allowlist even when a forbidden command exists in dis
   const context = Object.freeze({ deviceId:"paired-1", locationId:"shop-1" });
   const request = { version:1, requestId:"12345678-1234-1234", command:"sale:create", input:{ sale:{ items:[] } } };
   assert.deepEqual(await adapter.dispatch(request, context), { context, input:request.input });
+  await assert.rejects(adapter.dispatch(request, null), /Authenticated paired-device context/);
+  await assert.rejects(adapter.dispatch(request, { deviceId:"paired-1", locationId:"" }), /Authenticated paired-device context/);
   await assert.rejects(adapter.dispatch({ ...request, command:"database:backup" }, context), /not available to shop clients/);
 });
 
@@ -70,4 +73,18 @@ test("LAN adapter rejects unregistered allowlisted commands and oversized reques
   const base = { version:1, requestId:"12345678-1234-1234", command:"sale:create", input:{} };
   await assert.rejects(adapter.dispatch(base, {}), /Unknown host command/);
   await assert.rejects(adapter.dispatch({ ...base, input:{ blob:"x".repeat(300 * 1024) } }, {}), /size limit/);
+});
+
+test("every LAN allowlisted command has a corresponding desktop service handler", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const main = fs.readFileSync(path.join(__dirname, "..", "electron", "main.cjs"), "utf8");
+  const inventory = fs.readFileSync(path.join(__dirname, "..", "electron", "ipc", "inventory-transactions.cjs"), "utf8");
+  const registered = new Set([
+    ...[...main.matchAll(/handleTrusted\\("([^"]+)"/g)].map(match => match[1]),
+    ...[...inventory.matchAll(/handleTrusted\\("([^"]+)"/g)].map(match => match[1])
+  ]);
+  for (const command of LAN_CLIENT_COMMANDS) {
+    assert.equal(registered.has(command), true, "Missing desktop handler for " + command);
+  }
 });
