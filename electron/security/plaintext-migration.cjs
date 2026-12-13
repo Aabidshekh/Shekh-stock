@@ -270,6 +270,7 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
   const candidate = destination + ".migration-candidate-" + crypto.randomUUID();
   let encrypted;
   let plaintextSource;
+  let sourceTransactionOpen = false;
   try {
     encrypted = new CipherDatabase(candidate);
     encrypted.pragma(`cipher = '${CIPHER}'`);
@@ -299,6 +300,8 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
       if (typeof onPlaintextSourceOpened !== "function") throw new Error("Invalid read-only source test hook.");
       await onPlaintextSourceOpened({ database:plaintextSource, sourcePath:source, candidatePath:candidate });
     }
+    plaintextSource.exec("BEGIN");
+    sourceTransactionOpen = true;
     const sourceIntegrity = plaintextSource.pragma("quick_check");
     if (!Array.isArray(sourceIntegrity) || sourceIntegrity.length !== 1 || sourceIntegrity[0].quick_check !== "ok") {
       throw new Error("Original plaintext database failed integrity verification.");
@@ -335,7 +338,10 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
     await fileSystem.rename(candidate, destination);
     return { success:true, sourcePath:source, destinationPath:destination };
   } finally {
-    if (plaintextSource) { try { plaintextSource.close(); } catch {} }
+    if (plaintextSource) {
+      if (sourceTransactionOpen) { try { plaintextSource.exec("ROLLBACK"); } catch {} }
+      try { plaintextSource.close(); } catch {}
+    }
     if (encrypted) { try { encrypted.close(); } catch {} }
     // A crash may leave only an encrypted candidate, never a plaintext copy.
     for (const suffix of ["", "-journal", "-wal", "-shm"]) {
