@@ -1,6 +1,11 @@
 const { app, BrowserWindow, dialog, ipcMain, safeStorage } = require("electron");
 const { acquireSingleInstanceLock } = require("./security/single-instance.cjs");
 const { createCommandDispatcher, createElectronCommandAdapter } = require("./host/command-dispatcher.cjs");
+const { createLanCommandAdapter } = require("./host/lan-command-policy.cjs");
+const { createShopClientAuthorizer } = require("./host/shop-client-authorizer.cjs");
+const { createLanHttpsServer, listPrivateIpv4Addresses, DEFAULT_PORT } = require("./host/lan-https-server.cjs");
+const { createLanTlsIdentityStore } = require("./security/lan-tls-identity.cjs");
+const { createLanRequestReplayGuard } = require("./security/lan-request-replay.cjs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { createReadStream } = require("node:fs");
@@ -55,6 +60,7 @@ let pendingImport = null;
 let pendingExternalImport = null;
 let automaticBackupTimer = null;
 let automaticBackups = null;
+let lanServer = null;
 let isFinalQuit = false;
 
 function verifyDatabaseBackup(filePath) {
@@ -107,6 +113,17 @@ function registerHandlers() {
     dispatcher: hostCommands
   });
   const handleTrusted = (channel, handler) => electronCommands.handle(channel, handler);
+
+  const lanTlsIdentityStore = createLanTlsIdentityStore({
+    safeStorage,
+    filePath:path.join(app.getPath("userData"),"security","lan-tls-identity.json")
+  });
+  const lanReplayGuard = createLanRequestReplayGuard(database.db);
+  const lanAdapter = createLanCommandAdapter({
+    dispatcher:hostCommands,
+    authenticateDevice:credential=>devicePairing.authenticateDevice(credential),
+    authorizeCommand:createShopClientAuthorizer({auth})
+  });
 
   ipcMain.on("storage:get", (event, key) => {
     if (!isTrustedAppFrame(event)) { event.returnValue = null; return; }
@@ -166,6 +183,57 @@ function registerHandlers() {
   handleTrusted("devices:pairing:create", (_event, input) => devicePairing.createPairingCode(input.token,input.locationId));
   handleTrusted("devices:pairing:list", (_event, token) => devicePairing.listDevices(token));
   handleTrusted("devices:pairing:revoke", (_event, input) => devicePairing.revokeDevice(input.token,input.deviceId));
+
+  handleTrusted("network:lan:status", (_event, token) => {
+    auth.requireOwner(token);
+    const address = lanServer?.address || null;
+    return {
+      running:Boolean(lanServer?.server?.listening),
+      host:address?.host || null,
+      port:address?.port || null,
+      fingerprint:address?.fingerprint || null,
+      availableAddresses:listPrivateIpv4Addresses()
+    };
+  });
+
+  handleTrusted("network:lan:start", async (_event, input) => {
+    auth.requireOwner(input?.token);
+    if (lanServer?.server?.listening) {
+      throw new Error("The shop LAN server is already running.");
+    }
+    const host = input?.host;
+    if (!listPrivateIpv4Addresses().includes(host)) {
+      throw new Error("Choose an active private IPv4 address from this PC.");
+    }
+    const identity = await lanTlsIdentityStore.getOrCreate();
+    const server = createLanHttpsServer({
+      key:identity.privateKey,
+      cert:identity.certificate,
+      adapter:lanAdapter,
+      authenticateDevice:credential=>devicePairing.authenticateDevice(credential),
+      consumeRequestId:record=>lanReplayGuard.consume(record),
+      redeemPairingCode:input=>devicePairing.redeemPairingCode(input),
+      host,
+      port:DEFAULT_PORT
+    });
+    try {
+      const address = await server.start();
+      lanServer = { server, address };
+      return { running:true, ...address, url:"https://"+address.host+":"+address.port };
+    } catch (error) {
+      await server.close().catch(()=>{});
+      throw error;
+    }
+  });
+
+  handleTrusted("network:lan:stop", async (_event, token) => {
+    auth.requireOwner(token);
+    if (lanServer) {
+      await lanServer.server.close();
+      lanServer = null;
+    }
+    return { running:false };
+  });
 
   handleTrusted("security:recovery:regenerate", async (_event, token) => {
     auth.requireOwner(token);
