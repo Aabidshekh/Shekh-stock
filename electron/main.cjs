@@ -2,6 +2,8 @@ const { app, BrowserWindow, dialog, ipcMain, safeStorage } = require("electron")
 const { acquireSingleInstanceLock } = require("./security/single-instance.cjs");
 const { createCommandDispatcher, createElectronCommandAdapter } = require("./host/command-dispatcher.cjs");
 const path = require("node:path");
+const crypto = require("node:crypto");
+const { createReadStream } = require("node:fs");
 const { pathToFileURL } = require("node:url");
 const { openEncryptedDatabase } = require("./database/database.cjs");
 const { prepareEncryptedDatabase, ensureRecoveryCode } = require("./security/encrypted-startup.cjs");
@@ -37,6 +39,9 @@ const hasSingleInstanceLock = acquireSingleInstanceLock({ app, getMainWindow:() 
 
 let database;
 let databaseKey = null;
+let databaseMigrationReceipt = null;
+let legacyPlaintextPath = null;
+let preMigrationBackupPath = null;
 let auth;
 let devicePairing;
 let inventory;
@@ -54,6 +59,23 @@ function verifyDatabaseBackup(filePath) {
   return Buffer.isBuffer(databaseKey) && databaseKey.length === 32
     ? verifyEncryptedDatabase(filePath, databaseKey)
     : false;
+}
+
+async function sha256File(filePath) {
+  const hash = crypto.createHash("sha256");
+  for await (const chunk of createReadStream(filePath)) hash.update(chunk);
+  return hash.digest("hex");
+}
+
+async function assertNoDatabaseSidecars(databasePath) {
+  for (const suffix of ["-journal","-wal","-shm"]) {
+    try {
+      await fs.lstat(databasePath + suffix);
+      throw new Error("The legacy database still has a SQLite " + suffix.slice(1) + " sidecar. It was not removed.");
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
 }
 
 function registerHandlers() {
