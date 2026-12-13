@@ -453,5 +453,7 @@ module.exports = {
   prepareEncryptedDatabase,
   inspectPlaintextDatabase,
   ensureRecoveryCode,
-  recoverDatabaseKey
+  recoverDatabaseKey,
+  signMigrationReceipt,
+  verifyMigrationReceipt
 };
