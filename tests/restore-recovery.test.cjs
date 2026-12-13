@@ -126,6 +126,31 @@ test("restore startup recovery rolls back an invalid installed candidate to the 
   });
 });
 
+
+test("restore startup falls back to the verified pre-restore backup when swap files are unusable", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const activePath = path.join(directory,"shekh-stock.encrypted.sqlite");
+    const paths = journalPaths(directory,activePath);
+    await fs.writeFile(activePath,"corrupt active");
+    await fs.mkdir(path.dirname(paths.preRestoreBackupPath),{recursive:true});
+    createEncryptedDatabase(directory,paths.preRestoreBackupPath,key,"safety-backup");
+    await fs.mkdir(paths.stagingDirectory,{recursive:true});
+    await fs.writeFile(paths.stagedPath,"corrupt staged");
+    await writeJournal(paths,"new-installed");
+
+    const recovered = await recoverInterruptedRestore({
+      activeDatabasePath:activePath,
+      journalPath:paths.journalPath,
+      key
+    });
+    assert.equal(recovered.action,"rolled-back");
+    assert.equal(readValue(directory,activePath,key),"safety-backup");
+    await assert.rejects(fs.access(paths.journalPath));
+    key.fill(0);
+  });
+});
+
 test("restore startup recovery installs a verified staged backup if the active and replaced files are unusable", async () => {
   await withTempDirectory(async directory => {
     const key = crypto.randomBytes(32);
