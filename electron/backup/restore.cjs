@@ -2,12 +2,16 @@ const fs=require("node:fs/promises");
 const path=require("node:path");
 const {randomUUID}=require("node:crypto");
 const Database=require("better-sqlite3");
+const CipherDatabase=require("better-sqlite3-multiple-ciphers");
+const {CIPHER}=require("../security/encrypted-sqlite.cjs");
 const {openDatabase}=require("../database/database.cjs");
 const {verifySQLiteBackup}=require("./automatic.cjs");
-function inspectBackup(filePath){
+function inspectBackup(filePath,{key,DatabaseProvider}={}){
  let db;
  try{
-  db=new Database(filePath,{readonly:true,fileMustExist:true});
+  const Provider=DatabaseProvider||(key?CipherDatabase:Database);
+  db=new Provider(filePath,{readonly:true,fileMustExist:true});
+  if(key){db.pragma(`cipher = '${CIPHER}'`);db.key(key);db.prepare("SELECT name FROM sqlite_master LIMIT 1").all();}
   const table=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='schema_migrations'").get();
   if(!table)throw new Error("Selected file is not a Shekh Stock database.");
   const version=db.prepare("SELECT COALESCE(MAX(version),0) AS version FROM schema_migrations").get().version;
@@ -15,14 +19,14 @@ function inspectBackup(filePath){
   return version;
  }finally{if(db)db.close();}
 }
-async function restoreDatabaseFromBackup({sourcePath,database,backupDirectory,fileSystem=fs,clock=()=>new Date(),verifyBackup=verifySQLiteBackup,open=openDatabase}){
+async function restoreDatabaseFromBackup({sourcePath,database,backupDirectory,fileSystem=fs,clock=()=>new Date(),verifyBackup=verifySQLiteBackup,open=openDatabase,key,DatabaseProvider}){
  if(!sourcePath||typeof sourcePath!=="string")throw new Error("Choose a database backup file.");
  if(!database?.databasePath||typeof database.backup!=="function"||typeof database.close!=="function")throw new Error("The active SQLite database is not available.");
  if(!backupDirectory||typeof backupDirectory!=="string")throw new Error("A backup directory is required.");
  const activePath=path.resolve(database.databasePath),source=path.resolve(sourcePath);
  if(source===activePath)throw new Error("The active database cannot be restored over itself.");
  if(verifyBackup(source)!==true)throw new Error("Selected backup failed SQLite integrity verification.");
- const sourceVersion=inspectBackup(source),stamp=clock().toISOString().replace(/[:.]/g,"-");
+ const sourceVersion=inspectBackup(source,{key,DatabaseProvider}),stamp=clock().toISOString().replace(/[:.]/g,"-");
  const stagingDirectory=path.join(path.dirname(activePath),".shekh-stock-restore-"+randomUUID());
  const stagedPath=path.join(stagingDirectory,path.basename(activePath)),replacedPath=activePath+".replaced-"+stamp;
  let activeClosed=false,originalMoved=false,restoredInstalled=false,upgradedSchemaVersion=null,preRestoreBackup=null;
