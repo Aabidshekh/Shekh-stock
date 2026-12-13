@@ -24,12 +24,15 @@ function createPlainDatabase(filePath) {
     INSERT INTO schema_migrations(version) VALUES (29);
     CREATE TABLE products(id INTEGER PRIMARY KEY, sku TEXT NOT NULL UNIQUE);
     CREATE TABLE batches(id INTEGER PRIMARY KEY, product_id INTEGER NOT NULL REFERENCES products(id), quantity INTEGER NOT NULL);
+    CREATE TABLE migration_sequence(id INTEGER PRIMARY KEY AUTOINCREMENT, value TEXT NOT NULL);
     CREATE INDEX idx_batches_product ON batches(product_id);
     CREATE TRIGGER batches_quantity_guard BEFORE UPDATE OF quantity ON batches
       WHEN NEW.quantity < 0 BEGIN SELECT RAISE(ABORT, 'negative quantity'); END;
   `);
   db.prepare("INSERT INTO products(sku) VALUES (?)").run("MIGRATE-IMEI-001");
   db.prepare("INSERT INTO batches(product_id,quantity) VALUES (1,12)").run();
+  db.prepare("INSERT INTO migration_sequence(value) VALUES (?), (?), (?)").run("one", "two", "three");
+  db.prepare("DELETE FROM migration_sequence WHERE id = 3").run();
   return db;
 }
 
@@ -55,6 +58,8 @@ test("plaintext v29 database is copied, encrypted and retains schema/data withou
     assert.equal(encrypted.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version, 29);
     assert.equal(encrypted.prepare("SELECT sku FROM products").get().sku, "MIGRATE-IMEI-001");
     assert.equal(encrypted.prepare("SELECT quantity FROM batches").get().quantity, 12);
+    assert.equal(encrypted.prepare("SELECT seq FROM sqlite_sequence WHERE name='migration_sequence'").get().seq, 3);
+    assert.equal(encrypted.prepare("INSERT INTO migration_sequence(value) VALUES ('four')").run().lastInsertRowid, 4);
     assert.equal(encrypted.prepare("SELECT name FROM sqlite_master WHERE type='index' AND name='idx_batches_product'").get().name, "idx_batches_product");
     assert.equal(encrypted.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name='batches_quantity_guard'").get().name, "batches_quantity_guard");
     assert.throws(() => encrypted.prepare("UPDATE batches SET quantity=-1 WHERE id=1").run(), /negative quantity/i);
