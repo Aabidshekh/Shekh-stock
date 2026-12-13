@@ -258,11 +258,11 @@ test("automatic backup configuration rejects relative paths and unsafe retention
 });
 
 
-test("retention counts only verified snapshots and quarantines corrupt daily files", async () => {
+test("retention keeps recent snapshots without rescanning them and quarantines plaintext daily files", async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-prune-corrupt-"));
   const files = {
     "automatic-2026-12-08.sqlite": "good-8",
-    "automatic-2026-12-07.sqlite": "corrupt",
+    "automatic-2026-12-07.sqlite": Buffer.from("SQLite format 3\\0","binary"),
     "automatic-2026-12-06.sqlite": "good-6",
     "automatic-2026-12-05.sqlite": "good-5"
   };
@@ -283,9 +283,10 @@ test("retention counts only verified snapshots and quarantines corrupt daily fil
     assert.ok(names.includes("automatic-2026-12-06.sqlite"));
     assert.ok(!names.includes("automatic-2026-12-05.sqlite"));
     assert.ok(!names.includes("automatic-2026-12-07.sqlite"));
-    const quarantined = names.find(name => name.startsWith("automatic-2026-12-07.corrupt-pruned-") && name.endsWith(".sqlite"));
-    assert.ok(quarantined, "corrupt snapshot should be quarantined, not counted as a retained backup");
-    assert.equal(await fs.readFile(path.join(directory, quarantined), "utf8"), "corrupt");
+    const quarantined = names.find(name => name.startsWith("automatic-2026-12-07.legacy-plaintext-") && name.endsWith(".sqlite"));
+    assert.ok(quarantined, "plaintext snapshot should be quarantined, not treated as encrypted");
+    assert.deepEqual(await fs.readFile(path.join(directory, quarantined)), Buffer.from("SQLite format 3\\0","binary"));
+    assert.equal(result.legacyPlaintextQuarantined.length,1);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
