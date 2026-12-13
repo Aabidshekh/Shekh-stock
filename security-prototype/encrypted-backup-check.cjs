@@ -264,3 +264,42 @@ test("restore refuses a destination with stale WAL/SHM sidecars", async () => {
     key.fill(0);
   });
 });
+
+
+test("SQLite3MC can attach a plaintext source and create an encrypted target without a plaintext staging file", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const sourcePath = path.join(directory, "legacy.sqlite");
+    const encryptedPath = path.join(directory, "encrypted.sqlite");
+    const PlainDatabase = require("better-sqlite3");
+    const source = new PlainDatabase(sourcePath);
+    source.exec("CREATE TABLE probe (id INTEGER PRIMARY KEY, sku TEXT NOT NULL UNIQUE)");
+    source.prepare("INSERT INTO probe(sku) VALUES (?)").run("ATTACH-MIGRATION-PROBE");
+    source.close();
+
+    const migration = new (require("better-sqlite3-multiple-ciphers"))(sourcePath);
+    try {
+      migration.pragma(`cipher = '${CIPHER}'`);
+      migration.pragma("temp_store = MEMORY");
+      migration.prepare("SELECT sku FROM main.probe").get();
+      migration.prepare("ATTACH DATABASE ? AS encrypted KEY ?").run(
+        encryptedPath,
+        "raw:" + key.toString("hex")
+      );
+      migration.exec("CREATE TABLE encrypted.probe (id INTEGER PRIMARY KEY, sku TEXT NOT NULL UNIQUE)");
+      migration.exec("INSERT INTO encrypted.probe(id, sku) SELECT id, sku FROM main.probe");
+      migration.exec("DETACH DATABASE encrypted");
+    } finally {
+      migration.close();
+    }
+
+    assert.equal(await verifyEncryptedDatabase(encryptedPath, key), true);
+    const header = await fs.readFile(encryptedPath);
+    assert.notEqual(header.subarray(0,16).toString("binary"), "SQLite format 3\\0");
+    assert.deepEqual((await fs.readdir(directory)).sort(), ["encrypted.sqlite", "legacy.sqlite"]);
+    const encrypted = openEncrypted(encryptedPath, key, { readonly:true, fileMustExist:true });
+    assert.equal(encrypted.prepare("SELECT sku FROM probe").get().sku, "ATTACH-MIGRATION-PROBE");
+    encrypted.close();
+    key.fill(0);
+  });
+});
