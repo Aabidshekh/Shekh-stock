@@ -228,4 +228,34 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
 
 const { cleanupOrphanedMigrationStaging } = require("./migration-staging-cleanup.cjs");
 
-module.exports = { encryptPlaintextDatabaseCopy, cleanupOrphanedMigrationStaging };
+async function copyEncryptedDatabaseAtomically({ sourcePath, destinationPath, key, fileSystem = fs }) {
+  if (typeof sourcePath !== "string" || !path.isAbsolute(sourcePath)) throw new Error("An absolute encrypted source path is required.");
+  if (typeof destinationPath !== "string" || !path.isAbsolute(destinationPath)) throw new Error("An absolute encrypted destination path is required.");
+  if (!Buffer.isBuffer(key) || key.length !== 32) throw new Error("A 256-bit database key is required.");
+  if (path.resolve(sourcePath) === path.resolve(destinationPath)) throw new Error("Encrypted source and destination paths must differ.");
+  if (await pathExists(destinationPath, fileSystem)) throw new Error("Encrypted destination already exists; refusing to overwrite it.");
+  if (await verifyEncryptedDatabase(sourcePath, key) !== true) throw new Error("Encrypted source database failed verification.");
+  await assertNoSQLiteSidecars(sourcePath, fileSystem);
+
+  const candidatePath = destinationPath + ".migration-candidate-" + crypto.randomUUID();
+  try {
+    await fileSystem.mkdir(path.dirname(destinationPath), { recursive:true });
+    await fileSystem.copyFile(sourcePath, candidatePath);
+    if (await verifyEncryptedDatabase(candidatePath, key) !== true) {
+      throw new Error("Copied encrypted candidate failed verification.");
+    }
+    await assertNoSQLiteSidecars(candidatePath, fileSystem);
+    await fileSystem.rename(candidatePath, destinationPath);
+    return { destinationPath, encrypted:true };
+  } catch (error) {
+    try { await fileSystem.unlink(candidatePath); } catch {}
+    for (const suffix of ["-journal","-wal","-shm"]) {
+      try { await fileSystem.unlink(candidatePath + suffix); } catch {}
+    }
+    throw error;
+  }
+}
+
+
+
+module.exports = { encryptPlaintextDatabaseCopy, copyEncryptedDatabaseAtomically, cleanupOrphanedMigrationStaging };
