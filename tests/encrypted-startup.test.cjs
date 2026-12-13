@@ -165,12 +165,15 @@ test("production startup recovers an interrupted restore before it can create an
     const stagingDirectory = path.join(userDataPath,".shekh-stock-restore-"+restoreId);
     const stagedPath = path.join(stagingDirectory,path.basename(encryptedPath));
     const replacedPath = encryptedPath+".replaced-"+restoreId;
+    const preRestoreBackupPath = path.join(userDataPath,"backups","before-restore-"+restoreId+".sqlite");
     const journalPath = path.join(securityPath,"restore-journal.json");
     await fs.mkdir(stagingDirectory,{recursive:true});
     await fs.rename(encryptedPath,replacedPath);
     await fs.copyFile(replacedPath,stagedPath);
+    await fs.mkdir(path.dirname(preRestoreBackupPath),{recursive:true});
+    await fs.copyFile(replacedPath,preRestoreBackupPath);
     await writeRestoreJournal({
-      journalPath,activePath:encryptedPath,stagingDirectory,stagedPath,replacedPath,restoreId,state:"original-moved"
+      journalPath,activePath:encryptedPath,stagingDirectory,stagedPath,replacedPath,preRestoreBackupPath,restoreId,state:"original-moved"
     });
 
     const dialog = fakeDialog();
