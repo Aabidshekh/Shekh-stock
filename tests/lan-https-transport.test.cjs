@@ -48,7 +48,7 @@ test("LAN HTTPS transport verifies pinned TLS certificate before dispatching pai
    assert.deepEqual(await client.dispatch(envelope),{ok:"from-host",locationId:"shop-1"});
    assert.equal(received.length,1);
    assert.equal(received[0].credential,"d".repeat(43));
-   await assert.rejects(client.dispatch(envelope),/host rejected this command/);
+   await assert.rejects(client.dispatch(envelope),/already received/);
    assert.equal(received.length,1);
   }finally{await server.close();}
  });
