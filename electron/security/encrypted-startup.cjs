@@ -256,33 +256,10 @@ async function prepareEncryptedDatabase({
         return receipt;
       }
     } catch {}
-    const sourceDigest = await sha256File(legacyDatabasePath);
-    const preMigrationBackupPath = path.join(
-      backupDirectory,
-      "pre-encryption-legacy-" + sourceDigest.slice(0, 20) + ".sqlite"
-    );
-    if (await verifyEncryptedDatabase(preMigrationBackupPath, key) !== true) return null;
-    const preview = await inspectPlaintextDatabase(legacyDatabasePath, { fileSystem });
-    const sourceStat = await fileSystem.stat(legacyDatabasePath);
-    const preMigrationBackupSha256 = await sha256File(preMigrationBackupPath);
-    const receipt = {
-      version:1,
-      legacyDatabasePath,
-      encryptedDatabasePath,
-      preMigrationBackupPath,
-      preMigrationBackupSha256,
-      sourceSha256:sourceDigest,
-      sourceSizeBytes:sourceStat.size,
-      sourceMtimeMs:sourceStat.mtimeMs,
-      schemaVersion:preview.schemaVersion,
-      tableCount:preview.tableCount,
-      rowCount:preview.rowCount,
-      migratedAt:clock().toISOString(),
-      legacyRemovedAt:null
-    };
-    const signedReceipt = signMigrationReceipt(receipt, key);
-    await writeJsonAtomically(migrationReceiptPath, signedReceipt, fileSystem);
-    return signedReceipt;
+    // A missing or invalid signed receipt cannot be reconstructed from a
+    // filename alone: a different encrypted database could share the key.
+    // Keep the plaintext original and disable automatic removal instead.
+    return null;
   }
 
   let key;
