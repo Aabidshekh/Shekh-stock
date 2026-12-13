@@ -1,6 +1,5 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const Database = require("better-sqlite3");
 const CipherDatabase = require("better-sqlite3-multiple-ciphers");
 const { CIPHER, backupEncryptedDatabase } = require("../security/encrypted-sqlite.cjs");
 
@@ -13,7 +12,10 @@ function openDatabase(userDataPath, options = {}) {
   if (encrypted && (!Buffer.isBuffer(options.key) || options.key.length !== 32)) {
     throw new Error("A 256-bit database key is required for encrypted database access.");
   }
-  const DatabaseProvider = options.Database || (encrypted ? CipherDatabase : Database);
+  // Use one native SQLite implementation in the Electron process for both
+  // plaintext legacy files and encrypted production files. Loading two
+  // separate SQLite native addons in one process can crash on Windows.
+  const DatabaseProvider = options.Database || CipherDatabase;
   const db = new DatabaseProvider(databasePath);
   try {
     if (encrypted) {
