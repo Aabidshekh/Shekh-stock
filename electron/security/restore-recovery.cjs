@@ -29,7 +29,8 @@ async function writeJsonAtomically(filePath, value, fileSystem = fs) {
 }
 
 function validateRestoreJournal(record, activeDatabasePath) {
-  if (!record || record.version !== 1 || typeof record.restoreId !== "string" ||
+  if (!record || record.version !== 1 || !["prepared","original-moved","new-installed"].includes(record.state) ||
+      typeof record.restoreId !== "string" ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(record.restoreId)) {
     throw new Error("Interrupted restore journal is invalid. Database files were not changed.");
   }
