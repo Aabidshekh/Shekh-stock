@@ -2,7 +2,6 @@ const { app, BrowserWindow, dialog, ipcMain, safeStorage } = require("electron")
 const { acquireSingleInstanceLock } = require("./security/single-instance.cjs");
 const { createCommandDispatcher, createElectronCommandAdapter } = require("./host/command-dispatcher.cjs");
 const { createLanCommandAdapter, LAN_CLIENT_COMMANDS } = require("./host/lan-command-policy.cjs");
-const { createLanRequest } = require("./host/lan-https-client.cjs");
 const { createShopClientBootstrap } = require("./host/shop-client-bootstrap.cjs");
 const { createShopClientAuthorizer } = require("./host/shop-client-authorizer.cjs");
 const { createLanHttpsServer, listPrivateIpv4Addresses, DEFAULT_PORT } = require("./host/lan-https-server.cjs");
