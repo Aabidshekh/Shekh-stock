@@ -97,8 +97,13 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
   // The original was moved but the replacement was not installed: restore
   // the original path before key loading, so startup cannot create a new DB.
   if (!activeExists && replacedExists) {
+    if (!key) {
+      // Keep the preserved original in place until its key and integrity are checked.
+      await fileSystem.copyFile(paths.replacedPath, paths.activePath);
+      return { recovered:false, pending:true, action:"copied-preserved-database" };
+    }
     await fileSystem.rename(paths.replacedPath, paths.activePath);
-    if (key && await verifyEncryptedDatabase(paths.activePath, key) !== true) {
+    if (await verifyEncryptedDatabase(paths.activePath, key) !== true) {
       throw new Error("The preserved pre-restore database failed key or integrity verification. It remains at " + paths.activePath);
     }
     await cleanupStaging(paths.stagingDirectory, fileSystem);
