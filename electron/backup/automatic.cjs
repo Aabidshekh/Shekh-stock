@@ -78,17 +78,25 @@ async function cleanupOrphanedBackupTemporaries(directory, fileSystem = fs) {
     throw error;
   }
   let removed = 0;
-  const temporaryName = /\.sqlite(?:\.partial){1,2}(?:-[0-9a-f-]{36})?$/i;
+  const temporaryName = /^.+\\.sqlite(?:\\.partial){1,2}(?:-[0-9a-f-]{36})?$/i;
+  const sidecars = ["-journal","-wal","-shm"];
   for (const entry of entries) {
-    if (!entry.isFile() || !temporaryName.test(entry.name)) continue;
-    const filePath = path.join(directory, entry.name);
-    try {
-      const stat = await fileSystem.lstat(filePath);
-      if (!stat.isFile() || stat.isSymbolicLink()) continue;
-      await fileSystem.unlink(filePath);
-      removed += 1;
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
+    if (!entry.isFile()) continue;
+    let baseName = entry.name;
+    for (const suffix of sidecars) {
+      if (baseName.endsWith(suffix)) { baseName = baseName.slice(0,-suffix.length); break; }
+    }
+    if (!temporaryName.test(baseName)) continue;
+    for (const candidate of [baseName,...sidecars.map(suffix=>baseName+suffix)]) {
+      const filePath = path.join(directory,candidate);
+      try {
+        const stat = await fileSystem.lstat(filePath);
+        if (!stat.isFile() || stat.isSymbolicLink()) continue;
+        await fileSystem.unlink(filePath);
+        if (candidate === baseName) removed += 1;
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+      }
     }
   }
   return removed;
