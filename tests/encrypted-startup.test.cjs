@@ -262,10 +262,12 @@ test("startup reconstructs a missing migration receipt only after matching both 
     await fs.unlink(receiptPath);
 
     const second = await prepareEncryptedDatabase({userDataPath,safeStorage:fakeSafeStorage(),dialog:fakeDialog()});
-    assert.equal(second.migrationReceipt,null);
-    assert.equal(second.preMigrationBackupPath,null);
-    assert.equal(await fs.stat(legacyPath).then(s=>s.isFile()),true);
+    assert.equal(verifyMigrationReceipt(second.migrationReceipt,second.key),true);
+    assert.equal(second.migrationReceipt.legacyDatabasePath,legacyPath);
+    assert.equal(second.preMigrationBackupPath,second.migrationReceipt.preMigrationBackupPath);
     assert.equal(await verifyEncryptedDatabase(second.databasePath,second.key),true);
+    assert.equal(await verifyEncryptedDatabase(second.preMigrationBackupPath,second.key),true);
+    assert.equal(await fs.stat(legacyPath).then(s=>s.isFile()),true);
     second.key.fill(0);
   });
 });
