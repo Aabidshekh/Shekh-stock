@@ -289,7 +289,7 @@ test("SQLite3MC can attach a plaintext source and create an encrypted target wit
       const encryptedUri = pathToFileURL(encryptedPath).href + "?cipher=" + CIPHER;
       migration.exec(
         "ATTACH DATABASE " + sqlLiteral(encryptedUri) +
-        " AS encrypted KEY " + sqlLiteral("raw:hex:" + key.toString("hex"))
+        " AS encrypted KEY " + sqlLiteral("raw:" + key.toString("hex"))
       );
       migration.exec("CREATE TABLE encrypted.probe (id INTEGER PRIMARY KEY, sku TEXT NOT NULL UNIQUE)");
       migration.exec("INSERT INTO encrypted.probe(id, sku) SELECT id, sku FROM main.probe");
