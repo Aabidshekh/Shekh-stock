@@ -66,19 +66,19 @@ test("LAN adapter enforces allowlist even when a forbidden command exists in dis
   dispatcher.register("database:backup", () => ({ leaked:true }));
   const context = Object.freeze({ deviceId:"paired-1", locationId:"shop-1" });
   const seenCredentials = [];
-  const adapter = createLanCommandAdapter({ dispatcher, authenticateDevice: async credential => { seenCredentials.push(credential); return context; } });
+  const adapter = createLanCommandAdapter({ dispatcher, authenticateDevice: async credential => { seenCredentials.push(credential); return context; }, authorizeCommand:async ({input}) => ({input}) });
   const request = { version:1, requestId:"12345678-1234-1234", command:"sale:create", input:{ sale:{ items:[] } } };
   assert.deepEqual(await adapter.dispatch(request, "d".repeat(43)), { context, input:request.input });
   assert.deepEqual(seenCredentials, ["d".repeat(43)]);
   await assert.rejects(adapter.dispatch(request, null), /Authenticated paired-device context/);
-  const invalidContextAdapter = createLanCommandAdapter({ dispatcher, authenticateDevice: async () => ({ deviceId:"paired-1", locationId:"" }) });
+  const invalidContextAdapter = createLanCommandAdapter({ dispatcher, authenticateDevice: async () => ({ deviceId:"paired-1", locationId:"" }), authorizeCommand:async ({input}) => ({input}) });
   await assert.rejects(invalidContextAdapter.dispatch(request, "x".repeat(43)), /Authenticated paired-device context/);
   await assert.rejects(adapter.dispatch({ ...request, command:"database:backup" }, "d".repeat(43)), /not available to shop clients/);
 });
 
 test("LAN adapter rejects unregistered allowlisted commands and oversized requests", async () => {
   const dispatcher = createCommandDispatcher();
-  const adapter = createLanCommandAdapter({ dispatcher, authenticateDevice: async () => ({ deviceId:"paired-1", locationId:"shop-1" }) });
+  const adapter = createLanCommandAdapter({ dispatcher, authenticateDevice: async () => ({ deviceId:"paired-1", locationId:"shop-1" }), authorizeCommand:async ({input}) => ({input}) });
   const base = { version:1, requestId:"12345678-1234-1234", command:"sale:create", input:{} };
   await assert.rejects(adapter.dispatch(base, "d".repeat(43)), /Unknown host command/);
   await assert.rejects(adapter.dispatch({ ...base, input:{ blob:"x".repeat(300 * 1024) } }, "d".repeat(43)), /size limit/);
@@ -111,7 +111,7 @@ test("LAN adapter uses the real pairing database to scope and revoke shop device
     const paired = pairing.redeemPairingCode({ pairingCode:issued.pairingCode, label:"Shop B PC" });
     const dispatcher = createCommandDispatcher();
     dispatcher.register("sale:create", (context, input) => ({ locationId:context.locationId, sale:input.sale }));
-    const adapter = createLanCommandAdapter({ dispatcher, authenticateDevice:credential => pairing.authenticateDevice(credential) });
+    const adapter = createLanCommandAdapter({ dispatcher, authenticateDevice:credential => pairing.authenticateDevice(credential), authorizeCommand:async ({input}) => ({input}) });
     const request = { version:1, requestId:"12345678-1234-1234", command:"sale:create", input:{ sale:{ total:100 } } };
     assert.deepEqual(await adapter.dispatch(request, paired.deviceCredential), {
       locationId:"shop-b", sale:{ total:100 }
