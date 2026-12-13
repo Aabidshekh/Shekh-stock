@@ -120,8 +120,8 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
       const temporaryPath = finalPath + ".partial";
       try {
         if (lastBackupDate === today) {
-          await pruneOldSnapshots(today);
-          return { skipped: true, reason: "already-backed-up-today", filePath: finalPath };
+          const retained = await pruneOldSnapshots(today);
+          return { skipped: true, reason: "already-backed-up-today", filePath: finalPath, retained, legacyPlaintextQuarantined:lastLegacyPlaintextQuarantined.slice() };
         }
 
         try {
