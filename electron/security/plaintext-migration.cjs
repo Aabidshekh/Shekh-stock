@@ -1,7 +1,6 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { pathToFileURL } = require("node:url");
 const CipherDatabase = require("better-sqlite3-multiple-ciphers");
 const { CIPHER, verifyEncryptedDatabase } = require("./encrypted-sqlite.cjs");
 
@@ -227,7 +226,7 @@ function copyLogicalDatabase(sourceDb, targetDb) {
   }
 }
 
-async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, fileSystem = fs, onEncryptedCandidateReady }) {
+async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, fileSystem = fs, onEncryptedCandidateReady, onPlaintextSourceOpened }) {
   if (typeof sourcePath !== "string" || !path.isAbsolute(sourcePath)) throw new Error("An absolute plaintext source path is required.");
   if (typeof destinationPath !== "string" || !path.isAbsolute(destinationPath)) throw new Error("An absolute encrypted destination path is required.");
   if (!Buffer.isBuffer(key) || key.length !== 32) throw new Error("A 256-bit database key is required.");
@@ -244,14 +243,14 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
     if (error.code !== "ENOENT") throw error;
   }
 
-  // The candidate is encrypted before the plaintext source is attached. The
-  // source is attached with an explicit empty key, so it remains read-only in
-  // practice and is never copied to another plaintext file.
+  // The encrypted candidate and legacy source use separate connections.
+  // The source connection is opened by the OS in read-only mode; no plaintext
+  // staging database or attached writable source is created.
   const candidate = destination + ".migration-candidate-" + crypto.randomUUID();
   let encrypted;
-  let attached = false;
+  let plaintextSource;
   try {
-    encrypted = new CipherDatabase(candidate, { uriPath:true });
+    encrypted = new CipherDatabase(candidate);
     encrypted.pragma(`cipher = '${CIPHER}'`);
     encrypted.key(key);
     encrypted.pragma("journal_mode = DELETE");
@@ -264,28 +263,22 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
       if (typeof onEncryptedCandidateReady !== "function") throw new Error("Invalid encrypted-candidate test hook.");
       await onEncryptedCandidateReady({ candidatePath:candidate });
     }
-    const readOnlySourceUri = pathToFileURL(source).href + "?mode=ro";
-    encrypted.exec("ATTACH DATABASE " + quoteSqlString(readOnlySourceUri) + " AS plaintext KEY ''");
-    attached = true;
-    if (onPlaintextSourceAttached !== undefined) {
-      if (typeof onPlaintextSourceAttached !== "function") throw new Error("Invalid read-only source test hook.");
-      await onPlaintextSourceAttached({ database:encrypted, sourcePath:source, candidatePath:candidate });
-    }
 
-    const sourceIntegrity = encrypted.pragma("plaintext.quick_check");
+    plaintextSource = new CipherDatabase(source, { readonly:true, fileMustExist:true });
+    if (onPlaintextSourceOpened !== undefined) {
+      if (typeof onPlaintextSourceOpened !== "function") throw new Error("Invalid read-only source test hook.");
+      await onPlaintextSourceOpened({ database:plaintextSource, sourcePath:source, candidatePath:candidate });
+    }
+    const sourceIntegrity = plaintextSource.pragma("quick_check");
     if (!Array.isArray(sourceIntegrity) || sourceIntegrity.length !== 1 || sourceIntegrity[0].quick_check !== "ok") {
       throw new Error("Original plaintext database failed integrity verification.");
     }
-    const sourceForeignKeys = encrypted.pragma("plaintext.foreign_key_check");
+    const sourceForeignKeys = plaintextSource.pragma("foreign_key_check");
     if (!Array.isArray(sourceForeignKeys) || sourceForeignKeys.length !== 0) {
       throw new Error("Original plaintext database has foreign-key violations.");
     }
 
-    const migrate = encrypted.transaction(() => copyLogicalDatabase(encrypted));
-    migrate();
-
-    encrypted.exec("DETACH DATABASE plaintext");
-    attached = false;
+    copyLogicalDatabase(plaintextSource, encrypted);
     encrypted.pragma("foreign_keys = ON");
     const integrity = encrypted.pragma("quick_check");
     if (!Array.isArray(integrity) || integrity.length !== 1 || integrity[0].quick_check !== "ok") {
@@ -312,10 +305,8 @@ async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, 
     await fileSystem.rename(candidate, destination);
     return { success:true, sourcePath:source, destinationPath:destination };
   } finally {
-    if (encrypted) {
-      if (attached) { try { encrypted.exec("DETACH DATABASE plaintext"); } catch {} }
-      try { encrypted.close(); } catch {}
-    }
+    if (plaintextSource) { try { plaintextSource.close(); } catch {} }
+    if (encrypted) { try { encrypted.close(); } catch {} }
     // A crash may leave only an encrypted candidate, never a plaintext copy.
     for (const suffix of ["", "-journal", "-wal", "-shm"]) {
       try { await fileSystem.unlink(candidate + suffix); } catch {}
