@@ -620,6 +620,14 @@ function registerHandlers() {
           databasePath:path.join(stagingDirectory,path.basename(database.databasePath))
         })
       });
+      if (result.convertedLegacyBackupPath) {
+        await dialog.showMessageBox({
+          type:"info",
+          title:"Legacy backup converted",
+          message:"The selected plaintext backup was converted and verified as an encrypted backup.",
+          detail:"The original selected file was left unchanged. Encrypted copy: " + result.convertedLegacyBackupPath
+        });
+      }
       database = null;
       app.relaunch();
       app.quit();
