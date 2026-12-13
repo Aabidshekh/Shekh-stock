@@ -271,11 +271,18 @@ test("SQLite3MC can attach a plaintext source and create an encrypted target wit
     const key = crypto.randomBytes(32);
     const sourcePath = path.join(directory, "legacy.sqlite");
     const encryptedPath = path.join(directory, "encrypted.sqlite");
-    const PlainDatabase = require("better-sqlite3");
-    const source = new PlainDatabase(sourcePath);
-    source.exec("CREATE TABLE probe (id INTEGER PRIMARY KEY, sku TEXT NOT NULL UNIQUE)");
-    source.prepare("INSERT INTO probe(sku) VALUES (?)").run("ATTACH-MIGRATION-PROBE");
-    source.close();
+    // Keep the plaintext SQLite build in a separate process. Loading two
+    // different SQLite implementations into one Node process can cause
+    // process-wide SQLite symbol/VFS conflicts with the encryption library.
+    const { spawnSync } = require("node:child_process");
+    const createPlaintextSource = spawnSync(process.execPath, ["-e", [
+      "const Database = require('better-sqlite3');",
+      "const db = new Database(process.argv[1]);",
+      "db.exec('CREATE TABLE probe (id INTEGER PRIMARY KEY, sku TEXT NOT NULL UNIQUE)');",
+      "db.prepare('INSERT INTO probe(sku) VALUES (?)').run('ATTACH-MIGRATION-PROBE');",
+      "db.close();"
+    ].join("\\n"), sourcePath], { encoding:"utf8" });
+    assert.equal(createPlaintextSource.status, 0, createPlaintextSource.stderr || "Could not create plaintext migration source");
 
     const migration = new (require("better-sqlite3-multiple-ciphers"))(sourcePath);
     try {
