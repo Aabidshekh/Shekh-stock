@@ -28,7 +28,7 @@ test("every preload IPC channel has exactly one matching main-process handler", 
     registered.slice().sort(),
     "preload and main-process IPC channel sets must match exactly"
   );
-  assert.equal(invokeChannels.length, 80, "unexpected change to privileged invoke surface");
+  assert.equal(invokeChannels.length, 83, "unexpected change to privileged invoke surface");
   assert.equal(new Set(syncChannels).size, 5, "unexpected change to unique synchronous storage channels");
 });
 
