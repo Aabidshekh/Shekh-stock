@@ -278,7 +278,6 @@ function registerHandlers() {
       key:identity.privateKeyPem,
       cert:identity.certificatePem,
       adapter:lanAdapter,
-      authenticateDevice:credential=>devicePairing.authenticateDevice(credential),
       redeemPairingCode:input=>devicePairing.redeemPairingCode(input),
       host,
       port:DEFAULT_PORT
