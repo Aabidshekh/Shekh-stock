@@ -1,10 +1,11 @@
-const { app, BrowserWindow, dialog, ipcMain } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, safeStorage } = require("electron");
 const { acquireSingleInstanceLock } = require("./security/single-instance.cjs");
 const { createCommandDispatcher, createElectronCommandAdapter } = require("./host/command-dispatcher.cjs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { openDatabase } = require("./database/database.cjs");
-const { cleanupOrphanedMigrationStaging } = require("./security/migration-staging-cleanup.cjs");
+const { openEncryptedDatabase } = require("./database/database.cjs");
+const { prepareEncryptedDatabase } = require("./security/encrypted-startup.cjs");
+const { verifyEncryptedDatabase } = require("./security/encrypted-sqlite.cjs");
 const { createAuthService } = require("./security/auth.cjs");
 const { createDevicePairingService } = require("./security/device-pairing.cjs");
 const { createInventoryService } = require("./inventory/service.cjs");
@@ -12,7 +13,7 @@ const { createCommerceService } = require("./commerce/service.cjs");
 const { registerInventoryTransactionHandlers } = require("./ipc/inventory-transactions.cjs");
 const { createSupplierLedgerService } = require("./commerce/supplier-ledger.cjs");
 const { createOwnerNotificationService } = require("./notifications/service.cjs");
-const { createAutomaticBackupService, verifySQLiteBackup } = require("./backup/automatic.cjs");
+const { createAutomaticBackupService } = require("./backup/automatic.cjs");
 const { restoreDatabaseFromBackup } = require("./backup/restore.cjs");
 const { validateLegacyBackup } = require("./import/validate-backup.cjs");
 const { parseDelimitedText } = require("./import/external-import.cjs");
@@ -35,6 +36,7 @@ let mainWindow = null;
 const hasSingleInstanceLock = acquireSingleInstanceLock({ app, getMainWindow:() => mainWindow });
 
 let database;
+let databaseKey = null;
 let auth;
 let devicePairing;
 let inventory;
@@ -47,6 +49,12 @@ let pendingExternalImport = null;
 let automaticBackupTimer = null;
 let automaticBackups = null;
 let isFinalQuit = false;
+
+function verifyDatabaseBackup(filePath) {
+  return Buffer.isBuffer(databaseKey) && databaseKey.length === 32
+    ? verifyEncryptedDatabase(filePath, databaseKey)
+    : false;
+}
 
 function registerHandlers() {
   // The legacy renderer only needs these three browser-storage keys. Never let
@@ -208,7 +216,7 @@ function registerHandlers() {
     const backupPath = path.join(backupDir, "before-catalog-migration-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
     await automaticBackups?.waitForIdle();
     await database.backup(backupPath);
-    if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-migration SQLite safety backup failed integrity verification. No catalog records were staged.");
+    if (!verifyDatabaseBackup(backupPath)) throw new Error("The pre-migration SQLite safety backup failed integrity verification. No catalog records were staged.");
 
     const result = migrateLegacyCatalog(database.db, data);
     const reconciliation = reconcileLegacyCatalog(database.db,data);
@@ -236,7 +244,7 @@ function registerHandlers() {
     const backupPath = path.join(backupDir, "before-stock-migration-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
     await automaticBackups?.waitForIdle();
     await database.backup(backupPath);
-    if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-migration SQLite safety backup failed integrity verification. No stock records were staged.");
+    if (!verifyDatabaseBackup(backupPath)) throw new Error("The pre-migration SQLite safety backup failed integrity verification. No stock records were staged.");
     const result = migrateLegacyStock(database.db, data);
     const reconciliation = reconcileLegacyStock(database.db, data);
     if (!reconciliation.ready) throw new Error("Stock staging did not reconcile: " + reconciliation.blockers.join(" "));
@@ -260,7 +268,7 @@ function registerHandlers() {
     const backupPath = path.join(backupDir, "before-transaction-migration-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
     await automaticBackups?.waitForIdle();
     await database.backup(backupPath);
-    if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-migration SQLite safety backup failed integrity verification. No transactions were staged.");
+    if (!verifyDatabaseBackup(backupPath)) throw new Error("The pre-migration SQLite safety backup failed integrity verification. No transactions were staged.");
     const result = migrateLegacyTransactions(database.db, data, owner.id);
     const reconciliation = reconcileLegacyTransactions(database.db, data);
     if (!reconciliation.ready) throw new Error("Transaction staging completed but reconciliation failed: " + reconciliation.blockers.join(" "));
@@ -407,7 +415,7 @@ function registerHandlers() {
     const backupPath = path.join(backupDir, "before-external-import-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
     await automaticBackups?.waitForIdle();
     await database.backup(backupPath);
-    if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-import SQLite safety backup failed integrity verification. No records were imported.");
+    if (!verifyDatabaseBackup(backupPath)) throw new Error("The pre-import SQLite safety backup failed integrity verification. No records were imported.");
     const result = externalImport.import(owner, {
       parsed: pendingExternalImport.parsed,
       profile: String(input.profile || ""),
@@ -448,7 +456,7 @@ function registerHandlers() {
     const backupPath = path.join(backupDir, "before-import-" + new Date().toISOString().replace(/[:.]/g,"-") + ".sqlite");
     await automaticBackups?.waitForIdle();
     await database.backup(backupPath);
-    if (!verifySQLiteBackup(backupPath)) throw new Error("The pre-import SQLite safety backup failed integrity verification. Import was stopped and no legacy data was changed.");
+    if (!verifyDatabaseBackup(backupPath)) throw new Error("The pre-import SQLite safety backup failed integrity verification. Import was stopped and no legacy data was changed.");
     const serialized = JSON.stringify(payload.data);
     const archive = database.db.transaction(() => {
       const archived = archiveLegacyData(database.db, payload.data);
@@ -479,8 +487,12 @@ function registerHandlers() {
         sourcePath:picked.filePaths[0],
         database,
         backupDirectory:path.join(app.getPath("userData"),"backups"),
-        verifyBackup:verifySQLiteBackup,
-        open:openDatabase
+        verifyBackup:verifyDatabaseBackup,
+        key:databaseKey,
+        open:stagingDirectory => openEncryptedDatabase(stagingDirectory, {
+          key:databaseKey,
+          databasePath:path.join(stagingDirectory,path.basename(database.databasePath))
+        })
       });
       setTimeout(()=>{app.relaunch();app.exit(0);},500);
       return { ...result, restartScheduled:true };
@@ -530,7 +542,7 @@ function registerHandlers() {
     if (result.canceled || !result.filePath) return { canceled: true };
     await automaticBackups?.waitForIdle();
     await database.backup(result.filePath);
-    if (!verifySQLiteBackup(result.filePath)) throw new Error("The database backup failed integrity verification. Do not rely on this backup file.");
+    if (!verifyDatabaseBackup(result.filePath)) throw new Error("The database backup failed integrity verification. Do not rely on this backup file.");
     return { canceled: false, filePath: result.filePath };
   });
 }
@@ -568,15 +580,27 @@ app.whenReady().then(async () => {
   if (!hasSingleInstanceLock) return;
   try {
     const userDataPath = app.getPath("userData");
-    // Clean up plaintext migration staging files left by a power loss or
-    // forced process termination before opening the production database.
-    const orphanedMigrationFiles = await cleanupOrphanedMigrationStaging({
-      destinationPath: path.join(userDataPath, "shekh-stock.sqlite")
+    const preparedDatabase = await prepareEncryptedDatabase({
+      userDataPath,
+      safeStorage,
+      dialog
     });
-    if (orphanedMigrationFiles > 0) {
-      console.warn(`Removed ${orphanedMigrationFiles} orphaned plaintext database migration staging file(s).`);
+    databaseKey = preparedDatabase.key;
+    database = openEncryptedDatabase(userDataPath, {
+      key:databaseKey,
+      databasePath:preparedDatabase.databasePath
+    });
+    if (preparedDatabase.migrationPreview) {
+      await dialog.showMessageBox({
+        type:"info",
+        title:"Database encryption completed",
+        message:"Your encrypted Shekh Stock database is now active.",
+        detail:
+          "Encrypted backup: " + preparedDatabase.preMigrationBackupPath + "\n" +
+          "Original plaintext database preserved: " + preparedDatabase.legacyPlaintextPath + "\n\n" +
+          "Please verify your stock, IMEI, sales and customer records. The original file is kept for rollback; do not remove it until you have confirmed the encrypted database and a separate backup."
+      });
     }
-    database = openDatabase(userDataPath);
     auth = createAuthService(database.db);
     devicePairing = createDevicePairingService(database.db, auth);
     inventory = createInventoryService(database.db, auth);
@@ -601,7 +625,8 @@ app.whenReady().then(async () => {
     automaticBackups = createAutomaticBackupService({
       database,
       backupDirectory: backupSettings.backupDirectory,
-      retentionDays: backupSettings.retentionDays
+      retentionDays: backupSettings.retentionDays,
+      verifyBackup:verifyDatabaseBackup
     });
     // Run once at startup, then check every six hours. The service creates at most one
     // dated snapshot per calendar day and retains the newest 30 daily snapshots.
@@ -612,6 +637,7 @@ app.whenReady().then(async () => {
     automaticBackupTimer.unref?.();
     createWindow();
   } catch (error) {
+    if (Buffer.isBuffer(databaseKey)) { databaseKey.fill(0); databaseKey = null; }
     dialog.showErrorBox("Shekh Stock could not start", "The local database could not be opened.\n\n" + error.message);
     app.quit();
     return;
@@ -634,6 +660,7 @@ app.on("before-quit", event => {
           try { database.close(); } catch (error) { console.error("Database close failed:", error); }
           database = null;
         }
+        if (Buffer.isBuffer(databaseKey)) { databaseKey.fill(0); databaseKey = null; }
         app.quit();
       });
   }
