@@ -102,8 +102,10 @@ function registerHandlers() {
     "shekh-stock-auto-title-case"
   ]);
   const trustedAppUrl = pathToFileURL(path.join(__dirname, "..", "index.html")).href;
+  const clientSetupUrl = pathToFileURL(path.join(__dirname, "..", "client-setup.html")).href;
   const isTrustedAppFrame = event =>
-    event.senderFrame === event.sender.mainFrame && event.senderFrame?.url === trustedAppUrl;
+    event.senderFrame === event.sender.mainFrame &&
+    (event.senderFrame?.url === trustedAppUrl || event.senderFrame?.url === clientSetupUrl);
   const readStorageKey = key => {
     const safeKey = String(key);
     if (!legacyStorageKeys.has(safeKey)) throw new Error("Storage key is not permitted.");
@@ -119,19 +121,35 @@ function registerHandlers() {
     isTrustedAppFrame,
     dispatcher: hostCommands
   });
-  const handleTrusted = (channel, handler) => electronCommands.handle(channel, handler);
+  const handleTrusted = (channel, handler) => {
+    if (!shopClientMode) return electronCommands.handle(channel,handler);
+    ipcMain.handle(channel,async(event,...args)=>{
+      if(!isTrustedAppFrame(event))throw new Error("Untrusted application frame.");
+      if(channel==="app:status")return {databaseReady:true,schemaVersion:32,ownerSetupRequired:false,shopClientMode:true};
+      if(!LAN_CLIENT_COMMANDS.has(channel))throw new Error("This operation is available only on the central host PC.");
+      if(!lanClient)throw new Error("This shop PC is not paired with a central host.");
+      let input=args[0]??{};
+      if(channel==="auth:logout"&&typeof input==="string")input={token:input};
+      return lanClient.dispatch(createLanRequest(channel,input));
+    });
+  };
 
-  const lanTlsIdentityStore = createLanTlsIdentityStore({
-    safeStorage,
-    filePath:path.join(app.getPath("userData"),"security","lan-tls-identity.json")
-  });
-  const lanReplayGuard = createLanRequestReplayGuard(database.db);
-  const lanAdapter = createLanCommandAdapter({
-    dispatcher:hostCommands,
-    authenticateDevice:credential=>devicePairing.authenticateDevice(credential),
-    authorizeCommand:createShopClientAuthorizer({auth}),
-    replayGuard:lanReplayGuard
-  });
+  let lanTlsIdentityStore=null;
+  let lanReplayGuard=null;
+  let lanAdapter=null;
+  if(!shopClientMode){
+    lanTlsIdentityStore=createLanTlsIdentityStore({
+      safeStorage,
+      filePath:path.join(app.getPath("userData"),"security","lan-tls-identity.json")
+    });
+    lanReplayGuard=createLanRequestReplayGuard(database.db);
+    lanAdapter=createLanCommandAdapter({
+      dispatcher:hostCommands,
+      authenticateDevice:credential=>devicePairing.authenticateDevice(credential),
+      authorizeCommand:createShopClientAuthorizer({auth}),
+      replayGuard:lanReplayGuard
+    });
+  }
 
   ipcMain.on("storage:get", (event, key) => {
     if (!isTrustedAppFrame(event)) { event.returnValue = null; return; }
