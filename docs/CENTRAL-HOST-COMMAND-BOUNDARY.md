@@ -64,7 +64,7 @@ These operations remain available only through a trusted local owner session on 
 - Pairing-code redemption exists in the service but has no Electron IPC/preload endpoint or client credential-protection workflow.
 - Current command handlers are registered in `electron/main.cjs`; a reusable service/command-registration module has not yet been extracted.
 - The current app opens a local SQLite database on each installation. It is not yet a shared multi-shop ledger.
-- Production database encryption and recovery-key workflow are not integrated.
+- Production database encryption is integrated in the Windows desktop startup path. Existing plaintext databases are migrated into a separately verified encrypted database; the original is retained until owner verification and explicit deletion. This does not enable LAN transport.
 
 Do not claim multi-PC pairing or shared-shop operation until the test gates above pass.
 
@@ -81,7 +81,7 @@ The following security building blocks now exist, but they are not yet a working
 Still not integrated / not enabled:
 
 - The LAN adapter is not registered to a network listener. There is no TLS server, certificate pinning, firewall setup or shop-client transport.
-- Pairing redemption and credential storage are not yet connected to an end-user pairing screen or a client startup flow.
+- Owner Settings now has a pairing-code generator, paired-device list and revoke controls. Pairing redemption and credential storage are not yet connected to a shop-client startup flow.
 - The existing desktop IPC handlers still live in `electron/main.cjs`; the LAN allowlist/adapter is not yet connected to those production handlers.
 - The new credential store is a reusable security module, not yet called by the installed app.
-- Production database encryption and recovery-key migration remain separate work; the existing encrypted SQLite and DPAPI key-store files are still prototypes.
+- The production encrypted SQLite database, DPAPI safeStorage key custody, separate owner recovery-code workflow, encrypted backup/restore, migration receipt and plaintext-retention safeguards are integrated. Windows CI verifies the encrypted SQLite native module under Electron and Windows DPAPI. The shop-client LAN transport remains disabled.
