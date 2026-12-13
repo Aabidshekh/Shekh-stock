@@ -26,6 +26,7 @@
     "npmRebuild": true,
     "files": [
       "index.html",
+      "client-setup.js",
       "client-setup.html",
       "demo-mode.js",
       "manifest.webmanifest",
