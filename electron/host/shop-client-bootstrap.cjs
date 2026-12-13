@@ -20,6 +20,7 @@ function createShopClientBootstrap({userDataPath,safeStorage,fileSystem,redeem=r
  const pendingFilePath=path.join(userDataPath,"shop-client-pending-requests.json");
  const pendingFs=fileSystem||fs;
  const pendingCommands=new Set(["sale:create","return:create","damage:create","transfer:create","transfer:receive"]);
+ const MAX_PENDING_AGE_MS=6*24*60*60*1000;
 
  async function pair(input={}){
   const baseUrl=input.baseUrl;
@@ -70,7 +71,7 @@ function createShopClientBootstrap({userDataPath,safeStorage,fileSystem,redeem=r
   for(const record of parsed){
    if(!record||typeof record.requestHash!=="string"||!/^[a-f0-9]{64}$/.test(record.requestHash)||
       typeof record.requestId!=="string"||!/^[a-f0-9-]{16,64}$/i.test(record.requestId)||
-      typeof record.createdAt!=="string")throw new Error("Pending shop request record is invalid. No new business command was sent.");
+      typeof record.createdAt!=="string"||!Number.isFinite(Date.parse(record.createdAt)))throw new Error("Pending shop request record is invalid. No new business command was sent.");
   }
   return parsed;
  }
@@ -99,7 +100,12 @@ function createShopClientBootstrap({userDataPath,safeStorage,fileSystem,redeem=r
   const requestHash=crypto.createHash("sha256").update(JSON.stringify({command,input:safeInput}),"utf8").digest("hex");
   const records=await readPending();
   const existing=records.find(record=>record.requestHash===requestHash);
-  if(existing)return createLanRequest(command,input,existing.requestId);
+  if(existing){
+   if(Date.now()-Date.parse(existing.createdAt)>MAX_PENDING_AGE_MS){
+    throw new Error("This shop request has been unresolved for more than six days. Check the host records before creating a new request.");
+   }
+   return createLanRequest(command,input,existing.requestId);
+  }
   if(records.length>=500)throw new Error("There are too many unresolved shop requests. Check the host records before continuing.");
   const requestId=crypto.randomUUID();
   records.push({requestHash,requestId,createdAt:new Date().toISOString()});
