@@ -140,7 +140,7 @@ function createLanHostServer({
   if (typeof address !== "string" || !isPrivateIPv4(address,{allowLoopback:allowLoopbackForTests})) {
     throw new Error("Choose a private IPv4 network address for the central host.");
   }
-  if (!Number.isInteger(port) || port < 1024 || port > 65535) {
+  if (!Number.isInteger(port) || (port < 1024 && !(allowLoopbackForTests && port === 0)) || port > 65535) {
     throw new Error("LAN host port must be between 1024 and 65535.");
   }
 
