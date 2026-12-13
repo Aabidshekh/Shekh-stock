@@ -13,7 +13,7 @@ const { wrapDatabaseKey } = require("../electron/security/recovery-key.cjs");
 async function withTempDirectory(fn) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-encrypted-startup-"));
   try { return await fn(directory); }
-  finally { await fs.rm(directory, { recursive:true, force:true }); }
+  finally { await fs.rm(directory, { recursive:true, force:true, maxRetries:10, retryDelay:100 }); }
 }
 
 function fakeSafeStorage() {
