@@ -78,15 +78,9 @@ function createLanCommandAdapter({ dispatcher, authenticateDevice, authorizeComm
         throw new Error("Authenticated paired-device context is required.");
       }
       if (!dispatcher.has(safeRequest.command)) throw new Error("Unknown host command.");
-      const requestHash = crypto.createHash("sha256")
-        .update(JSON.stringify(safeRequest),"utf8").digest("hex");
-      replayGuard.consume({
-        deviceId:trustedContext.deviceId,
-        requestId:safeRequest.requestId,
-        requestHash
-      });
       // Authorization resolves the staff session against the paired device's
-      // shop before dispatch. The client cannot supply trusted shop identity.
+      // shop before a request ID is consumed. Invalid or expired staff sessions
+      // therefore cannot burn a valid retry ID.
       const authorized = await authorizeCommand({
         command:safeRequest.command,
         input:safeRequest.input ?? {},
@@ -96,6 +90,13 @@ function createLanCommandAdapter({ dispatcher, authenticateDevice, authorizeComm
           !Object.prototype.hasOwnProperty.call(authorized, "input")) {
         throw new Error("Shop-client authorization did not return a valid command input.");
       }
+      const requestHash = crypto.createHash("sha256")
+        .update(JSON.stringify(safeRequest),"utf8").digest("hex");
+      replayGuard.consume({
+        deviceId:trustedContext.deviceId,
+        requestId:safeRequest.requestId,
+        requestHash
+      });
       let result = await dispatcher.dispatch(
         safeRequest.command, trustedContext, authorized.input
       );
