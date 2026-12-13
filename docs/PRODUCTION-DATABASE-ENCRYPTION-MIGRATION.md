@@ -1,6 +1,6 @@
 # Production Database Encryption
 
-**Status:** Production integration in progress; do not treat the current branch as a released encrypted build.
+**Status:** Production encryption and backup/restore integration are implemented on `desktop-foundation`; owner-PC acceptance and release are still pending. Do not treat this branch as an already-migrated user database.
 **Target branch:** `desktop-foundation`
 
 ## Safety rules
@@ -60,19 +60,19 @@ The source file is not modified during conversion. No additional plaintext stagi
 
 ## Verification already performed
 
-- Windows CI has passed a full run for the production migration, legacy-backup conversion, encrypted SQLite/WAL/wrong-key checks, Windows installer build, Electron native-module verification and async safeStorage/DPAPI checks on the tested commit.
-- Follow-up CI runs cover signed receipt loss/tampering, backup quarantine and async restore verification. The latest branch changes still require a final green run before release; a green earlier commit does not certify later changes.
+- Windows CI run #1338 passed on commit `c6efced324f38cfac5d9d2d475e2717e23accf7f`: automated tests, encrypted SQLite/WAL/wrong-key checks, encrypted backup/restore tests, Windows installer build, Electron native-module verification and async safeStorage/DPAPI checks all passed.
+- The run uploaded `Shekh-Stock-Windows-Installer` and the resolved package lockfile as artifacts.
+- Automated tests cover interrupted migration/restore, disk-full cleanup, signed receipt recovery/tampering, backup quarantine and plaintext backup conversion. These are simulations; they do not replace a real power-loss or owner-PC acceptance drill.
 - No user's existing database has been migrated by this code in this development workflow.
 
 ## Remaining release gates
 
-- All current Windows CI runs must pass after the production startup and backup/restore integration changes.
-- Test actual packaged Electron startup, first-run recovery setup, legacy conversion, wrong/missing key recovery, and owner recovery-code rotation.
-- Test encrypted automatic/manual/pre-import/pre-restore backups and encrypted restore, including interruption/rollback.
-- Keep quarantined plaintext backups until the owner has reviewed them; verify restore conversion and any manual backup-directory choices.
-- Add/finish disk-full and corrupted recovery-record tests; re-run power-loss and restore interruption tests on the final branch tip.
-- Verify stock quantities, IMEIs, sales, purchase/supplier ledgers, GST data and audit history against a real owner-approved test database.
-- Perform owner-side Windows PC acceptance and an off-device recovery-code/backup drill before enabling LAN host/client features.
+- Install and launch the packaged Windows installer on the owner's actual PC; verify first-run recovery setup, migration preview and the owner-confirmed legacy conversion flow.
+- Test wrong/missing DPAPI key recovery and owner recovery-code rotation on the actual Windows account.
+- Keep quarantined plaintext backups until the owner has reviewed them; test restore conversion and any manual backup-directory choices.
+- Perform a controlled power-loss/restart drill on a disposable copy of the database and backup folder.
+- Compare stock quantities, IMEIs, sales, purchase/supplier ledgers, GST data and audit history against a real owner-approved test database before migrating production data.
+- Confirm the recovery code is stored separately and complete an off-device backup/recovery drill before enabling LAN host/client features.
 
 ## Sequencing
 
