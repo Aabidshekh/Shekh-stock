@@ -6,7 +6,7 @@ const path = require("node:path");
 const test = require("node:test");
 const PlainDatabase = require("better-sqlite3-multiple-ciphers");
 const { openEncryptedDatabase, SCHEMA_VERSION } = require("../electron/database/database.cjs");
-const { verifyEncryptedDatabase } = require("../electron/security/encrypted-sqlite.cjs");
+const { verifyEncryptedDatabase, backupEncryptedDatabase } = require("../electron/security/encrypted-sqlite.cjs");
 
 async function withTempDirectory(fn) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-production-encrypted-"));
@@ -66,6 +66,34 @@ test("production database backup wrapper creates an encrypted backup", async () 
     assert.equal(await verifyEncryptedDatabase(backupPath, key), true);
     const backupBytes = await fs.readFile(backupPath);
     assert.notEqual(backupBytes.subarray(0,16).toString("binary"), "SQLite format 3\\0");
+    opened.close();
+    key.fill(0);
+  });
+});
+
+test("encrypted backup failure removes its partial database and all SQLite sidecars", async () => {
+  await withTempDirectory(async directory => {
+    const databasePath = path.join(directory,"shekh-stock.encrypted.sqlite");
+    const backupPath = path.join(directory,"backups","manual.sqlite");
+    const key = crypto.randomBytes(32);
+    const opened = openEncryptedDatabase(directory,{key,databasePath});
+    opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("backup-failure-proof","preserved");
+    const fileSystem = {
+      ...fs,
+      async rename(){
+        const error = new Error("simulated disk full during backup publish");
+        error.code = "ENOSPC";
+        throw error;
+      }
+    };
+    await assert.rejects(
+      backupEncryptedDatabase({database:opened.db,key,destinationPath:backupPath,fileSystem}),
+      error=>error.code==="ENOSPC"
+    );
+    const backupDirectory = path.dirname(backupPath);
+    const leftovers = await fs.readdir(backupDirectory).catch(error=>error.code==="ENOENT"?[]:Promise.reject(error));
+    assert.deepEqual(leftovers,[]);
+    assert.equal(opened.db.prepare("SELECT value FROM app_kv WHERE key='backup-failure-proof'").get().value,"preserved");
     opened.close();
     key.fill(0);
   });
