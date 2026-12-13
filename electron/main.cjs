@@ -68,6 +68,7 @@ let shopClientBootstrap = null;
 let clientUiStorage = {};
 let clientUiStoragePath = null;
 let handlersRegistered = false;
+let clientPairingHandlerRegistered = false;
 let isFinalQuit = false;
 
 function verifyDatabaseBackup(filePath) {
@@ -823,7 +824,28 @@ function registerHandlers() {
   });
 }
 
-function createWindow() {
+function registerClientPairingHandler() {
+  if (clientPairingHandlerRegistered) return;
+  const setupUrl = pathToFileURL(path.join(__dirname,"..","client-setup.html")).href;
+  ipcMain.handle("network:client:pair",async(event,input)=>{
+    if(event.senderFrame!==event.sender.mainFrame||event.senderFrame?.url!==setupUrl) {
+      throw new Error("Untrusted shop client setup frame.");
+    }
+    if(!shopClientBootstrap)throw new Error("Shop client pairing is not initialized.");
+    const result=await shopClientBootstrap.pair(input);
+    const loaded=await shopClientBootstrap.load();
+    if(!loaded.paired||!loaded.client)throw new Error("Windows could not protect the paired-device credential. This PC was not connected.");
+    shopClientMode=true;
+    lanClient=loaded.client;
+    loadClientUiStorage(app.getPath("userData"));
+    if(!handlersRegistered){registerHandlers();handlersRegistered=true;}
+    if(mainWindow)await mainWindow.loadFile(path.join(__dirname,"..","index.html"));
+    return result;
+  });
+  clientPairingHandlerRegistered=true;
+}
+
+function createWindow(page = "index.html") {
   mainWindow = new BrowserWindow({
     title: "Shekh Stock",
     width: 1440,
@@ -840,22 +862,61 @@ function createWindow() {
     }
   });
   mainWindow.on("closed", () => { mainWindow = null; });
-  const appUrl = pathToFileURL(path.join(__dirname, "..", "index.html")).href;
+  const allowedAppUrls = new Set([
+    pathToFileURL(path.join(__dirname,"..","index.html")).href,
+    pathToFileURL(path.join(__dirname,"..","client-setup.html")).href
+  ]);
   mainWindow.webContents.setWindowOpenHandler(({ url }) => url === "about:blank"
     ? { action: "allow", overrideBrowserWindowOptions: { width: 900, height: 700, autoHideMenuBar: true, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true } } }
     : { action: "deny" });
   mainWindow.webContents.on("will-navigate", (event, targetUrl) => {
-    if (targetUrl !== appUrl) event.preventDefault();
+    if (!allowedAppUrls.has(targetUrl)) event.preventDefault();
   });
   mainWindow.webContents.on("will-attach-webview", event => event.preventDefault());
   mainWindow.webContents.on("devtools-opened", () => mainWindow.webContents.closeDevTools());
-  mainWindow.loadFile(path.join(__dirname, "..", "index.html"));
+  mainWindow.loadFile(path.join(__dirname,"..",page));
 }
 
 app.whenReady().then(async () => {
   if (!hasSingleInstanceLock) return;
   try {
     const userDataPath = app.getPath("userData");
+    shopClientBootstrap=createShopClientBootstrap({userDataPath,safeStorage});
+    const savedShopClient=await shopClientBootstrap.load();
+    if(savedShopClient.config){
+      shopClientMode=true;
+      if(savedShopClient.paired&&savedShopClient.client){
+        lanClient=savedShopClient.client;
+        loadClientUiStorage(userDataPath);
+        registerHandlers();handlersRegistered=true;
+        createWindow();
+      }else{
+        registerClientPairingHandler();
+        createWindow("client-setup.html");
+      }
+      return;
+    }
+
+    const encryptedDatabasePath=path.join(userDataPath,"shekh-stock.encrypted.sqlite");
+    const legacyDatabasePath=path.join(userDataPath,"shekh-stock.sqlite");
+    if(!fsSync.existsSync(encryptedDatabasePath)&&!fsSync.existsSync(legacyDatabasePath)){
+      const modeChoice=await dialog.showMessageBox({
+        type:"question",
+        title:"Set up Shekh Stock on this PC",
+        message:"Choose how this computer will be used.",
+        detail:"Main Host PC stores the central encrypted stock database. Shop Client PC connects to an existing host and does not create a separate stock database.",
+        buttons:["Main Host PC","Shop Client PC","Exit"],
+        defaultId:0,cancelId:2,noLink:true
+      });
+      if(modeChoice.response===2){app.quit();return;}
+      if(modeChoice.response===1){
+        shopClientMode=true;
+        registerClientPairingHandler();
+        createWindow("client-setup.html");
+        return;
+      }
+    }
+
     const preparedDatabase = await prepareEncryptedDatabase({
       userDataPath,
       safeStorage,
@@ -900,7 +961,7 @@ app.whenReady().then(async () => {
     externalImport = createExternalImportService(database.db);
   supplierLedger = createSupplierLedgerService(database.db, auth);
     ownerNotifications = createOwnerNotificationService(database.db, auth);
-    registerHandlers();
+    registerHandlers();handlersRegistered=true;
     let backupSettings = { backupDirectory: path.join(app.getPath("userData"), "backups", "automatic"), retentionDays: 30 };
     try {
       const saved = database.db.prepare("SELECT value FROM app_kv WHERE key='desktop-backup-settings'").get()?.value;
@@ -957,7 +1018,8 @@ app.whenReady().then(async () => {
     createWindow();
   } catch (error) {
     if (Buffer.isBuffer(databaseKey)) { databaseKey.fill(0); databaseKey = null; }
-    dialog.showErrorBox("Shekh Stock could not start", "The local database could not be opened.\n\n" + error.message);
+    dialog.showErrorBox(shopClientMode?"Shekh Stock shop client could not start":"Shekh Stock could not start",
+      (shopClientMode?"The shop client could not connect or pair. No local stock database was opened.\n\n":"The local database could not be opened.\n\n") + error.message);
     app.quit();
     return;
   }
