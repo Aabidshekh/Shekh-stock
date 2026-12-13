@@ -36,6 +36,14 @@ function copyLogicalDatabase(sourceAndTarget) {
   const indexes = objects.filter(row => row.type === "index");
   const views = objects.filter(row => row.type === "view");
   const triggers = objects.filter(row => row.type === "trigger");
+  const sourceSchema = objects.map(row => ({ type:row.type, name:row.name, sql:row.sql }));
+  const sourceCounts = tables.map(table => ({
+    name:table.name,
+    count:db.prepare("SELECT COUNT(*) AS count FROM plaintext." + quoteIdentifier(table.name)).get().count
+  }));
+  const sourceVersion = db.prepare(
+    "SELECT COALESCE(MAX(version),0) AS version FROM plaintext.schema_migrations"
+  ).get().version;
 
   for (const table of tables) db.exec(table.sql);
 
@@ -65,9 +73,12 @@ function copyLogicalDatabase(sourceAndTarget) {
   const hasSequence = db.prepare(
     "SELECT 1 AS found FROM plaintext.sqlite_master WHERE type='table' AND name='sqlite_sequence'"
   ).get();
+  const sourceSequence = hasSequence
+    ? db.prepare("SELECT name, seq FROM plaintext.sqlite_sequence ORDER BY name").all()
+    : [];
   if (hasSequence) {
     const insertSequence = db.prepare("INSERT INTO main.sqlite_sequence(name, seq) VALUES (?, ?)");
-    for (const row of db.prepare("SELECT name, seq FROM plaintext.sqlite_sequence").all()) {
+    for (const row of sourceSequence) {
       const existing = db.prepare("SELECT seq FROM main.sqlite_sequence WHERE name = ?").get(row.name);
       if (existing) {
         db.prepare("UPDATE main.sqlite_sequence SET seq = MAX(seq, ?) WHERE name = ?").run(row.seq, row.name);
@@ -80,6 +91,32 @@ function copyLogicalDatabase(sourceAndTarget) {
   for (const object of indexes) db.exec(object.sql);
   for (const object of views) db.exec(object.sql);
   for (const object of triggers) db.exec(object.sql);
+
+  const targetSchema = db.prepare(
+    "SELECT type, name, sql FROM main.sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY type, name"
+  ).all();
+  if (JSON.stringify(targetSchema) !== JSON.stringify(sourceSchema)) {
+    throw new Error("Encrypted migration schema does not match the original database.");
+  }
+  const targetCounts = tables.map(table => ({
+    name:table.name,
+    count:db.prepare("SELECT COUNT(*) AS count FROM main." + quoteIdentifier(table.name)).get().count
+  }));
+  if (JSON.stringify(targetCounts) !== JSON.stringify(sourceCounts)) {
+    throw new Error("Encrypted migration row counts do not match the original database.");
+  }
+  const targetSequence = hasSequence
+    ? db.prepare("SELECT name, seq FROM main.sqlite_sequence ORDER BY name").all()
+    : [];
+  if (JSON.stringify(targetSequence) !== JSON.stringify(sourceSequence)) {
+    throw new Error("Encrypted migration AUTOINCREMENT sequence values do not match the original database.");
+  }
+  const targetVersion = db.prepare(
+    "SELECT COALESCE(MAX(version),0) AS version FROM main.schema_migrations"
+  ).get().version;
+  if (targetVersion !== sourceVersion) {
+    throw new Error("Encrypted migration schema version does not match the original database.");
+  }
 }
 
 async function encryptPlaintextDatabaseCopy({ sourcePath, destinationPath, key, fileSystem = fs, onEncryptedCandidateReady }) {
