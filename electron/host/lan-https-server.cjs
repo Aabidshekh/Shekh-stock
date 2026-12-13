@@ -1,8 +1,6 @@
 const https = require("node:https");
-const crypto = require("node:crypto");
 const net = require("node:net");
 const os = require("node:os");
-const { X509Certificate } = require("node:crypto");
 const { validateLanRequestEnvelope, MAX_REQUEST_BYTES } = require("./lan-command-policy.cjs");
 const { assertCertificateKeyPair } = require("../security/lan-tls-identity.cjs");
 
@@ -114,7 +112,6 @@ function createLanHttpsServer({
       request.resume();
       return;
     }
-    const remoteAddress = request.socket.remoteAddress || "unknown";
     if (!allowRate(remoteAddress,isPairingRequest ? 5 : rateLimit)) {
       send(response,429,{ok:false,error:"Too many requests. Wait before trying again."});
       request.resume();
