@@ -112,14 +112,20 @@ test("startup cleanup removes only recognized orphaned plaintext migration stagi
     const destinationPath = path.join(directory, "shekh-stock.sqlite");
     const orphan = destinationPath + ".migration-staging-550e8400-e29b-41d4-a716-446655440000";
     const unrelated = destinationPath + ".migration-staging-not-a-uuid";
+    const orphanJournal = orphan + "-journal";
+    const orphanWal = orphan + "-wal";
     const unrelatedBackup = path.join(directory, "before-migration.sqlite");
     await fs.writeFile(orphan, "possibly-plaintext-staging");
+    await fs.writeFile(orphanJournal, "orphan rollback journal");
+    await fs.writeFile(orphanWal, "orphan WAL");
     await fs.writeFile(unrelated, "leave-malformed-name-alone");
     await fs.writeFile(unrelatedBackup, "leave-backup-alone");
 
     const removed = await cleanupOrphanedMigrationStaging({ destinationPath });
     assert.equal(removed, 1);
     await assert.rejects(fs.access(orphan));
+    await assert.rejects(fs.access(orphanJournal));
+    await assert.rejects(fs.access(orphanWal));
     assert.equal(await fs.readFile(unrelated, "utf8"), "leave-malformed-name-alone");
     assert.equal(await fs.readFile(unrelatedBackup, "utf8"), "leave-backup-alone");
   });
