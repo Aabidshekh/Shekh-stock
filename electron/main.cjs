@@ -15,7 +15,6 @@ const { prepareEncryptedDatabase, ensureRecoveryCode, verifyMigrationReceipt } =
 const { verifyEncryptedDatabase } = require("./security/encrypted-sqlite.cjs");
 const { createAuthService } = require("./security/auth.cjs");
 const { createDevicePairingService } = require("./security/device-pairing.cjs");
-const { createLanRequestReplayGuard } = require("./security/lan-request-replay.cjs");
 const { createInventoryService } = require("./inventory/service.cjs");
 const { createCommerceService } = require("./commerce/service.cjs");
 const { registerInventoryTransactionHandlers } = require("./ipc/inventory-transactions.cjs");
@@ -50,7 +49,6 @@ let legacyPlaintextPath = null;
 let preMigrationBackupPath = null;
 let auth;
 let devicePairing;
-let lanRequestReplayGuard;
 let inventory;
 let commerce;
 let supplierLedger;
@@ -122,7 +120,8 @@ function registerHandlers() {
   const lanAdapter = createLanCommandAdapter({
     dispatcher:hostCommands,
     authenticateDevice:credential=>devicePairing.authenticateDevice(credential),
-    authorizeCommand:createShopClientAuthorizer({auth})
+    authorizeCommand:createShopClientAuthorizer({auth}),
+    replayGuard:lanReplayGuard
   });
 
   ipcMain.on("storage:get", (event, key) => {
@@ -207,11 +206,9 @@ function registerHandlers() {
     }
     const identity = await lanTlsIdentityStore.getOrCreate();
     const server = createLanHttpsServer({
-      key:identity.privateKey,
-      cert:identity.certificate,
+      key:identity.privateKeyPem,
+      cert:identity.certificatePem,
       adapter:lanAdapter,
-      authenticateDevice:credential=>devicePairing.authenticateDevice(credential),
-      consumeRequestId:record=>lanReplayGuard.consume(record),
       redeemPairingCode:input=>devicePairing.redeemPairingCode(input),
       host,
       port:DEFAULT_PORT
@@ -829,7 +826,6 @@ app.whenReady().then(async () => {
     }
     auth = createAuthService(database.db);
     devicePairing = createDevicePairingService(database.db, auth);
-    lanRequestReplayGuard = createLanRequestReplayGuard(database.db);
     inventory = createInventoryService(database.db, auth);
     commerce = createCommerceService(database.db, auth);
     externalImport = createExternalImportService(database.db);
