@@ -95,36 +95,42 @@ async function inspectPlaintextDatabase(filePath, { fileSystem = fs } = {}) {
   }
 }
 
-async function ensureRecoveryCode({ key, recoveryRecordPath, confirmationPath, dialog, fileSystem = fs, clock = () => new Date() }) {
+async function ensureRecoveryCode({ key, recoveryRecordPath, confirmationPath, dialog, fileSystem = fs, clock = () => new Date(), force = false }) {
   const confirmed = await fileExists(confirmationPath, fileSystem);
   const existingRecord = await readJson(recoveryRecordPath, fileSystem);
-  if (confirmed && existingRecord?.version === 1 && existingRecord?.algorithm === "aes-256-gcm") {
+  if (!force && confirmed && existingRecord?.version === 1 && existingRecord?.algorithm === "aes-256-gcm") {
     return { shown:false };
   }
 
   const wrapped = wrapDatabaseKey(key);
-  await writeJsonAtomically(recoveryRecordPath, wrapped.record, fileSystem);
-  const result = await dialog.showMessageBox({
-    type:"warning",
-    title:"Save your Shekh Stock recovery code",
-    message:"Save this recovery code somewhere separate from this PC.",
-    detail:
-      "This code is the only recovery method if the Windows-protected database key is lost. " +
-      "Write it down or save it to a separate USB drive. Do not save it beside the database or its backups.\n\n" +
-      wrapped.recoveryCode,
-    buttons:["I have saved the recovery code","Cancel"],
-    defaultId:0,
-    cancelId:1,
-    noLink:true
-  });
-  if (result.response !== 0) {
-    throw new Error("Recovery-code setup was cancelled. The database was not opened or migrated.");
+  const pendingRecordPath = recoveryRecordPath + ".pending-" + crypto.randomUUID();
+  await writeJsonAtomically(pendingRecordPath, wrapped.record, fileSystem);
+  try {
+    const result = await dialog.showMessageBox({
+      type:"warning",
+      title:"Save your Shekh Stock recovery code",
+      message:"Save this recovery code somewhere separate from this PC.",
+      detail:
+        "This code is the only recovery method if the Windows-protected database key is lost. " +
+        "Write it down or save it to a separate USB drive. Do not save it beside the database or its backups.\\n\\n" +
+        wrapped.recoveryCode,
+      buttons:["I have saved the recovery code","Cancel"],
+      defaultId:0,
+      cancelId:1,
+      noLink:true
+    });
+    if (result.response !== 0) {
+      throw new Error("Recovery-code setup was cancelled. The database was not opened or migrated.");
+    }
+    await fileSystem.rename(pendingRecordPath, recoveryRecordPath);
+    await writeJsonAtomically(confirmationPath, {
+      version:1,
+      confirmedAt:clock().toISOString()
+    }, fileSystem);
+    return { shown:true };
+  } finally {
+    try { await fileSystem.unlink(pendingRecordPath); } catch {}
   }
-  await writeJsonAtomically(confirmationPath, {
-    version:1,
-    confirmedAt:clock().toISOString()
-  }, fileSystem);
-  return { shown:true };
 }
 
 async function recoverDatabaseKey({ encryptedDatabasePath, recoveryRecordPath, keyStore, dialog, fileSystem = fs }) {
