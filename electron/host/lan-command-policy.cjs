@@ -52,12 +52,15 @@ function validateLanRequestEnvelope(request) {
   return request;
 }
 
-function createLanCommandAdapter({ dispatcher, authenticateDevice }) {
+function createLanCommandAdapter({ dispatcher, authenticateDevice, authorizeCommand }) {
   if (!dispatcher || typeof dispatcher.dispatch !== "function" || typeof dispatcher.has !== "function") {
     throw new TypeError("A host command dispatcher is required.");
   }
   if (typeof authenticateDevice !== "function") {
     throw new TypeError("A paired-device authenticator is required.");
+  }
+  if (typeof authorizeCommand !== "function") {
+    throw new TypeError("A shop-client command authorizer is required.");
   }
   return Object.freeze({
     async dispatch(request, deviceCredential) {
