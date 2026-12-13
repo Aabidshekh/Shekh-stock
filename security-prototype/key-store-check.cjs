@@ -59,6 +59,24 @@ test("key store reopens with the same key after restart", async () => {
   });
 });
 
+
+test("key store can persist a recovered 256-bit key through DPAPI protection", async () => {
+  await withTempDirectory(async directory => {
+    const keyFilePath = path.join(directory, "recovered", "database-key.json");
+    const expected = crypto.randomBytes(KEY_BYTES);
+    const store = createDatabaseKeyStore({
+      safeStorage:fakeSafeStorage(),
+      keyFilePath,
+      databaseExists:() => true
+    });
+    assert.equal(await store.save(expected), true);
+    const reopened = await store.loadOrCreate();
+    assert.deepEqual(reopened, expected);
+    reopened.fill(0);
+    expected.fill(0);
+  });
+});
+
 test("missing key with an existing database fails closed instead of generating a new key", async () => {
   await withTempDirectory(async directory => {
     const keyFilePath = path.join(directory, "missing-key.json");
