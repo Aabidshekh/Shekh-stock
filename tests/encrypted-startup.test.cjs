@@ -9,7 +9,7 @@ const { openEncryptedDatabase, openDatabase } = require("../electron/database/da
 const { verifyEncryptedDatabase } = require("../electron/security/encrypted-sqlite.cjs");
 const { wrapDatabaseKey } = require("../electron/security/recovery-key.cjs");
 const { createDatabaseKeyStore } = require("../electron/security/database-key-store.cjs");
-const { copyEncryptedDatabaseAtomically } = require("../electron/security/plaintext-migration.cjs");
+const { encryptPlaintextDatabaseCopy, copyEncryptedDatabaseAtomically } = require("../electron/security/plaintext-migration.cjs");
 const { writeRestoreJournal } = require("../electron/security/restore-recovery.cjs");
 
 async function withTempDirectory(fn) {
@@ -107,6 +107,40 @@ test("legacy plaintext migration creates encrypted backup and active DB while pr
   });
 });
 
+
+test("plaintext migration attaches the original database read-only and preserves its bytes", async () => {
+  await withTempDirectory(async userDataPath => {
+    const sourcePath = path.join(userDataPath,"legacy.sqlite");
+    const destinationPath = path.join(userDataPath,"candidate.encrypted.sqlite");
+    const source = openDatabase(userDataPath,{databasePath:sourcePath});
+    source.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("read-only-proof","original");
+    source.db.pragma("wal_checkpoint(TRUNCATE)");
+    source.db.pragma("journal_mode = DELETE");
+    source.close();
+    const originalBytes = await fs.readFile(sourcePath);
+    const key = crypto.randomBytes(32);
+    let writeRejected = false;
+    const result = await encryptPlaintextDatabaseCopy({
+      sourcePath,destinationPath,key,
+      onPlaintextSourceAttached:({database})=>{
+        assert.throws(
+          ()=>database.prepare("INSERT INTO plaintext.app_kv(key,value) VALUES (?,?)").run("tamper","blocked"),
+          error=>error.code==="SQLITE_READONLY"
+        );
+        writeRejected = true;
+      }
+    });
+    assert.equal(writeRejected,true);
+    assert.equal(result.success,true);
+    assert.deepEqual(await fs.readFile(sourcePath),originalBytes);
+    assert.equal(await verifyEncryptedDatabase(destinationPath,key),true);
+    const opened = openEncryptedDatabase(userDataPath,{key,databasePath:destinationPath});
+    assert.equal(opened.db.prepare("SELECT value FROM app_kv WHERE key='read-only-proof'").get().value,"original");
+    assert.equal(opened.db.prepare("SELECT COUNT(*) AS count FROM app_kv WHERE key='tamper'").get().count,0);
+    opened.close();
+    key.fill(0);
+  });
+});
 
 test("startup refuses legacy cleanup when the signed encrypted backup bytes have changed", async () => {
   await withTempDirectory(async userDataPath => {
