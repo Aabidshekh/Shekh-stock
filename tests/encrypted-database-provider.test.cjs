@@ -1,0 +1,87 @@
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const test = require("node:test");
+const PlainDatabase = require("better-sqlite3");
+const { openEncryptedDatabase, SCHEMA_VERSION } = require("../electron/database/database.cjs");
+const { verifyEncryptedDatabase } = require("../electron/security/encrypted-sqlite.cjs");
+
+async function withTempDirectory(fn) {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-production-encrypted-"));
+  try { return await fn(directory); }
+  finally { await fs.rm(directory, { recursive:true, force:true }); }
+}
+
+test("production database provider creates and reopens a fully encrypted schema v31 database", async () => {
+  await withTempDirectory(async directory => {
+    const databasePath = path.join(directory, "shekh-stock.encrypted.sqlite");
+    const key = crypto.randomBytes(32);
+    const opened = openEncryptedDatabase(directory, { key, databasePath });
+    assert.equal(opened.encrypted, true);
+    assert.equal(opened.schemaVersion, SCHEMA_VERSION);
+    assert.equal(opened.schemaVersion, 31);
+    assert.equal(opened.db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version, 31);
+    opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("encryption-probe", "protected");
+    opened.close();
+
+    const bytes = await fs.readFile(databasePath);
+    assert.notEqual(bytes.subarray(0,16).toString("binary"), "SQLite format 3\\0");
+    assert.equal(await verifyEncryptedDatabase(databasePath, key), true);
+
+    const reopened = openEncryptedDatabase(directory, { key, databasePath });
+    assert.equal(reopened.db.prepare("SELECT value FROM app_kv WHERE key='encryption-probe'").get().value, "protected");
+    reopened.close();
+    key.fill(0);
+  });
+});
+
+test("production encrypted database provider rejects wrong keys and never falls back to plaintext", async () => {
+  await withTempDirectory(async directory => {
+    const databasePath = path.join(directory, "shekh-stock.encrypted.sqlite");
+    const key = crypto.randomBytes(32);
+    const wrongKey = crypto.randomBytes(32);
+    const opened = openEncryptedDatabase(directory, { key, databasePath });
+    opened.close();
+
+    assert.throws(() => openEncryptedDatabase(directory, { key:wrongKey, databasePath }));
+    const plain = new PlainDatabase(databasePath, { readonly:true, fileMustExist:true });
+    try { assert.throws(() => plain.prepare("SELECT name FROM sqlite_master").all()); }
+    finally { plain.close(); }
+    key.fill(0);
+    wrongKey.fill(0);
+  });
+});
+
+test("production database backup wrapper creates an encrypted backup", async () => {
+  await withTempDirectory(async directory => {
+    const databasePath = path.join(directory, "shekh-stock.encrypted.sqlite");
+    const backupPath = path.join(directory, "backups", "manual.sqlite");
+    const key = crypto.randomBytes(32);
+    const opened = openEncryptedDatabase(directory, { key, databasePath });
+    opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("backup-probe", "safe");
+    const result = await opened.backup(backupPath);
+    assert.equal(result.success, true);
+    assert.equal(await verifyEncryptedDatabase(backupPath, key), true);
+    const backupBytes = await fs.readFile(backupPath);
+    assert.notEqual(backupBytes.subarray(0,16).toString("binary"), "SQLite format 3\\0");
+    opened.close();
+    key.fill(0);
+  });
+});
+
+test("encrypted provider refuses an existing plaintext database instead of opening or replacing it", async () => {
+  await withTempDirectory(async directory => {
+    const databasePath = path.join(directory, "shekh-stock.encrypted.sqlite");
+    const key = crypto.randomBytes(32);
+    const legacy = new PlainDatabase(databasePath);
+    legacy.exec("CREATE TABLE legacy_probe(value TEXT); INSERT INTO legacy_probe VALUES ('keep-me');");
+    legacy.close();
+    const before = await fs.readFile(databasePath);
+
+    assert.throws(() => openEncryptedDatabase(directory, { key, databasePath }));
+    assert.deepEqual(await fs.readFile(databasePath), before);
+    key.fill(0);
+  });
+});
