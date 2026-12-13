@@ -290,3 +290,29 @@ test("retention counts only verified snapshots and quarantines corrupt daily fil
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+test("automatic backup quarantines legacy plaintext snapshots instead of silently deleting them", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-legacy-backup-"));
+  const legacyPath = path.join(directory,"automatic-2026-11-20.sqlite");
+  const database = { backup: async target => fs.writeFile(target,"new-encrypted-backup") };
+  try {
+    await fs.writeFile(legacyPath,Buffer.from("SQLite format 3\\0","binary"));
+    const service = createAutomaticBackupService({
+      database,
+      backupDirectory:directory,
+      retentionDays:3,
+      verifyBackup:async filePath=>filePath!==legacyPath,
+      clock:()=>new Date("2026-12-01T12:00:00.000Z")
+    });
+    const result = await service.runIfDue();
+    assert.equal(result.skipped,false);
+    assert.equal(result.legacyPlaintextQuarantined.length,1);
+    assert.match(result.legacyPlaintextQuarantined[0],/\\.legacy-plaintext-/);
+    assert.equal(await fs.stat(result.legacyPlaintextQuarantined[0]).then(s=>s.isFile()),true);
+    await assert.rejects(fs.access(legacyPath));
+    assert.equal((await service.getStatus()).legacyPlaintextBackupCount,1);
+  } finally {
+    await fs.rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:100});
+  }
+});
+
