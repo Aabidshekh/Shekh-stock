@@ -598,11 +598,76 @@ async function renderPairedDevices(){
   if(!body.children.length)body.innerHTML='<tr><td colspan="6">No paired devices yet.</td></tr>';
  }catch(error){body.innerHTML='<tr><td colspan="6">Could not load paired devices.</td></tr>';$("pairingCodeStatus").textContent=error.message;}
 }
+async function renderLanNetworkStatus(){
+ const token=window.shekhDesktopSession?.token;
+ const addressSelect=$("lanHostAddressSelect"),status=$("lanNetworkStatus");
+ const start=$("startLanNetworkButton"),stop=$("stopLanNetworkButton"),details=$("lanNetworkDetails");
+ if(!token||!addressSelect||!status)return;
+ try{
+  const result=await window.shekhDesktop.getLanNetworkStatus(token);
+  const selected=addressSelect.value;
+  addressSelect.innerHTML=(result.availableAddresses||[]).map(address=>'<option value="'+esc(address)+'">'+esc(address)+'</option>').join("")||'<option value="">No private network address found</option>';
+  if((result.availableAddresses||[]).includes(selected))addressSelect.value=selected;
+  const running=Boolean(result.running);
+  start.disabled=running||!(result.availableAddresses||[]).length;
+  stop.disabled=!running;
+  if(running){
+   status.textContent="Shop network is running. Only paired devices with the matching certificate fingerprint can connect.";
+   details.style.display="block";
+   $("lanNetworkUrl").textContent="https://"+result.host+":"+result.port;
+   $("lanNetworkFingerprint").textContent=result.fingerprint;
+  }else{
+   status.textContent=(result.availableAddresses||[]).length?"Shop network is stopped. Start it only when this PC is ready to act as the central host.":"No active private IPv4 network address was found.";
+   details.style.display="none";
+  }
+ }catch(error){
+  status.textContent=error.message||"Could not read LAN network status.";
+  start.disabled=true;stop.disabled=true;details.style.display="none";
+ }
+}
+function setupLanNetworkManager(){
+ const start=$("startLanNetworkButton"),stop=$("stopLanNetworkButton"),copy=$("copyLanFingerprintButton");
+ if(!start||start.dataset.bound)return;
+ start.dataset.bound="1";
+ start.addEventListener("click",async()=>{
+  const token=window.shekhDesktopSession?.token,host=$("lanHostAddressSelect").value;
+  if(!token||!host)return;
+  if(!confirm("Start the secure shop network on "+host+"? In Windows Firewall, allow Shekh Stock only on Private networks. Never enable Public network access."))return;
+  start.disabled=true;$("lanNetworkStatus").textContent="Starting the certificate-pinned HTTPS host…";
+  try{
+   const result=await window.shekhDesktop.startLanNetwork({token,host});
+   $("lanNetworkStatus").textContent="Shop network started. Share the host address and fingerprint with the shop PC, then pair it using the one-time code.";
+   $("lanNetworkDetails").style.display="block";
+   $("lanNetworkUrl").textContent=result.url;
+   $("lanNetworkFingerprint").textContent=result.fingerprint;
+  }catch(error){$("lanNetworkStatus").textContent=error.message||"Could not start the shop network.";}
+  await renderLanNetworkStatus();
+ });
+ if(stop&&!stop.dataset.bound){
+  stop.dataset.bound="1";
+  stop.addEventListener("click",async()=>{
+   const token=window.shekhDesktopSession?.token;if(!token)return;
+   stop.disabled=true;$("lanNetworkStatus").textContent="Stopping shop network…";
+   try{await window.shekhDesktop.stopLanNetwork(token);$("lanNetworkStatus").textContent="Shop network stopped.";}
+   catch(error){$("lanNetworkStatus").textContent=error.message||"Could not stop the shop network.";}
+   await renderLanNetworkStatus();
+  });
+ }
+ if(copy&&!copy.dataset.bound){
+  copy.dataset.bound="1";
+  copy.addEventListener("click",async()=>{
+   try{await navigator.clipboard.writeText($("lanNetworkFingerprint").textContent);$("lanNetworkStatus").textContent="Certificate fingerprint copied. Share it with the shop PC through a trusted channel.";}
+   catch{$("lanNetworkStatus").textContent="Copy unavailable. Select and copy the fingerprint manually.";}
+  });
+ }
+ void renderLanNetworkStatus();
+}
 function setupPairingManager(){
  const panel=$("devicePairingPanel"),create=$("createPairingCodeButton"),refresh=$("refreshPairedDevicesButton"),copy=$("copyPairingCodeButton");
  if(!panel||!create)return;
  if(window.shekhDesktopSession?.role!=="owner"){panel.style.display="none";return;}
  panel.style.display="block";
+ setupLanNetworkManager();
  if(!create.dataset.bound){
   create.dataset.bound="1";
   create.addEventListener("click",async()=>{
