@@ -150,7 +150,7 @@ test("plaintext migration opens the original database read-only and preserves it
       sourcePath,destinationPath,key,
       onPlaintextSourceOpened:({database})=>{
         assert.throws(
-          ()=>database.prepare("INSERT INTO plaintext.app_kv(key,value) VALUES (?,?)").run("tamper","blocked"),
+          ()=>database.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("tamper","blocked"),
           error=>error.code==="SQLITE_READONLY"
         );
         writeRejected = true;
