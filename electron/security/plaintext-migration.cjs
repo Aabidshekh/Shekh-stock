@@ -308,6 +308,12 @@ async function verifyDatabaseContentsMatch({ plaintextPath, encryptedPath, key }
     plaintextTransaction = true;
     encrypted.exec("BEGIN");
     encryptedTransaction = true;
+    for (const db of [plaintext,encrypted]) {
+      const integrity = db.pragma("quick_check");
+      const foreignKeys = db.pragma("foreign_key_check");
+      if (!Array.isArray(integrity) || integrity.length !== 1 || integrity[0].quick_check !== "ok" ||
+          !Array.isArray(foreignKeys) || foreignKeys.length !== 0) return false;
+    }
     const plainSignature = databaseContentSignature(plaintext);
     const encryptedSignature = databaseContentSignature(encrypted);
     return JSON.stringify(plainSignature) === JSON.stringify(encryptedSignature);
