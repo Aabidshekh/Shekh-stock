@@ -29,6 +29,15 @@ test("shop client bootstrap stores pairing credential only in safeStorage and re
   assert.equal(loaded.config.deviceId,"device-1");
   assert.equal(loaded.client.baseUrl,"https://192.168.1.10:47652");
   assert.equal(loaded.client.fingerprint,"a".repeat(64));
+  const firstRequest=await bootstrap.createRequest("sale:create",{token:"staff-session-a",sale:{items:[{productId:"p1",quantity:1}],totalMinor:100}});
+  const retryRequest=await bootstrap.createRequest("sale:create",{token:"staff-session-b",sale:{items:[{productId:"p1",quantity:1}],totalMinor:100}});
+  assert.equal(retryRequest.requestId,firstRequest.requestId);
+  await bootstrap.completeRequest(firstRequest.requestId);
+  const newIntent=await bootstrap.createRequest("sale:create",{token:"staff-session-b",sale:{items:[{productId:"p1",quantity:1}],totalMinor:100}});
+  assert.notEqual(newIntent.requestId,firstRequest.requestId);
+  const loginA=await bootstrap.createRequest("auth:login",{username:"staff",password:"secret"});
+  const loginB=await bootstrap.createRequest("auth:login",{username:"staff",password:"secret"});
+  assert.notEqual(loginA.requestId,loginB.requestId);
   await bootstrap.reset();
   assert.equal((await bootstrap.load()).paired,false);
  });
