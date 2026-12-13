@@ -50,6 +50,7 @@ test("plaintext v29 database is copied, encrypted and retains schema/data withou
     assert.equal(await verifyEncryptedDatabase(destinationPath, key), true);
 
     const sourceBytes = await fs.readFile(sourcePath);
+    assert.deepEqual(sourceBytes, sourceBefore, "original plaintext database bytes must remain unchanged");
     assert.equal(sourceBytes.subarray(0,16).toString("binary"), "SQLite format 3\0");
     const encryptedBytes = await fs.readFile(destinationPath);
     assert.notEqual(encryptedBytes.subarray(0,16).toString("binary"), "SQLite format 3\0");
