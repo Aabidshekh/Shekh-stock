@@ -515,7 +515,7 @@ function registerHandlers() {
       app.quit();
       return { ...result, restartScheduled:true };
     } catch (error) {
-      if (error.restartRequired || (database && database.db.open === false)) {
+      if (error.restartRequired) {
         database = null;
         app.relaunch();
         app.quit();
