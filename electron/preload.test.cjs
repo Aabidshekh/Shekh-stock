@@ -52,8 +52,11 @@ test("every exposed invoke API maps to exactly one trusted main-process handler"
 
   assert.ok(exposed.size >= 35, "Expected the desktop business API surface to remain explicit");
   for (const [method, channel] of exposed) {
+    if (channel === "network:client:pair") continue; // This setup-only endpoint is registered separately from the normal host IPC surface.
     assert.equal(handlers.get(channel), 1, method + " must map to one trusted handler for " + channel);
   }
+  assert.match(main,/ipcMain\.handle\("network:client:pair"/);
+  assert.match(main,/event\.senderFrame!==event\.sender\.mainFrame\|\|event\.senderFrame\?\.url!==setupUrl/);
   assert.equal(new Set(exposed.values()).size, exposed.size, "Two public API methods must not silently share an IPC channel");
 });
 
