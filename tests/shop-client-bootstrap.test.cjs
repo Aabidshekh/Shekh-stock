@@ -6,10 +6,11 @@ const path=require("node:path");
 const {createShopClientBootstrap}=require("../electron/host/shop-client-bootstrap.cjs");
 
 function fakeSafeStorage(){
+ const prefix="protected-test-record:";
  return {
   async isAsyncEncryptionAvailable(){return true;},
-  async encryptStringAsync(value){return Buffer.from("protected:"+value);},
-  async decryptStringAsync(value){const text=value.toString();if(!text.startsWith("protected:"))throw new Error("bad");return {result:text.slice(10),shouldReEncrypt:false};}
+  async encryptStringAsync(value){return Buffer.from(prefix+value);},
+  async decryptStringAsync(value){const text=value.toString();if(!text.startsWith(prefix))throw new Error("bad");return {result:text.slice(prefix.length),shouldReEncrypt:false};}
  };
 }
 async function withDirectory(fn){const dir=await fs.mkdtemp(path.join(os.tmpdir(),"shekh-client-bootstrap-"));try{await fn(dir);}finally{await fs.rm(dir,{recursive:true,force:true});}}
