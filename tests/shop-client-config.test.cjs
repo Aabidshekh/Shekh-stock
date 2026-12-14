@@ -21,6 +21,15 @@ test("shop client config persists only host identity and paired-device metadata"
  });
 });
 
+test("shop client config accepts private IPv4 ranges and rejects non-private addresses",()=>{
+ for(const host of ["10.0.0.5","192.168.1.10","172.16.0.2","172.31.255.254"]){
+  assert.equal(validateShopClientConfig({...config,baseUrl:"https://"+host+":47652"}).baseUrl,"https://"+host+":47652");
+ }
+ for(const host of ["8.8.8.8","172.15.0.1","172.32.0.1","192.167.1.10","0.0.0.0"]){
+  assert.throws(()=>validateShopClientConfig({...config,baseUrl:"https://"+host+":47652"}),/private HTTPS IPv4/);
+ }
+});
+
 test("shop client config rejects public hosts, non-HTTPS URLs and malformed pins",()=>{
  for(const bad of [
   {...config,baseUrl:"https://8.8.8.8:47652"},
