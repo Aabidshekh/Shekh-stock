@@ -49,7 +49,11 @@ test("shop client bootstrap fails closed if DPAPI storage is unavailable",async(
  await withDirectory(async userDataPath=>{
   const bootstrap=createShopClientBootstrap({
    userDataPath,
-   safeStorage:{async isAsyncEncryptionAvailable(){return false;}},
+   safeStorage:{
+    async isAsyncEncryptionAvailable(){return false;},
+    async encryptStringAsync(){throw new Error("must not encrypt when unavailable");},
+    async decryptStringAsync(){throw new Error("must not decrypt when unavailable");}
+   },
    redeem:async input=>({deviceCredential:"d".repeat(43),deviceId:"device-1",locationId:"shop-1",label:input.label})
   });
   await assert.rejects(bootstrap.pair({baseUrl:"https://192.168.1.10:47652",fingerprint:"a".repeat(64),pairingCode:"p".repeat(43),label:"Shop PC"}),/secure credential storage is unavailable/);
