@@ -8,9 +8,9 @@ const MAX_CONFIG_BYTES=16*1024;
 function validateShopClientConfig(value){
  if(!value||typeof value!=="object"||Array.isArray(value)||value.version!==CONFIG_VERSION)throw new Error("Shop client configuration has an unsupported format.");
  const url=new URL(value.baseUrl);
- const host=url.hostname.replace(/^\\[|\\]$/g,"");
+ const host=url.hostname.replace(/^\[|\]$/g,"");
  const octets=host.split(".").map(Number);
- const privateIp=/^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host)&&octets.every(x=>Number.isInteger(x)&&x>=0&&x<=255)&&(
+ const privateIp=/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)&&octets.every(x=>Number.isInteger(x)&&x>=0&&x<=255)&&(
   octets[0]===10||(octets[0]===192&&octets[1]===168)||(octets[0]===172&&octets[1]>=16&&octets[1]<=31)
  );
  if(url.protocol!=="https:"||!privateIp||Number(url.port)!==47652||url.username||url.password||url.search||url.hash||(url.pathname!=="/"&&url.pathname!==""))throw new Error("Shop client host must be a private HTTPS IPv4 address on port 47652.");
