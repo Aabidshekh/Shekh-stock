@@ -603,7 +603,7 @@ test("all privileged IPC handlers reject frames outside the trusted local applic
   const mainSource=fs.readFileSync(path.join(__dirname,"../electron/main.cjs"),"utf8");
   const adapterSource=fs.readFileSync(path.join(__dirname,"../electron/host/command-dispatcher.cjs"),"utf8");
   assert.match(mainSource,/const trustedAppUrl\s*=\s*pathToFileURL\(path\.join\(__dirname, "\.\.", "index\.html"\)\)\.href/);
-  assert.match(mainSource,/event\.senderFrame\s*===\s*event\.sender\.mainFrame\s*&&\s*event\.senderFrame\?\.url\s*===\s*trustedAppUrl/);
+  assert.match(mainSource,/event\.senderFrame\s*===\s*event\.sender\.mainFrame\s*&&\s*\(event\.senderFrame\?\.url\s*===\s*trustedAppUrl\s*\|\|\s*event\.senderFrame\?\.url\s*===\s*clientSetupUrl\)/);
   assert.match(mainSource,/createElectronCommandAdapter\(\{\s*ipcMain,\s*isTrustedAppFrame,\s*dispatcher:\s*hostCommands\s*\}\)/);
   assert.match(adapterSource,/ipcMain\.handle\(command,\s*\(event,\s*\.\.\.args\)\s*=>\s*\{/);
   assert.match(adapterSource,/if\s*\(!isTrustedAppFrame\(event\)\)\s*throw new Error\("Untrusted application frame\."/);
