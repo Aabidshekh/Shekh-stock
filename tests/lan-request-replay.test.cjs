@@ -8,11 +8,12 @@ const { createAuthService } = require("../electron/security/auth.cjs");
 const { createDevicePairingService } = require("../electron/security/device-pairing.cjs");
 const { createLanRequestReplayGuard } = require("../electron/security/lan-request-replay.cjs");
 
-function setup() {
+async function setup() {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(),"shekh-lan-replay-"));
   const database = openDatabase(directory);
   const auth = createAuthService(database.db);
-  const owner = auth.setupFirstOwner({ username:"owner", password:"StrongPass!234" }).token;
+  await auth.setupFirstOwner({ username:"owner", displayName:"Owner", password:"StrongPass!234" });
+  const owner = (await auth.login({ username:"owner", password:"StrongPass!234" })).token;
   const shop = database.db.prepare("INSERT INTO locations(id,name,type,is_active) VALUES ('shop-1','Shop 1','shop',1)");
   shop.run();
   const devicePairing = createDevicePairingService(database.db,auth);
@@ -23,8 +24,8 @@ function setup() {
   return {directory,database,devicePairing,paired,guard,setClock:value=>{clock=value;}};
 }
 
-test("LAN replay guard accepts a request once per paired device and rejects replays", () => {
-  const context=setup();
+test("LAN replay guard accepts a request once per paired device and rejects replays", async () => {
+  const context=await setup();
   try {
     const request={deviceId:context.paired.deviceId,requestId:"12345678-1234-1234",requestHash:"a".repeat(64)};
     assert.deepEqual(context.guard.consume(request),{accepted:true});
@@ -34,8 +35,8 @@ test("LAN replay guard accepts a request once per paired device and rejects repl
   } finally { context.database.close();fs.rmSync(context.directory,{recursive:true,force:true}); }
 });
 
-test("LAN replay receipts expire after the configured retention window", () => {
-  const context=setup();
+test("LAN replay receipts expire after the configured retention window", async () => {
+  const context=await setup();
   try {
     const request={deviceId:context.paired.deviceId,requestId:"12345678-1234-1234",requestHash:"c".repeat(64)};
     context.guard.consume(request);
@@ -44,8 +45,8 @@ test("LAN replay receipts expire after the configured retention window", () => {
   } finally { context.database.close();fs.rmSync(context.directory,{recursive:true,force:true}); }
 });
 
-test("LAN replay guard validates all identity and digest fields", () => {
-  const context=setup();
+test("LAN replay guard validates all identity and digest fields", async () => {
+  const context=await setup();
   try {
     for(const bad of [
       {deviceId:"",requestId:"12345678-1234-1234",requestHash:"a".repeat(64)},
