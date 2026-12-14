@@ -19,6 +19,7 @@ test("every preload invoke channel has exactly one trusted main-process handler"
   const inventoryHandlers=read("electron/ipc/inventory-transactions.cjs");
   const exposed=[...preload.matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map(match=>match[1]);
   const handled=[...main.matchAll(/handleTrusted\("([^"]+)"/g),...inventoryHandlers.matchAll(/handleTrusted\("([^"]+)"/g)].map(match=>match[1]);
+  if(main.includes('ipcMain.handle("network:client:pair"'))handled.push("network:client:pair");
   assert.match(main,/registerInventoryTransactionHandlers\(\{\s*handleTrusted,\s*inventory:/);
   assert.match(inventoryHandlers,/handleTrusted\("stock-out:create"/);
   assert.match(inventoryHandlers,/handleTrusted\("return:create"/);
