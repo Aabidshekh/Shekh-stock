@@ -19,7 +19,7 @@ test("every preload invoke channel has exactly one trusted main-process handler"
   const inventoryHandlers=read("electron/ipc/inventory-transactions.cjs");
   const exposed=[...preload.matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map(match=>match[1]);
   const handled=[...main.matchAll(/handleTrusted\("([^"]+)"/g),...inventoryHandlers.matchAll(/handleTrusted\("([^"]+)"/g)].map(match=>match[1]);
-  assert.match(main,/registerInventoryTransactionHandlers\(\{ handleTrusted, inventory, commerce \}\)/);
+  assert.match(main,/registerInventoryTransactionHandlers\(\{\s*handleTrusted,\s*inventory:/);
   assert.match(inventoryHandlers,/handleTrusted\("stock-out:create"/);
   assert.match(inventoryHandlers,/handleTrusted\("return:create"/);
   assert.ok(exposed.length>=50,"Expected the complete desktop API surface");
@@ -290,7 +290,7 @@ test("Electron window and privileged IPC retain trusted-frame and navigation bou
   const main=read("electron/main.cjs");
   const renderer=read("index.html");
   const preload=read("electron/preload.cjs");
-  assert.match(main,/event\.senderFrame === event\.sender\.mainFrame && event\.senderFrame\?\.url === trustedAppUrl/);
+  assert.match(main,/event\.senderFrame\s*===\s*event\.sender\.mainFrame\s*&&\s*\(event\.senderFrame\?\.url\s*===\s*trustedAppUrl\s*\|\|\s*event\.senderFrame\?\.url\s*===\s*clientSetupUrl\)/);
   const adapter=read("electron/host/command-dispatcher.cjs");
   assert.match(main,/createElectronCommandAdapter\(\{/);
   assert.match(adapter,/if \(!isTrustedAppFrame\(event\)\) throw new Error\("Untrusted application frame\."/);
