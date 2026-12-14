@@ -19,9 +19,11 @@ async function setup() {
   const devicePairing = createDevicePairingService(database.db,auth);
   const code = devicePairing.createPairingCode(owner,"shop-1").pairingCode;
   const paired = devicePairing.redeemPairingCode({pairingCode:code,label:"Shop PC"});
+  const secondCode = devicePairing.createPairingCode(owner,"shop-1").pairingCode;
+  const secondPaired = devicePairing.redeemPairingCode({pairingCode:secondCode,label:"Shop PC 2"});
   let clock = 1_800_000_000_000;
   const guard = createLanRequestReplayGuard(database.db,{now:()=>clock});
-  return {directory,database,devicePairing,paired,guard,setClock:value=>{clock=value;}};
+  return {directory,database,devicePairing,paired,secondPaired,guard,setClock:value=>{clock=value;}};
 }
 
 test("LAN replay guard accepts a request once per paired device and rejects replays", async () => {
@@ -30,7 +32,7 @@ test("LAN replay guard accepts a request once per paired device and rejects repl
     const request={deviceId:context.paired.deviceId,requestId:"12345678-1234-1234",requestHash:"a".repeat(64)};
     assert.deepEqual(context.guard.consume(request),{accepted:true});
     assert.throws(()=>context.guard.consume(request),/already received/);
-    assert.deepEqual(context.guard.consume({...request,deviceId:"different-device"}),{accepted:true});
+    assert.deepEqual(context.guard.consume({...request,deviceId:context.secondPaired.deviceId}),{accepted:true});
     assert.throws(()=>context.guard.consume({...request,requestHash:"b".repeat(64)}),/already received/);
   } finally { context.database.close();fs.rmSync(context.directory,{recursive:true,force:true}); }
 });
