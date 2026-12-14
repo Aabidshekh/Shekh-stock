@@ -30,5 +30,5 @@ test("shop client pairing stores a protected credential before switching to the 
  assert.match(pairHandler,/shopClientBootstrap\.load\(\)/);
  assert.match(pairHandler,/registerHandlers\(\)/);
  assert.match(pairHandler,/loadFile\(path\.join\(__dirname,"\.\.","index\.html"\)\)/);
- assert.match(pairHandler,/event\.senderFrame===event\.sender\.mainFrame/);
+ assert.match(pairHandler,/event\.senderFrame!==event\.sender\.mainFrame/);
 });
