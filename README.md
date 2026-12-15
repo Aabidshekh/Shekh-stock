@@ -41,19 +41,20 @@ The Windows UI and backend currently include:
 
 The approved Dashboard design is retained. Windows desktop mode reads Dashboard KPIs, sales/profit trends, inventory and invoice history from normalized SQLite. Damage loss is reported separately from profit, and profit is not guessed when purchase-cost data is unverified.
 
-## Latest verified build baseline
+## Latest verified Windows build and code-side test baseline
 
-Historical verified baseline (10 December 2026; not a verification of the newer commits currently on `desktop-foundation`):
+Latest successful GitHub Actions run **#1457**, run ID `49509734887`, on `desktop-foundation`, commit `3c63ae7f87f3f9a72f33ba0cb4937ceacbea8a4a` (15 December 2026):
 
-- GitHub Actions run **#1038**, run ID `48618912810`, code commit `02209f3cda57ac15d467a08dbddf166725695b07` on `desktop-foundation` (10 December 2026); documentation-only commits follow.
-- **207/207 automated tests passed**, with 0 failures.
-- At that historical point, the encryption prototype suite passed **25/25 tests**. Since then, encrypted SQLite startup, Windows-protected key storage, recovery-code handling and encrypted backup/restore have been integrated into the desktop startup path. The newer production integration requires its own current-commit verification before release.
-- Dependency advisory review completed successfully: **0 vulnerabilities**.
-- Windows x64 NSIS installer built and uploaded as artifact **Shekh-Stock-Windows-Installer** (artifact ID `16439728083`, 130,385,081 bytes; 14-day retention).
-- Installer is unsigned because no code-signing certificate is configured. Electron Builder also reports that package author metadata is not set; this is a packaging warning, not a failed build.
-- These CI results verify the automated suite and build on a GitHub Windows runner; they do not replace real-PC acceptance testing.
+- Main automated suite: **295/295 tests passed**, 0 failures.
+- Additional isolated encryption/backup compatibility suite: **29/29 tests passed**, 0 failures.
+- Dependency advisory review: **0 vulnerabilities**.
+- Windows x64 NSIS installer built successfully.
+- Electron native SQLite module verification passed on Windows.
+- Electron asynchronous `safeStorage` / Windows DPAPI verification passed.
+- Installer artifact: `Shekh-Stock-Windows-Installer` (artifact ID `16863482963`, 132,621,628 bytes; available until 29 December 2026).
+- The installer is **unsigned** because no code-signing certificate is configured. Electron Builder also warns that package author metadata is missing; these did not fail the build.
 
-Automated CI and browser smoke tests do not replace real Windows PC acceptance. The remaining release gates are real-PC installation/first-run, offline restart persistence, second-drive backup and restore, two-shop staff isolation, and physical barcode scanner/label-printer verification. Keep development on `desktop-foundation`; do not merge into `main` without explicit owner approval.
+These results verify automated code tests and packaging on a GitHub Windows runner. They do not replace real-PC acceptance testing. Remaining release gates are real-PC installation/first-run, offline restart persistence, second-drive backup and restore, two-shop staff isolation, and physical barcode scanner/label-printer verification. Keep development on `desktop-foundation`; do not merge into `main` without explicit owner approval.
 
 ## Browser demo — sample data only
 
