@@ -43,15 +43,16 @@ The approved Dashboard design is retained. Windows desktop mode reads Dashboard 
 
 ## Latest verified Windows build and code-side test baseline
 
-Latest successful GitHub Actions run **#1457**, run ID `49509734887`, on `desktop-foundation`, commit `3c63ae7f87f3f9a72f33ba0cb4937ceacbea8a4a` (15 December 2026):
+Latest successful GitHub Actions run **#1459**, run ID `49510863214`, on `desktop-foundation`, commit `a8e6d877c64233641edf15ffd242915d906a66de` (15 December 2026):
 
-- Main automated suite: **295/295 tests passed**, 0 failures.
+- Main automated suite: **298/298 tests passed**, 0 failures.
 - Additional isolated encryption/backup compatibility suite: **29/29 tests passed**, 0 failures.
 - Dependency advisory review: **0 vulnerabilities**.
 - Windows x64 NSIS installer built successfully.
 - Electron native SQLite module verification passed on Windows.
 - Electron asynchronous `safeStorage` / Windows DPAPI verification passed.
-- Installer artifact: `Shekh-Stock-Windows-Installer` (artifact ID `16863482963`, 132,621,628 bytes; available until 29 December 2026).
+- LAN rate-limit address tracking is now bounded; tests cover per-address limits, expiry and fail-closed behavior when the address table is full.
+- Installer artifact: `Shekh-Stock-Windows-Installer` (artifact ID `16864821142`, 132,621,809 bytes; available until 29 December 2026).
 - The installer is **unsigned** because no code-signing certificate is configured. Electron Builder also warns that package author metadata is missing; these did not fail the build.
 
 These results verify automated code tests and packaging on a GitHub Windows runner. They do not replace real-PC acceptance testing. Remaining release gates are real-PC installation/first-run, offline restart persistence, second-drive backup and restore, two-shop staff isolation, and physical barcode scanner/label-printer verification. Keep development on `desktop-foundation`; do not merge into `main` without explicit owner approval.
