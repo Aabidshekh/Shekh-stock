@@ -4,7 +4,9 @@ const fs=require("node:fs/promises");
 const fsSync=require("node:fs");
 const path=require("node:path");
 const os=require("node:os");
-const {openDatabase}=require("../electron/database/database.cjs");
+const {openDatabase,openEncryptedDatabase}=require("../electron/database/database.cjs");
+const {verifyEncryptedDatabase}=require("../electron/security/encrypted-sqlite.cjs");
+const crypto=require("node:crypto");
 const {restoreDatabaseFromBackup,inspectBackup}=require("../electron/backup/restore.cjs");
 const {verifySQLiteBackup,createAutomaticBackupService,cleanupOrphanedBackupTemporaries}=require("../electron/backup/automatic.cjs");
 async function temp(){return fs.mkdtemp(path.join(os.tmpdir(),"shekh-stock-restore-"))}
@@ -142,3 +144,38 @@ test("startup cleanup removes only interrupted encrypted backup temporary files"
  await fs.rm(root,{recursive:true,force:true});
 });
 
+
+
+test("encrypted production restore verifies the key, stages the encrypted file and preserves rollback safety",async()=>{
+ const root=await temp(),activeDir=path.join(root,"active"),sourceDir=path.join(root,"source"),backupDir=path.join(root,"backups");
+ const key=crypto.randomBytes(32);
+ const active=openEncryptedDatabase(activeDir,{key});
+ const source=openEncryptedDatabase(sourceDir,{key});
+ active.db.prepare("INSERT INTO app_kv(key,value) VALUES ('encrypted-restore-proof','before')").run();
+ source.db.prepare("INSERT INTO app_kv(key,value) VALUES ('encrypted-restore-proof','restored')").run();
+ const sourcePath=path.join(root,"encrypted-selected.sqlite");
+ await source.backup(sourcePath);
+ source.close();
+ const verifyBackup=filePath=>verifyEncryptedDatabase(filePath,key);
+ assert.equal(verifyBackup(sourcePath),true);
+ const wrongKey=crypto.randomBytes(32);
+ assert.equal(verifyEncryptedDatabase(sourcePath,wrongKey),false);
+ wrongKey.fill(0);
+ const result=await restoreDatabaseFromBackup({
+  sourcePath,
+  database:active,
+  backupDirectory:backupDir,
+  key,
+  verifyBackup,
+  open:directory=>openEncryptedDatabase(directory,{key,databasePath:path.join(directory,path.basename(active.databasePath))})
+ });
+ assert.equal(result.success,true);
+ assert.equal(result.restartRequired,true);
+ assert.equal(result.restoredSchemaVersion,32);
+ assert.equal(verifyBackup(result.preRestoreBackup),true);
+ const restored=openEncryptedDatabase(activeDir,{key});
+ assert.equal(restored.db.prepare("SELECT value FROM app_kv WHERE key='encrypted-restore-proof'").get().value,"restored");
+ restored.close();
+ key.fill(0);
+ await fs.rm(root,{recursive:true,force:true});
+});
