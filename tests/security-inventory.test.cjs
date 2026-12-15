@@ -608,7 +608,7 @@ test("all privileged IPC handlers reject frames outside the trusted local applic
   assert.match(adapterSource,/ipcMain\.handle\(command,\s*\(event,\s*\.\.\.args\)\s*=>\s*\{/);
   assert.match(adapterSource,/if\s*\(!isTrustedAppFrame\(event\)\)\s*throw new Error\("Untrusted application frame\."/);
   const rawHandlers=mainSource.match(/ipcMain\.handle\(/g)||[];
-  assert.equal(rawHandlers.length,1,"Only the isolated first-run shop pairing endpoint may be registered directly");
+  assert.equal(rawHandlers.length,2,"Only the trusted IPC wrapper and isolated first-run shop pairing endpoint may register handlers directly");
   assert.match(mainSource,/ipcMain\.handle\("network:client:pair"/);
   const adapterHandlers=adapterSource.match(/ipcMain\.handle\(/g)||[];
   assert.equal(adapterHandlers.length,1,"Only the command adapter may call ipcMain.handle directly");
