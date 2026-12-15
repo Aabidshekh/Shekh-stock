@@ -86,3 +86,21 @@ test("credential store re-protects credentials when safeStorage requests migrati
     await fs.rm(context.directory, { recursive:true, force:true });
   }
 });
+
+test("credential store refuses a symlinked credential path", async () => {
+  const safeStorage = {
+    async isAsyncEncryptionAvailable() { return true; },
+    async encryptStringAsync(value) { return Buffer.from("protected:" + value, "utf8"); },
+    async decryptStringAsync(value) { return { result:value.toString().slice("protected:".length), shouldReEncrypt:false }; }
+  };
+  const fileSystem = {
+    async lstat() { return { isFile:() => false, isSymbolicLink:() => true, size:128 }; },
+    async readFile() { throw new Error("must not follow symlink"); }
+  };
+  const store = createDeviceCredentialStore({
+    safeStorage,
+    filePath:path.join(os.tmpdir(), "symlinked-device-credential.json"),
+    fileSystem
+  });
+  await assert.rejects(store.load(), /file is invalid or too large/);
+});
