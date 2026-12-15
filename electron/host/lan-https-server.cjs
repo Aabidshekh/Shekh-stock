@@ -31,6 +31,33 @@ function listPrivateIpv4Addresses(networkInterfaces = os.networkInterfaces()) {
   return [...new Set(addresses)].sort();
 }
 
+function createRemoteRateLimiter({now=()=>Date.now(),maxBuckets=4096}={}) {
+  if(typeof now!=="function")throw new TypeError("A rate-limit clock is required.");
+  if(!Number.isInteger(maxBuckets)||maxBuckets<1||maxBuckets>65_536)throw new TypeError("The LAN rate-limit bucket capacity is invalid.");
+  const buckets=new Map();
+  function allow(remoteAddress,limit=DEFAULT_RATE_LIMIT){
+    if(typeof remoteAddress!=="string"||!remoteAddress||!Number.isInteger(limit)||limit<1||limit>600)return false;
+    const timestamp=now();
+    const current=buckets.get(remoteAddress);
+    if(current&&timestamp-current.startedAt<RATE_WINDOW_MS){
+      current.count+=1;
+      return current.count<=limit;
+    }
+    if(current)buckets.delete(remoteAddress);
+    if(buckets.size>=maxBuckets){
+      for(const [candidate,bucket] of buckets){
+        if(timestamp-bucket.startedAt>=RATE_WINDOW_MS)buckets.delete(candidate);
+      }
+      // Never grow the in-memory table without bound when a LAN peer rotates
+      // source addresses. Fail closed until an existing bucket expires.
+      if(buckets.size>=maxBuckets)return false;
+    }
+    buckets.set(remoteAddress,{startedAt:timestamp,count:1});
+    return true;
+  }
+  return Object.freeze({allow,get size(){return buckets.size;}});
+}
+
 function createLanHttpsServer({
   key, cert, adapter, redeemPairingCode,
   host, port = DEFAULT_PORT, allowLoopback = false,
@@ -48,7 +75,7 @@ function createLanHttpsServer({
   if (!Number.isInteger(rateLimit) || rateLimit < 1 || rateLimit > 600) throw new TypeError("The LAN request rate limit is invalid.");
   const identity = assertCertificateKeyPair(cert,key,new Date(now()));
   const fingerprint = identity.fingerprint;
-  const rateBuckets = new Map();
+  const rateLimiter = createRemoteRateLimiter({now});
   let listening = false;
 
   function send(response, statusCode, body) {
@@ -66,23 +93,6 @@ function createLanHttpsServer({
       "connection":"close"
     });
     response.end(payload);
-  }
-
-  function allowRate(remoteAddress, limit = rateLimit) {
-    const timestamp = now();
-    const key = remoteAddress;
-    const current = rateBuckets.get(key);
-    if (!current || timestamp - current.startedAt >= RATE_WINDOW_MS) {
-      rateBuckets.set(key,{startedAt:timestamp,count:1});
-      if (rateBuckets.size > 4096) {
-        for (const [candidate,bucket] of rateBuckets) {
-          if (timestamp - bucket.startedAt >= RATE_WINDOW_MS) rateBuckets.delete(candidate);
-        }
-      }
-      return true;
-    }
-    current.count += 1;
-    return current.count <= limit;
   }
 
   async function handle(request,response) {
@@ -112,7 +122,7 @@ function createLanHttpsServer({
       request.resume();
       return;
     }
-    if (!allowRate(remoteAddress,isPairingRequest ? 5 : rateLimit)) {
+    if (!rateLimiter.allow(remoteAddress,isPairingRequest ? 5 : rateLimit)) {
       send(response,429,{ok:false,error:"Too many requests. Wait before trying again."});
       request.resume();
       return;
@@ -213,4 +223,4 @@ function createLanHttpsServer({
   return Object.freeze({start,close,get listening(){return listening;},fingerprint});
 }
 
-module.exports = { createLanHttpsServer, isPrivateIpv4, listPrivateIpv4Addresses, DEFAULT_PORT, MAX_RESPONSE_BYTES, DEFAULT_RATE_LIMIT };
+module.exports = { createLanHttpsServer, createRemoteRateLimiter, isPrivateIpv4, listPrivateIpv4Addresses, DEFAULT_PORT, MAX_RESPONSE_BYTES, DEFAULT_RATE_LIMIT };
