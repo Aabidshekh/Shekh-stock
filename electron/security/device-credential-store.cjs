@@ -69,8 +69,10 @@ function createDeviceCredentialStore({
     await assertProtectionAvailable();
     let raw;
     try {
-      const stat = await fileSystem.stat(filePath);
-      if (!stat.isFile() || stat.size < 1 || stat.size > MAX_RECORD_BYTES) {
+      // Do not follow a replaced credential path: a symlink could redirect
+      // the read into an unrelated file inside the user's profile.
+      const stat = await fileSystem.lstat(filePath);
+      if (!stat.isFile() || stat.isSymbolicLink() || stat.size < 1 || stat.size > MAX_RECORD_BYTES) {
         throw new Error("Paired-device credential file is invalid or too large.");
       }
       raw = await fileSystem.readFile(filePath, "utf8");
