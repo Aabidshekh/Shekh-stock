@@ -186,7 +186,7 @@ test("restore startup refuses a symlinked recovery journal without reading its t
     await fs.symlink(targetPath, paths.journalPath);
     await assert.rejects(
       recoverInterruptedRestore({ activeDatabasePath:activePath, journalPath:paths.journalPath }),
-      /journal is unreadable.*symbolic link/i
+      /journal is unreadable.*not a regular file/i
     );
     assert.equal(await fs.readFile(targetPath, "utf8"), JSON.stringify({ version:1, state:"prepared" }));
   });
