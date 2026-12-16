@@ -479,3 +479,20 @@ test("migration cancellation and unknown legacy formats never alter the original
     assert.equal(await fs.readFile(unknownPath, "utf8"), "not a database");
   });
 });
+
+test("database key store refuses a symlinked protected-key file", async () => {
+  await withTempDirectory(async userDataPath => {
+    const keyFilePath = path.join(userDataPath,"security","database-key.json");
+    const keyStore = createDatabaseKeyStore({
+      safeStorage:fakeSafeStorage(),
+      keyFilePath,
+      databaseExists:()=>true,
+      fileSystem:{
+        ...fs,
+        async lstat(){ return {isSymbolicLink:()=>true,isFile:()=>false,size:100}; },
+        async readFile(){ throw new Error("must not follow a key-file symlink"); }
+      }
+    });
+    await assert.rejects(keyStore.loadOrCreate(),/invalid, linked, or too large/i);
+  });
+});
