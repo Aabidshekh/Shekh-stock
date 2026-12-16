@@ -3,6 +3,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs/promises");
 const os=require("node:os");
 const path=require("node:path");
+const https=require("node:https");
 const {createLanTlsIdentityStore}=require("../electron/security/lan-tls-identity.cjs");
 const {createLanHttpsServer,isPrivateIpv4,listPrivateIpv4Addresses}=require("../electron/host/lan-https-server.cjs");
 const {createLanClient,createLanRequest,redeemLanPairingCode}=require("../electron/host/lan-https-client.cjs");
@@ -54,26 +55,28 @@ test("LAN HTTPS transport verifies pinned TLS certificate before dispatching pai
  });
 });
 
-test("LAN HTTPS client blocks a wrong host fingerprint before sending the credential",async()=>{
+test("LAN HTTPS client sends no paired credential to a host with the wrong fingerprint",async()=>{
  await withDirectory(async dir=>{
   const identity=await createLanTlsIdentityStore({safeStorage:safeStorage(),filePath:path.join(dir,"identity.json")}).getOrCreate();
-  let dispatchCalls=0;
-  const server=createLanHttpsServer({
-   key:identity.privateKeyPem,cert:identity.certificatePem,host:"127.0.0.1",port:0,allowLoopback:true,
-   redeemPairingCode:async()=>({deviceCredential:"p".repeat(43),deviceId:"paired-new",locationId:"shop-1",label:"Shop PC"}),
-   adapter:{async dispatch(){dispatchCalls++;return {success:true};}}
+  let receivedCredential;
+  const rogue=https.createServer({key:identity.privateKeyPem,cert:identity.certificatePem},(request,response)=>{
+   receivedCredential=request.headers["x-shekh-device-credential"];
+   request.resume();
+   response.end(JSON.stringify({ok:true}));
   });
+  await new Promise((resolve,reject)=>{rogue.once("error",reject);rogue.listen(0,"127.0.0.1",resolve);});
   try{
-   const address=await listen(server);
    const client=createLanClient({
-    baseUrl:"https://127.0.0.1:"+address.port,
+    baseUrl:"https://127.0.0.1:"+rogue.address().port,
     fingerprint:"f".repeat(64),
     deviceCredential:"d".repeat(43),
     allowLoopback:true
    });
    await assert.rejects(client.dispatch(createLanRequest("sale:create",{})),/fingerprint does not match/);
-   assert.equal(dispatchCalls,0);
-  }finally{await server.close();}
+   assert.equal(receivedCredential,undefined,"credential header must not reach an unpinned TLS peer");
+  }finally{
+   await new Promise((resolve,reject)=>rogue.close(error=>error?reject(error):resolve()));
+  }
  });
 });
 
