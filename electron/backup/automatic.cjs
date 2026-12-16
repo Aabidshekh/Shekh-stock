@@ -7,6 +7,12 @@ const BACKUP_NAME = /^automatic-[0-9]{4}-[0-9]{2}-[0-9]{2}[.]sqlite$/;
 const INDIA_OFFSET_MINUTES = 330;
 const indiaCalendarDate = date => new Date(date.getTime() + INDIA_OFFSET_MINUTES * 60 * 1000).toISOString().slice(0, 10);
 
+async function requireRegularBackupFile(filePath, fileSystem = fs) {
+  const info = await fileSystem.lstat(filePath);
+  if (info.isSymbolicLink() || !info.isFile()) throw new Error("Backup path is not a regular file: " + filePath);
+  return info;
+}
+
 function verifySQLiteBackup(filePath) {
   let snapshot;
   try {
@@ -126,6 +132,9 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
     const retained = [];
     for (const candidate of candidates) {
       const filePath = path.join(activeDirectory, candidate.name);
+      const info = await fileSystem.lstat(filePath).catch(error => error.code === "ENOENT" ? null : Promise.reject(error));
+      if (!info) continue;
+      if (info.isSymbolicLink() || !info.isFile()) throw new Error("Backup retention refused a non-regular snapshot: " + filePath);
       // Detect old plaintext files cheaply by their SQLite header. Encrypted
       // backups were verified when created and are always re-verified before
       // restore; rescanning every 5-10 GB snapshot every day is unnecessary.
@@ -170,8 +179,8 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
         }
 
         try {
-          const existing = await fileSystem.stat(finalPath);
-          if (existing.isFile() && existing.size > 0) {
+          const existing = await requireRegularBackupFile(finalPath, fileSystem);
+          if (existing.size > 0) {
             if (await verifyBackup(finalPath) === true) {
               lastBackupDate = today;
               const retained = await pruneOldSnapshots(today);
@@ -235,8 +244,10 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
         .sort((a, b) => b.date.localeCompare(a.date));
       for (const candidate of candidates) {
         const filePath = path.join(activeDirectory, candidate.name);
+        let info;
+        try { info = await requireRegularBackupFile(filePath, fileSystem); }
+        catch (error) { if (error.code === "ENOENT") continue; if (/not a regular file/.test(error.message)) continue; throw error; }
         if (await verifyBackup(filePath) !== true) continue;
-        const info = await fileSystem.stat(filePath);
         latestBackup = { filePath, date: candidate.date, modifiedAt: info.mtime.toISOString(), sizeBytes: info.size };
         break;
       }
