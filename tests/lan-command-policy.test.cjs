@@ -176,3 +176,41 @@ test("LAN adapter returns the authorized post-dispatch location-filtered result"
   },"d".repeat(43));
   assert.deepEqual(result,[{id:"shop-a",name:"Shop A"}]);
 });
+
+test("shop-client authorizer overwrites spoofed location filters and rejects staff from another shop", async () => {
+  const directory=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-lan-authorizer-scope-"));
+  const database=openDatabase(directory);
+  try {
+    const auth=createAuthService(database.db);
+    await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+    const owner=(await auth.login({username:"owner",password:"Correct-Horse-42!"})).token;
+    database.db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+    await auth.createStaff(owner,{username:"staff-a",displayName:"Staff A",password:"Staff-Password-42!",locationId:"shop-a"});
+    await auth.createStaff(owner,{username:"staff-b",displayName:"Staff B",password:"Staff-Password-42!",locationId:"shop-b"});
+    const staffA=await auth.login({username:"staff-a",password:"Staff-Password-42!"});
+    const staffB=await auth.login({username:"staff-b",password:"Staff-Password-42!"});
+    const authorize=createShopClientAuthorizer({auth});
+    for(const command of ["devices:available","inventory:batches","inventory:batch-by-barcode","sales:history","dashboard:summary"]){
+      const result=await authorize({
+        command,
+        input:{token:staffA.token,filters:{locationId:"shop-b",from:"2026-01-01"}},
+        deviceContext:{deviceId:"device-a",locationId:"shop-a"}
+      });
+      assert.equal(result.input.filters.locationId,"shop-a",command);
+      assert.equal(result.input.filters.from,"2026-01-01",command);
+    }
+    await assert.rejects(authorize({
+      command:"sales:history",
+      input:{token:staffB.token,filters:{locationId:"shop-a"}},
+      deviceContext:{deviceId:"device-a",locationId:"shop-a"}
+    }),/not assigned to the paired shop/);
+    await assert.rejects(authorize({
+      command:"sales:history",
+      input:{token:staffA.token,filters:{locationId:"shop-b"}},
+      deviceContext:{deviceId:"device-a",locationId:"shop-b"}
+    }),/not assigned to the paired shop/);
+  } finally {
+    database.close();
+    fs.rmSync(directory,{recursive:true,force:true});
+  }
+});
