@@ -68,6 +68,7 @@
     "@electron/asar": "^4.3.4",
     "temp": {
       "rimraf": "^6.1.4"
-    }
+    },
+    "semver": "^7.8.6"
   }
 }
