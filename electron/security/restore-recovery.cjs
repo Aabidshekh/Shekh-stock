@@ -3,8 +3,11 @@ const path = require("node:path");
 const { verifyEncryptedDatabase } = require("./encrypted-sqlite.cjs");
 
 async function exists(filePath, fileSystem = fs) {
-  try { return (await fileSystem.stat(filePath)).isFile(); }
-  catch (error) {
+  try {
+    const info = await fileSystem.lstat(filePath);
+    if (info.isSymbolicLink()) throw new Error("Restore recovery refused a symbolic link at " + filePath);
+    return info.isFile();
+  } catch (error) {
     if (error.code === "ENOENT") return false;
     throw error;
   }
@@ -92,8 +95,13 @@ async function cleanupStaging(stagingDirectory, fileSystem) {
 
 async function recoverInterruptedRestore({ activeDatabasePath, journalPath = path.join(path.dirname(activeDatabasePath), "security", "restore-journal.json"), key, fileSystem = fs }) {
   let record;
-  try { record = JSON.parse(await fileSystem.readFile(journalPath, "utf8")); }
-  catch (error) {
+  try {
+    const journalInfo = await fileSystem.lstat(journalPath);
+    if (journalInfo.isSymbolicLink() || !journalInfo.isFile()) {
+      throw new Error("Restore journal is not a regular file.");
+    }
+    record = JSON.parse(await fileSystem.readFile(journalPath, "utf8"));
+  } catch (error) {
     if (error.code === "ENOENT") return { recovered:false };
     throw new Error("Interrupted restore journal is unreadable. Database files were left untouched: " + error.message);
   }
