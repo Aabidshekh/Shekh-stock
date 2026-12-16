@@ -31,6 +31,14 @@ async function writeJsonAtomically(filePath, value, fileSystem = fs) {
   }
 }
 
+async function verifyPreRestoreBackup(filePath, key, fileSystem) {
+  let info;
+  try { info = await fileSystem.lstat(filePath); }
+  catch (error) { if (error.code === "ENOENT") return false; throw error; }
+  if (info.isSymbolicLink() || !info.isFile()) throw new Error("Restore recovery refused a non-regular safety-backup path: " + filePath);
+  return verifyEncryptedDatabase(filePath, key) === true;
+}
+
 function validateRestoreJournal(record, activeDatabasePath, journalPath) {
   if (!record || record.version !== 1 || !["prepared","original-moved","new-installed"].includes(record.state) ||
       typeof record.restoreId !== "string" ||
@@ -131,7 +139,7 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
 
   if (activeExists && await verifyEncryptedDatabase(paths.activePath, key) === true) {
     const safetyBackupVerified = typeof record.preRestoreBackupPath === "string" &&
-      await verifyEncryptedDatabase(record.preRestoreBackupPath, key) === true;
+      await verifyPreRestoreBackup(record.preRestoreBackupPath, key, fileSystem) === true;
     if (replacedExists && safetyBackupVerified) await fileSystem.unlink(paths.replacedPath);
     const failedPath = paths.activePath + ".failed-restore-" + record.restoreId;
     try { await fileSystem.unlink(failedPath); } catch (error) { if (error.code !== "ENOENT") throw error; }
@@ -201,7 +209,7 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
   }
 
   if (typeof record.preRestoreBackupPath === "string" &&
-      await verifyEncryptedDatabase(record.preRestoreBackupPath, key) === true) {
+      await verifyPreRestoreBackup(record.preRestoreBackupPath, key, fileSystem) === true) {
     const failedPath = paths.activePath + ".failed-restore-" + record.restoreId;
     if (activeExists) await fileSystem.rename(paths.activePath, failedPath);
     try {
