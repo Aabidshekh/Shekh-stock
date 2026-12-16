@@ -83,9 +83,9 @@ function createDatabaseKeyStore({
 
     let raw;
     try {
-      const stat = await fileSystem.stat(keyFilePath);
-      if (!stat.isFile() || stat.size < 1 || stat.size > MAX_RECORD_BYTES) {
-        throw new Error("Database key file is invalid or too large. The database was not changed.");
+      const stat = await fileSystem.lstat(keyFilePath);
+      if (stat.isSymbolicLink() || !stat.isFile() || stat.size < 1 || stat.size > MAX_RECORD_BYTES) {
+        throw new Error("Database key file is invalid, linked, or too large. The database was not changed.");
       }
       raw = await fileSystem.readFile(keyFilePath, "utf8");
     } catch (error) {
