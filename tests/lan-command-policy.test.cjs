@@ -187,8 +187,12 @@ test("shop-client authorizer overwrites spoofed location filters and rejects sta
     database.db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
     await auth.createStaff(owner,{username:"staff-a",displayName:"Staff A",password:"Staff-Password-42!",locationId:"shop-a"});
     await auth.createStaff(owner,{username:"staff-b",displayName:"Staff B",password:"Staff-Password-42!",locationId:"shop-b"});
-    const staffA=await auth.login({username:"staff-a",password:"Staff-Password-42!"});
-    const staffB=await auth.login({username:"staff-b",password:"Staff-Password-42!"});
+    const temporaryStaffA=await auth.login({username:"staff-a",password:"Staff-Password-42!"});
+    const temporaryStaffB=await auth.login({username:"staff-b",password:"Staff-Password-42!"});
+    await auth.changePassword(temporaryStaffA.token,"Staff-Password-42!","Staff-Password-Changed-42!");
+    await auth.changePassword(temporaryStaffB.token,"Staff-Password-42!","Staff-Password-Changed-42!");
+    const staffA=await auth.login({username:"staff-a",password:"Staff-Password-Changed-42!"});
+    const staffB=await auth.login({username:"staff-b",password:"Staff-Password-Changed-42!"});
     const authorize=createShopClientAuthorizer({auth});
     for(const command of ["devices:available","inventory:batches","inventory:batch-by-barcode","sales:history","dashboard:summary"]){
       const result=await authorize({
