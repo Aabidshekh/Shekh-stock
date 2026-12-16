@@ -369,3 +369,23 @@ test("startup quarantines legacy plaintext backups in configured folders but exc
   }
 });
 
+
+
+test("automatic backup refuses a symlink at today's snapshot path without touching its target", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-symlink-"));
+  const target = path.join(directory, "outside.sqlite");
+  const link = path.join(directory, "automatic-2026-12-15.sqlite");
+  const service = createAutomaticBackupService({
+    database: { backup: async () => { throw new Error("must not overwrite a symlink"); } },
+    backupDirectory: directory,
+    verifyBackup: async () => true,
+    clock: () => new Date("2026-12-15T12:00:00.000Z")
+  });
+  try {
+    await fs.writeFile(target, "untouched-target");
+    try { await fs.symlink(target, link); } catch (error) { if (error.code === "EPERM" || error.code === "ENOTSUP") return; throw error; }
+    await assert.rejects(service.runIfDue(), /not a regular file/i);
+    assert.equal(await fs.readFile(target, "utf8"), "untouched-target");
+    assert.equal((await fs.lstat(link)).isSymbolicLink(), true);
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
