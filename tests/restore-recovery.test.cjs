@@ -174,3 +174,41 @@ test("restore startup recovery installs a verified staged backup if the active a
     key.fill(0);
   });
 });
+
+
+test("restore startup refuses a symlinked recovery journal without reading its target", async () => {
+  await withTempDirectory(async directory => {
+    const activePath = path.join(directory, "shekh-stock.encrypted.sqlite");
+    const paths = journalPaths(directory, activePath);
+    const targetPath = path.join(directory, "external-journal.json");
+    await fs.writeFile(targetPath, JSON.stringify({ version:1, state:"prepared" }));
+    await fs.mkdir(path.dirname(paths.journalPath), { recursive:true });
+    await fs.symlink(targetPath, paths.journalPath);
+    await assert.rejects(
+      recoverInterruptedRestore({ activeDatabasePath:activePath, journalPath:paths.journalPath }),
+      /journal is unreadable.*symbolic link/i
+    );
+    assert.equal(await fs.readFile(targetPath, "utf8"), JSON.stringify({ version:1, state:"prepared" }));
+  });
+});
+
+test("restore startup refuses a symlinked active database path", async () => {
+  await withTempDirectory(async directory => {
+    const activePath = path.join(directory, "shekh-stock.encrypted.sqlite");
+    const targetPath = path.join(directory, "unrelated.sqlite");
+    const paths = journalPaths(directory, activePath);
+    await fs.writeFile(targetPath, "keep unrelated file");
+    await fs.symlink(targetPath, activePath);
+    await fs.mkdir(path.dirname(paths.journalPath), { recursive:true });
+    await fs.writeFile(paths.journalPath, JSON.stringify({
+      version:1, restoreId:paths.restoreId, state:"prepared",
+      activePath, stagingDirectory:paths.stagingDirectory, stagedPath:paths.stagedPath,
+      replacedPath:paths.replacedPath, preRestoreBackupPath:null
+    }));
+    await assert.rejects(
+      recoverInterruptedRestore({ activeDatabasePath:activePath, journalPath:paths.journalPath }),
+      /symbolic link/i
+    );
+    assert.equal(await fs.readFile(targetPath, "utf8"), "keep unrelated file");
+  });
+});
