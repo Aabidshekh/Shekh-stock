@@ -212,3 +212,27 @@ test("restore startup refuses a symlinked active database path", async () => {
     assert.equal(await fs.readFile(targetPath, "utf8"), "keep unrelated file");
   });
 });
+
+
+test("restore recovery refuses a symlinked pre-restore safety backup", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const activePath = path.join(directory, "shekh-stock.encrypted.sqlite");
+    const paths = journalPaths(directory, activePath);
+    const targetPath = path.join(directory, "external-safety-backup.sqlite");
+    createEncryptedDatabase(directory, activePath, key, "keep-active");
+    createEncryptedDatabase(directory, targetPath, key, "external-target");
+    await fs.mkdir(path.dirname(paths.preRestoreBackupPath), { recursive:true });
+    try { await fs.symlink(targetPath, paths.preRestoreBackupPath); }
+    catch (error) { if (error.code === "EPERM" || error.code === "ENOTSUP") { key.fill(0); return; } throw error; }
+    await fs.mkdir(paths.stagingDirectory, { recursive:true });
+    await writeRestoreJournal({ ...paths, state:"new-installed" });
+    await assert.rejects(
+      recoverInterruptedRestore({ activeDatabasePath:activePath, journalPath:paths.journalPath, key }),
+      /non-regular safety-backup path/i
+    );
+    assert.equal(readValue(directory, activePath, key), "keep-active");
+    assert.equal(readValue(directory, targetPath, key), "external-target");
+    key.fill(0);
+  });
+});
