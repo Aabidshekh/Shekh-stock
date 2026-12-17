@@ -179,3 +179,49 @@ test("encrypted production restore verifies the key, stages the encrypted file a
  key.fill(0);
  await fs.rm(root,{recursive:true,force:true});
 });
+
+
+test("automatic backup refuses a symbolic-link backup directory before writing",async()=>{
+ const root=await temp(),backupDir=path.join(root,"linked-backups");
+ await fs.mkdir(backupDir);
+ const linkedInfo={isSymbolicLink:()=>true,isDirectory:()=>false,isFile:()=>false};
+ const injectedFs={...fs,lstat:async filePath=>{
+  if(path.resolve(filePath)===path.resolve(backupDir))return linkedInfo;
+  return fs.lstat(filePath);
+ }};
+ let writes=0;
+ const service=createAutomaticBackupService({
+  database:{backup:async()=>{writes++;}},
+  backupDirectory:path.join(root,"initial"),
+  fileSystem:injectedFs,
+  verifyBackup:async()=>true
+ });
+ await assert.rejects(service.configure({directory:backupDir,retentionDays:30}),/real directory/i);
+ assert.equal(writes,0);
+ assert.notEqual((await service.getStatus()).backupDirectory,path.resolve(backupDir));
+ await fs.rm(root,{recursive:true,force:true});
+});
+
+test("automatic backup refuses a pre-existing temporary symlink before invoking SQLite backup",async()=>{
+ const root=await temp(),backupDir=path.join(root,"backups");
+ await fs.mkdir(backupDir);
+ const linkedInfo={isSymbolicLink:()=>true,isDirectory:()=>false,isFile:()=>false};
+ let writes=0,checkedTemporary=false;
+ const injectedFs={...fs,lstat:async filePath=>{
+  if(String(filePath).includes(".sqlite.partial-")){
+   checkedTemporary=true;
+   return linkedInfo;
+  }
+  return fs.lstat(filePath);
+ }};
+ const service=createAutomaticBackupService({
+  database:{backup:async()=>{writes++;}},
+  backupDirectory:backupDir,
+  fileSystem:injectedFs,
+  verifyBackup:async()=>true
+ });
+ await assert.rejects(service.runIfDue(),/temporary path already exists/i);
+ assert.equal(checkedTemporary,true);
+ assert.equal(writes,0);
+ await fs.rm(root,{recursive:true,force:true});
+});
