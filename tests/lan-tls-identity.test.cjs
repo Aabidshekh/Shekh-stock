@@ -99,6 +99,22 @@ test("LAN TLS identity re-encrypts protected key material when safeStorage reque
   } finally { await env.cleanup(); }
 });
 
+test("LAN TLS identity refuses a symlinked identity path before reading it", async () => {
+  let readAttempted = false;
+  const env = await setup({
+    fileSystem: {
+      async lstat() {
+        return { isFile:()=>false, isSymbolicLink:()=>true, size:256 };
+      },
+      async readFile() { readAttempted = true; throw new Error("must not follow symlink"); }
+    }
+  });
+  try {
+    await assert.rejects(env.store.load(),/invalid or too large/);
+    assert.equal(readAttempted,false);
+  } finally { await env.cleanup(); }
+});
+
 test("LAN TLS identity validation rejects expired certificates", async () => {
   const env = await setup();
   try {
