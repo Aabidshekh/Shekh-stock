@@ -496,3 +496,45 @@ test("database key store refuses a symlinked protected-key file", async () => {
     await assert.rejects(keyStore.loadOrCreate(),/invalid, linked, or too large/i);
   });
 });
+
+
+test("startup refuses a symlinked pre-migration backup while reconstructing a missing receipt", async () => {
+  await withTempDirectory(async userDataPath => {
+    const legacyPath = path.join(userDataPath,"shekh-stock.sqlite");
+    const legacy = openDatabase(userDataPath);
+    legacy.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("startup-backup-link-proof","preserve");
+    legacy.db.pragma("wal_checkpoint(TRUNCATE)");
+    legacy.db.pragma("journal_mode = DELETE");
+    legacy.close();
+
+    const first = await prepareEncryptedDatabase({
+      userDataPath,
+      safeStorage:fakeSafeStorage(),
+      dialog:fakeDialog({responses:[0,0]})
+    });
+    const backupPath = first.preMigrationBackupPath;
+    const externalPath = path.join(userDataPath,"external-encrypted.sqlite");
+    const external = openEncryptedDatabase(userDataPath,{key:first.key,databasePath:externalPath});
+    external.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("external-target","do-not-follow");
+    external.db.pragma("wal_checkpoint(TRUNCATE)");
+    external.db.pragma("journal_mode = DELETE");
+    external.close();
+    first.key.fill(0);
+
+    await fs.unlink(backupPath);
+    try {
+      await fs.symlink(externalPath,backupPath);
+    } catch(error) {
+      if(error.code==="EPERM"||error.code==="ENOTSUP") return;
+      throw error;
+    }
+    await fs.unlink(path.join(userDataPath,"security","database-encryption-migration.json"));
+
+    await assert.rejects(
+      prepareEncryptedDatabase({userDataPath,safeStorage:fakeSafeStorage(),dialog:fakeDialog()}),
+      /regular file.*symbolic link/i
+    );
+    assert.equal(await fs.readFile(backupPath).then(bytes=>bytes.length>0),true);
+    assert.equal(await verifyEncryptedDatabase(externalPath,first.key).catch(()=>false),false);
+  });
+});
