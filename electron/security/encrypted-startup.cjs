@@ -47,8 +47,13 @@ async function writeJsonAtomically(filePath, value, fileSystem = fs) {
 }
 
 async function readJson(filePath, fileSystem = fs) {
-  try { return JSON.parse(await fileSystem.readFile(filePath, "utf8")); }
-  catch (error) {
+  try {
+    const info = await fileSystem.lstat(filePath);
+    if (info.isSymbolicLink() || !info.isFile()) {
+      throw new Error("Security recovery record must be a regular file, not a symbolic link or directory.");
+    }
+    return JSON.parse(await fileSystem.readFile(filePath, "utf8"));
+  } catch (error) {
     if (error.code === "ENOENT") return null;
     throw new Error("Security recovery record is unreadable or corrupt: " + error.message);
   }
