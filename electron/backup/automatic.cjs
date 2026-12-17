@@ -13,6 +13,24 @@ async function requireRegularBackupFile(filePath, fileSystem = fs) {
   return info;
 }
 
+async function requireRealBackupDirectory(directory, fileSystem = fs) {
+  const info = await fileSystem.lstat(directory);
+  if (info.isSymbolicLink() || !info.isDirectory()) {
+    throw new Error("Backup directory must be a real directory, not a symbolic link or file: " + directory);
+  }
+  return info;
+}
+
+async function requireUnusedTemporaryPath(filePath, fileSystem = fs) {
+  try {
+    await fileSystem.lstat(filePath);
+  } catch (error) {
+    if (error.code === "ENOENT") return;
+    throw error;
+  }
+  throw new Error("Automatic backup temporary path already exists; refusing to overwrite it: " + filePath);
+}
+
 function verifySQLiteBackup(filePath) {
   let snapshot;
   try {
@@ -168,10 +186,11 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
     running = (async () => {
       lastLegacyPlaintextQuarantined = [];
       await fileSystem.mkdir(activeDirectory, { recursive: true });
+      await requireRealBackupDirectory(activeDirectory, fileSystem);
       await cleanupOrphanedBackupTemporaries(backupDirectory, fileSystem);
       await cleanupOrphanedBackupTemporaries(activeDirectory, fileSystem);
       const finalPath = path.join(activeDirectory, `automatic-${today}.sqlite`);
-      const temporaryPath = finalPath + ".partial";
+      const temporaryPath = finalPath + ".partial-" + randomUUID();
       try {
         if (lastBackupDate === today) {
           const retained = await pruneOldSnapshots(today);
@@ -200,6 +219,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
           if (error.code !== "ENOENT") throw error;
         }
 
+        await requireUnusedTemporaryPath(temporaryPath, fileSystem);
         await database.backup(temporaryPath);
         const verified = await verifyBackup(temporaryPath);
         if (verified !== true) throw new Error("Automatic backup failed SQLite integrity verification.");
@@ -224,7 +244,10 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
     if (typeof directory !== "string" || !path.isAbsolute(directory)) throw new Error("Choose a valid absolute backup folder.");
     if (!Number.isInteger(nextRetentionDays) || nextRetentionDays < 1 || nextRetentionDays > 365) throw new Error("Backup retention must be between 1 and 365 days.");
     await waitForIdle();
-    activeDirectory = path.resolve(directory);
+    const nextDirectory = path.resolve(directory);
+    await fileSystem.mkdir(nextDirectory, { recursive: true });
+    await requireRealBackupDirectory(nextDirectory, fileSystem);
+    activeDirectory = nextDirectory;
     activeRetentionDays = nextRetentionDays;
     lastBackupDate = null;
     lastPruneDate = null;
