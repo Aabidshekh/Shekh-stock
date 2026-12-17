@@ -17,8 +17,11 @@ function quoteIdentifier(value) {
 
 async function fileExists(filePath, fileSystem = fs) {
   try {
-    const stat = await fileSystem.stat(filePath);
-    return stat.isFile();
+    const stat = await fileSystem.lstat(filePath);
+    if (stat.isSymbolicLink() || !stat.isFile()) {
+      throw new Error("Database security path must be a regular file, not a symbolic link or directory: " + filePath);
+    }
+    return true;
   } catch (error) {
     if (error.code === "ENOENT") return false;
     throw error;
