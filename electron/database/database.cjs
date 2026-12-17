@@ -8,6 +8,14 @@ const SCHEMA_VERSION = 32;
 function openDatabase(userDataPath, options = {}) {
   const databasePath = path.resolve(options.databasePath || path.join(userDataPath, "shekh-stock.sqlite"));
   fs.mkdirSync(path.dirname(databasePath), { recursive:true });
+  try {
+    const existing = fs.lstatSync(databasePath);
+    if (existing.isSymbolicLink() || !existing.isFile()) {
+      throw new Error("Database path must be a regular file, not a symbolic link or directory. The database was not opened.");
+    }
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
   const encrypted = options.key !== undefined;
   if (encrypted && (!Buffer.isBuffer(options.key) || options.key.length !== 32)) {
     throw new Error("A 256-bit database key is required for encrypted database access.");
