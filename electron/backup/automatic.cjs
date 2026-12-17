@@ -233,7 +233,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
     if (running) return running;
     const today = indiaCalendarDate(clock());
     if (lastBackupDate === today && lastPruneDate === today && lastPruneRetentionDays === activeRetentionDays) {
-      return { skipped: true, reason: "already-backed-up-today" };
+      return { skipped: true, reason: "already-backed-up-today", durabilityWarning };
     }
 
     running = (async () => {
@@ -248,7 +248,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
       try {
         if (lastBackupDate === today) {
           const retained = await pruneOldSnapshots(today);
-          return { skipped: true, reason: "already-backed-up-today", filePath: finalPath, retained, legacyPlaintextQuarantined:lastLegacyPlaintextQuarantined.slice() };
+          return { skipped: true, reason: "already-backed-up-today", filePath: finalPath, retained, legacyPlaintextQuarantined:lastLegacyPlaintextQuarantined.slice(), durabilityWarning };
         }
 
         try {
@@ -258,7 +258,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
               await flushBackupDirectory(activeDirectory);
               lastBackupDate = today;
               const retained = await pruneOldSnapshots(today);
-              return { skipped: true, reason: "today-backup-already-exists", filePath: finalPath, retained, legacyPlaintextQuarantined:lastLegacyPlaintextQuarantined.slice() };
+              return { skipped: true, reason: "today-backup-already-exists", filePath: finalPath, retained, legacyPlaintextQuarantined:lastLegacyPlaintextQuarantined.slice(), durabilityWarning };
             }
             const isPlaintext = await hasPlaintextSQLiteHeader(finalPath, fileSystem);
             const suffix = isPlaintext ? ".legacy-plaintext-" : ".corrupt-";
@@ -284,7 +284,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
         await flushBackupDirectory(activeDirectory);
         lastBackupDate = today;
         const retained = await pruneOldSnapshots(today);
-        return { skipped: false, filePath: finalPath, retained, legacyPlaintextQuarantined:lastLegacyPlaintextQuarantined.slice() };
+        return { skipped: false, filePath: finalPath, retained, legacyPlaintextQuarantined:lastLegacyPlaintextQuarantined.slice(), durabilityWarning };
       } catch (error) {
         try { await fileSystem.unlink(temporaryPath); } catch {}
         lastError = error.message || "Automatic backup failed.";
