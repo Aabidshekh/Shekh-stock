@@ -1010,15 +1010,17 @@ app.whenReady().then(async () => {
     // dated snapshot per calendar day and retains the newest 30 daily snapshots.
     automaticBackups.runIfDue().then(result=>{
       const quarantined=[...startupLegacyBackupQuarantines,...(result?.legacyPlaintextQuarantined||[])];
-      if(quarantined.length||startupLegacyBackupQuarantineError){
+      if(quarantined.length||startupLegacyBackupQuarantineError||result?.durabilityWarning){
         void dialog.showMessageBox({
           type:"warning",
-          title:"Legacy backup files need your review",
-          message:quarantined.length
-            ? quarantined.length+" old plaintext backup file(s) were preserved in clearly labelled .legacy-plaintext files."
-            : "Shekh Stock could not inspect every configured backup folder.",
+          title:result?.durabilityWarning ? "Automatic backup durability warning" : "Legacy backup files need your review",
+          message:result?.durabilityWarning
+            ? "A verified backup was created, but this drive cannot confirm durable directory metadata flushing."
+            : quarantined.length
+              ? quarantined.length+" old plaintext backup file(s) were preserved in clearly labelled .legacy-plaintext files."
+              : "Shekh Stock could not inspect every configured backup folder.",
           detail:
-            "No legacy backup was deleted. If you select a quarantined plaintext backup for restore, Shekh Stock will ask permission and convert it to an encrypted backup first." +
+            (result?.durabilityWarning || "No legacy backup was deleted. If you select a quarantined plaintext backup for restore, Shekh Stock will ask permission and convert it to an encrypted backup first.") +
             (startupLegacyBackupQuarantineError ? "\\n\\nInspection warning: "+startupLegacyBackupQuarantineError : "")
         });
       }
