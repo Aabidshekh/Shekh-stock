@@ -427,7 +427,7 @@ test("automatic backup refuses a pre-existing randomized temporary path before S
   const fileSystem = {
     ...fs,
     async lstat(filePath) {
-      if (path.basename(filePath).includes(".sqlite.partial-")) {
+      if (String(filePath).includes(".sqlite.partial-")) {
         return { isSymbolicLink: () => true, isFile: () => false };
       }
       return fs.lstat(filePath);
