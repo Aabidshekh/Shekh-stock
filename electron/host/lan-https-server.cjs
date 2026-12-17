@@ -139,7 +139,7 @@ function createLanHttpsServer({
     let tooLarge = false;
     request.on("data",chunk=>{
       size += chunk.length;
-      if (size > MAX_REQUEST_BYTES) { tooLarge = true; chunks.length = 0; }
+      if (size > requestLimit) { tooLarge = true; chunks.length = 0; }
       else if (!tooLarge) chunks.push(chunk);
     });
     request.on("error",()=>{ if (!response.headersSent) send(response,400,{ok:false,error:"Invalid request body."}); });
