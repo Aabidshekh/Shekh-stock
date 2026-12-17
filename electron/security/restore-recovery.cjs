@@ -13,6 +13,28 @@ async function exists(filePath, fileSystem = fs) {
   }
 }
 
+async function syncDirectory(directory, fileSystem = fs) {
+  let handle;
+  try {
+    handle = await fileSystem.open(directory, "r");
+    await handle.sync();
+    return true;
+  } catch (error) {
+    // Windows does not expose directory handles for fsync through Node on all
+    // supported filesystems. File contents are still flushed before rename;
+    // callers must not interpret this fallback as a power-loss guarantee.
+    if (["EACCES", "EBADF", "EISDIR", "EINVAL", "ENOTSUP", "EPERM"].includes(error.code)) return false;
+    throw error;
+  } finally {
+    if (handle) await handle.close();
+  }
+}
+
+async function renameAndSyncDirectory(fromPath, toPath, fileSystem = fs) {
+  await fileSystem.rename(fromPath, toPath);
+  await syncDirectory(path.dirname(toPath), fileSystem);
+}
+
 async function writeJsonAtomically(filePath, value, fileSystem = fs) {
   await fileSystem.mkdir(path.dirname(filePath), { recursive:true });
   const temporaryPath = filePath + "." + require("node:crypto").randomUUID() + ".tmp";
@@ -23,7 +45,7 @@ async function writeJsonAtomically(filePath, value, fileSystem = fs) {
     await handle.sync();
     await handle.close();
     handle = null;
-    await fileSystem.rename(temporaryPath, filePath);
+    await renameAndSyncDirectory(temporaryPath, filePath, fileSystem);
   } catch (error) {
     if (handle) { try { await handle.close(); } catch {} }
     try { await fileSystem.unlink(temporaryPath); } catch {}
@@ -126,7 +148,7 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
       await fileSystem.copyFile(paths.replacedPath, paths.activePath);
       return { recovered:false, pending:true, action:"copied-preserved-database" };
     }
-    await fileSystem.rename(paths.replacedPath, paths.activePath);
+    await renameAndSyncDirectory(paths.replacedPath, paths.activePath, fileSystem);
     if (await verifyEncryptedDatabase(paths.activePath, key) !== true) {
       throw new Error("The preserved pre-restore database failed key or integrity verification. It remains at " + paths.activePath);
     }
@@ -155,9 +177,9 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
 
   if (activeExists && replacedExists && await verifyEncryptedDatabase(paths.replacedPath, key) === true) {
     const failedPath = paths.activePath + ".failed-restore-" + record.restoreId;
-    await fileSystem.rename(paths.activePath, failedPath);
+    await renameAndSyncDirectory(paths.activePath, failedPath, fileSystem);
     try {
-      await fileSystem.rename(paths.replacedPath, paths.activePath);
+      await renameAndSyncDirectory(paths.replacedPath, paths.activePath, fileSystem);
       if (await verifyEncryptedDatabase(paths.activePath, key) !== true) {
         throw new Error("The preserved pre-restore database failed verification after rollback.");
       }
@@ -178,7 +200,7 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
     const failedPath = paths.activePath + ".failed-restore-" + record.restoreId;
     await fileSystem.rename(paths.activePath, failedPath);
     try {
-      await fileSystem.rename(paths.stagedPath, paths.activePath);
+      await renameAndSyncDirectory(paths.stagedPath, paths.activePath, fileSystem);
       if (await verifyEncryptedDatabase(paths.activePath, key) !== true) {
         throw new Error("The staged encrypted restore failed verification after installation.");
       }
@@ -214,6 +236,7 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
     if (activeExists) await fileSystem.rename(paths.activePath, failedPath);
     try {
       await fileSystem.copyFile(record.preRestoreBackupPath, paths.activePath);
+      await syncDirectory(path.dirname(paths.activePath), fileSystem);
       if (await verifyEncryptedDatabase(paths.activePath, key) !== true) {
         throw new Error("The encrypted pre-restore safety backup failed verification after recovery.");
       }
@@ -245,5 +268,7 @@ module.exports = {
   updateRestoreJournal,
   clearRestoreJournal,
   recoverInterruptedRestore,
-  validateRestoreJournal
+  validateRestoreJournal,
+  syncDirectory,
+  renameAndSyncDirectory
 };
