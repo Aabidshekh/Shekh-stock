@@ -188,6 +188,14 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
       .filter(entry => entry.isFile() && BACKUP_NAME.test(entry.name))
       .map(entry => ({ name: entry.name, date: entry.name.slice("automatic-".length, -".sqlite".length) }))
       .sort((a, b) => b.date.localeCompare(a.date));
+    // Once the filesystem reports that directory flushing is unsupported,
+    // leave the directory untouched: do not quarantine or prune snapshots.
+    if (directorySyncSupported === false) {
+      lastPruneDate = today;
+      lastPruneRetentionDays = activeRetentionDays;
+      lastError = null;
+      return candidates.length;
+    }
     const retained = [];
     let directoryChanged = false;
     for (const candidate of candidates) {
@@ -209,14 +217,6 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
         continue;
       }
       retained.push(candidate);
-    }
-    // If the filesystem cannot flush directory metadata, keep every older
-    // verified snapshot. A new snapshot is useful, but pruning would reduce
-    // recovery options without a durable directory-entry update.
-    if (directorySyncSupported === false) {
-      lastPruneDate = today;
-      lastPruneRetentionDays = activeRetentionDays;
-      return retained.length;
     }
     for (const old of retained.slice(activeRetentionDays)) {
       await fileSystem.unlink(path.join(activeDirectory, old.name));
