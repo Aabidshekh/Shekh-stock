@@ -389,3 +389,58 @@ test("automatic backup refuses a symlink at today's snapshot path without touchi
     assert.equal((await fs.lstat(link)).isSymbolicLink(), true);
   } finally { await fs.rm(directory, { recursive: true, force: true }); }
 });
+
+
+test("automatic backup rejects a symbolic-link destination directory before writing", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-directory-link-"));
+  const directory = path.join(root, "linked-backups");
+  const target = path.join(root, "outside");
+  await fs.mkdir(directory);
+  await fs.writeFile(target, "outside-data");
+  const fileSystem = {
+    ...fs,
+    async lstat(filePath) {
+      if (filePath === directory) return { isSymbolicLink: () => true, isDirectory: () => false };
+      return fs.lstat(filePath);
+    }
+  };
+  const service = createAutomaticBackupService({
+    database: { backup: async () => { throw new Error("backup must not run"); } },
+    backupDirectory: directory,
+    fileSystem,
+    verifyBackup: async () => true
+  });
+  try {
+    await assert.rejects(service.runIfDue(), /real directory|symbolic link/i);
+    await assert.rejects(service.configure({ directory, retentionDays: 30 }), /real directory|symbolic link/i);
+    assert.equal(await fs.readFile(target, "utf8"), "outside-data");
+  } finally { await fs.rm(root, { recursive:true, force:true }); }
+});
+
+test("automatic backup refuses a pre-existing randomized temporary path before SQLite writes", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-temp-link-"));
+  const target = path.join(directory, "outside.sqlite");
+  let backupCalled = false;
+  const fileSystem = {
+    ...fs,
+    async lstat(filePath) {
+      if (/^automatic-.*\\.sqlite\\.partial-[0-9a-f-]{36}$/i.test(path.basename(filePath))) {
+        return { isSymbolicLink: () => true, isFile: () => false };
+      }
+      return fs.lstat(filePath);
+    }
+  };
+  const service = createAutomaticBackupService({
+    database: { backup: async () => { backupCalled = true; } },
+    backupDirectory: directory,
+    fileSystem,
+    verifyBackup: async () => true,
+    clock: () => new Date("2026-12-18T12:00:00.000Z")
+  });
+  try {
+    await fs.writeFile(target, "outside-data");
+    await assert.rejects(service.runIfDue(), /temporary path already exists/i);
+    assert.equal(backupCalled, false);
+    assert.equal(await fs.readFile(target, "utf8"), "outside-data");
+  } finally { await fs.rm(directory, { recursive:true, force:true }); }
+});
