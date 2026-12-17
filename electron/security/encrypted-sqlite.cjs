@@ -1,4 +1,5 @@
 const fs = require("node:fs/promises");
+const fsSync = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const Database = require("better-sqlite3-multiple-ciphers");
@@ -27,6 +28,8 @@ function openEncrypted(filePath, key, options = {}) {
 function verifyEncryptedDatabase(filePath, key) {
   let db;
   try {
+    const info = fsSync.lstatSync(filePath);
+    if (info.isSymbolicLink() || !info.isFile()) return false;
     db = openEncrypted(filePath, key, { readonly:true, fileMustExist:true });
     const integrity = db.pragma("quick_check");
     if (!Array.isArray(integrity) || integrity.length !== 1 || integrity[0].quick_check !== "ok") return false;
@@ -85,7 +88,10 @@ async function backupEncryptedDatabase({ database, key, destinationPath, fileSys
 async function assertNoSQLiteSidecars(databasePath, fileSystem = fs, label = "SQLite file") {
   for (const suffix of ["-journal","-wal", "-shm"]) {
     try {
-      await fileSystem.stat(databasePath + suffix);
+      const info = await fileSystem.lstat(databasePath + suffix);
+      if (info.isSymbolicLink() || !info.isFile()) {
+        throw new Error(label + " has an unsafe SQLite " + suffix.slice(1) + " sidecar path.");
+      }
       throw new Error(label + " has an SQLite " + suffix.slice(1) + " sidecar. Close/checkpoint it or create a self-contained backup before copying.");
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
