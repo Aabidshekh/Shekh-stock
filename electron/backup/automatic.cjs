@@ -312,6 +312,8 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
     lastPruneDate = null;
     lastPruneRetentionDays = null;
     lastError = null;
+    directorySyncSupported = null;
+    durabilityWarning = null;
     return getStatus();
   }
 
