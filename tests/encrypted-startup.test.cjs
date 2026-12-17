@@ -4,7 +4,7 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
-const { prepareEncryptedDatabase, ensureRecoveryCode, verifyMigrationReceipt } = require("../electron/security/encrypted-startup.cjs");
+const { prepareEncryptedDatabase, ensureRecoveryCode, verifyMigrationReceipt, recoverDatabaseKey } = require("../electron/security/encrypted-startup.cjs");
 const { openEncryptedDatabase, openDatabase } = require("../electron/database/database.cjs");
 const { verifyEncryptedDatabase } = require("../electron/security/encrypted-sqlite.cjs");
 const { wrapDatabaseKey } = require("../electron/security/recovery-key.cjs");
@@ -537,5 +537,34 @@ test("startup refuses a symlinked pre-migration backup while reconstructing a mi
     );
     assert.deepEqual(await fs.readFile(externalPath),externalBytes);
     assert.equal(await fs.lstat(backupPath).then(info=>info.isSymbolicLink()),true);
+  });
+});
+
+
+test("database-key recovery refuses a symlinked recovery record before opening the recovery-code picker", async () => {
+  await withTempDirectory(async userDataPath => {
+    const securityPath = path.join(userDataPath,"security");
+    await fs.mkdir(securityPath,{recursive:true});
+    const targetPath = path.join(userDataPath,"external-recovery-record.json");
+    await fs.writeFile(targetPath,JSON.stringify({version:1,algorithm:"aes-256-gcm"}));
+    const recoveryRecordPath = path.join(securityPath,"database-key-recovery.json");
+    try { await fs.symlink(targetPath,recoveryRecordPath); }
+    catch(error) {
+      if(error.code==="EPERM"||error.code==="ENOTSUP") return;
+      throw error;
+    }
+    let pickerOpened = false;
+    await assert.rejects(
+      recoverDatabaseKey({
+        encryptedDatabasePath:path.join(userDataPath,"shekh-stock.encrypted.sqlite"),
+        recoveryRecordPath,
+        keyStore:{async save(){throw new Error("must not save a key");}},
+        dialog:{async showOpenDialog(){pickerOpened=true;return {canceled:true,filePaths:[]};}}
+      }),
+      /recovery record is unreadable.*symbolic link/i
+    );
+    assert.equal(pickerOpened,false);
+    assert.equal(await fs.readFile(targetPath,"utf8"),JSON.stringify({version:1,algorithm:"aes-256-gcm"}));
+    assert.equal(await fs.lstat(recoveryRecordPath).then(info=>info.isSymbolicLink()),true);
   });
 });
