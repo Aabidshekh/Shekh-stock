@@ -5,7 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 const { openEncryptedDatabase } = require("../electron/database/database.cjs");
-const { writeRestoreJournal, recoverInterruptedRestore } = require("../electron/security/restore-recovery.cjs");
+const { writeRestoreJournal, updateRestoreJournal, recoverInterruptedRestore } = require("../electron/security/restore-recovery.cjs");
 
 async function withTempDirectory(fn) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-restore-recovery-"));
@@ -234,5 +234,27 @@ test("restore recovery refuses a symlinked pre-restore safety backup", async () 
     assert.equal(readValue(directory, activePath, key), "keep-active");
     assert.equal(readValue(directory, targetPath, key), "external-target");
     key.fill(0);
+  });
+});
+
+
+test("restore journal flushes its file and parent directory after each atomic update", async () => {
+  await withTempDirectory(async directory => {
+    const activePath = path.join(directory, "shekh-stock.encrypted.sqlite");
+    const paths = journalPaths(directory, activePath);
+    let directorySyncs = 0;
+    const fileSystem = {
+      ...fs,
+      async open(filePath, flags, mode) {
+        if (filePath === path.dirname(paths.journalPath)) {
+          return { async sync() { directorySyncs++; }, async close() {} };
+        }
+        return fs.open(filePath, flags, mode);
+      }
+    };
+    const record = await writeRestoreJournal({ ...paths, state:"prepared", fileSystem });
+    assert.equal(directorySyncs, 1);
+    await updateRestoreJournal({ journalPath:paths.journalPath, record, state:"original-moved", fileSystem });
+    assert.equal(directorySyncs, 2);
   });
 });
