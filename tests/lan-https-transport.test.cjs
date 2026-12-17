@@ -142,3 +142,34 @@ test("LAN server binds only to a private IPv4 address and rejects wildcard/publi
   WiFi:[{address:"10.0.0.4",family:"IPv4",internal:false}]
  }),["10.0.0.4","192.168.1.20"]);
 });
+
+
+test("LAN pairing endpoint enforces its small body limit for chunked requests",async()=>{
+ await withDirectory(async dir=>{
+  const identity=await createLanTlsIdentityStore({safeStorage:safeStorage(),filePath:path.join(dir,"identity.json")}).getOrCreate();
+  let redeemed=false;
+  const server=createLanHttpsServer({
+   key:identity.privateKeyPem,cert:identity.certificatePem,host:"127.0.0.1",port:0,allowLoopback:true,
+   redeemPairingCode:async()=>{redeemed=true;return {deviceCredential:"p".repeat(43),deviceId:"device",locationId:"shop-1",label:"Shop PC"};},
+   adapter:{async dispatch(){return {ok:true};}}
+  });
+  try{
+   const address=await server.start();
+   const status=await new Promise((resolve,reject)=>{
+    const request=https.request({
+     hostname:"127.0.0.1",port:address.port,path:"/v1/pair",method:"POST",
+     rejectUnauthorized:false,headers:{"content-type":"application/json"}
+    },response=>{
+     response.resume();
+     response.on("end",()=>resolve(response.statusCode));
+     response.on("error",reject);
+    });
+    request.on("error",reject);
+    // No Content-Length: exercise the streaming limit for a chunked request.
+    request.end(JSON.stringify({version:1,pairingCode:"c".repeat(43),label:"Shop PC",padding:"x".repeat(3000)}));
+   });
+   assert.equal(status,413);
+   assert.equal(redeemed,false,"oversized pairing body must never reach the pairing service");
+  }finally{await server.close();}
+ });
+});
