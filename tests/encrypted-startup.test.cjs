@@ -519,6 +519,7 @@ test("startup refuses a symlinked pre-migration backup while reconstructing a mi
     external.db.pragma("wal_checkpoint(TRUNCATE)");
     external.db.pragma("journal_mode = DELETE");
     external.close();
+    const externalBytes = await fs.readFile(externalPath);
     first.key.fill(0);
 
     await fs.unlink(backupPath);
@@ -534,7 +535,7 @@ test("startup refuses a symlinked pre-migration backup while reconstructing a mi
       prepareEncryptedDatabase({userDataPath,safeStorage:fakeSafeStorage(),dialog:fakeDialog()}),
       /regular file.*symbolic link/i
     );
-    assert.equal(await fs.readFile(backupPath).then(bytes=>bytes.length>0),true);
-    assert.equal(await verifyEncryptedDatabase(externalPath,first.key).catch(()=>false),false);
+    assert.deepEqual(await fs.readFile(externalPath),externalBytes);
+    assert.equal(await fs.lstat(backupPath).then(info=>info.isSymbolicLink()),true);
   });
 });
