@@ -168,6 +168,19 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
   let lastPruneRetentionDays = null;
   let lastError = null;
   let lastLegacyPlaintextQuarantined = [];
+  let directorySyncSupported = null;
+  let durabilityWarning = null;
+
+  async function flushBackupDirectory(directory) {
+    const supported = await syncDirectory(directory, fileSystem);
+    if (supported === false) {
+      directorySyncSupported = false;
+      durabilityWarning = "This Windows filesystem or storage driver does not support directory metadata flushing. The backup file is verified, but sudden power-loss durability of its filename cannot be guaranteed. Older backups are being retained.";
+    } else if (directorySyncSupported === null) {
+      directorySyncSupported = true;
+    }
+    return supported;
+  }
 
   async function pruneOldSnapshots(today) {
     const entries = await fileSystem.readdir(activeDirectory, { withFileTypes: true });
@@ -197,11 +210,19 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
       }
       retained.push(candidate);
     }
+    // If the filesystem cannot flush directory metadata, keep every older
+    // verified snapshot. A new snapshot is useful, but pruning would reduce
+    // recovery options without a durable directory-entry update.
+    if (directorySyncSupported === false) {
+      lastPruneDate = today;
+      lastPruneRetentionDays = activeRetentionDays;
+      return retained.length;
+    }
     for (const old of retained.slice(activeRetentionDays)) {
       await fileSystem.unlink(path.join(activeDirectory, old.name));
       directoryChanged = true;
     }
-    if (directoryChanged) await syncDirectory(activeDirectory, fileSystem);
+    if (directoryChanged) await flushBackupDirectory(activeDirectory);
     lastPruneDate = today;
     lastPruneRetentionDays = activeRetentionDays;
     lastError = null;
@@ -234,7 +255,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
           const existing = await requireRegularBackupFile(finalPath, fileSystem);
           if (existing.size > 0) {
             if (await verifyBackup(finalPath) === true) {
-              await syncDirectory(activeDirectory, fileSystem);
+              await flushBackupDirectory(activeDirectory);
               lastBackupDate = today;
               const retained = await pruneOldSnapshots(today);
               return { skipped: true, reason: "today-backup-already-exists", filePath: finalPath, retained, legacyPlaintextQuarantined:lastLegacyPlaintextQuarantined.slice() };
@@ -245,11 +266,11 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
             const basePath = finalPath.slice(0, -extension.length);
             const quarantinePath = basePath + suffix + clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID() + extension;
             await fileSystem.rename(finalPath, quarantinePath);
-            await syncDirectory(activeDirectory, fileSystem);
+            await flushBackupDirectory(activeDirectory);
             if (isPlaintext) lastLegacyPlaintextQuarantined.push(quarantinePath);
           } else {
             await fileSystem.unlink(finalPath);
-            await syncDirectory(activeDirectory, fileSystem);
+            await flushBackupDirectory(activeDirectory);
           }
         } catch (error) {
           if (error.code !== "ENOENT") throw error;
@@ -260,7 +281,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
         const verified = await verifyBackup(temporaryPath);
         if (verified !== true) throw new Error("Automatic backup failed SQLite integrity verification.");
         await fileSystem.rename(temporaryPath, finalPath);
-        await syncDirectory(activeDirectory, fileSystem);
+        await flushBackupDirectory(activeDirectory);
         lastBackupDate = today;
         const retained = await pruneOldSnapshots(today);
         return { skipped: false, filePath: finalPath, retained, legacyPlaintextQuarantined:lastLegacyPlaintextQuarantined.slice() };
@@ -315,7 +336,16 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
     } catch (error) {
       lastError = error.message || "Could not read the automatic backup folder.";
     }
-    return { backupDirectory: activeDirectory, retentionDays: activeRetentionDays, latestBackup, legacyPlaintextBackupCount, lastLegacyPlaintextQuarantined:lastLegacyPlaintextQuarantined.slice(), lastError };
+    return {
+      backupDirectory: activeDirectory,
+      retentionDays: activeRetentionDays,
+      latestBackup,
+      legacyPlaintextBackupCount,
+      lastLegacyPlaintextQuarantined:lastLegacyPlaintextQuarantined.slice(),
+      directorySyncSupported,
+      durabilityWarning,
+      lastError
+    };
   }
 
   return { runIfDue, waitForIdle, configure, getStatus };
