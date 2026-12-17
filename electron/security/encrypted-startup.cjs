@@ -106,9 +106,7 @@ async function inspectPlaintextDatabase(filePath, { fileSystem = fs } = {}) {
 
 async function ensureRecoveryCode({ key, recoveryRecordPath, confirmationPath, dialog, fileSystem = fs, clock = () => new Date(), force = false }) {
   const confirmed = await fileExists(confirmationPath, fileSystem);
-  let existingRecord = null;
-  try { existingRecord = await readJson(recoveryRecordPath, fileSystem); }
-  catch { existingRecord = null; }
+  const existingRecord = await readJson(recoveryRecordPath, fileSystem);
   if (!force && confirmed && existingRecord?.version === 1 && existingRecord?.algorithm === "aes-256-gcm") {
     return { shown:false };
   }
