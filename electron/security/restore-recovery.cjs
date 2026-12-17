@@ -210,8 +210,8 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
         throw new Error("The staged encrypted restore failed verification after installation.");
       }
     } catch (error) {
-      try { await fileSystem.rename(paths.activePath, paths.stagedPath); } catch {}
-      try { await fileSystem.rename(failedPath, paths.activePath); } catch {}
+      try { await renameAndSyncDirectory(paths.activePath, paths.stagedPath, fileSystem); } catch {}
+      try { await renameAndSyncDirectory(failedPath, paths.activePath, fileSystem); } catch {}
       throw new Error("Interrupted restore candidate could not be installed safely. " + error.message);
     }
     try { await fileSystem.unlink(failedPath); } catch {}
@@ -238,7 +238,7 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
   if (typeof record.preRestoreBackupPath === "string" &&
       await verifyPreRestoreBackup(record.preRestoreBackupPath, key, fileSystem) === true) {
     const failedPath = paths.activePath + ".failed-restore-" + record.restoreId;
-    if (activeExists) await fileSystem.rename(paths.activePath, failedPath);
+    if (activeExists) await renameAndSyncDirectory(paths.activePath, failedPath, fileSystem);
     try {
       await fileSystem.copyFile(record.preRestoreBackupPath, paths.activePath);
       await syncDirectory(path.dirname(paths.activePath), fileSystem);
