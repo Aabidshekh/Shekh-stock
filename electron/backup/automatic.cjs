@@ -13,21 +13,31 @@ async function requireRegularBackupFile(filePath, fileSystem = fs) {
   return info;
 }
 
-async function requireRealBackupDirectory(directory, fileSystem = fs) {
+async function assertSafeBackupDirectoryAncestors(directory, fileSystem = fs) {
   const resolved = path.resolve(directory);
   const root = path.parse(resolved).root;
   let current = root;
-  let info = await fileSystem.lstat(current);
-  if (info.isSymbolicLink() || !info.isDirectory()) {
-    throw new Error("Backup directory path contains a symbolic link or non-directory: " + current);
-  }
-  const relative = path.relative(root, resolved);
-  for (const segment of relative.split(path.sep).filter(Boolean)) {
-    current = path.join(current, segment);
-    info = await fileSystem.lstat(current);
+  const components = [root, ...path.relative(root, resolved).split(path.sep).filter(Boolean)];
+  for (let index = 0; index < components.length; index++) {
+    if (index > 0) current = path.join(current, components[index]);
+    let info;
+    try { info = await fileSystem.lstat(current); }
+    catch (error) {
+      if (error.code === "ENOENT") return false;
+      throw error;
+    }
     if (info.isSymbolicLink() || !info.isDirectory()) {
       throw new Error("Backup directory path contains a symbolic link or non-directory: " + current);
     }
+  }
+  return true;
+}
+
+async function requireRealBackupDirectory(directory, fileSystem = fs) {
+  await assertSafeBackupDirectoryAncestors(directory, fileSystem);
+  const info = await fileSystem.lstat(directory);
+  if (info.isSymbolicLink() || !info.isDirectory()) {
+    throw new Error("Backup directory must be a real directory, not a symbolic link or file: " + directory);
   }
   return info;
 }
@@ -196,6 +206,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
 
     running = (async () => {
       lastLegacyPlaintextQuarantined = [];
+      await assertSafeBackupDirectoryAncestors(activeDirectory, fileSystem);
       await fileSystem.mkdir(activeDirectory, { recursive: true });
       await requireRealBackupDirectory(activeDirectory, fileSystem);
       await cleanupOrphanedBackupTemporaries(backupDirectory, fileSystem);
@@ -256,6 +267,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
     if (!Number.isInteger(nextRetentionDays) || nextRetentionDays < 1 || nextRetentionDays > 365) throw new Error("Backup retention must be between 1 and 365 days.");
     await waitForIdle();
     const nextDirectory = path.resolve(directory);
+    await assertSafeBackupDirectoryAncestors(nextDirectory, fileSystem);
     await fileSystem.mkdir(nextDirectory, { recursive: true });
     await requireRealBackupDirectory(nextDirectory, fileSystem);
     activeDirectory = nextDirectory;
