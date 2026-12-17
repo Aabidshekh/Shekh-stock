@@ -5,7 +5,7 @@ const Database=require("better-sqlite3-multiple-ciphers");
 const {CIPHER}=require("../security/encrypted-sqlite.cjs");
 const {openDatabase}=require("../database/database.cjs");
 const {verifySQLiteBackup}=require("./automatic.cjs");
-const {writeRestoreJournal,updateRestoreJournal,clearRestoreJournal}=require("../security/restore-recovery.cjs");
+const {writeRestoreJournal,updateRestoreJournal,clearRestoreJournal,renameAndSyncDirectory,syncDirectory}=require("../security/restore-recovery.cjs");
 const {encryptPlaintextDatabaseCopy,cleanupOrphanedMigrationStaging}=require("../security/plaintext-migration.cjs");
 function inspectBackup(filePath,{key,DatabaseProvider}={}){
  let db;
@@ -111,12 +111,13 @@ async function restoreDatabaseFromBackup({
   database.db.pragma("wal_checkpoint(TRUNCATE)");
   database.close();activeClosed=true;
   await fileSystem.rm(activePath+"-wal",{force:true});await fileSystem.rm(activePath+"-shm",{force:true});
-  await fileSystem.rename(activePath,replacedPath);originalMoved=true;
+  await syncDirectory(path.dirname(activePath), fileSystem);
+  await renameAndSyncDirectory(activePath,replacedPath, fileSystem);originalMoved=true;
   journalRecord=await updateRestoreJournal({journalPath:activeJournalPath,record:journalRecord,state:"original-moved",fileSystem});
-  await fileSystem.rename(stagedPath,activePath);restoredInstalled=true;
+  await renameAndSyncDirectory(stagedPath,activePath, fileSystem);restoredInstalled=true;
   journalRecord=await updateRestoreJournal({journalPath:activeJournalPath,record:journalRecord,state:"new-installed",fileSystem});
   if(await verifyBackup(activePath)!==true)throw new Error("Restored database failed final integrity verification.");
-  await fileSystem.rm(replacedPath,{force:true});originalMoved=false;
+  await fileSystem.rm(replacedPath,{force:true});await syncDirectory(path.dirname(activePath), fileSystem);originalMoved=false;
   try { await fileSystem.rm(stagingDirectory,{recursive:true,force:true,maxRetries:10,retryDelay:100}); } catch {}
   await clearRestoreJournal({journalPath:activeJournalPath,fileSystem});
   journalRecord=null;
@@ -124,7 +125,7 @@ async function restoreDatabaseFromBackup({
  }catch(error){
   if(restoredInstalled&&originalMoved){try{await fileSystem.rm(activePath,{force:true});}catch{}}
   if(originalMoved){
-   try{await fileSystem.rename(replacedPath,activePath);originalMoved=false;}
+   try{await renameAndSyncDirectory(replacedPath,activePath, fileSystem);originalMoved=false;}
    catch(rollbackError){
     const fatal=new Error(error.message+" Rollback also failed: "+rollbackError.message+". Preserve "+replacedPath+" and "+(preRestoreBackup||"the available safety backup")+".");
     fatal.restoreRecoveryRequired=true;
