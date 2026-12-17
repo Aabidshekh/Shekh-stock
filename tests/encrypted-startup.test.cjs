@@ -300,7 +300,7 @@ test("startup stops when the migration receipt is missing and the two databases 
   });
 });
 
-test("corrupted recovery record is not overwritten unless the owner confirms a replacement code", async () => {
+test("corrupted recovery record fails closed without being overwritten", async () => {
   await withTempDirectory(async userDataPath => {
     const key = crypto.randomBytes(32);
     const encryptedPath = path.join(userDataPath,"shekh-stock.encrypted.sqlite");
@@ -323,7 +323,7 @@ test("corrupted recovery record is not overwritten unless the owner confirms a r
 
     await assert.rejects(
       prepareEncryptedDatabase({userDataPath,safeStorage:fakeSafeStorage(),dialog:fakeDialog({responses:[1]})}),
-      /Recovery-code setup was cancelled/
+      /recovery record is unreadable or corrupt/i
     );
     assert.deepEqual(await fs.readFile(recoveryRecordPath),corruptRecord);
     assert.equal(await verifyEncryptedDatabase(encryptedPath,key),true);
