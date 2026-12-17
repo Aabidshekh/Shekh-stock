@@ -2,6 +2,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const Database = require("better-sqlite3-multiple-ciphers");
+const { syncDirectory } = require("../security/restore-recovery.cjs");
 
 const BACKUP_NAME = /^automatic-[0-9]{4}-[0-9]{2}-[0-9]{2}[.]sqlite$/;
 const INDIA_OFFSET_MINUTES = 330;
@@ -93,6 +94,7 @@ async function quarantineLegacyPlaintextBackups(directoryPaths, {
   const excluded = new Set(excludePaths.filter(value => typeof value === "string").map(value => path.resolve(value)));
   const quarantined = [];
   for (const directory of directories) {
+    let directoryChanged = false;
     let entries;
     try { entries = await fileSystem.readdir(directory, { withFileTypes:true }); }
     catch (error) { if (error.code === "ENOENT") continue; throw error; }
@@ -109,8 +111,10 @@ async function quarantineLegacyPlaintextBackups(directoryPaths, {
       const quarantinePath = basePath + ".legacy-plaintext-" +
         clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID() + extension;
       await fileSystem.rename(sourcePath, quarantinePath);
+      directoryChanged = true;
       quarantined.push(quarantinePath);
     }
+    if (directoryChanged) await syncDirectory(directory, fileSystem);
   }
   return quarantined;
 }
@@ -123,6 +127,7 @@ async function cleanupOrphanedBackupTemporaries(directory, fileSystem = fs) {
     throw error;
   }
   let removed = 0;
+  let directoryChanged = false;
   const temporaryName = /^.+\.sqlite(?:\.partial(?:-[0-9a-f-]{36})?){1,2}$/i;
   const sidecars = ["-journal","-wal","-shm"];
   for (const entry of entries) {
@@ -138,12 +143,14 @@ async function cleanupOrphanedBackupTemporaries(directory, fileSystem = fs) {
         const stat = await fileSystem.lstat(filePath);
         if (!stat.isFile() || stat.isSymbolicLink()) continue;
         await fileSystem.unlink(filePath);
+        directoryChanged = true;
         if (candidate === baseName) removed += 1;
       } catch (error) {
         if (error.code !== "ENOENT") throw error;
       }
     }
   }
+  if (directoryChanged) await syncDirectory(directory, fileSystem);
   return removed;
 }
 
@@ -169,6 +176,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
       .map(entry => ({ name: entry.name, date: entry.name.slice("automatic-".length, -".sqlite".length) }))
       .sort((a, b) => b.date.localeCompare(a.date));
     const retained = [];
+    let directoryChanged = false;
     for (const candidate of candidates) {
       const filePath = path.join(activeDirectory, candidate.name);
       const info = await fileSystem.lstat(filePath).catch(error => error.code === "ENOENT" ? null : Promise.reject(error));
@@ -183,6 +191,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
         const quarantinePath = basePath + ".legacy-plaintext-" +
           clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID() + extension;
         await fileSystem.rename(filePath, quarantinePath);
+        directoryChanged = true;
         lastLegacyPlaintextQuarantined.push(quarantinePath);
         continue;
       }
@@ -190,7 +199,9 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
     }
     for (const old of retained.slice(activeRetentionDays)) {
       await fileSystem.unlink(path.join(activeDirectory, old.name));
+      directoryChanged = true;
     }
+    if (directoryChanged) await syncDirectory(activeDirectory, fileSystem);
     lastPruneDate = today;
     lastPruneRetentionDays = activeRetentionDays;
     lastError = null;
@@ -223,6 +234,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
           const existing = await requireRegularBackupFile(finalPath, fileSystem);
           if (existing.size > 0) {
             if (await verifyBackup(finalPath) === true) {
+              await syncDirectory(activeDirectory, fileSystem);
               lastBackupDate = today;
               const retained = await pruneOldSnapshots(today);
               return { skipped: true, reason: "today-backup-already-exists", filePath: finalPath, retained, legacyPlaintextQuarantined:lastLegacyPlaintextQuarantined.slice() };
@@ -233,9 +245,11 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
             const basePath = finalPath.slice(0, -extension.length);
             const quarantinePath = basePath + suffix + clock().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID() + extension;
             await fileSystem.rename(finalPath, quarantinePath);
+            await syncDirectory(activeDirectory, fileSystem);
             if (isPlaintext) lastLegacyPlaintextQuarantined.push(quarantinePath);
           } else {
             await fileSystem.unlink(finalPath);
+            await syncDirectory(activeDirectory, fileSystem);
           }
         } catch (error) {
           if (error.code !== "ENOENT") throw error;
@@ -246,6 +260,7 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
         const verified = await verifyBackup(temporaryPath);
         if (verified !== true) throw new Error("Automatic backup failed SQLite integrity verification.");
         await fileSystem.rename(temporaryPath, finalPath);
+        await syncDirectory(activeDirectory, fileSystem);
         lastBackupDate = today;
         const retained = await pruneOldSnapshots(today);
         return { skipped: false, filePath: finalPath, retained, legacyPlaintextQuarantined:lastLegacyPlaintextQuarantined.slice() };
