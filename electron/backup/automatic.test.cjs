@@ -444,3 +444,29 @@ test("automatic backup refuses a pre-existing randomized temporary path before S
     assert.equal(await fs.readFile(target, "utf8"), "outside-data");
   } finally { await fs.rm(directory, { recursive:true, force:true }); }
 });
+
+
+test("automatic backup rejects a symlinked ancestor of the selected backup folder", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-parent-link-"));
+  const parent = path.join(root, "linked-parent");
+  const directory = path.join(parent, "backups");
+  await fs.mkdir(directory, { recursive:true });
+  let backupCalled = false;
+  const fileSystem = {
+    ...fs,
+    async lstat(filePath) {
+      if (filePath === parent) return { isSymbolicLink: () => true, isDirectory: () => false };
+      return fs.lstat(filePath);
+    }
+  };
+  const service = createAutomaticBackupService({
+    database: { backup: async () => { backupCalled = true; } },
+    backupDirectory: directory,
+    fileSystem,
+    verifyBackup: async () => true
+  });
+  try {
+    await assert.rejects(service.runIfDue(), /symbolic link|non-directory/i);
+    assert.equal(backupCalled, false);
+  } finally { await fs.rm(root, { recursive:true, force:true }); }
+});
