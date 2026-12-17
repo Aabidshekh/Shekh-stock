@@ -10,16 +10,19 @@ test("startup cleanup removes orphaned encrypted backup temporary files and SQLi
   const directory = await fs.mkdtemp(path.join(os.tmpdir(),"shekh-stock-backup-temp-cleanup-"));
   const id = require("node:crypto").randomUUID();
   const candidate = path.join(directory,"automatic-2026-12-14.sqlite.partial.partial-"+id);
+  const randomizedCandidate = path.join(directory,"automatic-2026-12-15.sqlite.partial-"+id);
   const unrelated = path.join(directory,"manual-backup.sqlite");
   try {
     await fs.writeFile(candidate,"partial encrypted bytes");
     await fs.writeFile(candidate+"-journal","encrypted journal");
     await fs.writeFile(candidate+"-wal","encrypted wal");
+    await fs.writeFile(randomizedCandidate,"randomized partial encrypted bytes");
     await fs.writeFile(unrelated,"keep user backup");
-    assert.equal(await cleanupOrphanedBackupTemporaries(directory),1);
+    assert.equal(await cleanupOrphanedBackupTemporaries(directory),2);
     await assert.rejects(fs.access(candidate));
     await assert.rejects(fs.access(candidate+"-journal"));
     await assert.rejects(fs.access(candidate+"-wal"));
+    await assert.rejects(fs.access(randomizedCandidate));
     assert.equal(await fs.readFile(unrelated,"utf8"),"keep user backup");
   } finally {
     await fs.rm(directory,{recursive:true,force:true});
