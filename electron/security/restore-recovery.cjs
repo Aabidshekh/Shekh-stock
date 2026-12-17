@@ -114,8 +114,10 @@ async function updateRestoreJournal({ journalPath, record, state, fileSystem = f
 }
 
 async function clearRestoreJournal({ journalPath, fileSystem = fs }) {
-  try { await fileSystem.unlink(journalPath); }
-  catch (error) { if (error.code !== "ENOENT") throw error; }
+  try {
+    await fileSystem.unlink(journalPath);
+    await syncDirectory(path.dirname(journalPath), fileSystem);
+  } catch (error) { if (error.code !== "ENOENT") throw error; }
 }
 
 async function cleanupStaging(stagingDirectory, fileSystem) {
@@ -162,9 +164,12 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
   if (activeExists && await verifyEncryptedDatabase(paths.activePath, key) === true) {
     const safetyBackupVerified = typeof record.preRestoreBackupPath === "string" &&
       await verifyPreRestoreBackup(record.preRestoreBackupPath, key, fileSystem) === true;
-    if (replacedExists && safetyBackupVerified) await fileSystem.unlink(paths.replacedPath);
+    if (replacedExists && safetyBackupVerified) {
+      await fileSystem.unlink(paths.replacedPath);
+      await syncDirectory(path.dirname(paths.activePath), fileSystem);
+    }
     const failedPath = paths.activePath + ".failed-restore-" + record.restoreId;
-    try { await fileSystem.unlink(failedPath); } catch (error) { if (error.code !== "ENOENT") throw error; }
+    try { await fileSystem.unlink(failedPath); await syncDirectory(path.dirname(paths.activePath), fileSystem); } catch (error) { if (error.code !== "ENOENT") throw error; }
     await cleanupStaging(paths.stagingDirectory, fileSystem);
     await clearRestoreJournal({ journalPath, fileSystem });
     return {
@@ -184,11 +189,11 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
         throw new Error("The preserved pre-restore database failed verification after rollback.");
       }
     } catch (error) {
-      try { await fileSystem.rename(paths.activePath, paths.replacedPath); } catch {}
-      try { await fileSystem.rename(failedPath, paths.activePath); } catch {}
+      try { await renameAndSyncDirectory(paths.activePath, paths.replacedPath, fileSystem); } catch {}
+      try { await renameAndSyncDirectory(failedPath, paths.activePath, fileSystem); } catch {}
       throw new Error("Interrupted restore rollback failed. Preserve " + paths.replacedPath + " and " + failedPath + ". " + error.message);
     }
-    try { await fileSystem.unlink(failedPath); } catch {}
+    try { await fileSystem.unlink(failedPath); await syncDirectory(path.dirname(paths.activePath), fileSystem); } catch {}
     await cleanupStaging(paths.stagingDirectory, fileSystem);
     await clearRestoreJournal({ journalPath, fileSystem });
     return { recovered:true, action:"rolled-back", databasePath:paths.activePath };
@@ -198,7 +203,7 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
       (!replacedExists || await verifyEncryptedDatabase(paths.replacedPath, key) !== true) &&
       await verifyEncryptedDatabase(paths.stagedPath, key) === true) {
     const failedPath = paths.activePath + ".failed-restore-" + record.restoreId;
-    await fileSystem.rename(paths.activePath, failedPath);
+    await renameAndSyncDirectory(paths.activePath, failedPath, fileSystem);
     try {
       await renameAndSyncDirectory(paths.stagedPath, paths.activePath, fileSystem);
       if (await verifyEncryptedDatabase(paths.activePath, key) !== true) {
@@ -221,7 +226,7 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
   }
 
   if (!activeExists && !replacedExists && stagedExists && await verifyEncryptedDatabase(paths.stagedPath, key) === true) {
-    await fileSystem.rename(paths.stagedPath, paths.activePath);
+    await renameAndSyncDirectory(paths.stagedPath, paths.activePath, fileSystem);
     if (await verifyEncryptedDatabase(paths.activePath, key) !== true) {
       throw new Error("Interrupted encrypted restore could not be verified after installation.");
     }
@@ -242,7 +247,7 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
       }
     } catch (error) {
       if (activeExists) {
-        try { await fileSystem.rename(failedPath, paths.activePath); } catch {}
+        try { await renameAndSyncDirectory(failedPath, paths.activePath, fileSystem); } catch {}
       }
       throw new Error("The encrypted pre-restore safety backup could not be restored. " + error.message);
     }
