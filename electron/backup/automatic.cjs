@@ -218,6 +218,18 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
       }
       retained.push(candidate);
     }
+    // Flush any plaintext-quarantine renames before considering retention
+    // deletions. If this filesystem cannot flush, keep the remaining snapshots.
+    if (directoryChanged) {
+      await flushBackupDirectory(activeDirectory);
+      if (directorySyncSupported === false) {
+        lastPruneDate = today;
+        lastPruneRetentionDays = activeRetentionDays;
+        lastError = null;
+        return retained.length;
+      }
+      directoryChanged = false;
+    }
     for (const old of retained.slice(activeRetentionDays)) {
       await fileSystem.unlink(path.join(activeDirectory, old.name));
       directoryChanged = true;
