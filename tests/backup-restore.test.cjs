@@ -196,7 +196,7 @@ test("automatic backup refuses a symbolic-link backup directory before writing",
   fileSystem:injectedFs,
   verifyBackup:async()=>true
  });
- await assert.rejects(service.configure({directory:backupDir,retentionDays:30}),/real directory/i);
+ await assert.rejects(service.configure({directory:backupDir,retentionDays:30}),/symbolic link|real directory/i);
  assert.equal(writes,0);
  assert.notEqual((await service.getStatus()).backupDirectory,path.resolve(backupDir));
  await fs.rm(root,{recursive:true,force:true});
