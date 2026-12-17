@@ -5,7 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 const { openEncryptedDatabase, openDatabase } = require("../electron/database/database.cjs");
-const { verifyEncryptedDatabase } = require("../electron/security/encrypted-sqlite.cjs");
+const { verifyEncryptedDatabase, assertNoSQLiteSidecars } = require("../electron/security/encrypted-sqlite.cjs");
 const { restoreDatabaseFromBackup } = require("../electron/backup/restore.cjs");
 
 async function withTempDirectory(fn) {
@@ -248,3 +248,35 @@ test("encrypted restore failure after closing the live DB rolls back and marks a
   });
 });
 
+
+
+test("encrypted verifier and sidecar guard refuse symbolic links without touching targets", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const activeName = "shekh-stock.encrypted.sqlite";
+    const activePath = path.join(directory, activeName);
+    const active = openForRestore(directory, key, activeName);
+    active.close();
+
+    const verifyTarget = path.join(directory, "verify-target.sqlite");
+    await fs.copyFile(activePath, verifyTarget);
+    const verifyLink = path.join(directory, "verify-link.sqlite");
+    try { await fs.symlink(verifyTarget, verifyLink); }
+    catch (error) {
+      key.fill(0);
+      if (error.code === "EPERM" || error.code === "ENOTSUP") return;
+      throw error;
+    }
+    const targetBefore = await fs.readFile(verifyTarget);
+    assert.equal(verifyEncryptedDatabase(verifyLink, key), false);
+    assert.deepEqual(await fs.readFile(verifyTarget), targetBefore);
+
+    const sidecarTarget = path.join(directory, "sidecar-target");
+    await fs.writeFile(sidecarTarget, "do not touch");
+    const sidecarLink = activePath + "-wal";
+    await fs.symlink(sidecarTarget, sidecarLink);
+    await assert.rejects(assertNoSQLiteSidecars(activePath), /unsafe SQLite wal sidecar path/i);
+    assert.equal(await fs.readFile(sidecarTarget, "utf8"), "do not touch");
+    key.fill(0);
+  });
+});
