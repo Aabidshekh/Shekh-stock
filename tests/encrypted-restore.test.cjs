@@ -21,6 +21,31 @@ function openForRestore(directory, key, activeName) {
   });
 }
 
+
+test("restore refuses a symlinked backup source before verifying or copying it", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const activeName = "shekh-stock.encrypted.sqlite";
+    const active = openForRestore(directory,key,activeName);
+    active.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("symlink-restore-proof","keep-live");
+    const targetPath=path.join(directory,"unrelated.sqlite");
+    await fs.writeFile(targetPath,"unrelated file");
+    const sourcePath=path.join(directory,"linked-backup.sqlite");
+    try { await fs.symlink(targetPath,sourcePath); }
+    catch(error){active.close();key.fill(0);if(error.code==="EPERM"||error.code==="ENOTSUP")return;throw error;}
+    let verificationCalled=false;
+    await assert.rejects(restoreDatabaseFromBackup({
+      sourcePath,database:active,backupDirectory:path.join(directory,"backups"),key,
+      verifyBackup:async()=>{verificationCalled=true;return true;}
+    }),/regular file.*symbolic link/i);
+    assert.equal(verificationCalled,false);
+    assert.equal(active.db.open,true);
+    assert.equal(active.db.prepare("SELECT value FROM app_kv WHERE key='symlink-restore-proof'").get().value,"keep-live");
+    assert.equal(await fs.readFile(targetPath,"utf8"),"unrelated file");
+    active.close();key.fill(0);
+  });
+});
+
 test("production restore inspects, stages and installs an encrypted backup using the active key", async () => {
   await withTempDirectory(async directory => {
     const key = crypto.randomBytes(32);
