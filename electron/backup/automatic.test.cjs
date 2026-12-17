@@ -473,3 +473,85 @@ test("automatic backup rejects a symlinked ancestor of the selected backup folde
     assert.equal(backupCalled, false);
   } finally { await fs.rm(root, { recursive:true, force:true }); }
 });
+
+
+test("automatic backup flushes directory after promotion and retention mutations", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-directory-sync-"));
+  const events = [];
+  const fileSystem = {
+    ...fs,
+    async rename(fromPath, toPath) {
+      await fs.rename(fromPath, toPath);
+      events.push("rename:" + path.basename(toPath));
+    },
+    async unlink(filePath) {
+      await fs.unlink(filePath);
+      events.push("unlink:" + path.basename(filePath));
+    },
+    async open(filePath, flags, ...args) {
+      if (filePath === directory && flags === "r") {
+        return {
+          async sync() { events.push("sync"); },
+          async close() {}
+        };
+      }
+      return fs.open(filePath, flags, ...args);
+    }
+  };
+  const service = createAutomaticBackupService({
+    database: { backup: async target => fs.writeFile(target, "new-encrypted-snapshot") },
+    backupDirectory: directory,
+    retentionDays: 1,
+    fileSystem,
+    verifyBackup: async target => (await fs.readFile(target, "utf8")) === "new-encrypted-snapshot" || (await fs.readFile(target, "utf8")) === "old-encrypted-snapshot",
+    clock: () => new Date("2026-12-18T12:00:00.000Z")
+  });
+  try {
+    for (const date of ["2026-12-16", "2026-12-17"]) {
+      await fs.writeFile(path.join(directory, `automatic-${date}.sqlite`), "old-encrypted-snapshot");
+    }
+    const result = await service.runIfDue();
+    assert.equal(result.skipped, false);
+    assert.ok(events.includes("rename:automatic-2026-12-18.sqlite"));
+    assert.equal(events.filter(event => event === "sync").length, 2, "promotion and retention each flush the directory");
+    const promotionSync = events.indexOf("sync");
+    const promotionRename = events.indexOf("rename:automatic-2026-12-18.sqlite");
+    assert.ok(promotionSync > promotionRename, "promotion directory flush follows the atomic rename");
+    const retentionUnlink = events.findIndex(event => event.startsWith("unlink:"));
+    const retentionSync = events.lastIndexOf("sync");
+    assert.ok(retentionUnlink >= 0 && retentionSync > retentionUnlink, "retention directory flush follows snapshot deletion");
+    assert.deepEqual((await fs.readdir(directory)).filter(name => name.startsWith("automatic-")), ["automatic-2026-12-18.sqlite"]);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("automatic backup surfaces unexpected directory-sync failures without deleting the promoted snapshot", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-directory-sync-error-"));
+  const fileSystem = {
+    ...fs,
+    async open(filePath, flags, ...args) {
+      if (filePath === directory && flags === "r") {
+        return {
+          async sync() { const error = new Error("directory flush failed"); error.code = "EIO"; throw error; },
+          async close() {}
+        };
+      }
+      return fs.open(filePath, flags, ...args);
+    }
+  };
+  const service = createAutomaticBackupService({
+    database: { backup: async target => fs.writeFile(target, "verified-snapshot") },
+    backupDirectory: directory,
+    fileSystem,
+    verifyBackup: async target => (await fs.readFile(target, "utf8")) === "verified-snapshot",
+    clock: () => new Date("2026-12-18T12:00:00.000Z")
+  });
+  const finalPath = path.join(directory, "automatic-2026-12-18.sqlite");
+  try {
+    await assert.rejects(service.runIfDue(), error => error.code === "EIO");
+    assert.equal(await fs.readFile(finalPath, "utf8"), "verified-snapshot", "a post-rename flush failure must not remove the valid promoted snapshot");
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
