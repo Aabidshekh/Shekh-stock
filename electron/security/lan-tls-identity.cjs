@@ -125,8 +125,8 @@ function createLanTlsIdentityStore({ safeStorage, filePath, fileSystem = fs, now
     await assertProtectionAvailable();
     let raw;
     try {
-      const stat = await fileSystem.stat(filePath);
-      if (!stat.isFile() || stat.size < 1 || stat.size > MAX_RECORD_BYTES) {
+      const stat = await fileSystem.lstat(filePath);
+      if (!stat.isFile() || stat.isSymbolicLink() || stat.size < 1 || stat.size > MAX_RECORD_BYTES) {
         throw new Error("LAN TLS identity file is invalid or too large.");
       }
       raw = await fileSystem.readFile(filePath,"utf8");
