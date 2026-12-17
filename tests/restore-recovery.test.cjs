@@ -5,7 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 const { openEncryptedDatabase } = require("../electron/database/database.cjs");
-const { writeRestoreJournal, updateRestoreJournal, recoverInterruptedRestore } = require("../electron/security/restore-recovery.cjs");
+const { writeRestoreJournal, updateRestoreJournal, recoverInterruptedRestore, syncDirectory } = require("../electron/security/restore-recovery.cjs");
 
 async function withTempDirectory(fn) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-restore-recovery-"));
@@ -257,4 +257,16 @@ test("restore journal flushes its file and parent directory after each atomic up
     await updateRestoreJournal({ journalPath:paths.journalPath, record, state:"original-moved", fileSystem });
     assert.equal(directorySyncs, 2);
   });
+});
+
+
+test("directory sync explicitly tolerates unsupported Windows directory handles but propagates real I/O errors", async () => {
+  const unsupportedFs = {
+    async open() { const error = new Error("directory handles unavailable"); error.code = "EPERM"; throw error; }
+  };
+  assert.equal(await syncDirectory("C:\\\\backups", unsupportedFs), false);
+  const failedFs = {
+    async open() { const error = new Error("disk I/O failure"); error.code = "EIO"; throw error; }
+  };
+  await assert.rejects(syncDirectory("/backups", failedFs), error => error.code === "EIO");
 });
