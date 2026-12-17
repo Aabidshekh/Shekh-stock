@@ -14,9 +14,20 @@ async function requireRegularBackupFile(filePath, fileSystem = fs) {
 }
 
 async function requireRealBackupDirectory(directory, fileSystem = fs) {
-  const info = await fileSystem.lstat(directory);
+  const resolved = path.resolve(directory);
+  const root = path.parse(resolved).root;
+  let current = root;
+  let info = await fileSystem.lstat(current);
   if (info.isSymbolicLink() || !info.isDirectory()) {
-    throw new Error("Backup directory must be a real directory, not a symbolic link or file: " + directory);
+    throw new Error("Backup directory path contains a symbolic link or non-directory: " + current);
+  }
+  const relative = path.relative(root, resolved);
+  for (const segment of relative.split(path.sep).filter(Boolean)) {
+    current = path.join(current, segment);
+    info = await fileSystem.lstat(current);
+    if (info.isSymbolicLink() || !info.isDirectory()) {
+      throw new Error("Backup directory path contains a symbolic link or non-directory: " + current);
+    }
   }
   return info;
 }
