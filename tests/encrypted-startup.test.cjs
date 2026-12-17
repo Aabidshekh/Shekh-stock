@@ -568,3 +568,34 @@ test("database-key recovery refuses a symlinked recovery record before opening t
     assert.equal(await fs.lstat(recoveryRecordPath).then(info=>info.isSymbolicLink()),true);
   });
 });
+
+
+test("recovery-code setup refuses a symlinked recovery record instead of replacing it", async () => {
+  await withTempDirectory(async userDataPath => {
+    const securityPath = path.join(userDataPath,"security");
+    await fs.mkdir(securityPath,{recursive:true});
+    const targetPath = path.join(userDataPath,"external-record.json");
+    const targetBytes = Buffer.from(JSON.stringify({version:1,algorithm:"external"}));
+    await fs.writeFile(targetPath,targetBytes);
+    const recoveryRecordPath = path.join(securityPath,"database-key-recovery.json");
+    try { await fs.symlink(targetPath,recoveryRecordPath); }
+    catch(error) {
+      if(error.code==="EPERM"||error.code==="ENOTSUP") return;
+      throw error;
+    }
+    const dialog = fakeDialog();
+    await assert.rejects(
+      ensureRecoveryCode({
+        key:crypto.randomBytes(32),
+        recoveryRecordPath,
+        confirmationPath:path.join(securityPath,"recovery-code-confirmed.json"),
+        dialog
+      }),
+      /Security recovery record is unreadable.*symbolic link/i
+    );
+    assert.equal(dialog.messages.length,0);
+    assert.deepEqual(await fs.readFile(targetPath),targetBytes);
+    assert.equal(await fs.lstat(recoveryRecordPath).then(info=>info.isSymbolicLink()),true);
+    assert.equal((await fs.readdir(securityPath)).some(name=>name.includes(".pending-")),false);
+  });
+});
