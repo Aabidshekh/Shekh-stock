@@ -555,3 +555,49 @@ test("automatic backup surfaces unexpected directory-sync failures without delet
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test("unsupported directory flush reports a durability warning and preserves older snapshots", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-directory-sync-unsupported-"));
+  const fileSystem = {
+    ...fs,
+    async open(filePath, flags, ...args) {
+      if (filePath === directory && flags === "r") {
+        const error = new Error("directory handles are not supported");
+        error.code = "EINVAL";
+        throw error;
+      }
+      return fs.open(filePath, flags, ...args);
+    }
+  };
+  const service = createAutomaticBackupService({
+    database: { backup: async target => fs.writeFile(target, "verified-new-snapshot") },
+    backupDirectory: directory,
+    retentionDays: 1,
+    fileSystem,
+    verifyBackup: async target => {
+      const value = await fs.readFile(target, "utf8");
+      return value === "verified-new-snapshot" || value === "verified-old-snapshot";
+    },
+    clock: () => new Date("2026-12-18T12:00:00.000Z")
+  });
+  try {
+    for (const date of ["2026-12-15", "2026-12-16"]) {
+      await fs.writeFile(path.join(directory, `automatic-${date}.sqlite`), "verified-old-snapshot");
+    }
+    const result = await service.runIfDue();
+    assert.equal(result.skipped, false);
+    const names = (await fs.readdir(directory)).filter(name => name.startsWith("automatic-")).sort();
+    assert.deepEqual(names, [
+      "automatic-2026-12-15.sqlite",
+      "automatic-2026-12-16.sqlite",
+      "automatic-2026-12-18.sqlite"
+    ]);
+    const status = await service.getStatus();
+    assert.equal(status.directorySyncSupported, false);
+    assert.match(status.durabilityWarning, /power-loss durability/i);
+    assert.equal(status.lastError, null);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
