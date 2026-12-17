@@ -48,6 +48,8 @@ async function restoreDatabaseFromBackup({
  if(!backupDirectory||typeof backupDirectory!=="string")throw new Error("A backup directory is required.");
  const activePath=path.resolve(database.databasePath),source=path.resolve(sourcePath);
  if(source===activePath)throw new Error("The active database cannot be restored over itself.");
+ const sourceInfo=await fileSystem.lstat(source).catch(error=>{if(error.code==="ENOENT")throw new Error("Selected backup file was not found.");throw error;});
+ if(sourceInfo.isSymbolicLink()||!sourceInfo.isFile())throw new Error("Selected backup path must be a regular file, not a symbolic link or directory.");
  const stamp=clock().toISOString().replace(/[:.]/g,"-");
  let effectiveSource=source,convertedLegacyBackupPath=null;
  if(await verifyBackup(source)!==true){
