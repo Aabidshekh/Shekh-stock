@@ -1,4 +1,5 @@
 name: Build Shekh Stock for Windows
+# Keep Windows native-dialog recovery and backup durability smoke checks in this release gate.
 
 on:
   workflow_dispatch:
