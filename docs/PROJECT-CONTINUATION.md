@@ -351,3 +351,12 @@ After every meaningful milestone, update both files with the branch/commit, chan
 - Continue only on desktop-foundation; keep main untouched and preserve approved Dashboard design. Physical acceptance W01–W12 remains separate.
 
 - Follow-up fixture correction: the focused in-memory test fixture now applies migration 033 before exercising the new column. Commit b7ea7b623d1e9a9e822363ff758b9144051e1e0f. Earlier CI run 50347990382 targets the immediately prior test SHA and is still in progress; await the workflow triggered by the fixture-correction commit for final verification.
+
+
+## Latest checkpoint — customer return duplicate-line guard
+
+- Identified a real over-return path: two entries in one request could reference the same sale invoice line; each independently checked persisted returns, not the other entry in the same request.
+- Added an early duplicate saleItemId rejection and regression test proving no return ledger row or stock change occurs.
+- Service commit b1f377d6a5109d3c0c57289324a1c27e05470357; test commit e2b55c3f2d1adbab2a82fb253a21dc74e54e332a.
+- Exact damage-cost fix and new duplicate-line guard are awaiting Windows CI. Run 50348102617 is for the earlier damage-cost fixture commit; inspect it, then inspect the CI triggered by the latest test commit.
+- Next: finish CI verification, then continue duplicate-line and supplier GST/cost reconciliation. Main branch stays untouched; only desktop-foundation is used.
