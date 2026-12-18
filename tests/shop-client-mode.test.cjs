@@ -19,7 +19,7 @@ test("shop client IPC has no local database fallback and allows only the LAN com
  assert.match(main,/shopClientBootstrap\.createRequest\(channel,input\)/);
  assert.match(main,/lanClient\.dispatch\(request\)/);
  assert.match(main,/shopClientBootstrap\.completeRequest\(request\.requestId\)/);
- assert.match(main,/if\(channel==="app:status"\)return \{databaseReady:true,schemaVersion:32,ownerSetupRequired:false,shopClientMode:true\}/);
+ assert.match(main,/if\(channel==="app:status"\)return \{databaseReady:true,schemaVersion:SCHEMA_VERSION,ownerSetupRequired:false,shopClientMode:true\}/);
 });
 
 test("shop client pairing stores a protected credential before switching to the remote renderer",()=>{
