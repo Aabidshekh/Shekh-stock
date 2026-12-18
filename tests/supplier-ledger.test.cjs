@@ -129,6 +129,8 @@ test("supplier ledger includes legacy payments matched by supplier-name snapshot
   db.prepare("INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor,payment_mode,reference,note,created_by) VALUES ('legacy-payment',NULL,'Legacy Supplier',725,'Cash','OLD-REF','Imported payment',?)").run(owner.id);
   const commerce=createCommerceService(db,auth);
   const ledger=createSupplierLedgerService(db,auth);
+  ledger.updateSupplier(ownerToken,{supplierId:"legacy-supplier",name:"Renamed Legacy Supplier"});
+  assert.equal(db.prepare("SELECT supplier_id FROM supplier_payments WHERE id='legacy-payment'").get().supplier_id,"legacy-supplier");
   const summary=commerce.getSupplierAccountSummary(ownerToken).find(row=>row.id==="legacy-supplier");
   const rows=ledger.getSupplierLedger(ownerToken,"legacy-supplier");
   assert.equal(summary.payments_minor,725);
