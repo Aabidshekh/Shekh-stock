@@ -73,3 +73,13 @@ Baseline HEAD before this register: ade414f66d8d51c5420797293f371b0de9df06f2
 
 ## New-chat handoff
 Read this register, docs/PROJECT-CONTINUATION.md, docs/ROADMAP.md and docs/OWNER-WINDOWS-ACCEPTANCE.md. Verify live branch HEAD and latest CI. Resume at Exact next action. Authentication/owner/staff audit is DONE — VERIFIED; next module is Dashboard/date filters/KPIs/profit. Do not repeat completed visual/Windows CI or authentication review unless new evidence/regression appears. Do not modify main.
+
+## Checkpoint refresh — 18 December 2026 (owner requested durable continuity)
+
+- Owner explicitly reiterated that checkpoints must be maintained so completed work is not repeated in future chats.
+- This register and `docs/PROJECT-CONTINUATION.md` remain the durable source of truth. At every meaningful milestone update both with exact task status, commit SHA, test/CI evidence, limits, all pending gates, and the next concrete action.
+- New-chat startup must verify live `desktop-foundation` HEAD, `main` HEAD and latest relevant CI before edits; read the continuation checkpoint, this register, roadmap, owner acceptance, deep audit and release reconciliation. Resume from the exact next action; do not repeat verified work without new regression evidence.
+- Backup/Restore source review now includes automatic backup destination validation, configure waits for an active backup, retention validation, legacy plaintext quarantine, failed-integrity preservation, encrypted key-store fail-closed behavior and interrupted restore recovery. No new confirmed code defect found in this pass. Physical second-drive backup/restore remains owner acceptance W04–W06/W12.
+- Windows workflow #1585, run ID `50341874295`, latest observed jobs: automated tests, isolated encrypted SQLite/WAL/wrong-key/backup tests, Windows installer build, upgrade/reinstall/uninstall, first-run recovery, Electron encrypted SQLite and Windows DPAPI safeStorage all succeeded. At last check the workflow was still in progress during lockfile/installer artifact upload; do not mark final workflow complete until run conclusion is success.
+- Dashboard chart correction commit `7f021a5bee51ae2cde9b671239338a8d3a83f6a5` remains under fresh Windows CI verification. Keep Dashboard audit IN PROGRESS until full CI and remaining KPI/date/location/profit checks are complete.
+- **Next exact action:** re-check Windows run `50341874295` final conclusion; then run/verify focused Backup/Restore tests and inspect backup IPC/settings persistence/error reporting. Update both continuity documents before moving to Permissions/Stock/Accounting audit. Continue only on `desktop-foundation`; leave `main` untouched.
