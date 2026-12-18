@@ -368,3 +368,13 @@ After every meaningful milestone, update both files with the branch/commit, chan
 - Supplier fixture commit 55297d774b02be9d9aca8f17db89e3a74e6ae101; migration replay 3dcfa3e696cb459f87ffa4258881b4e5e6b97c78; test expectation updates 6175993afc59af0afe2194f7b0ddeedc127afb0e, e195cbd61c718d28669a76475a857b67c253bd7f, d14bab8226cc4cf56ff33da4982c3d0e3d0792fc, eb7c161357930fdd57be8e60c642a47c96bf3330, 64918e63db3af0521011ce416c5495a0895cbed3, 0a76c640ea0908acae490b78588cc36fdf6f89f9.
 - Latest observed CI run 50348940258 is in progress; check the newest run for latest commit and only close the task after success.
 - Continue next with supplier-return tax/cost and multi-line transaction invariants. Work remains on desktop-foundation; main untouched.
+
+
+## Checkpoint — schema v33 CI follow-up
+
+- Updated stale schema v32 labels/assertions in security-inventory and plaintext migration checks.
+- Corrected taxable-revenue migration replay: retain migration 033 and total_cost_minor, delete only migration records 24–32, set user_version 23. This avoids reapplying ALTER TABLE ADD COLUMN against an already-migrated test DB.
+- Added retry to Windows temp cleanup for transient EBUSY/EPERM/ENOTEMPTY.
+- Commits: 3112620f3688eb4e01711ecc2ab88a555b9d555e; 6d91bf039e048d5afc7c3e464bff56a1dbb0f8bb; c16bed107590d2a0101bc2660771e692570216c5.
+- Latest CI seen before last commit: runs 50349962638 and 50349950976 were in progress. Confirm run for c16bed107590d2a0101bc2660771e692570216c5 before marking verified.
+- Next: verify Windows CI, then continue transaction invariants and supplier GST/cost reconciliation. Only desktop-foundation is changed; main untouched.
