@@ -77,7 +77,7 @@ test("installation identity is random, DPAPI-protected and stable across store i
     const record = JSON.parse(await fs.readFile(identityPath, "utf8"));
     assert.equal(record.version, 1);
     assert.equal(typeof record.encryptedSecret, "string");
-    assert.equal(JSON.stringify(record).includes("-----BEGIN"), false);
+    assert.equal(JSON.stringify(record).includes("-----BEGIN"), false);\n    const reopened = createLicenceActivationStore({\n      safeStorage: f.safeStorage,\n      verifier: f.verifier,\n      identityFilePath: identityPath,\n      activationFilePath: path.join(f.directory, "security", "activation.json")\n    });\n    assert.equal((await reopened.getStatus()).state, "valid");
   } finally { await f.cleanup(); }
 });
 
@@ -164,5 +164,53 @@ test("missing activation reports not-installed without creating host identity", 
   try {
     assert.deepEqual(await f.store.getStatus(), { state: "not-installed", reasonCode: null });
     await assert.rejects(fs.access(path.join(f.directory, "security", "installation-identity.json")));
+  } finally { await f.cleanup(); }
+});
+
+test("corrupt activation record is reported as invalid-file without changing business data", async () => {
+  const f = await fixture();
+  try {
+    const activationPath = path.join(f.directory, "security", "activation.json");
+    await fs.mkdir(path.dirname(activationPath), { recursive: true });
+    await fs.writeFile(activationPath, "{broken");
+    assert.deepEqual(await f.store.getStatus(), {
+      state: "invalid-file",
+      reasonCode: "activation-record-unreadable"
+    });
+    assert.equal(await fs.readFile(activationPath, "utf8"), "{broken");
+  } finally { await f.cleanup(); }
+});
+
+test("failed persisted re-verification restores the previous activation record", async () => {
+  const f = await fixture();
+  try {
+    const secret = crypto.randomBytes(32);
+    const identityPath = path.join(f.directory, "security", "installation-identity.json");
+    const encrypted = await f.safeStorage.encryptStringAsync(secret.toString("base64"));
+    await fs.mkdir(path.dirname(identityPath), { recursive: true });
+    await fs.writeFile(identityPath, JSON.stringify({ version: 1, encryptedSecret: encrypted.toString("base64") }));
+    const activationPath = path.join(f.directory, "security", "activation.json");
+    const previousEnvelope = makeEnvelope(deriveHostBinding(secret), { licenceId: "licence-old-0001" });
+    await f.store.importEnvelope(previousEnvelope);
+    const previousRecord = await fs.readFile(activationPath, "utf8");
+    let calls = 0;
+    const failingVerifier = {
+      verify(serialized, options) {
+        calls += 1;
+        if (calls === 2) throw new Error("simulated persisted verification failure");
+        return f.verifier.verify(serialized, options);
+      }
+    };
+    const store = createLicenceActivationStore({
+      safeStorage: f.safeStorage,
+      verifier: failingVerifier,
+      identityFilePath: identityPath,
+      activationFilePath: activationPath
+    });
+    await assert.rejects(
+      store.importEnvelope(makeEnvelope(deriveHostBinding(secret), { licenceId: "licence-new-0001" })),
+      /Previous activation was preserved/
+    );
+    assert.equal(await fs.readFile(activationPath, "utf8"), previousRecord);
   } finally { await f.cleanup(); }
 });
