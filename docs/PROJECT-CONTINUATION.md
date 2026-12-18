@@ -64,11 +64,11 @@ Known release caveats:
 - Historical Architecture, Module Integration, Security Audit and Production Encryption Migration docs now carry current-status notices; old claims are explicitly marked historical/superseded.
 - Business-flow test coverage reviewed: `tests/security-inventory.test.cjs` has real SQLite service tests for purchase/batches, FIFO/manual sale, returns, damage, replacement, stock-out, supplier returns, profit and location valuation; `tests/ipc-contract.test.cjs` checks trusted Stock Out/Return IPC adapters; `tests/supplier-ledger.test.cjs` covers supplier/GST arithmetic.
 - Added Playwright browser smoke assertions for normalized Stock Out and normalized Customer Return form submission in `.github/workflows/ui-check.yml`. These use a mocked desktop bridge to validate renderer-to-IPC payloads; actual SQLite transaction behavior remains covered separately by Node integration tests.
-- UI smoke run #388 (run ID `50331295643`) is in progress on commit `0b14367b4efbcf471043c065e41a8cf8037267ab`. Do not mark these new browser checks complete until the run passes.
+- UI smoke run #388 (run ID `50331295643`) failed after both newly added Stock Out and Customer Return submission assertions passed. The later catalog-hydration check failed because the test had replaced renderer refresh functions without restoring them. Fix commit `1aad4a4c7e848d4fadc4dd1941fbc5607e03eb58` now saves/restores those functions; corrected UI smoke run #389 (run ID `50331525124`) is queued. Do not mark the browser suite complete until #389 passes.
 
 ## Next exact work
 
-1. Check UI smoke run #388 (`50331295643`) on commit `0b14367b4efbcf471043c065e41a8cf8037267ab`; if it fails, inspect logs and fix the specific failure before moving on.
+1. Check corrected UI smoke run #389 (`50331525124`) on commit `1aad4a4c7e848d4fadc4dd1941fbc5607e03eb58`; if it fails, inspect logs and fix the specific failure before moving on.
 2. If #388 passes, update the module audit and this checkpoint with its result. Do not rerun the completed deep audit.
 3. Continue only concrete release blockers: review dependency/action runtime warnings and signing configuration. Installer signing cannot be completed until the owner supplies a trusted certificate; exact steps are documented in `docs/RELEASE-SIGNING.md`.
 4. Review remaining business workflow/browser gaps and fix only confirmed defects. The new UI checks use a mocked desktop bridge; the real SQLite service and IPC paths are covered by Node integration tests.
@@ -102,4 +102,4 @@ Do not migrate live business data until the relevant acceptance checks pass and 
 ## Progress log
 
 - 2026-12-18: Created this continuation checkpoint from the verified handoff state. No application code changed in this checkpoint creation.
-- 2026-12-18: Reconciled four historical technical documents with the current encrypted database/LAN implementation; recorded the business-flow coverage; added browser smoke submissions for normalized Stock Out and damaged Customer Return through the mocked desktop bridge. UI smoke run #388 is pending.
+- 2026-12-18: Reconciled four historical technical documents with the current encrypted database/LAN implementation; recorded the business-flow coverage; added browser smoke submissions for normalized Stock Out and damaged Customer Return through the mocked desktop bridge. Run #388 verified both new assertions but failed a later hydration check because the test stub was not restored. Fixed the harness to restore both renderer refresh functions; run #389 is queued.
