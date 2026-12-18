@@ -150,7 +150,7 @@ function createSupplierLedgerService(db, auth) {
       FROM purchase_returns pr JOIN locations l ON l.id=pr.location_id
       WHERE pr.supplier_id=? OR lower(trim(COALESCE(pr.supplier_name_snapshot,'')))=lower(trim(?))
       ORDER BY pr.created_at,pr.id`).all(supplier.id,supplier.name);
-    const payments=db.prepare("SELECT id,created_at,amount_minor,payment_mode,reference FROM supplier_payments WHERE supplier_id=? ORDER BY created_at,id").all(supplier.id);
+    const payments=db.prepare("SELECT id,created_at,amount_minor,payment_mode,reference FROM supplier_payments WHERE supplier_id=? OR (supplier_id IS NULL AND lower(trim(COALESCE(supplier_name_snapshot,'')))=lower(trim(?))) ORDER BY created_at,id").all(supplier.id,supplier.name);
     return [
       ...purchases.map(row=>({id:row.id,at:row.created_at,type:"Purchase",reference:row.purchase_number,location:row.location_name,debit_minor:row.total_minor,credit_minor:0})),
       ...returns.map(row=>({id:row.id,at:row.created_at,type:"Purchase Return",reference:row.return_number,location:row.location_name,debit_minor:0,credit_minor:row.credit_minor})),
