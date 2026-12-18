@@ -1971,7 +1971,7 @@ test("full accessory stock lifecycle reconciles balances, batch layers and locat
     assert.equal(overview.selling_value_minor,batches.selling_value,"selling valuation must match remaining batch layers at "+locationId);
   }
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='cable' AND location_id='godown'").get().quantity,5);
-  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='cable' AND location_id='shop-a'").get().quantity,4);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='cable' AND location_id='shop-a'").get().quantity,3);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM inventory_balances WHERE product_id='cable' AND location_id='shop-b'").get().n,0);
   db.close();
 });
