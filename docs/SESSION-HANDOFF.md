@@ -251,3 +251,11 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 - Production change: `0d832673e39a4675245eb48c11737c5c4a32dbd6`; tests: `e24b63b2531974988159d474fb4a70a34b8fe5c1`.
 - CI #1662 / `50374501525` targets production change; CI #1663 / `50374509137` targets test commit. Both in progress at last poll; older #1661 / `50374090423` also remained in progress. Poll #1663 first and require full Windows workflow success before marking verified.
 - Next task: verify CI #1663, inspect exact failing logs if any, then audit verifier integration boundaries. No commercial licence enforcement has been enabled.
+
+
+## Follow-up — fixture correction and latest CI (19 December 2026)
+
+- CI #1661 failed at the duplicate-feature assertion because it too omitted the expected host binding; the verifier correctly stopped at host mismatch. Fixed this assertion (no production logic change).
+- Latest test commit: `ac9acc3595df1cb413c564d05d352ec029958c69`. Latest CI #1665 / run `50374692000` is queued for this exact SHA.
+- Duplicate-key parser production code: `0d832673e39a4675245eb48c11737c5c4a32dbd6`. Added tests cover duplicate envelope keys, duplicate claim keys, and escaped-equivalent key names.
+- Poll #1665 first and require full Windows CI success. Earlier runs #1662–#1664 are older SHAs and do not verify the latest test fix.
