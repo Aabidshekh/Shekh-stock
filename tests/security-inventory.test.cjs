@@ -1914,7 +1914,7 @@ test("shop staff can return only their own shop invoice without exposing purchas
   assert.equal(result.goodItemCount,1);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,2);
   const otherSale=db.prepare("SELECT id FROM sales WHERE location_id='shop-b'").get();
-  assert.throws(()=>commerce.createReturn(staff,{saleId:otherSale.id,items:[{saleItemId:"not-owned",quantity:1}]}),/Completed sale not found/);
+  assert.throws(()=>commerce.createReturn(staff,{saleId:otherSale.id,items:[{saleItemId:"not-owned",quantity:1}]}),/assigned shop/);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_returns").get().n,1);
   db.close();
 });
