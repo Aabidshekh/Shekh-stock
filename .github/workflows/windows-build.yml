@@ -142,7 +142,9 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # Installer artifacts must not be downloadable from the public repository.
       - name: Upload installer
+        if: github.repository_visibility == 'private'
         uses: actions/upload-artifact@v7
         with:
           name: Shekh-Stock-Windows-Installer
