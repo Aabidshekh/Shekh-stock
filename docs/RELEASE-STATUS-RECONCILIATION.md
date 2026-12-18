@@ -11,7 +11,9 @@
 - The workflow's automated-test step, isolated encrypted-SQLite/WAL/wrong-key/backup checks, previous-version installer build, current Windows installer build, upgrade/reinstall/uninstall smoke checks, first-run/owner-recovery checks, Electron native encrypted-SQLite check, Windows DPAPI safeStorage check, and installer upload all completed successfully.
 - Do not infer an exact application-test count from run #1578; the workflow job summary does not expose the test totals. The roadmap's **327/327 application tests and 29/29 isolated encryption tests** refer to earlier run #1539 on commit `3d9785e`, not the reviewed #1578 head.
 - Run #1577 immediately before #1578 failed; #1578 is the later successful run.
-- The latest installer is an unsigned CI artifact. CI success is not real-PC acceptance or a live penetration test.
+- The latest installer from run #1578 is an unsigned CI artifact. CI success is not real-PC acceptance or a live penetration test.
+- Browser smoke #390 and #392 passed all steps. Run #392 used checkout/setup-node/upload-artifact v7, produced artifact `17242666568`, and had no Node 20 action-runtime or deprecation warnings in its logs.
+- Windows build #1579 passed the full application test step and isolated encrypted-SQLite/WAL/wrong-key/backup suite; previous-version installer, current installer, Windows smoke, native module and DPAPI steps are still running at this supplemental update.
 
 ## Source-code status confirmed in this review
 
@@ -22,9 +24,9 @@
 - `electron/host/` is wired from the Electron main process. LAN use remains subject to real private-network multi-PC acceptance; it must not be described as production-ready solely because CI passes.
 - The renderer-to-main architecture remains renderer -> explicit preload API -> trusted main-process IPC -> services -> SQLite. Do not treat browser compatibility/local-storage paths as the installed Windows database source of truth.
 
-## Documentation conflicts found
+## Documentation conflicts found and reconciled
 
-The following documents are older than the current implementation and must be reconciled before release:
+The following documents were older than the current implementation. Their historical findings have now been retained with explicit current-status/supersession notices on `desktop-foundation`:
 
 1. `docs/ARCHITECTURE.md` is dated 7 December and reports schema v28, older test/build IDs, plaintext-era security claims, and CSP `unsafe-inline` as current. These statements conflict with later source and the 18 December roadmap.
 2. `docs/MODULE-INTEGRATION-AUDIT.md` is dated 11 December. It says production encryption is not integrated and multi-shop host transport is not implemented, while current source and `docs/ROADMAP.md` describe both as integrated (with physical acceptance still pending).
@@ -42,6 +44,6 @@ The following documents are older than the current implementation and must be re
 - Test the actual barcode scanner, direct printer path, and both agreed label sizes.
 - Installer code signing remains outstanding.
 
-## Scope and next audit work
+## Scope and remaining work
 
-This is a status reconciliation and targeted source inspection, not a line-by-line audit of every file and not a live penetration test. Next review the complete database encryption/restore lifecycle, permission checks at service boundaries, transaction idempotency and accounting reconciliation, LAN request authorization/replay behavior, renderer CSP/HTML sinks, and the physical acceptance test plan. Preserve the approved Dashboard design and do not merge into `main` without explicit owner approval.
+This is a status reconciliation and targeted source inspection, not a line-by-line audit of every file and not a live penetration test. The planned targeted review of database encryption/restore, service authorization, transaction idempotency/accounting, LAN authorization/replay, renderer CSP/HTML sinks, and the physical acceptance checklist has since been completed and recorded in `docs/DEEP-AUDIT-RESULTS.md`. Remaining release work is the Windows #1579 build completion, trusted installer signing, and owner hardware acceptance W01–W12. Preserve the approved Dashboard design and do not merge into `main` without explicit owner approval.
