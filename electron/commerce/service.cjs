@@ -398,8 +398,7 @@ function createCommerceService(db, auth) {
     if(idempotencyKey){
       const existing=db.prepare("SELECT id,damage_number,quantity,request_fingerprint FROM damage_records WHERE idempotency_key=?").get(idempotencyKey);
       if(existing){
-        let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}
-        if(metadata.requestFingerprint!==requestFingerprint) throw new Error("This damage request key was already used for a different write-off.");
+        if(existing.request_fingerprint!==requestFingerprint) throw new Error("This damage request key was already used for a different write-off.");
         return {damageId:existing.id,damageNumber:existing.damage_number,quantity:existing.quantity,replayed:true};
       }
     }
