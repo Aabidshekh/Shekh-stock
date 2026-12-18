@@ -918,7 +918,7 @@ function createCommerceService(db, auth) {
         WHERE (? IS NULL OR location_id=?) AND (? IS NULL OR ${businessDate("created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("created_at")}<=date(?))
         GROUP BY day
       ), daily_damage AS (
-        SELECT ${businessDate("d.created_at")} AS day,COALESCE(SUM(d.quantity*d.unit_cost_minor),0) AS damage_loss_minor,COUNT(*) AS damage_record_count
+        SELECT ${businessDate("d.created_at")} AS day,COALESCE(SUM(d.total_cost_minor),0) AS damage_loss_minor,COUNT(*) AS damage_record_count
         FROM damage_records d
         WHERE (? IS NULL OR d.location_id=?) AND (? IS NULL OR ${businessDate("d.created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("d.created_at")}<=date(?))
         GROUP BY ${businessDate("d.created_at")}
