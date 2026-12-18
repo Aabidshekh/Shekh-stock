@@ -1,7 +1,9 @@
 # SHEKH STOCK — SESSION HANDOFF (READ FIRST)
 
+> **Master roadmap:** Read `docs/MASTER-PROJECT-ROADMAP.md` first for the complete ordered module/function checklist, status definitions, dependencies and next task. This file is the compact technical handoff; the roadmap is the full project plan.
+
 Last updated: 18 December 2026
-Purpose: Continue implementation quickly across ChatGPT chats. This file is the single start point. Do not repeat a broad project audit on every new chat.
+Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER-PROJECT-ROADMAP.md` first, then this file for the latest technical checkpoint. Do not repeat a broad project audit on every new chat.
 
 ## Mandatory next-session procedure
 
