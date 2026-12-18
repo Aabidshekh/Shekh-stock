@@ -106,7 +106,7 @@ try {
     $diagnostic = @(
       "Recovery dialog was found and its confirmation button was available, but UI Automation did not expose the recovery code text.",
       "Descendant controls: " + ((Get-Descendants $recoveryDialog | ForEach-Object {
-        try { "$($_.Current.ControlType.ProgrammaticName):nameLength=$([string]$_.Current.Name).Length" } catch { "unavailable" }
+        try { "$($_.Current.ControlType.ProgrammaticName):nameLength=$(([string]$_.Current.Name).Length)" } catch { "unavailable" }
       }) -join "; ")
     ) -join " "
     throw $diagnostic
