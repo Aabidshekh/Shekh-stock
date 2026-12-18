@@ -1,9 +1,9 @@
 # Shekh Stock — release status reconciliation
 
-**Reviewed:** 18 December 2026  
+**Reviewed:** 19 December 2026  
 **Target branch:** `desktop-foundation`  
-**Reviewed branch head:** `af6af42544a53bf9ba66a970d4a24437309f4271`  
-**Main branch observed:** `b056b4bbe3698c52d307ffaa99c03b58cede0cdc` (unchanged by this review)
+**Reviewed branch head:** `74c2bb37415a63dd12032610bff0859c8f0c1a38`  
+**Main branch observed:** `5cc743afb1964fdd3efe341bc2e280465e3f3816` (unchanged by this review)
 
 ## Current verification
 
@@ -18,7 +18,7 @@
 ## Source-code status confirmed in this review
 
 - `electron/main.cjs` imports and starts the encrypted database path, encrypted startup/recovery, encrypted backup/restore, and LAN host/client services.
-- `electron/database/database.cjs` uses `better-sqlite3-multiple-ciphers`, configures the cipher/key before database reads, and has schema version **32**.
+- `electron/database/database.cjs` uses `better-sqlite3-multiple-ciphers`, configures the cipher/key before database reads, and has schema version **35** (migration 035).
 - `electron/security/encrypted-startup.cjs` contains plaintext-source inspection, recovery-code setup/recovery, and migration receipt verification.
 - `electron/security/plaintext-migration.cjs` contains logical database-copy and content-verification routines.
 - `electron/host/` is wired from the Electron main process. LAN use remains subject to real private-network multi-PC acceptance; it must not be described as production-ready solely because CI passes.
@@ -60,3 +60,12 @@ The earlier in-progress note above is superseded by Windows run **#1579**:
 - Browser smoke #392 passed. Workflow actions are v7. No Node 20 action-runtime or `punycode`/`url.parse` warnings were found; npm does report upstream deprecation of `boolean@3.2.0`, which is not a reported security vulnerability.
 - Branch `desktop-foundation` is the active work branch. `main` remains unchanged at `b056b4bbe3698c52d307ffaa99c03b58cede0cdc`.
 - Installer remains unsigned. Real hardware acceptance W01–W12, separate-drive backup/restore, physical LAN/scanner/printer, GST/accounting sign-off and trusted code signing remain release blockers. This remains a targeted audit and CI verification, not a line-by-line audit or penetration test.
+
+
+## Current follow-up — 19 December 2026
+
+- Latest verifier code fix: `8cbe3160c773f02d8eef23a78582c09c05c32f76`. CI #1666 / run `50375343347` is in progress for this exact code SHA; automated application tests and isolated encrypted SQLite/WAL/wrong-key/backup tests have passed, while previous-version installer build was running at the last poll. This does not supersede the full Windows release gate until all remaining steps pass.
+- The duplicate-key JSON parser integration was fixed after #1665 exposed a `try/catch` syntax error. No CI-green claim is made yet for the latest verifier revision.
+- Renderer follow-up: `index.html` has only external script tags and no inline HTML event-handler attributes; `script-src 'self'` is enforced by existing tests. `style-src 'unsafe-inline'` remains as a documented legacy styling limitation. Targeted dynamic render paths were reviewed for escaped text and fixed icon SVG allowlist; this was not a complete formal XSS audit.
+- Latest main branch remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; all work remains on `desktop-foundation`.
+- All physical W01–W12 checks, trusted installer signing, repository privacy decision, cleanup/expiry of old public installer artifact, and owner commercial licence decisions remain outstanding. The repo is still public; installer artifact upload remains private-repo gated.
