@@ -311,3 +311,14 @@ User asked to work across all remaining areas together and finish as much as pos
 - CI #1667 / run `50376707799` targets production fix; CI #1668 / run `50376734637` targets tests. Both are in progress. Last poll: #1667 automated tests running; #1668 checkout step still running. Do not mark these commits verified until the exact runs complete successfully.
 - CI #1666 / `50375343347` remains successful on the prior parser correction SHA `8cbe3160c773f02d8eef23a78582c09c05c32f76`.
 - Next exact action: poll #1667 and #1668. If either fails, inspect its job logs and address the specific defect. If green, proceed with signed test-fixture workflow and verifier integration design. Commercial licence policy, production signing key, persistence/UI and enforcement remain unimplemented; physical W01–W12 remains NOT TESTED.
+
+
+## Current checkpoint — verifier key/clock hardening and transient CI failures (19 December 2026)
+
+- Additional review found Node `crypto.createPublicKey()` accepts a private-key PEM and derives the public component. Verifier now requires `-----BEGIN PUBLIC KEY-----` input and rejects private-key PEM configuration. It also rejects negative/non-safe-integer injected clock values.
+- Production commit: `0f3d0b4e0a310516e09c3da39a6820728d31a6f8`; tests: `7cc8bf5e78dd812ee20706ed6ecd15c3eb12e089`.
+- CI #1669 / run `50377212153` (production) and #1670 / run `50377232138` (tests) are running; latest poll showed both at automated tests. Do not claim green until each exact run completes.
+- CI #1668 / run `50376734637` had a transient checkout failure (`Could not connect to server` while fetching GitHub). Its failed job was retried; latest retry job `155419114605` was still in progress.
+- CI #1667 / run `50376707799` passed automated tests but failed previous-version installer build because the hosted runner received `ECONNREFUSED` connecting to GitHub. Failed job retry started; latest retry job `155419834661` was at checkout.
+- Earlier #1667 test step had passed; installer build network failure is not evidence of a product defect. Wait for retries and inspect any new failure logs.
+- Next: poll #1667/#1668 retries and #1669/#1670. If only network errors persist, retry the failed job; if tests fail, inspect exact log and correct the product/test issue.
