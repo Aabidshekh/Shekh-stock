@@ -332,7 +332,8 @@ function createCommerceService(db, auth) {
     if(idempotencyKey){
       const existing=db.prepare("SELECT id,return_number,legacy_metadata_json FROM sale_returns WHERE legacy_source_id=?").get(idempotencyKey);
       if(existing){
-        if(existing.request_fingerprint!==requestFingerprint)throw new Error("This customer return request key was already used for a different return.");
+        let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}
+        if(metadata.requestFingerprint!==requestFingerprint)throw new Error("This customer return request key was already used for a different return.");
         const counts=db.prepare("SELECT COALESCE(SUM(CASE WHEN item_condition='good' THEN quantity ELSE 0 END),0) AS goodItemCount,COALESCE(SUM(CASE WHEN item_condition='damaged' THEN quantity ELSE 0 END),0) AS damagedItemCount,COUNT(*) AS itemCount FROM sale_return_items WHERE return_id=?").get(existing.id);
         return {returnId:existing.id,returnNumber:existing.return_number,replayed:true,itemCount:counts.itemCount,goodItemCount:counts.goodItemCount,damagedItemCount:counts.damagedItemCount};
       }
