@@ -349,3 +349,5 @@ After every meaningful milestone, update both files with the branch/commit, chan
 - Latest code/test commit: 8e093e3ff60121ec279b447be531ac2be8c93c56. Windows CI run 50347990382 is queued; earlier sequential commit runs are also processing. Wait for latest SHA run to finish before marking verified.
 - Next exact action: inspect run 50347990382 and any preceding run failures; fix confirmed CI/test issues only. Then audit supplier-return GST allocation and duplicate product lines within purchase/sale/return transactions.
 - Continue only on desktop-foundation; keep main untouched and preserve approved Dashboard design. Physical acceptance W01–W12 remains separate.
+
+- Follow-up fixture correction: the focused in-memory test fixture now applies migration 033 before exercising the new column. Commit b7ea7b623d1e9a9e822363ff758b9144051e1e0f. Earlier CI run 50347990382 targets the immediately prior test SHA and is still in progress; await the workflow triggered by the fixture-correction commit for final verification.
