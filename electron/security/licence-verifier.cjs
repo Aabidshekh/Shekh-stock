@@ -30,6 +30,12 @@ function canonicalize(value, depth = 0) {
   }
   if (Array.isArray(value)) {
     if (value.length > MAX_FEATURES) throw new Error("Licence claim array is too large.");
+    // A sparse/custom-property array is not JSON data. Reject it instead of
+    // silently canonicalizing holes as empty slots and creating ambiguity.
+    if (Object.keys(value).length !== value.length ||
+        Array.from({ length: value.length }, (_, index) => Object.hasOwn(value, index)).some(present => !present)) {
+      throw new Error("Licence claim arrays must be dense JSON arrays.");
+    }
     return "[" + value.map(item => canonicalize(item, depth + 1)).join(",") + "]";
   }
   if (!value || typeof value !== "object" ||
