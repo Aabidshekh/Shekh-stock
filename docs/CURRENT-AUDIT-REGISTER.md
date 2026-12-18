@@ -252,3 +252,13 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Current branch at start of this checkpoint: desktop-foundation HEAD 0df4da6e6565dd1452d995af2230c52a31b2a604. main remains 5cc743afb1964fdd3efe341bc2e280465e3f3816 and is untouched.
 - **Next exact action:** continue cross-ledger audit for purchase/sale/customer return/supplier return/damage/replacement/transfer, then inspect renderer and IPC mappings for those flows. Fix only reproducible defects; run focused tests and full Windows CI for code changes.
 - Release blockers remain: repository visibility is public despite the private commercial requirement (owner action required; no visibility change made); commercial licensing/private delivery; Authenticode signing; real owner acceptance W01–W12. Preserve Dashboard design and work only on desktop-foundation.
+
+
+## Damage write-off idempotency hardening — 18 December 2026
+
+- Confirmed defect: the normalized damage form awaited product loading before disabling submit, allowing two fast submit events to enter the same write-off flow. The damage service had no request idempotency check, so a repeated request could deduct stock and record damage twice.
+- Backend fix commit 28c3b679ad5dccf044e356f74be1fd68901c9703: damage requests now validate an idempotency key, persist a request fingerprint in the existing damage_records legacy metadata fields, and replay the original result for the same request. Reuse of a key with a different payload is rejected. The existing unique partial index on damage_records.legacy_source_id prevents concurrent duplicate inserts; no schema migration required.
+- Renderer fix commit 40b18f4b2fbc5bfb376ac78ad75b30a68ba817b3: lock submit synchronously before any await, disable button immediately, keep one request key for retries, and clear it when the user changes the form.
+- Regression test commit 1387a471062647f32651154429d55b0c39ed7801 verifies replay returns the same damage record, one stock reduction only, and changed-payload key reuse is rejected. UI contract test commit caa5fb0532598eca9b1a2a212a8a4ef178bfbe6a verifies lock-before-await and stable key forwarding.
+- Verification pending at checkpoint: Windows #1611 (run 50354371391) on backend commit; Windows #1612 (50354383707) and browser smoke #399 (50354383667) on renderer commit; Windows #1613 (50354419960) on regression test commit. All were in progress at last observation. Do not mark the fix verified until the latest SHA's Windows CI and browser smoke finish successfully.
+- Continue on desktop-foundation only. main and approved Dashboard remain unchanged. Repo is still public and remains a commercial release blocker requiring owner action.
