@@ -94,3 +94,20 @@ Read this register, docs/PROJECT-CONTINUATION.md, docs/ROADMAP.md and docs/OWNER
 - Backup IPC source review: owner checks are present on status/configure/manual backup/restore; settings are written to app_kv only after the chosen directory passes service configuration; failed first backup is returned as backupError while the valid folder/retention preference remains saved for retry. Manual backup waits for automatic backup idle and verifies the produced backup before reporting success.
 - Backup/Restore remains IN PROGRESS pending focused restore/IPC coverage reconciliation and real owner hardware acceptance W04–W06/W12.
 - **Next exact action:** complete the Permissions, Stock and Accounting audit after closing the backup software-source/test pass. Preserve the distinction between software CI and owner acceptance.
+
+
+## Permissions, Stock & Accounting audit — checkpoint 18 December 2026
+
+**Status: IN PROGRESS — source/test review underway; no new defect confirmed in this pass.**
+
+Verified source paths:
+- `electron/inventory/service.cjs`: owner-only manual stock adjustment and Stock Out; FIFO/manual batch selection; mobile IMEI-level Stock Out; idempotency fingerprinting; shop-scoped barcode/batch lookup; transfer request/approval/dispatch/partial receipt and receiving-location authorization.
+- `electron/commerce/service.cjs`: sale location is forced to assigned shop for staff; staff cannot override price, GST settings or discount; saved batch/device selling price is used; GST/non-GST invoice validation; return/damage/replacement records are transactional and stock-aware.
+- `electron/commerce/supplier-ledger.cjs`: supplier purchase returns and payments are owner-only, idempotent and audited; purchase returns are tied to original received purchase/batch and original IMEI for mobile.
+- `tests/security-inventory.test.cjs`: dedicated regression coverage exists for staff transfer request/owner approval/dispatch/partial receipt, rejected transfer, owner-only adjustment, FIFO and selected batch, stock-out replay safety, shop isolation, purchase/return/damage, IMEI lifecycle, supplier return/payment reconciliation and inventory valuation.
+
+Specific transfer integration test verifies partial receipt then final receipt, sending/receiving balance reconciliation, remaining batch quantities and preservation of different selling-price layers. Mobile transfer tests verify exact IMEI identity through dispatch/receipt.
+
+**Not yet verified/closed:** full cross-ledger reconciliation for purchase/sale/return/damage/replacement/transfer combinations; numeric overflow and malformed input edge cases; all IPC adapters and renderer-to-service mapping; end-to-end CI run on any code changes. No changes made to application code in this review pass because no reproducible defect has been confirmed.
+
+**Next exact action:** continue tracing purchase and sale allocation/cost-layer updates, then compare all movement ledger entries against inventory balances and batch layers in mixed transaction scenarios. Keep Dashboard visuals unchanged.
