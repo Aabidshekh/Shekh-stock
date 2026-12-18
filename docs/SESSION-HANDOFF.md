@@ -87,3 +87,14 @@ Purpose: Continue implementation quickly across ChatGPT chats. This file is the 
 - Customer return targeted review: transaction covers validation + ledger/stock writes; owner/staff location scope enforced; quantity cannot exceed sold quantity; mobile return must match original sold IMEI and be currently sold; good items restore stock and original cost, damaged items create a separate damage record; cumulative taxable-revenue return allocation is covered by an existing partial-return regression test. No confirmed defect in this pass.
 - Transfer targeted review: source/destination role scope, owner approval, IMEI assignment uniqueness, stock availability, immutable movement history, FIFO batch-cost/selling-price layers, partial receipt layer restoration, and exact mobile IMEI receipt are present. No confirmed defect yet. Continue with edge-case tests / transfer ledger reconciliation after CI green.
 - Current next task: verify #1645 exact SHA, then continue transfer + profit/report reconciliation. Do not re-audit completed supplier fixes or customer-return invariants absent a new regression.
+
+
+## Transfer regression coverage added — 18 December 2026
+
+- Added `tests/transfer-workflow.test.cjs` (commit `c6aa7724fa9c74ed9527b7bdddb3856fb1c39a83`) with two end-to-end database tests:
+  1. Accessory transfer dispatch and partial receipt preserve FIFO batch unit-cost and selling-price layers across a split receipt.
+  2. Mobile transfer moves exact assigned IMEIs; partial receipt updates only the received device and creates matching destination stock batches.
+- No production transfer code changed; tests codify current transfer invariants.
+- Latest test SHA: `c6aa7724fa9c74ed9527b7bdddb3856fb1c39a83`. Wait for the Windows workflow on this commit and inspect any failures before calling transfer coverage green.
+- Customer return review remains no confirmed defect; supplier immutable history fix remains subject to schema-v35 CI verification.
+- Next: CI verification of latest test SHA, then profit/report cross-ledger reconciliation.
