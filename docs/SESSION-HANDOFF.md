@@ -2,7 +2,7 @@
 
 > **Master roadmap:** Read `docs/MASTER-PROJECT-ROADMAP.md` first for the complete ordered module/function checklist, status definitions, dependencies and next task. This file is the compact technical handoff; the roadmap is the full project plan.
 
-Last updated: 18 December 2026
+Last updated: 19 December 2026
 Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER-PROJECT-ROADMAP.md` first, then this file for the latest technical checkpoint. Do not repeat a broad project audit on every new chat.
 
 ## Mandatory next-session procedure
@@ -28,13 +28,12 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 
 ## Branch and CI checkpoint
 
-- Latest code SHA under Windows CI: `8cbe3160c773f02d8eef23a78582c09c05c32f76` (run #1666 / `50375343347`).
-- Latest branch HEAD: `24536a0bac3f2178d726acf460853f64241c9dd8` (documentation checkpoint after the code SHA).
-- `main` remains unchanged: `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
-- CI #1665 / `50374692000` failed because the duplicate-key scanner had been placed between a JavaScript `try` and `catch`, causing a syntax error while loading the verifier test. Fixed in code SHA `8cbe3160c773f02d8eef23a78582c09c05c32f76`.
-- CI #1666 / `50375343347` targets that exact code SHA. At last poll automated tests were in progress; no green claim yet. Poll this run and verify all later Windows installer/recovery/native-SQLite/DPAPI/artifact steps.
-- Earlier CI #1633 green is valid for its exact SHA only; do not extend that claim to newer code.
-- Keep Dashboard approved theme/layout and `main` untouched.
+- Current `desktop-foundation` HEAD before this documentation batch: `773eff1063b6a287b90ea0f562865edd7b6252ef` (new licence integration-readiness review document).
+- Latest code/workflow SHA verified by Windows CI: `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9`, CI #1672 / run `50378544713`, retry job `155431525196`; conclusion **success**, all 22 steps completed, no failures.
+- #1672 passed automated tests, signed offline licence fixture round-trip, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage. Installer upload was skipped as required because the repository is public; lockfile review artifact upload passed.
+- `main` remains unchanged at `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
+- Licence verifier remains standalone: no production activation, persistence/UI, host binding/rehost, feature entitlement or seat enforcement. No production private key exists in the repo.
+- Physical W01–W12 remain NOT TESTED. Installer remains unsigned. Repository remains public and commercial release-blocked.
 
 ## Recently completed work
 
@@ -49,10 +48,11 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 
 ## Next exact task
 
-1. Poll Windows CI #1666 (`50375343347`) for code SHA `8cbe3160c773f02d8eef23a78582c09c05c32f76`; inspect failure logs if any and verify every Windows build, upgrade/reinstall/uninstall, first-run/recovery, Electron native SQLite, DPAPI and artifact gate.
-2. If green, continue the offline licence verifier integration/security review. Activation and seat enforcement remain blocked until the owner confirms commercial policy and production key handling.
-3. In parallel, prepare W01–W12 physical acceptance and release-owner actions; do not mark physical checks complete without actual hardware/shop evidence.
-4. Use consolidated batches for independent work; preserve dependency order and avoid concurrent writes to shared files.
+1. Continue from `docs/LICENCE-INTEGRATION-READINESS.md`: design host-local activation persistence and Owner import/status UI. Keep the implementation disabled until policy and recovery behavior are approved.
+2. Preserve the exact seat-check boundary: if/when enabled, count active (non-revoked) devices inside the same `redeemPairingCode()` database transaction before inserting the new device; failed seat checks must roll back pairing-code consumption.
+3. Do not integrate licence import/status into the shop-client LAN API. Owner data, backup, restore and export must remain accessible during licence mismatch/expiry/corruption.
+4. Obtain owner decisions on perpetual/subscription, seats/host count, replacement-PC allowance, offline grace/expiry and paid module entitlements before production enforcement or key creation.
+5. Prepare W01–W12 physical acceptance and resolve owner release actions. Keep `main` and the approved Dashboard unchanged.
 
 ## Remaining release blockers (not current coding tasks)
 
@@ -382,3 +382,11 @@ User asked to work across all remaining areas together and finish as much as pos
 - Phase 9 signed-fixture test itself is now **DONE + targeted step PASS**; full Windows workflow verification remains pending.
 - No production signing key or real licence was created. Production activation, persistence/UI, host binding enforcement and commercial seat enforcement remain unimplemented pending owner policy.
 - Next: poll #1672 to completion. If all applicable Windows gates pass, update Phase 9 status and move to a safe integration-boundary design/review that does not assume unconfirmed commercial terms.
+
+
+## Latest verified checkpoint — CI #1672 and licence integration review (19 December 2026)
+
+- CI #1672 / run `50378544713`, retry job `155431525196`: **success**, all 22 steps completed, no failures. Dedicated signed licence fixture test passed along with all applicable Windows installer, upgrade, recovery, encrypted SQLite, Electron native SQLite and DPAPI checks. Installer upload skipped because repository is public.
+- Integration-readiness review document committed: `773eff1063b6a287b90ea0f562865edd7b6252ef` (`docs/LICENCE-INTEGRATION-READINESS.md`). It records exact code boundaries and the transaction-safe future seat enforcement point.
+- Current branch head will advance with this documentation update; latest code SHA verified remains `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9`. Main remains unchanged.
+- Next: host-local activation persistence/Owner UI design only; production integration and enforcement wait for owner commercial decisions. W01–W12 physical acceptance, installer signing, private repository and artifact cleanup remain pending.
