@@ -159,3 +159,14 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Existing end-to-end tests cover one-time pairing, assigned-shop staff login, scoped dispatch, replay rejection and device revocation; focused authorizer tests cover cross-shop and owner-session rejection.
 - No confirmed source defect found in this pass. This is source/test review, not a live multi-PC penetration test or physical W10 acceptance. W10 remains an owner hardware acceptance step.
 - Separate CI note: Windows #1589 failed because it was built from the older test commit that still queried nonexistent `sale_items.batch_id`. Corrected test is on commit `b59bf80d548d74f89adc58eeca4718d77274616f`; Windows #1590 is still running. Do not mark the FIFO regression test verified until #1590 succeeds.
+
+
+### LAN authorization and transfer-detail edge review — 18 December 2026
+
+- Reviewed `electron/host/lan-command-policy.cjs`, `shop-client-authorizer.cjs`, `shop-client-bootstrap.cjs`, `lan-https-server.cjs`, `electron/inventory/service.cjs`, and focused LAN end-to-end/authorizer tests.
+- Confirmed `transfer:details` independently checks that a staff member belongs to either the sending or receiving shop before returning transfer lines/device identifiers; unrelated shops and unknown transfer IDs are rejected. Transfer receipt remains delegated to the receiving-shop check in the inventory service.
+- Confirmed LAN request envelope rejects unknown fields/commands, caps JSON payloads, and host resolves paired device/shop from credential rather than client-supplied IDs. Staff session is checked before replay ID consumption. Rate-limit buckets are bounded and fail closed at capacity.
+- Reviewed pending-request persistence: request IDs are encrypted with Windows secure storage, validated on read, bounded to 500 records/256 KiB, and unresolved requests older than six days require host-side reconciliation before retry. Re-pair/reset clears pending records. No confirmed security defect found in this review slice.
+- Limit: source/test review only; no live multi-PC penetration test or W10 physical acceptance. Location-name listing intentionally exposes active location names, not stock or financial data, as asserted by the E2E test.
+- Windows CI #1590 (run ID `50345528514`, SHA `b59bf80d548d74f89adc58eeca4718d77274616f`) remains `in_progress` at this checkpoint; do not mark the corrected FIFO regression test fully verified until its final conclusion is `success`.
+- No application code changed in this pass. Next: continue cross-ledger reconciliation (supplier-return tax/cost, damaged customer returns/replacements, duplicate transaction lines and stock-movement invariants), then re-check CI and update this register.
