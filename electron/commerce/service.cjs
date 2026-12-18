@@ -323,6 +323,7 @@ function createCommerceService(db, auth) {
       deviceId:entry.deviceId||null,
       condition:entry.condition||"good"
     }));
+    if(new Set(normalizedItems.map(entry=>entry.saleItemId)).size!==normalizedItems.length) throw new Error("Each sold invoice line can appear only once in a customer return.");
     if(normalizedItems.some(entry=>!["good","damaged"].includes(entry.condition)))throw new Error("Choose whether each returned item is good or damaged.");
     const hasDamagedItems=normalizedItems.some(entry=>entry.condition==="damaged");
     const fingerprintItems=normalizedItems.map(({condition,...entry})=>hasDamagedItems?{...entry,condition}:entry)
