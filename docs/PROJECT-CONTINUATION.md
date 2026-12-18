@@ -274,3 +274,13 @@ After every meaningful milestone, update both files with the branch/commit, chan
 - **Next exact action:** check final conclusion for Windows run `50341874295`; verify focused backup/restore tests and backup IPC/settings persistence/error handling. Then update both checkpoint docs and move to Permissions/Stock/Accounting audit.
 - **Pending release gates:** LAN/multi-PC security audit; Dashboard final verification; Product Catalog and remaining modules; commercial licensing/activation and private demo delivery; installer Authenticode signing blocker; owner physical acceptance W01–W12 including second-disk restore, real LAN, barcode hardware and GST/accounting checks. Android, Repairing Workspace and iPhone remain future phase.
 - **Guardrails:** preserve approved Dashboard theme; final app remains installed Windows software; no public source/demo/installer publishing; do not modify/merge/rebase main; do not claim CI equals real-PC acceptance.
+
+
+## Latest verified milestone — 18 December 2026
+
+- Windows CI #1585 is now **DONE — VERIFIED**: run ID `50341874295`, final job conclusion `success`. All workflow steps passed, including automated tests, encrypted SQLite/WAL/wrong-key/backup tests, Windows installer build, upgrade/reinstall/uninstall, first-run owner recovery, Electron encrypted SQLite native module, Windows DPAPI async safeStorage and installer/lockfile artifact uploads.
+- Dashboard chart/CSP correction build has passed CI. Dashboard business/date/KPI/profit audit is still open; CI does not substitute for calculation review.
+- Backup IPC source review: owner authorization is present on backup status/configure/manual backup/restore; settings are persisted after destination configuration succeeds; backup failure is surfaced to owner; manual backup waits for automatic backup idle and verifies output. Backup/Restore remains IN PROGRESS pending focused test coverage reconciliation and physical owner acceptance W04–W06/W12.
+- Audit register evidence update commit: `76c1f3263da682c3da959e8f9427fbc73c75a269`.
+- **Next exact action:** begin Permissions, Stock and Accounting audit by tracing stock mutation service paths, role/location enforcement, transactional stock ledger effects, purchase cost/batch selection, sale/return/damage/transfer reconciliation and associated regression tests. Add confirmed findings, fix only verified defects, run focused tests, then checkpoint both docs.
+- Keep the approved Dashboard unchanged, work only on `desktop-foundation`, leave `main` untouched, and maintain the complete pending software, commercial, signing and owner hardware acceptance list.
