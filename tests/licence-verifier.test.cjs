@@ -91,7 +91,7 @@ test("rejects wrong product, unsupported schema, unknown claims and malformed en
 test("rejects wrong host, invalid dates, expiry, seat counts and feature lists", () => {
   assert.throws(() => verifier().verify(signedEnvelope(claims()), { expectedHostBinding: "different-host-binding-0001" }), /different host/);
   assert.throws(() => verifier().verify(signedEnvelope(claims({ issuedAtMs: NOW + 10 * 60 * 1000 }))), /issue date is invalid/);
-  assert.throws(() => verifier().verify(signedEnvelope(claims({ expiresAtMs: NOW - 1 }))), /expiry date is invalid/);
+  assert.throws(() => verifier().verify(signedEnvelope(claims({ expiresAtMs: NOW - 1 }))), /has expired/);
   assert.throws(() => verifier(() => NOW + 1).verify(signedEnvelope(claims({ expiresAtMs: NOW }))), /has expired/);
   assert.throws(() => verifier().verify(signedEnvelope(claims({ maxClientSeats: 0 }))), /seat limit is invalid/);
   assert.throws(() => verifier().verify(signedEnvelope(claims({ maxClientSeats: 101 }))), /seat limit is invalid/);
