@@ -28,6 +28,8 @@ function setup() {
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations","029_persistent_login_throttling.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations","030_sale_request_fingerprints.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations","033_exact_damage_cost.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations","034_damage_idempotency.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations","035_supplier_legacy_link_immutability.sql"),"utf8"));
   if(!db.pragma("table_info(batches)").some(column=>column.name==="barcode")) throw new Error("Batch barcode migration was not applied.");
   const auth=createAuthService(db);
   return {db,auth};
@@ -154,10 +156,12 @@ test("supplier return ledger prefers its stable supplier ID over an old name sna
     {productId:"supplier-id-item",quantity:1,unitCostMinor:100}
   ]});
   const purchaseItem=db.prepare("SELECT id FROM purchase_items WHERE purchase_id=?").get(purchase.purchaseId);
-  const returned=ledger.createPurchaseReturn(owner,{purchaseId:purchase.purchaseId,supplierId:"supplier-b",items:[
-    {purchaseItemId:purchaseItem.id,quantity:1}
-  ]});
-  db.prepare("UPDATE purchase_returns SET supplier_name_snapshot='Supplier A' WHERE id=?").run(returned.returnId);
+  const purchaseRow=db.prepare("SELECT batch_id,product_id,unit_cost_minor FROM purchase_items WHERE id=?").get(purchaseItem.id);
+  const ownerId=auth.requireSession(owner).id;
+  db.prepare(`INSERT INTO purchase_returns(id,return_number,purchase_id,supplier_id,supplier_name_snapshot,location_id,created_by)
+    VALUES ('conflicting-return','PR-CONFLICT',?,'supplier-b','Supplier A','shop-supplier-id',?)`).run(purchase.purchaseId,ownerId);
+  db.prepare(`INSERT INTO purchase_return_items(id,purchase_return_id,purchase_item_id,batch_id,product_id,quantity,unit_cost_minor,tax_minor)
+    VALUES ('conflicting-return-item','conflicting-return',?,?,?,1,?,0)`).run(purchaseItem.id,purchaseRow.batch_id,purchaseRow.product_id,purchaseRow.unit_cost_minor);
   const supplierA=ledger.getSupplierLedger(owner,"supplier-a");
   const supplierB=ledger.getSupplierLedger(owner,"supplier-b");
   assert.equal(supplierA.some(row=>row.type==="Purchase Return"),false);
