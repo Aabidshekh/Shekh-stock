@@ -64,3 +64,14 @@ Purpose: Continue implementation quickly across ChatGPT chats. This file is the 
 - This file: fast session start and next task.
 - `docs/PROJECT-CONTINUATION.md`: longer project history and continuation notes.
 - `docs/CURRENT-AUDIT-REGISTER.md`: audit findings, completed checks and remaining verification.
+
+
+## New checkpoint — supplier immutable-history CI fix (18 December 2026)
+
+- Windows CI #1640 / run 50358519164 failed on SHA 5fd87c843b1d119eedebd1a9578b94ba35133cc6: 344/346 tests passed. The two failures were regression tests trying to UPDATE immutable supplier payment / purchase return history. This also exposed a real production defect: supplier rename attempted to backfill stable supplier_id by mutating immutable ledger rows.
+- Fixed safely with schema migration 035: immutable supplier payment and purchase-return triggers now permit exactly one metadata-only association transition (supplier_id NULL → non-NULL), while every financial/history field remains unchanged and all other updates/deletes remain blocked.
+- Database schema version raised to 35; migration runner applies 035 transactionally.
+- Supplier ledger tests now apply migrations 034/035. Stable-ID-priority test inserts a historical row with stable supplier B ID and stale supplier A name snapshot directly, instead of illegally rewriting an immutable row.
+- Commits: database runner `fcf97bd5dfa48092b33c676efe897501b9849bc1`; migration `28f90d069d8381044a700ba6d6512e829ece25e7`; regression tests `c55054f5753a06bb50c6a542d65d0f040ace84db`.
+- CI #1641 run 50360447680, #1642 run 50360469473 and #1643 run 50360498240 were in progress at this checkpoint. Latest code/test SHA is `c55054f5753a06bb50c6a542d65d0f040ace84db`. Do not claim green until a full Windows run on this exact SHA (or newer) passes all gates.
+- Next: verify #1643 end-to-end. If it fails, inspect only failing logs and fix the specific issue. Once green, continue customer returns → stock transfers → profit/report reconciliation.
