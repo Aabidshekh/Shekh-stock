@@ -87,6 +87,38 @@ test("owner can record supplier payment and purchase return with stock, batch an
   db.close();
 });
 
+
+test("partial supplier returns allocate original purchase GST cumulatively without losing paise", async () => {
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner-supplier-rounding",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner-supplier-rounding",password:TEST_PASSWORD})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-supplier-rounding','Shop Supplier Rounding','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('supplier-rounding-item','Supplier Rounding Item','accessory',18)").run();
+  db.prepare("INSERT INTO suppliers(id,name) VALUES ('supplier-rounding','Supplier Rounding')").run();
+  const commerce=createCommerceService(db,auth);
+  const ledger=createSupplierLedgerService(db,auth);
+  const purchase=commerce.createPurchase(owner,{locationId:"shop-supplier-rounding",supplierName:"Supplier Rounding",items:[
+    {productId:"supplier-rounding-item",quantity:3,unitCostMinor:1,gstPercent:18}
+  ]});
+  const purchaseItem=db.prepare("SELECT id FROM purchase_items WHERE purchase_id=?").get(purchase.purchaseId);
+  const credits=[];
+  for(let i=0;i<3;i++){
+    const returned=ledger.createPurchaseReturn(owner,{purchaseId:purchase.purchaseId,supplierId:"supplier-rounding",idempotencyKey:"supplier-rounding-return-"+i,items:[
+      {purchaseItemId:purchaseItem.id,quantity:1}
+    ]});
+    credits.push(returned.creditMinor);
+  }
+  assert.deepEqual(credits,[1,2,1]);
+  assert.equal(credits.reduce((sum,value)=>sum+value,0),4);
+  const summary=commerce.getSupplierAccountSummary(owner).find(row=>row.id==="supplier-rounding");
+  assert.equal(summary.purchases_minor,4);
+  assert.equal(summary.returns_minor,4);
+  assert.equal(summary.purchases_minor-summary.returns_minor,0);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='supplier-rounding-item' AND location_id='shop-supplier-rounding'").get().quantity,0);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE reference_id=?").get(purchase.purchaseId).quantity_remaining,0);
+  db.close();
+});
+
 test("supplier directory and ledger are normalized, audited and owner-only", async () => {
   const {db,auth}=setup();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:TEST_PASSWORD});
