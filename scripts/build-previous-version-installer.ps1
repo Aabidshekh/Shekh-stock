@@ -10,7 +10,7 @@ $output = [System.IO.Path]::GetFullPath($OutputInstallerPath)
 
 try {
   # Use the earlier CI-verified desktop build, not the current source with only its version label changed.
-  $previousSourceCommit = "3d9785e1445b4dd51442a94614f0b3fc860644de"
+  $previousSourceCommit = "1ca446209cd4b7e53d9ea70fbf7582349105108b"
   git -C $repoRoot worktree add --detach $worktree $previousSourceCommit
   if ($LASTEXITCODE -ne 0) { throw "Could not create isolated previous-version build worktree." }
 
