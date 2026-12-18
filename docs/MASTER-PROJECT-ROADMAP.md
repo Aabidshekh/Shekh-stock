@@ -127,7 +127,7 @@ A module is fully complete for release only when implementation, automated regre
 ### Phase 9 — Commercial offline licensing and release security
 - [x] Offline licensing design documented in `docs/OFFLINE-LICENSING-DESIGN.md`.
 - [x] Standalone Ed25519 verifier prototype and test-only key negative/positive tests added.
-- [ ] **Immediate:** inspect and fix latest verifier CI failure on run `50370079891` (test step failed; Windows installer and later steps were skipped). Do not call verifier CI-green until a full relevant Windows run passes.
+- [x] Standalone licence verifier strict-JSON parser revision passed full Windows CI #1666 / run `50375343347` on code SHA `8cbe3160c773f02d8eef23a78582c09c05c32f76`; production activation remains prototype-only.
 - [ ] Add licence verifier signed test-fixture workflow and persistence.
 - [ ] Add Owner activation/status UI.
 - [ ] Implement privacy-minimized host identity binding and Owner rehost/replacement-PC recovery.
@@ -173,8 +173,8 @@ A module is fully complete for release only when implementation, automated regre
 
 ## Current verified checkpoints
 
-- Latest recorded successful Windows workflow mitigation: CI #1657 / run `50368237286`, commit `5e82c6577b87020b3a763576842fd9bc28b66264`. All 37 steps passed; installer artifact upload was skipped because repository visibility was public.
-- Previous licensing verifier CI run `50370079891` failed only due to a test fixture omission (355/356 passed). Corrected test commit is `29b08079c02884fb597e9a0538c9c06eb53052ed`; latest run #1661 / `50374090423` is currently testing this fix. Verifier remains unverified until full Windows CI is green.
+- Latest successful Windows workflow: CI #1666 / run `50375343347`, code SHA `8cbe3160c773f02d8eef23a78582c09c05c32f76`. All 37 job steps completed; all applicable steps passed, including automated tests, encrypted SQLite/WAL/wrong-key/backup checks, prior-version installer, current installer build, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage. Installer upload was correctly skipped because repository visibility is public; lockfile review artifact upload succeeded.
+- Strict duplicate-JSON-key licence verifier parser integration fix is now **DONE + CI** for this revision. The verifier remains a standalone prototype: no production activation, licence persistence/UI, host-binding enforcement or commercial seat enforcement.
 - `main` last recorded SHA: `5cc743afb1964fdd3efe341bc2e280465e3f3816`; do not change it.
 - Physical acceptance W01–W12: all NOT TESTED.
 - Installer signing: NOT CONFIGURED / unsigned.
@@ -184,11 +184,11 @@ A module is fully complete for release only when implementation, automated regre
 
 ## Next task — exact resume point
 
-1. Poll Windows CI #1666 / run `50375343347`, which targets code SHA `8cbe3160c773f02d8eef23a78582c09c05c32f76`. The duplicate-key parser syntax integration fix is not verified until the full Windows workflow passes.
-2. If it fails, inspect the exact failing step/log, fix only the confirmed issue, add regression coverage, and rerun the full Windows workflow.
-3. If it passes, continue the Phase 9 verifier integration/security review and prepare the activation architecture. Keep commercial enforcement blocked until the owner confirms licence policy and supplies a production signing key through a secure offline process.
-4. In parallel, prepare W01–W12 physical acceptance execution and release prerequisites; do not mark them passed without actual owner hardware/shop evidence.
-5. Continue consolidated batches: parallelize independent audits/tests/docs/release checks, but preserve dependency order and avoid concurrent writes to shared files.
+1. Continue Phase 9 with a deeper standalone verifier security review and signed test-fixture workflow; keep production activation, persistence/UI, host binding and seat enforcement separate until architecture and owner policy are confirmed.
+2. Review the workflow lockfile artifact and dependency audit result; preserve the installer-upload private-repository gate.
+3. Prepare W01–W12 physical acceptance execution. These remain NOT TESTED until the actual Windows PC, LAN, scanner/printer and shop data are exercised.
+4. Resolve owner release actions: make repository private and enable suitable branch protections; manually delete old installer artifact ID `17258302471` from run `50366801692` (or allow expiry 1 Jan 2027); provide a legitimate code-signing certificate and secure CI secrets; decide licence commercial terms.
+5. Continue consolidated batches, update this roadmap and handoff after each meaningful task, and do not modify `main` or the approved Dashboard design.
 
 ## New-chat starter message
 
@@ -259,3 +259,13 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Updated `docs/RELEASE-STATUS-RECONCILIATION.md` to reflect production database encryption, schema v35, current main SHA `5cc743afb1964fdd3efe341bc2e280465e3f3816`, latest verifier code SHA and CI #1666. Documentation commit: `6eb6485abde53df4cf001ef315f560d863c865c7`.
 - Current CI #1666 / `50375343347`: app tests and isolated encrypted SQLite/WAL/wrong-key/backup suite passed; previous-version installer passed; Windows installer build was still in progress at last poll.
 - Do not mark this verifier revision fully verified until installer build, upgrade/reinstall/uninstall, first-run recovery, Electron native SQLite, DPAPI and artifact steps complete.
+
+
+## Verified Windows CI #1666 — licence parser correction (19 December 2026)
+
+- Code commit `8cbe3160c773f02d8eef23a78582c09c05c32f76` fixes the duplicate-key scanner / JSON parser `try/catch` integration.
+- Windows workflow run #1666 / `50375343347` completed with job `155412681879` conclusion `success`.
+- All 37 listed job steps completed. Automated tests, isolated encrypted SQLite/WAL/wrong-key/backup suite, previous-version installer build, Windows installer build, upgrade/reinstall/uninstall smoke test, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage all passed.
+- Lockfile review artifact upload passed. Installer upload was skipped as intended because repository visibility is public; no installer release artifact was published by this run.
+- This verifies the current standalone verifier parser revision and Windows packaging gates on this SHA. It does not establish physical shop acceptance or production commercial activation.
+- Next: deeper verifier security review and signed test-fixture workflow; prepare W01–W12 physical acceptance and resolve owner release prerequisites. `main` and Dashboard remain untouched.
