@@ -223,3 +223,14 @@ Paste this in a new ChatGPT chat:
 - Strict JSON parser production commit remains `0d832673e39a4675245eb48c11737c5c4a32dbd6`; duplicate-key regression tests plus fixture corrections are in subsequent commits.
 - Latest Windows CI #1665 / run `50374692000` targets exact test commit `ac9acc3595df1cb413c564d05d352ec029958c69` and is queued. Older overlapping runs #1662–#1664 may still be active; do not use them as verification for the latest SHA.
 - Next: poll #1665; inspect automated test output and complete all remaining Windows installer gates before marking this verifier revision verified.
+
+
+## Execution approach — consolidated completion batches (19 December 2026)
+
+Owner requested that remaining work be completed in consolidated batches rather than pausing after every small item. Apply this approach:
+- Run independent code audits, regression tests, documentation, security checks, and release checks in parallel where safe.
+- Keep dependency order for changes that affect shared files, database migrations, startup, licensing, or packaging; never race writes to the same file.
+- Each logical batch must still have a clear commit, targeted tests, full Windows CI evidence, and roadmap/handoff checkpoint.
+- Do not claim project completion while physical shop acceptance W01–W12, code signing, or owner-dependent commercial licensing decisions remain open.
+- Current external/owner dependencies: private-repository decision and deletion/expiry of old public installer artifact; legitimate Windows code-signing certificate/secrets; licence commercial policy choices (perpetual/subscription, client seats and whether host counts, replacement-PC allowance, offline grace/expiry, future paid module entitlements); actual shop hardware for W01–W12.
+- Dashboard approved design and `main` remain protected from changes.
