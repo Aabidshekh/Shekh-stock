@@ -8,8 +8,12 @@ const {
   createLicenceActivationStore,
   deriveHostBinding
 } = require("../electron/security/licence-activation-store.cjs");
-const { createLicenceVerifier, canonicalize, PRODUCT_ID, LICENCE_SCHEMA_VERSION } =
-  require("../electron/security/licence-verifier.cjs");
+const {
+  createLicenceVerifier,
+  canonicalize,
+  PRODUCT_ID,
+  LICENCE_SCHEMA_VERSION
+} = require("../electron/security/licence-verifier.cjs");
 
 const NOW = Date.UTC(2026, 11, 19, 12, 0, 0);
 const pair = crypto.generateKeyPairSync("ed25519");
@@ -48,7 +52,9 @@ function fakeSafeStorage() {
       const tag = value.subarray(12, 28);
       const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
       decipher.setAuthTag(tag);
-      return { result: Buffer.concat([decipher.update(value.subarray(28)), decipher.final()]).toString("utf8") };
+      return {
+        result: Buffer.concat([decipher.update(value.subarray(28)), decipher.final()]).toString("utf8")
+      };
     }
   };
 }
@@ -57,28 +63,51 @@ async function fixture(options = {}) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-licence-store-"));
   const safeStorage = options.safeStorage || fakeSafeStorage();
   const verifier = createLicenceVerifier({ publicKeyPem, now: () => NOW });
+  const identityFilePath = path.join(directory, "security", "installation-identity.json");
+  const activationFilePath = path.join(directory, "security", "activation.json");
   const store = createLicenceActivationStore({
     safeStorage,
     verifier,
-    identityFilePath: path.join(directory, "security", "installation-identity.json"),
-    activationFilePath: path.join(directory, "security", "activation.json"),
+    identityFilePath,
+    activationFilePath,
     randomBytes: options.randomBytes,
     fileSystem: options.fileSystem
   });
-  return { directory, safeStorage, store, verifier, cleanup: () => fs.rm(directory, { recursive: true, force: true }) };
+  return {
+    directory, safeStorage, store, verifier, identityFilePath, activationFilePath,
+    cleanup: () => fs.rm(directory, { recursive: true, force: true })
+  };
 }
 
-test("installation identity is random, DPAPI-protected and stable across store instances", async () => {
+async function writeIdentity(f, secret) {
+  const encrypted = await f.safeStorage.encryptStringAsync(secret.toString("base64"));
+  await fs.mkdir(path.dirname(f.identityFilePath), { recursive: true });
+  await fs.writeFile(f.identityFilePath, JSON.stringify({
+    version: 1,
+    encryptedSecret: encrypted.toString("base64")
+  }));
+}
+
+test("installation identity is DPAPI-protected and stable across store instances", async () => {
   const f = await fixture();
   try {
-    const first = await f.store.importEnvelope(makeEnvelope("ss1:" + "a".repeat(64)));
-    assert.equal(first.state, "host-mismatch");
-    const identityPath = path.join(f.directory, "security", "installation-identity.json");
-    const record = JSON.parse(await fs.readFile(identityPath, "utf8"));
+    const imported = await f.store.importEnvelope(makeEnvelope(null, { hostBinding: null }));
+    assert.equal(imported.state, "valid");
+    const record = JSON.parse(await fs.readFile(f.identityFilePath, "utf8"));
     assert.equal(record.version, 1);
     assert.equal(typeof record.encryptedSecret, "string");
-    assert.equal(JSON.stringify(record).includes("-----BEGIN"), false);\n    const reopened = createLicenceActivationStore({\n      safeStorage: f.safeStorage,\n      verifier: f.verifier,\n      identityFilePath: identityPath,\n      activationFilePath: path.join(f.directory, "security", "activation.json")\n    });\n    assert.equal((await reopened.getStatus()).state, "valid");
-  } finally { await f.cleanup(); }
+    assert.equal(JSON.stringify(record).includes("-----BEGIN"), false);
+
+    const reopened = createLicenceActivationStore({
+      safeStorage: f.safeStorage,
+      verifier: f.verifier,
+      identityFilePath: f.identityFilePath,
+      activationFilePath: f.activationFilePath
+    });
+    assert.equal((await reopened.getStatus()).state, "valid");
+  } finally {
+    await f.cleanup();
+  }
 });
 
 test("host binding is deterministic for one protected identity and opaque", () => {
@@ -89,17 +118,12 @@ test("host binding is deterministic for one protected identity and opaque", () =
   assert.notEqual(first, deriveHostBinding(Buffer.alloc(32, 8)));
 });
 
-test("valid activation imports and status returns only the approved summary allowlist", async () => {
+test("valid host-bound activation exposes only the approved status summary", async () => {
   const f = await fixture();
   try {
-    // Create a valid binding by reading the generated protected identity through the store.
-    const identityPath = path.join(f.directory, "security", "installation-identity.json");
     const secret = crypto.randomBytes(32);
-    const encrypted = await f.safeStorage.encryptStringAsync(secret.toString("base64"));
-    await fs.mkdir(path.dirname(identityPath), { recursive: true });
-    await fs.writeFile(identityPath, JSON.stringify({ version: 1, encryptedSecret: encrypted.toString("base64") }));
-    const binding = deriveHostBinding(secret);
-    const imported = await f.store.importEnvelope(makeEnvelope(binding));
+    await writeIdentity(f, secret);
+    const imported = await f.store.importEnvelope(makeEnvelope(deriveHostBinding(secret)));
     assert.deepEqual(imported, {
       state: "valid",
       edition: "standard",
@@ -112,36 +136,49 @@ test("valid activation imports and status returns only the approved summary allo
     assert.deepEqual(status, imported);
     assert.equal(Object.hasOwn(status, "customerRef"), false);
     assert.equal(Object.hasOwn(status, "licenceId"), false);
-  } finally { await f.cleanup(); }
+  } finally {
+    await f.cleanup();
+  }
 });
 
 test("invalid replacement does not overwrite an existing valid activation", async () => {
   const f = await fixture();
   try {
     const secret = crypto.randomBytes(32);
-    const identityPath = path.join(f.directory, "security", "installation-identity.json");
-    const encrypted = await f.safeStorage.encryptStringAsync(secret.toString("base64"));
-    await fs.mkdir(path.dirname(identityPath), { recursive: true });
-    await fs.writeFile(identityPath, JSON.stringify({ version: 1, encryptedSecret: encrypted.toString("base64") }));
+    await writeIdentity(f, secret);
     const valid = makeEnvelope(deriveHostBinding(secret));
     await f.store.importEnvelope(valid);
-    const activationPath = path.join(f.directory, "security", "activation.json");
-    const before = await fs.readFile(activationPath, "utf8");
-    const tampered = JSON.parse(makeEnvelope(deriveHostBinding(secret)));\n    tampered.payload.edition = "tampered";\n    await assert.rejects(f.store.importEnvelope(JSON.stringify(tampered)), /signature verification failed/);
-    assert.equal(await fs.readFile(activationPath, "utf8"), before);
-  } finally { await f.cleanup(); }
+    const before = await fs.readFile(f.activationFilePath, "utf8");
+
+    const tampered = JSON.parse(makeEnvelope(deriveHostBinding(secret)));
+    tampered.payload.edition = "tampered";
+    await assert.rejects(
+      f.store.importEnvelope(JSON.stringify(tampered)),
+      /signature verification failed/
+    );
+    assert.equal(await fs.readFile(f.activationFilePath, "utf8"), before);
+  } finally {
+    await f.cleanup();
+  }
 });
 
 test("missing installation identity with existing activation requires rehost and is never regenerated", async () => {
   const f = await fixture();
   try {
-    const activationPath = path.join(f.directory, "security", "activation.json");
-    await fs.mkdir(path.dirname(activationPath), { recursive: true });
-    await fs.writeFile(activationPath, JSON.stringify({ version: 1, envelope: makeEnvelope(null, { hostBinding: null }) }));
+    await fs.mkdir(path.dirname(f.activationFilePath), { recursive: true });
+    await fs.writeFile(f.activationFilePath, JSON.stringify({
+      version: 1,
+      envelope: makeEnvelope(null, { hostBinding: null })
+    }));
     assert.equal((await f.store.getStatus()).state, "rehost-required");
-    await assert.rejects(f.store.importEnvelope(makeEnvelope(null, { hostBinding: null })), /identity is missing/);
-    await assert.rejects(fs.access(path.join(f.directory, "security", "installation-identity.json")));
-  } finally { await f.cleanup(); }
+    await assert.rejects(
+      f.store.importEnvelope(makeEnvelope(null, { hostBinding: null })),
+      /identity is missing/
+    );
+    await assert.rejects(fs.access(f.identityFilePath));
+  } finally {
+    await f.cleanup();
+  }
 });
 
 test("unavailable DPAPI and corrupted identity never fall back to plaintext or regenerate", async () => {
@@ -150,49 +187,72 @@ test("unavailable DPAPI and corrupted identity never fall back to plaintext or r
   const f = await fixture({ safeStorage: unavailable });
   try {
     assert.equal((await f.store.getStatus()).state, "not-installed");
-    await assert.rejects(f.store.importEnvelope(makeEnvelope(null, { hostBinding: null })), /secure storage is unavailable/);
-    const identityPath = path.join(f.directory, "security", "installation-identity.json");
-    await fs.mkdir(path.dirname(identityPath), { recursive: true });
-    await fs.writeFile(identityPath, "{broken");
-    const available = fixture;
-    assert.equal(typeof available, "function");
-  } finally { await f.cleanup(); }
+    await assert.rejects(
+      f.store.importEnvelope(makeEnvelope(null, { hostBinding: null })),
+      /secure storage is unavailable/
+    );
+  } finally {
+    await f.cleanup();
+  }
+
+  const damaged = await fixture();
+  try {
+    await fs.mkdir(path.dirname(damaged.identityFilePath), { recursive: true });
+    await fs.writeFile(damaged.identityFilePath, "{broken");
+    await fs.writeFile(damaged.activationFilePath, JSON.stringify({
+      version: 1,
+      envelope: makeEnvelope(null, { hostBinding: null })
+    }));
+    assert.equal((await damaged.store.getStatus()).state, "storage-corrupt");
+    await assert.rejects(
+      damaged.store.importEnvelope(makeEnvelope(null, { hostBinding: null })),
+      /corrupt/
+    );
+    assert.equal(await fs.readFile(damaged.identityFilePath, "utf8"), "{broken");
+  } finally {
+    await damaged.cleanup();
+  }
 });
 
 test("missing activation reports not-installed without creating host identity", async () => {
   const f = await fixture();
   try {
-    assert.deepEqual(await f.store.getStatus(), { state: "not-installed", reasonCode: null });
-    await assert.rejects(fs.access(path.join(f.directory, "security", "installation-identity.json")));
-  } finally { await f.cleanup(); }
+    assert.deepEqual(await f.store.getStatus(), {
+      state: "not-installed",
+      reasonCode: null
+    });
+    await assert.rejects(fs.access(f.identityFilePath));
+  } finally {
+    await f.cleanup();
+  }
 });
 
-test("corrupt activation record is reported as invalid-file without changing business data", async () => {
+test("corrupt activation record is reported as invalid-file and preserved", async () => {
   const f = await fixture();
   try {
-    const activationPath = path.join(f.directory, "security", "activation.json");
-    await fs.mkdir(path.dirname(activationPath), { recursive: true });
-    await fs.writeFile(activationPath, "{broken");
+    await fs.mkdir(path.dirname(f.activationFilePath), { recursive: true });
+    await fs.writeFile(f.activationFilePath, "{broken");
     assert.deepEqual(await f.store.getStatus(), {
       state: "invalid-file",
       reasonCode: "activation-record-unreadable"
     });
-    assert.equal(await fs.readFile(activationPath, "utf8"), "{broken");
-  } finally { await f.cleanup(); }
+    assert.equal(await fs.readFile(f.activationFilePath, "utf8"), "{broken");
+  } finally {
+    await f.cleanup();
+  }
 });
 
 test("failed persisted re-verification restores the previous activation record", async () => {
   const f = await fixture();
   try {
     const secret = crypto.randomBytes(32);
-    const identityPath = path.join(f.directory, "security", "installation-identity.json");
-    const encrypted = await f.safeStorage.encryptStringAsync(secret.toString("base64"));
-    await fs.mkdir(path.dirname(identityPath), { recursive: true });
-    await fs.writeFile(identityPath, JSON.stringify({ version: 1, encryptedSecret: encrypted.toString("base64") }));
-    const activationPath = path.join(f.directory, "security", "activation.json");
-    const previousEnvelope = makeEnvelope(deriveHostBinding(secret), { licenceId: "licence-old-0001" });
+    await writeIdentity(f, secret);
+    const previousEnvelope = makeEnvelope(deriveHostBinding(secret), {
+      licenceId: "licence-old-0001"
+    });
     await f.store.importEnvelope(previousEnvelope);
-    const previousRecord = await fs.readFile(activationPath, "utf8");
+    const previousRecord = await fs.readFile(f.activationFilePath, "utf8");
+
     let calls = 0;
     const failingVerifier = {
       verify(serialized, options) {
@@ -204,27 +264,35 @@ test("failed persisted re-verification restores the previous activation record",
     const store = createLicenceActivationStore({
       safeStorage: f.safeStorage,
       verifier: failingVerifier,
-      identityFilePath: identityPath,
-      activationFilePath: activationPath
+      identityFilePath: f.identityFilePath,
+      activationFilePath: f.activationFilePath
     });
     await assert.rejects(
-      store.importEnvelope(makeEnvelope(deriveHostBinding(secret), { licenceId: "licence-new-0001" })),
+      store.importEnvelope(makeEnvelope(deriveHostBinding(secret), {
+        licenceId: "licence-new-0001"
+      })),
       /Previous activation was preserved/
     );
-    assert.equal(await fs.readFile(activationPath, "utf8"), previousRecord);
-  } finally { await f.cleanup(); }
+    assert.equal(await fs.readFile(f.activationFilePath, "utf8"), previousRecord);
+  } finally {
+    await f.cleanup();
+  }
 });
 
 test("duplicate JSON keys in protected local records are rejected", async () => {
   const f = await fixture();
   try {
-    const activationPath = path.join(f.directory, "security", "activation.json");
-    const identityPath = path.join(f.directory, "security", "installation-identity.json");
-    await fs.mkdir(path.dirname(identityPath), { recursive: true });
-    await fs.writeFile(activationPath, '{"version":1,"version":1,"envelope":"{}"}');
+    await fs.mkdir(path.dirname(f.identityFilePath), { recursive: true });
+    await fs.writeFile(f.activationFilePath, '{"version":1,"version":1,"envelope":"{}"}');
     assert.equal((await f.store.getStatus()).state, "invalid-file");
-    await fs.writeFile(activationPath, JSON.stringify({ version: 1, envelope: makeEnvelope(null, { hostBinding: null }) }));
-    await fs.writeFile(identityPath, '{"version":1,"version":1,"encryptedSecret":"AAAA"}');
+
+    await fs.writeFile(f.activationFilePath, JSON.stringify({
+      version: 1,
+      envelope: makeEnvelope(null, { hostBinding: null })
+    }));
+    await fs.writeFile(f.identityFilePath, '{"version":1,"version":1,"encryptedSecret":"AAAA"}');
     assert.equal((await f.store.getStatus()).state, "storage-corrupt");
-  } finally { await f.cleanup(); }
+  } finally {
+    await f.cleanup();
+  }
 });
