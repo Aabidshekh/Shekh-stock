@@ -234,3 +234,11 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 - Code commit `30a02da4feae6c8de6e798387831f571f046b623`; test commits `be85baa52f72fd5590f3eaf31f076a6e64e1260a` and `cd69383093ac9f31a18e1733dec1b2d158ebd9f1`.
 - Windows CI runs for the prototype commits are still in progress at this checkpoint; do not claim the verifier is CI-verified until a run on the latest code SHA passes the full Windows workflow.
 - Next: verify latest CI, then continue a code review of licence parsing and design a signed-fixture workflow. Host persistence/UI and commercial seat enforcement remain future steps after owner policy confirmation.
+
+
+## Latest continuation checkpoint — licence verifier CI fixture fix (19 December 2026)
+
+- Previous CI #1658 / run `50370079891` failed only one of 356 tests (355 passed): invalid-seat test cases omitted the expected host binding. The verifier correctly stopped at host mismatch before seat validation.
+- Fixed the two seat-limit test calls to supply the matching host binding; no production code changed. Commit: `29b08079c02884fb597e9a0538c9c06eb53052ed`.
+- New Windows CI #1661 / run `50374090423` on that exact SHA is in progress; job `155408333280`. Poll it before proceeding.
+- After CI green, review strict envelope parsing (including duplicate JSON key handling) and add focused regression tests. Verifier remains prototype-only; not integrated as production activation.
