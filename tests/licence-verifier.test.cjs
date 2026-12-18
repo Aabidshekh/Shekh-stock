@@ -111,7 +111,7 @@ test("rejects wrong host, invalid dates, expiry, seat counts and feature lists",
   assert.throws(() => verifier(() => NOW + 1).verify(signedEnvelope(claims({ expiresAtMs: NOW }))), /has expired/);
   assert.throws(() => verifier().verify(signedEnvelope(claims({ maxClientSeats: 0 })), { expectedHostBinding: "host-binding-test-000001" }), /seat limit is invalid/);
   assert.throws(() => verifier().verify(signedEnvelope(claims({ maxClientSeats: 101 })), { expectedHostBinding: "host-binding-test-000001" }), /seat limit is invalid/);
-  assert.throws(() => verifier().verify(signedEnvelope(claims({ features: ["reports", "reports"] }))), /feature entitlements are invalid/);
+  assert.throws(() => verifier().verify(signedEnvelope(claims({ features: ["reports", "reports"] })), { expectedHostBinding: "host-binding-test-000001" }), /feature entitlements are invalid/);
 });
 
 test("rejects invalid key types and missing trusted public key", () => {
