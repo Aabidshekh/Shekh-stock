@@ -11,7 +11,6 @@ Add-Type -AssemblyName System.Windows.Forms
 $exe = (Resolve-Path $AppExecutable).Path
 $root = Join-Path $env:RUNNER_TEMP ("shekh-stock-first-run-" + [guid]::NewGuid().ToString("N"))
 $appData = Join-Path $root "appdata"
-$userData = Join-Path $appData "Shekh Stock"
 $recoveryFile = Join-Path $root "owner-recovery-code.txt"
 $originalAppData = $env:APPDATA
 $process = $null
@@ -135,14 +134,23 @@ try {
   $code = $null
   Invoke-DialogButton $recoveryDialog "I have saved the recovery code"
 
-  $encryptedDb = Join-Path $userData "shekh-stock.encrypted.sqlite"
+  # Resolve Electron's actual userData folder instead of assuming its name.
+  $encryptedDb = $null
+  $deadline = (Get-Date).AddSeconds(45)
+  while ((Get-Date) -lt $deadline -and -not $encryptedDb) {
+    $match = Get-ChildItem -LiteralPath $root -Filter "shekh-stock.encrypted.sqlite" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($match) { $encryptedDb = $match.FullName; break }
+    if ($process.HasExited) { throw "App exited during first-run database setup." }
+    Start-Sleep -Milliseconds 300
+  }
+  if (-not $encryptedDb) { throw "First-run encrypted database was not created under the isolated profile." }
+  $userData = Split-Path -Parent $encryptedDb
   $keyFile = Join-Path $userData "security\database-key.json"
   $recoveryRecord = Join-Path $userData "security\database-key-recovery.json"
   $confirmation = Join-Path $userData "security\recovery-code-confirmed.json"
   $deadline = (Get-Date).AddSeconds(45)
   while ((Get-Date) -lt $deadline -and
-      (-not (Test-Path $encryptedDb) -or -not (Test-Path $keyFile) -or
-       -not (Test-Path $recoveryRecord) -or -not (Test-Path $confirmation))) {
+      (-not (Test-Path $keyFile) -or -not (Test-Path $recoveryRecord) -or -not (Test-Path $confirmation))) {
     if ($process.HasExited) { throw "App exited during first-run database setup." }
     Start-Sleep -Milliseconds 300
   }
