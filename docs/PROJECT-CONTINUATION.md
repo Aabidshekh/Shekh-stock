@@ -1,6 +1,6 @@
 # Shekh Stock — Project Continuation Checkpoint
 
-Last updated: 2026-12-18
+Last updated: 2026-12-18 (commercial licensing status reconciled)
 
 ## How to resume in a new ChatGPT chat
 
@@ -72,7 +72,7 @@ Known release caveats:
 1. Continue the current-release all-features audit: inspect every page, action, calculation, role boundary, import/export, backup/restore, and business workflow against the recorded requirements. Add every discovered gap to a durable task register before fixing it.
 2. P5-03 fresh all-pages visual audit is DONE — VERIFIED: browser run #393 (`50336319569`) passed; 20 page screenshots were captured in artifact `17244077843` and manually reviewed. Navigation was checked across 23 sections; page headings were within expected top offsets and no browser runtime errors were reported. Dashboard was visually reviewed but its approved design was not altered.
 3. P5-04 visual-audit follow-up is DONE — VERIFIED: commit `9d513e5b44bf543f5d9209dcc18c4af51be2a6f1` updates `.github/workflows/ui-check.yml` to use real sidebar clicks for screenshots, ensuring the highlighted navigation item matches the captured page. Browser run #393 passed all steps. No product UI defect was confirmed by this visual pass; screenshot-fixture state is sample data only.
-4. P5-05 public demo verification is BLOCKED, not complete: GitHub repository metadata reports Pages enabled (`has_pages=true`), but no homepage URL or `gh-pages` branch is exposed; the candidate `https://aabidshekh.github.io/Shekh-stock/` and its `demo.html` could not be independently opened with the available web access. Do not claim it works. Obtain owner approval before configuring or publishing a separate public sample-only demo, or verify the existing deployment when direct access is available.
+4. P5-05 is re-scoped to **Private Demo & Commercial Release Verification** per the owner's already-approved commercial model. Public publishing is NOT intended; do not configure GitHub Pages or publish a public demo/source/installer. The local browser demo already exists (demo.html + demo-mode.js) with a dedicated sample-data storage namespace; verify its isolation and prepare controlled private demo delivery. Commercial licensing/activation is an approved requirement but is not implemented in the current code tree (no license/activation/device-limit module found in the recursive branch inventory). Track it as current-release work, not a new owner decision.
 5. Keep the installer unsigned until a trusted code-signing certificate is configured and verified. W01–W12 physical acceptance still requires owner hardware/actions. Preserve Dashboard/theme; keep all work on `desktop-foundation`; do not merge/rebase/modify `main` without explicit owner approval.
 
 ## Owner acceptance still pending
@@ -146,20 +146,23 @@ This section is the mandatory handoff procedure for every new chat. The chat tra
 | P5-02 | Final Windows installer CI verification | DONE — VERIFIED | Windows workflow #1579, run ID `50332176931`; 335/335 app tests, 29/29 isolated encryption tests, npm audit 0 vulnerabilities, installer upgrade/reinstall/uninstall, native module and DPAPI checks passed. Installer artifact ID `17242961517`; installer remains unsigned. |
 | P5-03 | Fresh all-pages visual audit | DONE — VERIFIED | Browser run #393 (`50336319569`) passed; artifact `17244077843` contains 20 screenshots manually reviewed; navigation checked across 23 sections; heading geometry within expected bounds; no browser runtime errors. Dashboard design unchanged. |
 | P5-04 | Fix UI/interaction issues found by fresh visual audit | DONE — VERIFIED | Fixed the screenshot harness so it clicks the actual sidebar button before each capture; commit `9d513e5b44bf543f5d9209dcc18c4af51be2a6f1`; browser run #393 passed and artifact `17244077843` confirms correct active navigation on captured pages. No confirmed product UI defect from this pass. |
-| P5-05 | Verify public demo/testing link | BLOCKED | GitHub repo metadata reports Pages enabled (`has_pages=true`), but no homepage URL or `gh-pages` branch is exposed; the candidate Pages URL and `/demo.html` could not be independently opened with available web access. Do not claim a working URL. Needs owner approval to configure a separate public sample-only demo, or direct live verification access. |
+| P5-05 | Private Demo & Commercial Release Verification (no public publishing) | IN PROGRESS | Local sample-only browser demo exists (demo.html, demo-mode.js, tests/demo-mode.test.cjs) and README documents isolated shekh-stock-demo-v1: storage. Verify tests/isolation and controlled private delivery. Public Pages/source/installer publishing is not intended. License/activation implementation is absent from current tree and remains a required software task. |
 
-**Gate:** P5-03 and P5-04 are verified complete. P5-05 remains blocked; do not start the next development phase until it is resolved. The current-release all-features audit may continue, and every finding must be tracked without losing the blocker.
+**Gate:** P5-03 and P5-04 are verified complete. P5-05 is now an in-progress private commercial release task; it is not blocked on a public URL because public publishing is not intended. Continue the current-release all-features audit and resolve commercial release tasks before moving to Android/Repairing Workspace/iPhone.
 
 ### Other known open release gates — keep separate from the five tasks above
 
 - Owner physical acceptance W01–W12 in `docs/OWNER-WINDOWS-ACCEPTANCE.md`: fresh real-PC install/first owner; offline restart persistence; recovery-code handling; encrypted backup to a physically separate disk; restore drill; replacement Windows profile/PC recovery; two-shop staff isolation; stock/accounting reconciliation; GST invoice/accountant checks; physical two-PC private-LAN host/client acceptance; physical scanner and both label sizes; backup retention/failure behavior.
 - Installer code signing: blocked until owner supplies a trusted signing certificate and configures GitHub Actions secrets `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD`. Never ask for the PFX or password in chat.
+- Commercial licensing (approved earlier; do not re-ask owner to decide): lifetime license; multi-shop license with shop/device limits; signed hardware-bound license; offline activation through request file + activation file; PC replacement/transfer or block policy; digital-signature validation and tamper checks; private signing key must never ship inside the customer app. Current branch tree has no license/activation/entitlement module, so implementation and tests remain pending.
+- Controlled demo/distribution (approved earlier): no public source-code or installer/demo download. Demo must use sample-only isolated data and be shared privately under owner control. Existing browser demo is not proof of a production customer-facing distribution flow.
+- Customer update delivery and per-customer license validation must be audited/implemented alongside licensing; do not assume GitHub Actions installer artifacts are a commercial distribution mechanism.
 - Production approval: do not use live business data until the release gates in the owner acceptance document are passed. A CI pass is not real-PC acceptance.
 - Future phases (Android app, Repairing Workspace, iPhone, multi-business profiles) remain future scope and must not cause current pending work to be forgotten.
 
 ### Exact next action at this checkpoint
 
-Resume P5-03: inspect the current `desktop-foundation` UI page/route inventory and browser workflow, produce a complete page coverage list, then capture and manually inspect current screenshots. Record every finding before implementing P5-04. In parallel or immediately after, verify public demo hosting for P5-05. Do not begin a future module.
+Continue the current-release all-features audit from the existing page/module inventory. First audit local demo isolation and its tests; then create the commercial licensing/activation task breakdown against the owner's pre-approved lifetime, hardware-bound, offline activation model. Do not publish publicly and do not begin a future module.
 
 ### Required compact handoff format for every future chat
 
@@ -174,13 +177,50 @@ Resume P5-03: inspect the current `desktop-foundation` UI page/route inventory a
 If the full task inventory is uncertain, do not guess that the project is complete. Reconcile this checkpoint against the roadmap, acceptance checklist, audit/release docs, open CI failures, and current branch before declaring any phase complete.
 
 
+## Commercial licensing, private demo and distribution — approved requirements/status (18 December 2026)
+
+These are previously agreed owner requirements, not new decisions. Do not ask the owner to decide them again.
+
+### Approved commercial model
+- Commercial Windows desktop software; do not publicly publish source code, installer, or demo.
+- Lifetime license model.
+- Multi-shop licensing with defined shop/device limits.
+- Hardware-bound, digitally signed license.
+- Offline activation using a generated activation-request file and an owner-issued activation-response file.
+- Device/PC limit enforcement; PC replacement must follow the approved transfer/replacement or block policy.
+- License signature verification and tamper resistance. The private signing key must remain outside the customer application and outside the public repository.
+- Controlled private demo using sample data only; demo storage must be isolated from real shop/customer data.
+- Customer-specific authorized updates/distribution; do not treat a public Actions artifact or public Pages URL as the customer release channel.
+
+### Current code audit (branch: desktop-foundation)
+- Present: local browser demo entry (demo.html), demo mode (demo-mode.js), and tests/demo-mode.test.cjs; README documents the separate shekh-stock-demo-v1: storage namespace. These prove a local sample demo exists, not that a private customer distribution flow is complete.
+- Present: Windows NSIS installer build and CI artifacts. These are build outputs, not a licensing/activation system.
+- Present: database encryption/DPAPI, owner/staff authentication, and private-LAN device pairing credentials. These security/device-pairing features do not constitute commercial license activation.
+- Not found in the recursive desktop-foundation source tree as of this audit: license/activation/entitlement modules, signed license issue/verify flow, offline request/response file workflow, commercial device/shop seat enforcement, PC replacement transfer workflow, or license-specific tamper tests.
+- Installer code signing is separately BLOCKED pending the owner's trusted Windows code-signing certificate and CI secrets, as recorded in docs/RELEASE-SIGNING.md. Windows Authenticode signing and commercial license signing are different systems and must not be conflated.
+- Repository visibility must be checked separately; package.json private=true does not make the GitHub repository private. Do not change repository visibility without explicit owner approval.
+
+### Required implementation tasks
+1. Specify and implement the offline license request/response format and signed license payload.
+2. Implement license verification in the trusted Electron main process; bind license to a stable, privacy-conscious device identity with a documented hardware-change tolerance/recovery path.
+3. Enforce shop/device entitlements in backend services, not just renderer controls.
+4. Implement owner-side license issuance/signing outside the distributed app; keep private signing key out of the repo, installer and customer PC.
+5. Implement PC replacement/deactivation/transfer and lost-device recovery policy.
+6. Add tamper, invalid-signature, expired/unsupported-version, cloned-install, device-limit, shop-limit, offline-startup, and recovery tests.
+7. Verify demo sample data cannot access production database, storage namespace, LAN host, or real customer records; prepare a controlled private demo delivery method.
+8. Define private installer/update delivery and verify that each customer receives only authorized builds.
+9. Keep Windows Authenticode certificate/signing verification as its own release gate.
+
+Status: **Requirements already approved; implementation NOT STARTED / NOT FOUND in current source audit.** These tasks belong to current commercial release readiness and must be included in the all-features audit register.
+
+---
 ## 18 December 2026 — fresh visual audit and screenshot harness correction
 
 - Current branch before this update: `9d513e5b44bf543f5d9209dcc18c4af51be2a6f1` on `desktop-foundation`; live `main` remains `b056b4bbe3698c52d307ffaa99c03b58cede0cdc`.
 - Browser run #393 (`50336319569`) completed successfully on `desktop-foundation`; screenshot artifact `17244077843` contains 20 page captures. Browser workflow confirmed navigation across 23 sections, no runtime errors, and heading offsets from 98–126 px.
 - Manual visual review found the prior screenshots were misleading because the harness called `show()` directly and left a stale sidebar selection. The harness now clicks each real sidebar item before capture; the new artifact confirms the active navigation item matches the visible page. This was a test-capture issue, not a confirmed end-user navigation bug.
 - Dashboard was reviewed and left unchanged. Visual review is not a substitute for functional business-flow tests or owner hardware acceptance.
-- P5-05 remains blocked: GitHub reports Pages enabled but the public URL cannot be independently opened/verified with available access. No public URL is being represented as working.
+- Historical note: the earlier P5-05 public URL verification was superseded by the owner's clarification that Shekh Stock is commercial software and must not be published publicly. P5-05 is now Private Demo & Commercial Release Verification; no public URL is required or intended.
 
 
 - 2026-12-18: Fresh visual audit completed and screenshot harness corrected. `.github/workflows/ui-check.yml` commit `9d513e5b44bf543f5d9209dcc18c4af51be2a6f1`; browser run #393 (`50336319569`) passed and uploaded 20 screenshots (artifact `17244077843`). Manually reviewed screenshots; active sidebar selection now matches each captured page. Updated `docs/OWNER-WINDOWS-ACCEPTANCE.md` in commit `00969e5a0f31b3c006e1334aed61a7f5cc336997` to remove stale in-progress Windows CI statements and record visual evidence. `main` remains unchanged.
