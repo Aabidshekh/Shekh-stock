@@ -182,3 +182,5 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Code/test commits: service 23deea26653a1a9cc7834692e32586224f3c2ec9; migration 3d1a2664f0a815a291f1633a623fb00ccd90684a; database migration registration a78d86e643004f10c79be56be9da30c32e51e738; regression test 8e093e3ff60121ec279b447be531ac2be8c93c56.
 - Windows CI runs for sequential commits are in progress/queued; latest test SHA 8e093e3ff60121ec279b447be531ac2be8c93c56 run 50347990382 is queued. Do not mark verified until latest Windows CI completes successfully.
 - Code is committed on desktop-foundation; main untouched. No Dashboard redesign. Next: inspect CI result/logs, then continue supplier-return tax and duplicate-line transaction invariants.
+
+- Follow-up fixture correction: the focused in-memory test fixture now applies migration 033 before exercising the new column. Commit b7ea7b623d1e9a9e822363ff758b9144051e1e0f. Earlier CI run 50347990382 targets the immediately prior test SHA and is still in progress; await the workflow triggered by the fixture-correction commit for final verification.
