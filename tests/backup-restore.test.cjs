@@ -127,6 +127,74 @@ test("automatic backup filenames follow the Asia/Kolkata calendar day",async()=>
  await fs.rm(root,{recursive:true,force:true});
 });
 
+
+test("automatic backup failure removes partial files and never publishes an unverified snapshot",async()=>{
+ const root=await temp(),backupDir=path.join(root,"backups");
+ const service=createAutomaticBackupService({
+  database:{backup:async filePath=>fs.writeFile(filePath,"broken snapshot")},
+  backupDirectory:backupDir,
+  clock:()=>new Date("2026-12-18T06:00:00.000Z"),
+  verifyBackup:async()=>false
+ });
+ await assert.rejects(service.runIfDue(),/integrity verification/i);
+ const names=await fs.readdir(backupDir);
+ assert.deepEqual(names,[]);
+ const status=await service.getStatus();
+ assert.equal(status.latestBackup,null);
+ assert.match(status.lastError,/integrity verification/i);
+ await fs.rm(root,{recursive:true,force:true});
+});
+
+test("automatic backup quarantines a corrupt same-day snapshot before publishing a verified replacement",async()=>{
+ const root=await temp(),backupDir=path.join(root,"backups");
+ await fs.mkdir(backupDir);
+ const today=path.join(backupDir,"automatic-2026-12-18.sqlite");
+ await fs.writeFile(today,"corrupt snapshot");
+ const service=createAutomaticBackupService({
+  database:{backup:async filePath=>fs.writeFile(filePath,"verified snapshot")},
+  backupDirectory:backupDir,
+  clock:()=>new Date("2026-12-18T06:00:00.000Z"),
+  verifyBackup:async filePath=>(await fs.readFile(filePath,"utf8"))==="verified snapshot"
+ });
+ const result=await service.runIfDue();
+ assert.equal(result.skipped,false);
+ assert.equal(await fs.readFile(today,"utf8"),"verified snapshot");
+ const names=await fs.readdir(backupDir);
+ assert.equal(names.filter(name=>name.includes(".corrupt-")).length,1);
+ assert.equal(names.filter(name=>name==="automatic-2026-12-18.sqlite").length,1);
+ await fs.rm(root,{recursive:true,force:true});
+});
+
+test("automatic backup retains older snapshots when Windows directory flush is unsupported",async()=>{
+ const root=await temp(),backupDir=path.join(root,"backups");
+ await fs.mkdir(backupDir);
+ const older=path.join(backupDir,"automatic-2026-12-01.sqlite");
+ await fs.writeFile(older,"older verified snapshot");
+ const injectedFs={...fs,open:async(filePath,...args)=>{
+  if(path.resolve(String(filePath))===path.resolve(backupDir)){
+   const error=new Error("Directory handle flush is unsupported");
+   error.code="EINVAL";
+   throw error;
+  }
+  return fs.open(filePath,...args);
+ }};
+ const service=createAutomaticBackupService({
+  database:{backup:async filePath=>fs.writeFile(filePath,"new verified snapshot")},
+  backupDirectory:backupDir,
+  retentionDays:1,
+  fileSystem:injectedFs,
+  clock:()=>new Date("2026-12-18T06:00:00.000Z"),
+  verifyBackup:async()=>true
+ });
+ const result=await service.runIfDue();
+ assert.match(result.durabilityWarning,/power-loss durability/i);
+ assert.equal(await fs.readFile(older,"utf8"),"older verified snapshot");
+ assert.equal(await fs.readFile(path.join(backupDir,"automatic-2026-12-18.sqlite"),"utf8"),"new verified snapshot");
+ assert.equal(result.retained,2);
+ await fs.rm(root,{recursive:true,force:true});
+});
+
+
 test("startup cleanup removes only interrupted encrypted backup temporary files",async()=>{
  const root=await temp();
  const names=[
