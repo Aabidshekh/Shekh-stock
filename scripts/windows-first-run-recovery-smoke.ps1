@@ -79,7 +79,15 @@ try {
   $recoveryDialog = Find-Window "Save your Shekh Stock recovery code"
   $code = $null
   $visibleText = [System.Collections.Generic.List[string]]::new()
-  foreach ($element in (Get-Descendants $recoveryDialog)) {
+  # Some native Windows task-dialog controls are absent from the default
+  # ControlView. Walk RawView as well so static text is not missed.
+  $walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
+  $pending = [System.Collections.Generic.Queue[object]]::new()
+  $pending.Enqueue($recoveryDialog)
+  $visited = 0
+  while ($pending.Count -gt 0 -and $visited -lt 512) {
+    $element = $pending.Dequeue()
+    $visited++
     try {
       $name = [string]$element.Current.Name
       if ($name) { $visibleText.Add($name) }
@@ -96,6 +104,13 @@ try {
       $range = $element.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern).DocumentRange
       $text = [string]$range.GetText(-1)
       if ($text) { $visibleText.Add($text) }
+    } catch {}
+    try {
+      $child = $walker.GetFirstChild($element)
+      while ($child) {
+        $pending.Enqueue($child)
+        $child = $walker.GetNextSibling($child)
+      }
     } catch {}
   }
   $combinedText = $visibleText -join "`n"
