@@ -204,9 +204,13 @@ function createLicenceVerifier({ publicKeyPem, now = () => Date.now() } = {}) {
       throw new Error("Licence file is missing or exceeds the size limit.");
     }
     let envelope;
-    try { envelope = JSON.parse(serializedEnvelope); }
-    rejectDuplicateJsonKeys(serializedEnvelope);
-    catch { throw new Error("Licence file is not valid JSON."); }
+    try {
+      rejectDuplicateJsonKeys(serializedEnvelope);
+      envelope = JSON.parse(serializedEnvelope);
+    } catch (error) {
+      if (error.message.includes("duplicate object keys") || error.message.includes("nested too deeply")) throw error;
+      throw new Error("Licence file is not valid JSON.");
+    }
     if (!envelope || typeof envelope !== "object" || Array.isArray(envelope) ||
         Object.keys(envelope).length !== 2 ||
         !Object.hasOwn(envelope, "payload") || !Object.hasOwn(envelope, "signature") ||
