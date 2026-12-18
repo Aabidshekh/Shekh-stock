@@ -47,3 +47,16 @@ The following documents were older than the current implementation. Their histor
 ## Scope and remaining work
 
 This is a status reconciliation and targeted source inspection, not a line-by-line audit of every file and not a live penetration test. The planned targeted review of database encryption/restore, service authorization, transaction idempotency/accounting, LAN authorization/replay, renderer CSP/HTML sinks, and the physical acceptance checklist has since been completed and recorded in `docs/DEEP-AUDIT-RESULTS.md`. Remaining release work is the Windows #1579 build completion, trusted installer signing, and owner hardware acceptance W01–W12. Preserve the approved Dashboard design and do not merge into `main` without explicit owner approval.
+
+
+## Final CI reconciliation — 18 December 2026
+
+The earlier in-progress note above is superseded by Windows run **#1579**:
+
+- Run ID `50332176931`, workflow commit `170c12e76e7528d6766726db1f01154a05cb0abb`, conclusion **success**; all 18 primary workflow steps completed successfully.
+- **335/335 application tests passed**, **29/29 isolated encryption tests passed**, npm audit **0 vulnerabilities**.
+- Previous/current Windows installer builds, upgrade/reinstall/uninstall with user-data preservation, first-run/owner recovery, encrypted SQLite native module, backup/restore and Windows DPAPI safeStorage round-trip all passed.
+- Installer artifact `17242961517`; lockfile artifact `17243680451`.
+- Browser smoke #392 passed. Workflow actions are v7. No Node 20 action-runtime or `punycode`/`url.parse` warnings were found; npm does report upstream deprecation of `boolean@3.2.0`, which is not a reported security vulnerability.
+- Branch `desktop-foundation` is the active work branch. `main` remains unchanged at `b056b4bbe3698c52d307ffaa99c03b58cede0cdc`.
+- Installer remains unsigned. Real hardware acceptance W01–W12, separate-drive backup/restore, physical LAN/scanner/printer, GST/accounting sign-off and trusted code signing remain release blockers. This remains a targeted audit and CI verification, not a line-by-line audit or penetration test.
