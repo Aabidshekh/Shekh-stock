@@ -921,6 +921,22 @@ jobs:
               window.scrollTo(0, 0);
             }, id);
             await page.waitForTimeout(80);
+            const pageGeometry = await page.evaluate(pageId => {
+              const section = document.getElementById(pageId);
+              const heading = section?.querySelector(':scope > h2, .product-page-heading h2, .add-product-heading h2');
+              return {
+                scrollY: window.scrollY,
+                sectionTop: section?.getBoundingClientRect().top ?? null,
+                headingTop: heading?.getBoundingClientRect().top ?? null,
+                mainTop: document.querySelector('main')?.getBoundingClientRect().top ?? null
+              };
+            }, id);
+            console.log('PAGE VISUAL GEOMETRY ' + id + ' ' + JSON.stringify(pageGeometry));
+            if (pageGeometry.headingTop !== null && pageGeometry.headingTop > 180) {
+              throw new Error('Page heading is pushed too far below the workspace top: ' + id + ' ' + JSON.stringify(pageGeometry));
+            }
+            // Remove transient operation notices from design captures so they do not hide form controls.
+            await page.evaluate(() => document.getElementById('appToastRegion')?.replaceChildren());
             await page.screenshot({ path: 'shekh-stock-' + id + '.png', fullPage: true });
             if (id === 'transfer') await page.evaluate(() => {
               activeLocation = 'Shop 1';
