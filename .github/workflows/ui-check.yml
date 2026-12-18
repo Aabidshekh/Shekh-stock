@@ -444,6 +444,8 @@ jobs:
 
           // Normalized Stock Out UI must submit the selected shop, product, quantity and reason to trusted IPC.
           await page.evaluate(async () => {
+            window.__originalRenderSqliteOperationalHistory = window.renderSqliteOperationalHistory;
+            window.__originalRenderSqliteInventoryOverview = window.renderSqliteInventoryOverview;
             window.renderSqliteOperationalHistory = async () => {};
             window.renderSqliteInventoryOverview = async () => {};
             show('stockout');
@@ -489,6 +491,13 @@ jobs:
             throw new Error('Normalized Customer Return did not show the damaged-stock confirmation.');
           }
           console.log('NORMALIZED CUSTOMER RETURN UI TEST PASSED: original invoice, sold item, quantity and damaged condition reached trusted IPC.');
+          // Restore the real refresh functions so later hydration/cutover smoke checks still run.
+          await page.evaluate(() => {
+            window.renderSqliteOperationalHistory = window.__originalRenderSqliteOperationalHistory;
+            window.renderSqliteInventoryOverview = window.__originalRenderSqliteInventoryOverview;
+            delete window.__originalRenderSqliteOperationalHistory;
+            delete window.__originalRenderSqliteInventoryOverview;
+          });
 
           // End-to-end regression: mobile opening IMEIs must each have a cost-tracked batch.
           await page.evaluate(() => show('addProduct'));
