@@ -283,3 +283,9 @@ User asked to work across all remaining areas together and finish as much as pos
 - Targeted render-sink review checked dashboard, staff/device/shop option lists, supplier/invoice/stock/return/damage views and product icon markup. Inspected dynamic text uses `esc()`; icons use a fixed SVG path allowlist. Not a full formal XSS audit.
 - Updated `docs/SECURITY-AUDIT.md` in commit `7f4e71b5444aafbccf304dff513925152cc4b790`.
 - CI #1666 / run `50375343347`: automated tests and isolated encrypted SQLite/WAL/wrong-key/backup suite have passed; previous-version installer build was in progress at last poll. Still require Windows installer, upgrade/reinstall/uninstall, first-run recovery, native SQLite, DPAPI and artifact steps.
+
+
+## Release docs checkpoint (19 December 2026)
+
+- Reconciled `docs/RELEASE-STATUS-RECONCILIATION.md`: production DB encryption and schema v35 are current; main SHA is `5cc743afb1964fdd3efe341bc2e280465e3f3816`; latest licence verifier CI #1666 is documented. Doc commit: `6eb6485abde53df4cf001ef315f560d863c865c7`.
+- CI #1666 / `50375343347`: application tests, isolated encrypted SQLite/WAL/wrong-key/backup checks, and previous-version installer build passed. Current Windows installer build was in progress at last poll.
