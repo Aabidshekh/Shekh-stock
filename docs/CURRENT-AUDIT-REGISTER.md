@@ -133,3 +133,10 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - UI supports selecting a batch and its price, and quantity validation against selected batch stock. Barcode scanning selects the matching batch, loads its saved price and triggers Add Item.
 - Mixed FIFO price-layer protection fix: `f8b99ae7547c13c7c5981d668671d443059bf3e7`; regression test commit `b6f2295613b301d43f183997801911e089f46530`. A sale line cannot silently consume later batches with a different saved selling price; separate explicit batch lines are supported.
 - Permissions/Stock/Accounting audit remains IN PROGRESS pending full CI and reconciliation across purchase, sale, customer return, supplier return, damage, replacement and transfer. Physical W08 accounting acceptance remains owner action.
+
+
+### Staff sale UI restriction follow-up — 18 December 2026
+
+- Follow-up UI hardening commit: `c5b4097a9a2d39b2f0e5b81252e2a5d90919478a`.
+- In normalized sale form, staff now see saved selling price and GST fields as read-only; manual discount is read-only and reset to zero. Backend remains authoritative and independently rejects staff overrides/discounts.
+- Browser smoke #397 for renderer payload change `e32a34efdee5febaebbb9bec3023eb6eb148022e` passed. Windows CI #1588 for the same commit was still in progress; the follow-up commit requires its own CI verification.
