@@ -170,3 +170,15 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Limit: source/test review only; no live multi-PC penetration test or W10 physical acceptance. Location-name listing intentionally exposes active location names, not stock or financial data, as asserted by the E2E test.
 - Windows CI #1590 (run ID `50345528514`, SHA `b59bf80d548d74f89adc58eeca4718d77274616f`) remains `in_progress` at this checkpoint; do not mark the corrected FIFO regression test fully verified until its final conclusion is `success`.
 - No application code changed in this pass. Next: continue cross-ledger reconciliation (supplier-return tax/cost, damaged customer returns/replacements, duplicate transaction lines and stock-movement invariants), then re-check CI and update this register.
+
+
+### Exact damage-cost reconciliation fix — 18 December 2026
+
+- Confirmed accounting defect: accessory damage can consume multiple FIFO batches with different unit costs; the old schema stored only a rounded average unit cost, so multiplying it by quantity could misstate damage loss.
+- Added schema migration 033 (damage_records.total_cost_minor) with a safe historical backfill from existing quantity × stored unit cost.
+- Normal stock damage now stores the exact sum of FIFO batch costs; mobile damage stores its exact device cost; damaged customer returns store the exact sale-line cost total. Legacy unit_cost_minor remains available for existing display/compatibility.
+- Operational history and profit summary now read the exact total cost instead of recalculating from a rounded average.
+- Added regression test with two FIFO layers costing 100 and 101 minor units: expected damage loss 201, while the legacy rounded average would have reported 202.
+- Code/test commits: service 23deea26653a1a9cc7834692e32586224f3c2ec9; migration 3d1a2664f0a815a291f1633a623fb00ccd90684a; database migration registration a78d86e643004f10c79be56be9da30c32e51e738; regression test 8e093e3ff60121ec279b447be531ac2be8c93c56.
+- Windows CI runs for sequential commits are in progress/queued; latest test SHA 8e093e3ff60121ec279b447be531ac2be8c93c56 run 50347990382 is queued. Do not mark verified until latest Windows CI completes successfully.
+- Code is committed on desktop-foundation; main untouched. No Dashboard redesign. Next: inspect CI result/logs, then continue supplier-return tax and duplicate-line transaction invariants.
