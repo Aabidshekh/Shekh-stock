@@ -20,6 +20,7 @@
 - Windows desktop with encrypted SQLite is the current release target; the optional private-LAN host/client software is implemented and awaits real multi-PC acceptance. Android is a later phase.
 - Preserve customer business data. Imports must preview counts/totals, validate mappings and references, create a safety backup, be repeatable, and never silently overwrite data. The old browser app's sample/testing records are not production data and do not need to be restored into this desktop app. Keep any one-off compatibility migration separate from the general-purpose importer.
 - Enforce permissions and stock ownership in backend services, not only by hiding UI.
+- [x] Add a fail-safe module-to-test impact map and CI preview: focused checks for isolated UI/notification changes; full regression for database, security, backup/restore, IPC, stock, finance, imports, LAN host and unknown changes. Full CI remains enforced during rollout and before release.
 - Staff must see only their assigned shop and must not see purchase cost or owner profit data.
 - No product/customer photos are required in the database.
 
