@@ -805,6 +805,34 @@ test("SQLite sales use stored batch selling prices unless the caller explicitly 
 });
 
 
+test("FIFO sale refuses to mix different saved batch selling prices in one invoice line", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('p1','Charger','accessory',0)").run();
+  const commerce=createCommerceService(db,auth);
+  const first=commerce.createPurchase(owner,{locationId:"shop-a",idempotencyKey:"mixed-price-purchase-1",items:[{productId:"p1",quantity:2,unitCostMinor:1000,unitSellingPriceMinor:2000}]});
+  const second=commerce.createPurchase(owner,{locationId:"shop-a",idempotencyKey:"mixed-price-purchase-2",items:[{productId:"p1",quantity:2,unitCostMinor:1500,unitSellingPriceMinor:2500}]});
+  const firstBatch=db.prepare("SELECT batch_id FROM purchase_items WHERE purchase_id=?").get(first.purchaseId).batch_id;
+  const secondBatch=db.prepare("SELECT batch_id FROM purchase_items WHERE purchase_id=?").get(second.purchaseId).batch_id;
+  assert.throws(()=>commerce.createSale(owner,{locationId:"shop-a",idempotencyKey:"mixed-price-sale-rejected",items:[{productId:"p1",quantity:3}]}),/crosses a different batch selling price/i);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,4);
+  assert.equal(db.prepare("SELECT SUM(quantity_remaining) AS q FROM batches WHERE product_id='p1'").get().q,4);
+  const split=commerce.createSale(owner,{locationId:"shop-a",idempotencyKey:"mixed-price-sale-split",items:[
+    {productId:"p1",quantity:2,batchId:firstBatch},
+    {productId:"p1",quantity:1,batchId:secondBatch}
+  ]});
+  const lines=db.prepare("SELECT batch_id,unit_price_minor,unit_cost_minor,quantity FROM sale_items WHERE sale_id=? ORDER BY rowid").all(split.saleId);
+  assert.deepEqual(lines.map(x=>({batch:x.batch_id,price:x.unit_price_minor,cost:x.unit_cost_minor,quantity:x.quantity})),[
+    {batch:firstBatch,price:2000,cost:1000,quantity:2},
+    {batch:secondBatch,price:2500,cost:1500,quantity:1}
+  ]);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,1);
+  db.close();
+});
+
+
 test("schema version 15 compatibility migration remains idempotent legacy commerce ledgers and immutable history", () => {
   const {db}=fixture();
   const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>row.name);
