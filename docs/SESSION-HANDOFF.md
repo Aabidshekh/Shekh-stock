@@ -75,3 +75,15 @@ Purpose: Continue implementation quickly across ChatGPT chats. This file is the 
 - Commits: database runner `fcf97bd5dfa48092b33c676efe897501b9849bc1`; migration `28f90d069d8381044a700ba6d6512e829ece25e7`; regression tests `c55054f5753a06bb50c6a542d65d0f040ace84db`.
 - CI #1641 run 50360447680, #1642 run 50360469473 and #1643 run 50360498240 were in progress at this checkpoint. Latest code/test SHA is `c55054f5753a06bb50c6a542d65d0f040ace84db`. Do not claim green until a full Windows run on this exact SHA (or newer) passes all gates.
 - Next: verify #1643 end-to-end. If it fails, inspect only failing logs and fix the specific issue. Once green, continue customer returns → stock transfers → profit/report reconciliation.
+
+
+## Follow-up checkpoint — schema v35 CI fixture alignment (18 December 2026)
+
+- CI #1642 / run 50360469473 failed because backup/restore tests and encrypted plaintext-migration prototype still hardcoded schema version 34; actual app schema was correctly advanced to 35.
+- Updated backup/restore assertions and encrypted migration checks to expect schema v35:
+  - `tests/backup-restore.test.cjs` commit `915855a789c3391300ed5a198b551101bee45283`.
+  - `security-prototype/plaintext-migration-check.cjs` commit `46c6039c5962b29679c14dc19e82c597c83036ea`.
+- Newer Windows CI #1644 run 50361111995 targets backup fixture update; #1645 run 50361117946 targets latest prototype update and latest branch code/test SHA `46c6039c5962b29679c14dc19e82c597c83036ea`. Both were in progress at this checkpoint. Check #1645 first; require all installer/encryption/restore/recovery/DPAPI steps green.
+- Customer return targeted review: transaction covers validation + ledger/stock writes; owner/staff location scope enforced; quantity cannot exceed sold quantity; mobile return must match original sold IMEI and be currently sold; good items restore stock and original cost, damaged items create a separate damage record; cumulative taxable-revenue return allocation is covered by an existing partial-return regression test. No confirmed defect in this pass.
+- Transfer targeted review: source/destination role scope, owner approval, IMEI assignment uniqueness, stock availability, immutable movement history, FIFO batch-cost/selling-price layers, partial receipt layer restoration, and exact mobile IMEI receipt are present. No confirmed defect yet. Continue with edge-case tests / transfer ledger reconciliation after CI green.
+- Current next task: verify #1645 exact SHA, then continue transfer + profit/report reconciliation. Do not re-audit completed supplier fixes or customer-return invariants absent a new regression.
