@@ -231,3 +231,13 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - GitHub API confirms repository visibility is currently **public** (`private: false`). This conflicts with the already-approved commercial requirement not to publish source code, demo or installer publicly. No visibility change has been made; do not change repository visibility without the owner's explicit approval. Treat this as a high-priority release blocker and ask the owner to make the repository private through GitHub Settings, or explicitly authorize a visibility change if supported.
 - Windows CI #1610 (run ID `50351123539`) is running against code/test fix `cb3086e0bac74db20c76cc4a7cab3d064fde7424`. At this update, automated tests are still running; no pass/fail conclusion yet. Earlier #1609 failed at migration replay test 338/342 with missing `taxable_total_minor`; see the preceding checkpoint for the fixture correction.
 - Current observed refs after documentation checkpoints: `desktop-foundation` head `7c2be5c3c325d2a4e8c7e642bb7a4cbc6e9717e5`; `main` `5cc743afb1964fdd3efe341bc2e280465e3f3816` unchanged.
+
+
+### Windows CI #1610 live checkpoint — 18 December 2026
+
+- Run `50351123539`, code SHA `cb3086e0bac74db20c76cc4a7cab3d064fde7424`.
+- `npm test`: **PASSED**.
+- Dependency security advisory gate: **PASSED** (workflow proceeded past the gate).
+- Isolated encrypted SQLite/WAL/wrong-key/backup behavior suite: **PASSED**.
+- Workflow is currently at **Build previous-version installer for upgrade testing**. Windows installer, upgrade/reinstall/uninstall, first-run recovery, Electron native cipher and Windows DPAPI smoke steps remain pending. Do not mark the release gate complete until all are green.
+- Production key path audit: `electron/security/database-key-store.cjs`, `electron/security/encrypted-sqlite.cjs`, `electron/security/encrypted-startup.cjs`, `electron/security/restore-recovery.cjs`. These are production paths; the separate `security-prototype/` directory is CI smoke support and explicitly not app runtime.
