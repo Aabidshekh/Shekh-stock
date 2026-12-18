@@ -103,3 +103,16 @@ Do not migrate live business data until the relevant acceptance checks pass and 
 - 2026-12-18: Created this continuation checkpoint from the verified handoff state. No application code changed in this checkpoint creation.
 - 2026-12-18: Reconciled Architecture, Module Integration, Security Audit and Production Encryption Migration documentation with current implementation status; added the installer signing release gate; confirmed existing service/IPC and browser test coverage for the core business workflows.
 - 2026-12-18: Final restored-workflow browser smoke #390 passed all steps. Upgraded GitHub Actions to Node 24-compatible action majors (checkout/setup-node/upload-artifact v7), keeping the app runtime on Node 22. Browser smoke #392 passed all steps after all workflow actions were upgraded to v7; no Node 20, punycode or url.parse warnings appeared in its logs. Windows build #1579 passed the full application test step and is continuing through installer/security smoke checks.
+
+
+## Final Windows CI result — 18 December 2026
+
+- Windows workflow run **#1579** completed with conclusion **success** on workflow commit `170c12e76e7528d6766726db1f01154a05cb0abb` (branch `desktop-foundation`).
+- All 18 primary workflow steps passed: impact preview, dependency security fixes/lockfile handling, dependency audit, full application tests, isolated encryption tests, previous/current installer builds, upgrade/reinstall/uninstall smoke, first-run/owner recovery, Electron encrypted SQLite native module, Windows DPAPI safeStorage, and both artifact uploads.
+- Full app suite: **335/335 passed**, 0 failed/skipped. Isolated encryption suite: **29/29 passed**, 0 failed/skipped. npm audit: **0 vulnerabilities**.
+- Windows installer smoke passed lower-version install, in-place upgrade, same-version reinstall, native-module checks, uninstall and user-data preservation. First-run/recovery smoke passed owner recovery-code confirmation, encrypted DB creation, simulated DPAPI-key loss, recovery picker and key re-protection.
+- Electron 45 encrypted SQLite/backup/restore/recovery and async safeStorage/Windows DPAPI round-trip passed.
+- Installer artifact: **17242961517** (132,624,862 bytes; 14-day Actions retention). Dependency lockfile artifact: **17243680451**.
+- Action versions are v7; no Node 20 action-runtime or `punycode`/`url.parse` deprecation warning appeared in this Windows run. npm still prints a separate upstream package notice that `boolean@3.2.0` is deprecated; dependency audit remains clean (0 vulnerabilities).
+- Browser smoke #392 also remains passed. `main` remains at `b056b4bbe3698c52d307ffaa99c03b58cede0cdc`; no merge/rebase was performed. Dashboard/theme unchanged.
+- **CI software gate is complete for this build, not production acceptance.** Real owner-PC W01–W12 checks, second physical disk backup/restore, actual multi-PC LAN, scanner/printer, GST/accounting acceptance and trusted code signing remain. Installer is still unsigned.
