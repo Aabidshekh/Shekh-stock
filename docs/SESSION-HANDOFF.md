@@ -222,3 +222,13 @@ Purpose: Continue implementation quickly across ChatGPT chats. This file is the 
 - No licence verifier, activation UI, hardware-binding enforcement or commercial seat limit has been implemented yet. The document is design-only.
 - Owner policy decisions remain: perpetual vs subscription, client seat count and whether host counts, replacement-PC allowance, offline grace period, and future paid module entitlements.
 - Next: implement a standalone Ed25519 licence verifier with test-only keys and strict negative tests, without introducing production signing secrets or enforcing unconfirmed commercial policy. Then integrate persistence and host-side seat checks only after policy is confirmed.
+
+
+## Offline licence verifier prototype implemented — 19 December 2026
+
+- Added `electron/security/licence-verifier.cjs`: standalone Ed25519 signature verification using Node crypto, canonical JSON claim serialization, strict product/schema/claim validation, issue/expiry checks, optional host binding verification, client-seat bound validation, and unique feature-entitlement validation.
+- Added `tests/licence-verifier.test.cjs` with generated test-only Ed25519 keys. Covers valid perpetual/unbound and host-bound licences, tampered payload/signature, wrong signer, wrong product/schema, unknown claims, malformed/oversized envelope, host mismatch, invalid/future/expired dates, seat bounds, duplicate features, wrong key type and canonicalization.
+- Prototype does not include or generate a production signing private key. No licence file is installed or enforced in the application yet. No commercial policy (seat count, expiry model, rehost allowance) is assumed.
+- Code commit `30a02da4feae6c8de6e798387831f571f046b623`; test commits `be85baa52f72fd5590f3eaf31f076a6e64e1260a` and `cd69383093ac9f31a18e1733dec1b2d158ebd9f1`.
+- Windows CI runs for the prototype commits are still in progress at this checkpoint; do not claim the verifier is CI-verified until a run on the latest code SHA passes the full Windows workflow.
+- Next: verify latest CI, then continue a code review of licence parsing and design a signed-fixture workflow. Host persistence/UI and commercial seat enforcement remain future steps after owner policy confirmation.
