@@ -98,3 +98,22 @@ Purpose: Continue implementation quickly across ChatGPT chats. This file is the 
 - Latest test SHA: `c6aa7724fa9c74ed9527b7bdddb3856fb1c39a83`. Wait for the Windows workflow on this commit and inspect any failures before calling transfer coverage green.
 - Customer return review remains no confirmed defect; supplier immutable history fix remains subject to schema-v35 CI verification.
 - Next: CI verification of latest test SHA, then profit/report cross-ledger reconciliation.
+
+
+## Schema v35 test sweep and latest CI checkpoint — 18 December 2026
+
+- CI #1645 (run 50361117946) failed with 9 stale schema-version assertions after the earlier backup fixture fixes. All failures were tests still expecting v34 while the production database correctly opened at v35.
+- Updated remaining final-version expectations in:
+  - `tests/catalog-categories.test.cjs` commit `acf7c94c43c32b2e46da9d58e37eded7f36a296c`
+  - `tests/device-pairing.test.cjs` commit `a6a77b98371d11d42e804ecc69384295438037b8`
+  - `tests/encrypted-database-provider.test.cjs` commit `6a64d6ed868305341611062c395295775beda5e3`
+  - `tests/encrypted-startup.test.cjs` commit `96c9dd273b228ce52c280f039be38309c8b2682f`
+  - `tests/security-inventory.test.cjs` commit `f43f96274730f073d90467cbb2715590e5c0b3b9`
+  - `tests/taxable-revenue-migration.test.cjs` commit `a21ee6735fe8342cbed0540f69804e5356fcd26b`
+- Backup restore and encrypted migration prototype version expectations were already updated in commits `915855a789c3391300ed5a198b551101bee45283` and `46c6039c5962b29679c14dc19e82c597c83036ea`.
+- Latest exact-code CI #1652 / run 50361677635 targets SHA `a21ee6735fe8342cbed0540f69804e5356fcd26b`; it was in progress at checkpoint. #1647–#1651 are earlier parallel runs and should not be used as verification of the latest SHA.
+- Added transfer workflow regression tests in `tests/transfer-workflow.test.cjs` commit `c6aa7724fa9c74ed9527b7bdddb3856fb1c39a83`; CI #1646 is an earlier run on that test commit. Latest #1652 includes the test file.
+- Customer return review found no confirmed defect: return writes are transactional, location/role scoped, sold-quantity bounded, IMEI-checked, and cumulative taxable revenue allocation is tested.
+- Transfer review found no confirmed production defect in role gates, IMEI assignment, dispatch, FIFO layer preservation, or partial receipt; the new regression tests cover accessory batch price/cost layers and mobile IMEI partial receipt.
+- Main remains unchanged at `5cc743afb1964fdd3efe341bc2e280465e3f3816`; current work stays on `desktop-foundation`. Dashboard unchanged.
+- Next: verify #1652 end-to-end on its exact SHA. If green, proceed with profit/report cross-ledger reconciliation; if not, fix only confirmed failing tests or code paths.
