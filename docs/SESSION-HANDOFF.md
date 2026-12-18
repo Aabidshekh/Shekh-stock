@@ -155,3 +155,13 @@ Purpose: Continue implementation quickly across ChatGPT chats. This file is the 
 - Added `docs/SHOP-ACCEPTANCE-W01-W12.md` (commit `05795296ed809e06ef8d3282aab25e2c8baebebe`) defining 12 real-hardware/shop checks: install/first-run, roles, location separation, purchases/suppliers, IMEI lifecycle, barcode/sales, FIFO/manual batches, transfers, returns/damage/replacement, dashboard/profit reconciliation, backup/restore/PC recovery, offline/LAN/upgrade/uninstall.
 - All physical W01–W12 checks remain NOT TESTED until performed on the intended Windows PC(s). CI does not prove shop-floor acceptance.
 - Next: verify exact current branch heads and repo visibility, then continue remaining pre-release audit. Keep main and Dashboard unchanged; do not distribute a public installer or source snapshot.
+
+
+## Shop-client schema status correction — 19 December 2026
+
+- Security/release configuration review confirmed repository visibility remains `public`; default branch remains `main`. Do not change visibility without explicit owner approval. No source or installer release has been intentionally published by this work.
+- Found stale hard-coded `schemaVersion:32` in the shop-client `app:status` response while current database `SCHEMA_VERSION` is 35. Host mode already reports the runtime database schema version. This meant shop-client status could report an outdated schema value.
+- Fixed shop-client status to import/use `SCHEMA_VERSION` from `electron/database/database.cjs`; updated `tests/shop-client-mode.test.cjs` so it guards against the stale literal.
+- Production commit: `9ddc3977cb1c133b5640c5d106f7159db531ed54`; regression test commit / latest code SHA: `4da5c2db9260dd3fbaf7abec9ca73d3f2574e094`.
+- CI for exact SHA had not yet appeared at this checkpoint. Treat as committed, NOT verified until Windows CI is green.
+- Previous code SHA `6b89e954b7fa8eb011707a4d143b740b41c67fbc` passed CI #1654 / run `50363285246` with all 37 steps green.
