@@ -289,3 +289,14 @@ User asked to work across all remaining areas together and finish as much as pos
 
 - Reconciled `docs/RELEASE-STATUS-RECONCILIATION.md`: production DB encryption and schema v35 are current; main SHA is `5cc743afb1964fdd3efe341bc2e280465e3f3816`; latest licence verifier CI #1666 is documented. Doc commit: `6eb6485abde53df4cf001ef315f560d863c865c7`.
 - CI #1666 / `50375343347`: application tests, isolated encrypted SQLite/WAL/wrong-key/backup checks, and previous-version installer build passed. Current Windows installer build was in progress at last poll.
+
+
+## Verified checkpoint — Windows CI #1666 completed (19 December 2026)
+
+- Latest verifier code fix: `8cbe3160c773f02d8eef23a78582c09c05c32f76` (`fix: validate duplicate JSON keys inside parser try block`).
+- Windows CI #1666 / run `50375343347` completed successfully. Job ID `155412681879`; conclusion `success`.
+- All 37 listed steps completed. Passed: dependency advisory review, automated tests, isolated encryption prototype dependency install, encrypted SQLite/WAL/wrong-key/backup tests, previous-version installer build, current Windows installer build, upgrade/reinstall/uninstall smoke test, first-run Owner recovery, Electron native SQLite, Windows DPAPI safeStorage and lockfile review artifact upload.
+- Installer upload step completed as `skipped`, as intended while repository visibility is public. This run did not publish an installer artifact.
+- The parser integration correction is now verified by full Windows CI on its exact code SHA. Licence verifier remains standalone prototype only; production activation, persistence/UI, host binding and commercial seat enforcement are not implemented.
+- Physical shop acceptance W01–W12 remains NOT TESTED. Installer remains unsigned. Repository remains public; old installer artifact ID `17258302471` still requires owner deletion or expiry; owner licence policy decisions remain open.
+- Next task: conduct deeper verifier security review and build a signed test-fixture workflow, without adding production signing secrets or enforcing unconfirmed commercial terms. In parallel, prepare physical acceptance and release prerequisites. Do not change `main` or Dashboard.
