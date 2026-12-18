@@ -140,3 +140,11 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Follow-up UI hardening commit: `c5b4097a9a2d39b2f0e5b81252e2a5d90919478a`.
 - In normalized sale form, staff now see saved selling price and GST fields as read-only; manual discount is read-only and reset to zero. Backend remains authoritative and independently rejects staff overrides/discounts.
 - Browser smoke #397 for renderer payload change `e32a34efdee5febaebbb9bec3023eb6eb148022e` passed. Windows CI #1588 for the same commit was still in progress; the follow-up commit requires its own CI verification.
+
+
+### FIFO mixed-price regression test correction — 18 December 2026
+
+- Windows CI #1587 and #1588 exposed a test-only schema assumption: `sale_items` intentionally has no `batch_id` column. Batch identity is consumed in the transaction; sale line stores the unit price and cost snapshot. The regression test queried a nonexistent column.
+- Corrected the test to assert the actual persisted sale-line selling price, unit cost and quantity for each explicit batch line, while separately checking the selected batch IDs through the invoice inputs and final inventory balance.
+- Test correction commit: `b59bf80d548d74f89adc58eeca4718d77274616f`. Windows CI #1590 (run ID `50345528514`) was triggered on this commit and must finish successfully before the regression test is marked verified.
+- The application fix itself passed Windows CI #1586 (`f8b99ae7547c13c7c5981d668671d443059bf3e7`). Staff UI hardening browser smoke #398 passed; Windows CI #1589 was in progress at checkpoint.
