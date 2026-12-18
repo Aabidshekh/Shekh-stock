@@ -1985,6 +1985,26 @@ test("damage loss preserves exact FIFO batch cost when batch unit costs differ",
   db.close();
 });
 
+
+test("customer return rejects duplicate invoice lines before returning excess quantity", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner-duplicate-return",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=await loginStaff(auth,"owner-duplicate-return","Correct-Horse-42!");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('case','Phone Case','accessory',500)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"case",quantity:2,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"case",quantity:1,unitPriceMinor:500}]});
+  const line=commerce.getSaleDetails(owner,sale.saleId).items[0];
+  assert.throws(()=>commerce.createReturn(owner,{saleId:sale.saleId,items:[
+    {saleItemId:line.id,quantity:1,condition:"good"},
+    {saleItemId:line.id,quantity:1,condition:"good"}
+  ]}),/Each sold invoice line can appear only once/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_returns").get().n,0);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,1);
+  db.close();
+});
+
 test("full accessory stock lifecycle reconciles balances, batch layers and location valuations", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner-reconcile",displayName:"Owner",password:"Correct-Horse-42!"});
