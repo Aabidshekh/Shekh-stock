@@ -1,3 +1,14 @@
+> **Current-status notice — 18 December 2026**
+> This file contains historical snapshots below that have not all been rewritten. Some dates, schema numbers, test counts, driver names, and security conclusions in those older sections are superseded. For the authoritative current implementation and release gates, read `docs/DEEP-AUDIT-RESULTS.md`, `docs/RELEASE-STATUS-RECONCILIATION.md`, and `docs/OWNER-WINDOWS-ACCEPTANCE.md`.
+>
+> Current verified baseline recorded for this branch: schema version 32; production encrypted SQLite with ChaCha20 via `better-sqlite3-multiple-ciphers`; Windows DPAPI-backed async safeStorage key protection and owner recovery-code path; encrypted backup/restore integration; central LAN host/client transport implemented but disabled by default and awaiting physical multi-PC acceptance; 335/335 app tests and 29/29 isolated encryption tests passed in Windows CI run #1578 on app commit `af6cf42544a53bf9ba66a970d4a24437309f4271`. The latest docs-only continuation checkpoint is commit `c7d642ac734214ac97a43beb8c8e8f3eb6a3b073`; no app code changed in that checkpoint.
+>
+> Important: Windows CI is not real-PC acceptance. Installer signing, actual second-disk backup/restore, replacement-profile recovery, physical LAN, scanner/printer and owner GST/accounting checks remain release gates. Dashboard design remains frozen.
+>
+> The remainder of this document is retained as a historical architecture snapshot; do not use its dated verification figures or superseded implementation statements as the current release status.
+
+---
+
 # Shekh Stock — code and data-flow map
 
 Last reviewed: 7 December 2026  
