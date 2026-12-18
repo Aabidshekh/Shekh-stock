@@ -162,7 +162,7 @@ function validateClaims(claims, { now, expectedHostBinding }) {
       (!Number.isSafeInteger(claims.expiresAtMs) || claims.expiresAtMs <= claims.issuedAtMs)) {
     throw new Error("Licence expiry date is invalid.");
   }
-  if (claims.expiresAtMs !== null && now > claims.expiresAtMs) {
+  if (claims.expiresAtMs !== null && now >= claims.expiresAtMs) {
     throw new Error("Licence has expired.");
   }
   if (claims.hostBinding !== null &&
