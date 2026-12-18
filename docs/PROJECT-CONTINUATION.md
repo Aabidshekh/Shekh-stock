@@ -316,3 +316,7 @@ After every meaningful milestone, update both files with the branch/commit, chan
 - Windows CI #1588 (`50344848114`) and browser smoke #397 (`50344848116`) were in progress; re-check before declaring verified.
 - **Next exact action:** complete ledger reconciliation across purchase, sale, customer return, supplier return, damage, replacement and transfer; inspect renderer handlers for all these flows and staff access. Then proceed to LAN/Multi-PC security audit. Keep main untouched and preserve Dashboard design.
 - Audit Register checkpoint commit: `f8bd4d6a10a6dae4fc3350bb1846906200f7889f`.
+
+
+- Staff normalized sale UI hardening follow-up: `c5b4097a9a2d39b2f0e5b81252e2a5d90919478a` makes saved selling price/GST read-only and manual discount zero/read-only for staff. Backend authorization remains authoritative. Browser smoke #397 passed on prior renderer payload commit; verify Windows CI for the latest commit before marking all sale work complete.
+- Audit Register update: `1b54efdb0894291de35858a8f8ae5dfe09f788d6`.
