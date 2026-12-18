@@ -128,7 +128,9 @@ A module is fully complete for release only when implementation, automated regre
 - [x] Offline licensing design documented in `docs/OFFLINE-LICENSING-DESIGN.md`.
 - [x] Standalone Ed25519 verifier prototype and test-only key negative/positive tests added.
 - [x] Standalone licence verifier strict-JSON parser revision passed full Windows CI #1666 / run `50375343347` on code SHA `8cbe3160c773f02d8eef23a78582c09c05c32f76`; production activation remains prototype-only.
-- [ ] Add licence verifier signed test-fixture workflow and persistence.
+- [x] Add signed licence test-fixture round-trip and explicit Windows CI step; CI #1672 / run `50378544713` passed on workflow commit `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9`.
+- [x] Complete integration-boundary review: verifier is not yet wired into Electron startup, Owner IPC/UI or LAN pairing; see `docs/LICENCE-INTEGRATION-READINESS.md`.
+- [ ] Add host-local licence persistence and Owner activation/status UI (policy and recovery design must be approved first).
 - [ ] Add Owner activation/status UI.
 - [ ] Implement privacy-minimized host identity binding and Owner rehost/replacement-PC recovery.
 - [ ] Enforce client-seat limits transactionally in host pairing only after owner confirms policy.
@@ -173,8 +175,8 @@ A module is fully complete for release only when implementation, automated regre
 
 ## Current verified checkpoints
 
-- Latest successful Windows workflow: CI #1666 / run `50375343347`, code SHA `8cbe3160c773f02d8eef23a78582c09c05c32f76`. All 37 job steps completed; all applicable steps passed, including automated tests, encrypted SQLite/WAL/wrong-key/backup checks, prior-version installer, current installer build, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage. Installer upload was correctly skipped because repository visibility is public; lockfile review artifact upload succeeded.
-- Strict duplicate-JSON-key licence verifier parser integration fix is now **DONE + CI** for this revision. The verifier remains a standalone prototype: no production activation, licence persistence/UI, host-binding enforcement or commercial seat enforcement.
+- Latest successful Windows workflow: CI #1672 / run `50378544713`, retry job `155431525196`, workflow commit `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9`. All 22 job steps completed; all applicable steps passed, including automated tests, signed licence fixture round-trip, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite, Windows DPAPI safeStorage and lockfile review artifact upload. Installer upload was correctly skipped because repository visibility is public.
+- The standalone verifier and signed fixture are **DONE + CI**. Production activation, licence persistence/UI, host binding/rehost, feature entitlement and commercial seat enforcement are **NOT IMPLEMENTED**. Integration review confirms no licence references in Electron main/preload or the LAN pairing endpoint.
 - `main` last recorded SHA: `5cc743afb1964fdd3efe341bc2e280465e3f3816`; do not change it.
 - Physical acceptance W01–W12: all NOT TESTED.
 - Installer signing: NOT CONFIGURED / unsigned.
@@ -184,9 +186,9 @@ A module is fully complete for release only when implementation, automated regre
 
 ## Next task — exact resume point
 
-1. Continue Phase 9 with a deeper standalone verifier security review and signed test-fixture workflow; keep production activation, persistence/UI, host binding and seat enforcement separate until architecture and owner policy are confirmed.
-2. Review the workflow lockfile artifact and dependency audit result; preserve the installer-upload private-repository gate.
-3. Prepare W01–W12 physical acceptance execution. These remain NOT TESTED until the actual Windows PC, LAN, scanner/printer and shop data are exercised.
+1. Continue Phase 9 from `docs/LICENCE-INTEGRATION-READINESS.md`: design host-local activation persistence and Owner import/status UI without enabling enforcement or inventing commercial terms.
+2. Before implementing production activation/seat enforcement, obtain the owner decisions listed in the integration-readiness document. Preserve Owner access to business data, backup, restore and export in every licence state.
+3. Prepare W01–W12 physical acceptance execution; all remain NOT TESTED until actual Windows PC(s), LAN, scanner/printer and shop workflows are exercised.
 4. Resolve owner release actions: make repository private and enable suitable branch protections; manually delete old installer artifact ID `17258302471` from run `50366801692` (or allow expiry 1 Jan 2027); provide a legitimate code-signing certificate and secure CI secrets; decide licence commercial terms.
 5. Continue consolidated batches, update this roadmap and handoff after each meaningful task, and do not modify `main` or the approved Dashboard design.
 
@@ -350,3 +352,13 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Phase 9 signed-fixture test itself is now **DONE + targeted step PASS**; full Windows workflow verification remains pending.
 - No production signing key or real licence was created. Production activation, persistence/UI, host binding enforcement and commercial seat enforcement remain unimplemented pending owner policy.
 - Next: poll #1672 to completion. If all applicable Windows gates pass, update Phase 9 status and move to a safe integration-boundary design/review that does not assume unconfirmed commercial terms.
+
+
+## Latest verified continuation — signed licence CI and integration boundary (19 December 2026)
+
+- CI #1672 / run `50378544713`, retry job `155431525196`, completed **success**. All 22 job steps completed with no failures. Signed fixture round-trip, automated tests, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installers, upgrade/reinstall/uninstall, Owner recovery, Electron native SQLite and Windows DPAPI safeStorage passed. Installer upload skipped by the public-repository safety gate.
+- New integration-readiness document: `docs/LICENCE-INTEGRATION-READINESS.md`, commit `773eff1063b6a287b90ea0f562865edd7b6252ef`.
+- Verified boundary: the verifier is not wired into `electron/main.cjs`, `electron/preload.cjs` or the LAN pairing route. The future seat check belongs inside `redeemPairingCode()`'s existing database transaction, immediately before device insertion; do not count seats outside the transaction.
+- The verifier and signed fixture are DONE + CI; production activation/persistence/UI, host binding/rehost and seat/feature enforcement remain NOT IMPLEMENTED. Owner commercial policy is still unresolved.
+- Latest code/workflow SHA remains `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9`; latest docs-only branch commit may be newer. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816` and untouched.
+- Physical W01–W12 remain NOT TESTED; repository is public; installer is unsigned; old artifact cleanup and owner release actions remain pending.
