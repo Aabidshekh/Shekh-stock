@@ -1975,3 +1975,38 @@ test("full accessory stock lifecycle reconciles balances, batch layers and locat
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM inventory_balances WHERE product_id='cable' AND location_id='shop-b'").get().n,0);
   db.close();
 });
+
+
+test("staff reassignment, password reset and deactivation revoke old sessions and preserve shop isolation", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner-access",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=await loginStaff(auth,"owner-access","Correct-Horse-42!");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('p1','USB Cable','accessory')").run();
+  inventory.adjustStock(owner,{productId:"p1",toLocationId:"shop-a",quantity:2,movementType:"opening"});
+  inventory.adjustStock(owner,{productId:"p1",toLocationId:"shop-b",quantity:5,movementType:"opening"});
+  await auth.createStaff(owner,{username:"staff-access",displayName:"Shop Staff",password:"Temporary-Staff-42!",locationId:"shop-a"});
+  const firstToken=await loginStaff(auth,"staff-access","Temporary-Staff-42!");
+  const firstPassword="Temporary-Staff-42!-Changed!";
+  const commerce=createCommerceService(db,auth);
+  assert.deepEqual([...new Set(commerce.getInventoryOverview(firstToken).map(row=>row.location_id))],["shop-a"]);
+
+  auth.assignStaffToShop(owner,db.prepare("SELECT id FROM users WHERE username='staff-access'").get().id,"shop-b");
+  assert.throws(()=>auth.requireSession(firstToken),/Session expired/);
+  const reassigned=await auth.login({username:"staff-access",password:firstPassword});
+  assert.deepEqual([...new Set(commerce.getInventoryOverview(reassigned.token).map(row=>row.location_id))],["shop-b"]);
+  assert.equal(commerce.getInventoryOverview(reassigned.token).find(row=>row.id==="p1").quantity,5);
+
+  auth.resetStaffPassword(owner,reassigned.user.id,"Temporary-Reset-42!");
+  assert.throws(()=>auth.requireSession(reassigned.token),/Session expired/);
+  const reset=await auth.login({username:"staff-access",password:"Temporary-Reset-42!"});
+  assert.equal(reset.user.mustChangePassword,true);
+  await auth.changePassword(reset.token,"Temporary-Reset-42!","Permanent-Staff-43!");
+  const afterReset=await auth.login({username:"staff-access",password:"Permanent-Staff-43!"});
+  assert.deepEqual([...new Set(commerce.getInventoryOverview(afterReset.token).map(row=>row.location_id))],["shop-b"]);
+
+  auth.deactivateStaff(owner,afterReset.user.id);
+  assert.throws(()=>auth.requireSession(afterReset.token),/Session expired|inactive/);
+  await assert.rejects(auth.login({username:"staff-access",password:"Permanent-Staff-43!"}),/Username or password is incorrect/);
+  db.close();
+});
