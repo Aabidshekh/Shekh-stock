@@ -82,3 +82,14 @@ These are genuine product/commercial decisions; implementation must not guess th
 - Hardened `canonicalize()` to reject arrays unless every index is present and the array has no extra enumerable properties. No licence format or production activation behavior changed.
 - Production code commit: `744c9d2d2c8a71b9f4e707e767941a3b5b6d4180`; regression tests commit: `c4862201ab459f33be8d9347ee4551612e3136a2`.
 - Windows CI #1673 / run `50382454462` targets the production hardening; #1674 / run `50382474290` targets the regression tests. Both were in progress at the latest poll; require exact-run full Windows success before marking DONE + CI.
+
+
+## Host-local storage implementation checkpoint — 19 December 2026
+
+- Added isolated module `electron/security/licence-activation-store.cjs` (initial implementation commit `be09d684b717d82efce61bb7e4a7ec162c0e884b`, subsequent hardening commits `89d8055ebd4bbc64ef8de2d4c8b03acd570e7234` and `0e5c40ef536f276a47de511741f51af7c101868b`).
+- Added focused tests in `tests/licence-activation-store.test.cjs`; final clean test-file rewrite commit `21259a79667cd68d916a191ef0812d0aaf8673a1`.
+- The module provides DPAPI/safeStorage-protected random installation identity, domain-separated HMAC host binding, bounded signed-envelope storage, re-verification on read, safe status allowlist, corruption/missing-identity handling, duplicate JSON-key rejection, and rollback to the previous activation if persisted read-back verification fails.
+- The module is **not wired into Electron main/preload or UI**. No trusted production public key exists yet; no production signing key was generated. No database migration, LAN command, feature enforcement or seat enforcement was added.
+- Intermediate CI runs #1676–#1682 failed because interim test-file commits had two assertion mistakes and literal escaped newline characters. Those test fixtures were corrected and rewritten as a clean 10-test suite in commit `21259a79667cd68d916a191ef0812d0aaf8673a1`.
+- Latest exact CI #1683 / run `50384424883` targets that clean test commit. At the latest poll, dependency audit had passed and automated tests were still running. Do not mark the module DONE + CI until #1683 and all applicable Windows gates complete successfully.
+- Prior verifier hardening CI #1673 / run `50382454462` and #1674 / run `50382474290` both completed successfully.
