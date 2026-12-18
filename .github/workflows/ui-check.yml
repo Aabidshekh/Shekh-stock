@@ -306,7 +306,21 @@ jobs:
           await page.evaluate(() => document.body.classList.add('ss-desktop-mode'));
           // Batch barcode scan must add the exact batch and its saved price to the invoice cart.
           await page.evaluate(() => show('sales'));
-          await page.evaluate(() => bindNormalizedSaleEntry());
+          const saleBindingDiagnostic = await page.evaluate(async () => {
+            await bindNormalizedSaleEntry();
+            const location = document.querySelector('#sqliteSaleLocation');
+            return {
+              hasDesktopBridge: !!window.shekhDesktop,
+              hasSession: !!window.shekhDesktopSession,
+              hasToken: !!window.shekhDesktopSession?.token,
+              locationOptions: Array.from(location?.options || []).map(option => ({ value: option.value, text: option.textContent })),
+              status: document.querySelector('#sqliteSaleEntryStatus')?.innerText
+            };
+          });
+          console.log('SQLITE SALE BINDING DIAGNOSTIC ' + JSON.stringify(saleBindingDiagnostic));
+          if (!saleBindingDiagnostic.locationOptions.some(option => option.value === 'test-shop-1')) {
+            throw new Error('Normalized Sale location did not load: ' + JSON.stringify(saleBindingDiagnostic));
+          }
           const saleLocationDiagnostic = await page.locator('#sqliteSaleLocation').evaluate(node => {
             const chain = [];
             for (let current = node; current && chain.length < 8; current = current.parentElement) {
