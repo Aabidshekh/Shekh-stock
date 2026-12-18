@@ -36,8 +36,8 @@
 - [x] First shared modern design pass for operational pages: consistent headings, card panels, form rows, tables and responsive layouts. Dashboard is excluded; approved Sale, Product List and Add Product layouts are preserved.
 - [x] Browser smoke run #324 passed: demo isolation/reset, navigation across 23 sections, 12 major page screenshots captured, renderer scripts parsed and no browser runtime errors.
 - [x] Add guided numbered step headers and short instructions to purchase, transfer, stock-out, returns, damage, replacement, supplier payment, stock adjustment, barcode, location, category and staff workflows.
-- [ ] Chromium screenshot capture across the operational pages passed in browser run #324; manual visual review and any page-specific refinements remain pending. Keep Dashboard unchanged.
-- [ ] Complete any remaining page-specific interaction/layout refinements after the screenshot audit and owner review. Keep Dashboard unchanged.
+- [x] Visual audit completed in browser run #50304474616: 20 page screenshots captured and manually reviewed, including Dashboard; every workspace heading starts consistently below the top bar. Dashboard design remains unchanged.
+- [x] Page navigation resets scroll to the top; the desktop workspace margin no longer vertically centers short pages; Chromium verifies the heading position across all 20 captured screens. Dashboard layout remains unchanged.
 - [ ] Install and visually accept the latest build on the real Windows PC; `main` remains unchanged.
 - [ ] Install and launch the built installer on a real Windows PC; verify first-run setup, offline launch, persistence, automatic backup, and restore.
 
