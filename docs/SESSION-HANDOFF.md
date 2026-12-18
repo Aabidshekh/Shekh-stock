@@ -165,3 +165,17 @@ Purpose: Continue implementation quickly across ChatGPT chats. This file is the 
 - Production commit: `9ddc3977cb1c133b5640c5d106f7159db531ed54`; regression test commit / latest code SHA: `4da5c2db9260dd3fbaf7abec9ca73d3f2574e094`.
 - CI for exact SHA had not yet appeared at this checkpoint. Treat as committed, NOT verified until Windows CI is green.
 - Previous code SHA `6b89e954b7fa8eb011707a4d143b740b41c67fbc` passed CI #1654 / run `50363285246` with all 37 steps green.
+
+
+## Shop-client schema fix CI verification + release-security audit — 19 December 2026
+
+- Windows CI #1656 / run `50366801692` completed successfully on exact code SHA `4da5c2db9260dd3fbaf7abec9ca73d3f2574e094`. All 37 job steps passed: dependency advisory review, automated tests, encrypted SQLite/WAL/wrong-key/backup, Windows installer build, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite, Windows DPAPI safeStorage, and installer/lockfile artifact uploads.
+- Installer artifact: `Shekh-Stock-Windows-Installer`, 132,625,829 bytes, SHA-256 `2bb048af795ec60e26bc42ae78880f7b5cb1a48664d2412564a69b8cd2c969f8`. Artifact expires 1 January 2027. This is a CI artifact for controlled verification, not a public customer release.
+- Electron window review: `nodeIntegration:false`, `contextIsolation:true`, `sandbox:true`; external navigation denied, webviews denied, DevTools are closed if opened, and privileged IPC checks the trusted main frame. Only `about:blank` popups are allowed, with hardened webPreferences.
+- Renderer CSP in `index.html`: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-src 'none'`. Existing `tests/csp-hardening.test.cjs` checks non-inline script policy, no inline HTML event handlers, and renderer script parsing.
+- Release packaging review: NSIS x64 installer, ASAR enabled, `publish:never`; no `win.certificateFile`, publisher identity, or explicit code-signing configuration is present. Customer-facing release still needs a legitimate code-signing certificate and signature verification plan.
+- Repository tree review found no production offline licence/activation or hardware-binding module. Do not claim offline activation, device limit, or hardware lock is implemented. This remains a commercial-release requirement.
+- Repository visibility was still reported as public in the prior repository metadata audit; branch-protection status for both `main` and `desktop-foundation` is disabled. Do not change visibility or protection without explicit owner approval. Owner action is required before any commercial-source release: make the repository private and enable appropriate branch protections.
+- `main` remains at `5cc743afb1964fdd3efe341bc2e280465e3f3816`; `desktop-foundation` remains at `5f65a6e6b3039231f0c16017351684547074860b` at this checkpoint. Dashboard design untouched.
+- Physical shop acceptance W01–W12 remains NOT TESTED; CI success does not replace actual shop PC/LAN/backup and inventory reconciliation.
+- Next: complete the commercial release-readiness gap plan (offline activation/hardware binding design, code signing, repository privacy/branch protection owner action) without exposing source or installer publicly; then continue physical acceptance preparation. Do not alter `main` or Dashboard.
