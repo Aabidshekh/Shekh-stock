@@ -331,3 +331,13 @@ User asked to work across all remaining areas together and finish as much as pos
 - #1669 / run `50377212153`, job `155419316809`: automated tests, encryption checks, previous/current installer builds, upgrade/reinstall/uninstall, first-run recovery, native SQLite and DPAPI steps all passed. At last poll the lockfile review artifact upload was still in progress; poll final conclusion.
 - #1667 / run `50376707799`, retry job `155419834661`: all 29 tests passed. Previous-version installer packaging failed because electron-builder could not connect to GitHub (`ECONNREFUSED 140.82.114.4:443`). This is a transient external network failure, not a code/test failure. A further retry was started after log inspection; poll its new job ID.
 - Next: poll the new #1667 retry and #1669 final status. Do not change code for a network-only failure. If the retry repeatedly hits GitHub network refusal, document it and rely on the green full Windows coverage from #1668/#1670 for the corresponding verifier/test revisions, while preserving the installer build gate.
+
+
+## Latest CI status — full Windows checks green on #1668/#1669/#1670 (19 December 2026)
+
+- #1669 / run `50377212153`, job `155419316809`: completed **success**; all 37 steps completed. Automated tests, encrypted SQLite/WAL/wrong-key/backup, prior/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite, Windows DPAPI safeStorage and lockfile artifact upload passed. Installer upload skipped because repo is public.
+- #1668 / run `50376734637` retry job `155419114605`: **success**.
+- #1670 / run `50377232138` job `155419384908`: **success**.
+- #1667 retry job `155419834661` failed at previous-version installer packaging due to GitHub connection refusal (`ECONNREFUSED 140.82.114.4:443`); all 29 automated tests passed. New retry job `155423514904` is active. No code defect is indicated; retain the build gate.
+- Latest docs commits: roadmap `16e700c0d62a3e442d62677e149993727796af2c`; handoff `b10c0ad93241bb5da43a6d3c7e62e37763a38309` (subsequent checkpoint update may advance them).
+- Next: poll #1667 job `155423514904`; then add an explicit CI assertion for the ephemeral signed Ed25519 test-fixture path and update docs. No production signing key or real licence is to be created or committed.
