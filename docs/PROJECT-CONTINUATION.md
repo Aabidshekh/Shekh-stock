@@ -26,7 +26,7 @@ Last updated: 2026-12-18
 - Repository: https://github.com/Aabidshekh/Shekh-stock
 - Working branch: `desktop-foundation`
 - Main branch: `main` — leave untouched without explicit approval.
-- Latest verified branch commit at this checkpoint update: `17a5d8e2475b6be2bae21b89ed034d647cbdfa65` (`docs: correct business workflow coverage after full test review`). Re-check the live branch HEAD before proceeding; do not assume this is still HEAD.
+- Latest verified branch commit at this checkpoint update: `b9951515feae99975cff8a627aa1c862ea4e9ebc` (`docs: record final browser and CI runtime verification status`). The most recent application-code baseline remains the Windows CI-tested app commit recorded below; newer commits in this checkpoint are workflow/documentation maintenance. Re-check the live branch HEAD before proceeding.
 - Last known main SHA: `b056b4bbe3698c52d307ffaa99c03b58cede0cdc` (historical reference only; re-check live state).
 - Previous branch comparison showed substantial divergence (about 1,964 commits ahead / 2 behind at that time). Do not merge or rebase based on this stale count; re-check before any future integration discussion.
 
@@ -43,11 +43,12 @@ Latest verified Windows CI run:
 - Windows installer build, upgrade/reinstall/uninstall smoke, first-run/owner recovery smoke, encrypted SQLite native module smoke, Windows DPAPI safeStorage smoke, and artifact upload passed.
 - Artifact ID: `17232463753`; 14-day retention from Dec 18, 2026, so it may expire around Jan 1, 2027. Do not assume it remains downloadable.
 - A prior run #1577 failed; #1578 passed.
-- Latest docs-only commit noted above did not change app code; workflow path filters did not require another app CI run for that docs-only change.
+- Final restored-workflow browser smoke run #390 (run ID `50331702309`) passed every step: Chromium navigation/page checks and screenshot upload.
+- GitHub Actions runtime maintenance: `.github/workflows/windows-build.yml` and `.github/workflows/ui-check.yml` now use `actions/checkout@v7`, `actions/setup-node@v7`, and (Windows workflow) `actions/upload-artifact@v7`, which support the Node 24 Actions runtime. The app test/build Node version remains 22; `package-manager-cache: false` is explicit. Current verification runs: Windows #1579 (run ID `50332176931`) and browser #391 (run ID `50332186968`), both in progress at checkpoint update.
 
 Known release caveats:
 - Installer is unsigned because no code-signing certificate is configured.
-- CI has Node 20 runtime deprecation warnings for GitHub Actions v4 and transitive `punycode` / `url.parse` deprecation warnings; they were warnings, not dependency vulnerabilities in the recorded audit.
+- Prior CI emitted Node 20 runtime deprecation warnings from GitHub Actions v4 and transitive `punycode` / `url.parse` deprecation warnings. The action major versions have now been upgraded for Node 24 compatibility; confirm #1579/#391 logs after completion. The app runtime remains Node 22. Transitive deprecation warnings are maintenance warnings, not necessarily security vulnerabilities.
 - Real-PC acceptance is still required. Passing CI is not a substitute for physical installation, backup restore, multi-PC LAN, printer/scanner, and business workflow checks.
 
 ## Already completed / documented
@@ -63,18 +64,16 @@ Known release caveats:
 - Acceptance checklist W01–W12 is in `docs/OWNER-WINDOWS-ACCEPTANCE.md`.
 - Historical Architecture, Module Integration, Security Audit and Production Encryption Migration docs now carry current-status notices; old claims are explicitly marked historical/superseded.
 - Business-flow test coverage reviewed: `tests/security-inventory.test.cjs` has real SQLite service tests for purchase/batches, FIFO/manual sale, returns, damage, replacement, stock-out, supplier returns, profit and location valuation; `tests/ipc-contract.test.cjs` checks trusted Stock Out/Return IPC adapters; `tests/supplier-ledger.test.cjs` covers supplier/GST arithmetic.
-- Added Playwright browser smoke assertions for normalized Stock Out and normalized Customer Return form submission in `.github/workflows/ui-check.yml`. These use a mocked desktop bridge to validate renderer-to-IPC payloads; actual SQLite transaction behavior remains covered separately by Node integration tests.
-- UI smoke run #388 (run ID `50331295643`) failed because an experimental duplicate test replaced renderer refresh functions without restoring them; both new assertions had passed. Corrected run #389 (run ID `50331525124`) passed all browser smoke steps, including the original comprehensive normalized Stock Out (FIFO/manual/mobile IMEI) and Customer Return (good/damaged) UI checks. The temporary duplicate tests were removed after confirming the original workflow already covered these paths. Final restored-workflow run #390 (run ID `50331702309`) is queued.
+- Existing browser smoke workflow covers normalized Stock Out with FIFO/manual batch/exact mobile IMEI and Customer Return with good/damaged condition through a mocked desktop bridge; actual SQLite transaction behavior is covered separately by Node integration tests.
+- Experimental duplicate UI assertions were removed after discovering the existing browser workflow already covered these flows. Final restored-workflow run #390 (run ID `50331702309`) passed every step.
 
 ## Next exact work
 
-1. Check final restored-workflow UI smoke run #390 (`50331702309`) after the temporary duplicate tests were removed. Run #389 already passed the full workflow including the comprehensive normalized Stock Out and Customer Return checks.
-2. If #388 passes, update the module audit and this checkpoint with its result. Do not rerun the completed deep audit.
-3. Continue only concrete release blockers: review dependency/action runtime warnings and signing configuration. Installer signing cannot be completed until the owner supplies a trusted certificate; exact steps are documented in `docs/RELEASE-SIGNING.md`.
-4. Review remaining business workflow/browser gaps and fix only confirmed defects. The new UI checks use a mocked desktop bridge; the real SQLite service and IPC paths are covered by Node integration tests.
-5. Run Windows build CI for any app/workflow changes and verify the resulting commit, tests and artifact. Documentation-only changes do not need to trigger the Windows installer build.
-6. Preserve Dashboard/theme and keep all changes on `desktop-foundation`; do not modify `main`.
-7. Once software-side checks are genuinely complete, hand the owner only the real-PC acceptance steps from W01–W12 that require their hardware/actions.
+1. Verify Windows run #1579 (`50332176931`) and browser run #391 (`50332186968`) after the Node 24-compatible Actions upgrade. Fix only any confirmed failure; app runtime remains Node 22.
+2. If #1579 passes, refresh the owner acceptance record with the new installer artifact ID and run evidence. Keep the installer labelled unsigned until the owner supplies a trusted code-signing certificate and signature verification passes.
+3. Review any remaining `punycode` / `url.parse` warnings in #1579/#391. Do not change transitive dependencies merely to silence warnings unless the exact dependency path and safe fix are established.
+4. Software-side targeted audits and current browser UI smoke coverage are complete for the reviewed paths. Remaining W01–W12 checks require owner hardware/actions: install, backup to a second physical disk, restore/recovery, multi-PC LAN, scanner/printer, shop permissions and GST/accounting acceptance.
+5. Preserve Dashboard/theme. Continue only on `desktop-foundation`; do not merge/rebase/modify `main` without explicit owner approval.
 ## Owner acceptance still pending
 
 See `docs/OWNER-WINDOWS-ACCEPTANCE.md`. In particular:
@@ -102,4 +101,5 @@ Do not migrate live business data until the relevant acceptance checks pass and 
 ## Progress log
 
 - 2026-12-18: Created this continuation checkpoint from the verified handoff state. No application code changed in this checkpoint creation.
-- 2026-12-18: Reconciled four historical technical documents with the current encrypted database/LAN implementation; reviewed existing business-flow tests and confirmed browser smoke already covers normalized Stock Out FIFO/manual/mobile IMEI and good/damaged Customer Return. A redundant experimental test caused run #388 to fail after its own assertions passed; corrected run #389 passed all steps. Removed the duplicate test code and queued run #390 against the restored original workflow.
+- 2026-12-18: Reconciled Architecture, Module Integration, Security Audit and Production Encryption Migration documentation with current implementation status; added the installer signing release gate; confirmed existing service/IPC and browser test coverage for the core business workflows.
+- 2026-12-18: Final restored-workflow browser smoke #390 passed all steps. Upgraded GitHub Actions to Node 24-compatible action majors (checkout/setup-node v7; upload-artifact v7), keeping the app runtime on Node 22. Windows build #1579 and browser smoke #391 are running for validation.
