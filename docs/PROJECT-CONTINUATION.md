@@ -256,3 +256,21 @@ Status: **Requirements already approved; implementation NOT STARTED / NOT FOUND 
 
 
 - 2026-12-18: Fresh visual audit completed and screenshot harness corrected. `.github/workflows/ui-check.yml` commit `9d513e5b44bf543f5d9209dcc18c4af51be2a6f1`; browser run #393 (`50336319569`) passed and uploaded 20 screenshots (artifact `17244077843`). Manually reviewed screenshots; active sidebar selection now matches each captured page. Updated `docs/OWNER-WINDOWS-ACCEPTANCE.md` in commit `00969e5a0f31b3c006e1334aed61a7f5cc336997` to remove stale in-progress Windows CI statements and record visual evidence. `main` remains unchanged.
+
+
+## Durable continuity update — 18 December 2026
+
+Owner reiterated: keep permanent checkpoints so completed audits and fixes are not repeated. The two live handoff documents are:
+- `docs/CURRENT-AUDIT-REGISTER.md` — detailed module statuses, findings and verification evidence.
+- `docs/PROJECT-CONTINUATION.md` — new-chat startup instructions and exact next action.
+
+After every meaningful milestone, update both files with the branch/commit, changed files, test/CI evidence, verified completion vs remaining limits, all outstanding software/hardware/signing/commercial tasks, and the next exact action. Before every new chat resumes, verify live branch HEAD, main HEAD and latest CI, then read this checkpoint, audit register, roadmap, owner acceptance, deep audit and release reconciliation. Never infer completion from a code change or partial CI. Work only on `desktop-foundation`; do not touch main without explicit approval.
+
+### Latest handoff — 18 December 2026
+- **Branch:** `desktop-foundation`. Latest checkpoint-document commit created while refreshing the audit register: `cce9930b897b36bbbf789cb2ba8bddcd9405305c`. Re-check live HEAD before next edit; do not assume this remains branch tip.
+- **Completed this pass:** backup source review covers encrypted daily snapshots, integrity verification, retention validation, symlink/non-regular path rejection, plaintext legacy quarantine, backup destination validation and waiting for an active backup before reconfiguration; key-store fail-closed behavior and interrupted restore recovery reviewed. No new confirmed defect found.
+- **CI:** Windows run #1585, ID `50341874295`: automated tests, encrypted SQLite/WAL/wrong-key/backup checks, installer build, upgrade/reinstall/uninstall, first-run recovery, Electron native SQLite and Windows DPAPI checks were all successful at last observation. Workflow was still uploading artifacts; final conclusion must be re-checked.
+- **In progress:** Database & Backup/Restore audit; Dashboard/date/KPI/profit audit (chart fix CI verification and remaining calculations); current all-pages audit.
+- **Next exact action:** check final conclusion for Windows run `50341874295`; verify focused backup/restore tests and backup IPC/settings persistence/error handling. Then update both checkpoint docs and move to Permissions/Stock/Accounting audit.
+- **Pending release gates:** LAN/multi-PC security audit; Dashboard final verification; Product Catalog and remaining modules; commercial licensing/activation and private demo delivery; installer Authenticode signing blocker; owner physical acceptance W01–W12 including second-disk restore, real LAN, barcode hardware and GST/accounting checks. Android, Repairing Workspace and iPhone remain future phase.
+- **Guardrails:** preserve approved Dashboard theme; final app remains installed Windows software; no public source/demo/installer publishing; do not modify/merge/rebase main; do not claim CI equals real-PC acceptance.
