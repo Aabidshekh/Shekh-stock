@@ -1,6 +1,7 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const { rejectDuplicateJsonKeys } = require("./licence-verifier.cjs");
 
 const RECORD_VERSION = 1;
 const INSTALLATION_SECRET_BYTES = 32;
@@ -103,7 +104,10 @@ function createLicenceActivationStore({
     if (!stat) return null;
     const raw = await fileSystem.readFile(filePath, "utf8");
     let record;
-    try { record = JSON.parse(raw); }
+    try {
+      rejectDuplicateJsonKeys(raw);
+      record = JSON.parse(raw);
+    }
     catch { throw new Error(label + " is corrupt. Existing activation was left untouched."); }
     if (!record || typeof record !== "object" || Array.isArray(record) ||
         Object.getPrototypeOf(record) !== Object.prototype) {
