@@ -14,15 +14,15 @@ async function withTempDirectory(fn) {
   finally { await fs.rm(directory, { recursive:true, force:true, maxRetries:10, retryDelay:100 }); }
 }
 
-test("production database provider creates and reopens a fully encrypted schema v32 database", async () => {
+test("production database provider creates and reopens a fully encrypted schema v33 database", async () => {
   await withTempDirectory(async directory => {
     const databasePath = path.join(directory, "shekh-stock.encrypted.sqlite");
     const key = crypto.randomBytes(32);
     const opened = openEncryptedDatabase(directory, { key, databasePath });
     assert.equal(opened.encrypted, true);
     assert.equal(opened.schemaVersion, SCHEMA_VERSION);
-    assert.equal(opened.schemaVersion, 32);
-    assert.equal(opened.db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version, 32);
+    assert.equal(opened.schemaVersion,33);
+    assert.equal(opened.db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version,33);
     opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("encryption-probe", "protected");
     opened.close();
 
