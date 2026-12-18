@@ -376,20 +376,36 @@ jobs:
           // Repeated scans of one batch may fill, but must never exceed its three available units.
           for (const expectedQuantity of [2, 3]) {
             await page.locator('#sqliteSaleBarcode').fill('CI-BATCH-OLD-001');
-            await page.waitForFunction(expected => sqliteSaleCart.filter(item => item.batchId === 'batch-old-price').reduce((sum,item) => sum + item.quantity, 0) === expected, expectedQuantity, { timeout: 5000 });
+            await page.waitForTimeout(900);
+            const repeatedBatchState = await page.evaluate(() => ({
+              quantity: sqliteSaleCart.filter(item => item.batchId === 'batch-old-price').reduce((sum,item) => sum + item.quantity, 0),
+              status: document.querySelector('#sqliteSaleEntryStatus')?.innerText,
+              barcode: document.querySelector('#sqliteSaleBarcode')?.value
+            }));
+            if (repeatedBatchState.quantity !== expectedQuantity) throw new Error('Repeated batch barcode scan did not reach expected quantity: ' + JSON.stringify(repeatedBatchState));
           }
           await page.locator('#sqliteSaleBarcode').fill('CI-BATCH-OLD-001');
-          await page.waitForFunction(() => document.querySelector('#sqliteSaleEntryStatus')?.innerText.includes("selected batch's available stock"), { timeout: 5000 });
+          await page.waitForTimeout(900);
+          const batchLimitStatus = await page.locator('#sqliteSaleEntryStatus').innerText();
+          if (!batchLimitStatus.includes("selected batch's available stock")) throw new Error('Fourth batch scan was not rejected by the batch stock limit: ' + batchLimitStatus);
           const batchLimitCheck = await page.evaluate(() => ({ quantity: sqliteSaleCart.filter(item => item.batchId === 'batch-old-price').reduce((sum,item) => sum + item.quantity, 0), status: document.querySelector('#sqliteSaleEntryStatus')?.innerText }));
           if (batchLimitCheck.quantity !== 3) throw new Error('Repeated batch barcode scans exceeded stock: ' + JSON.stringify(batchLimitCheck));
           await page.evaluate(() => { sqliteSaleCart = []; renderSqliteSaleCart(); });
           // Product-level barcode scans must also respect aggregate stock, even without a manually selected batch.
           for (const expectedQuantity of [1, 2, 3]) {
             await page.locator('#sqliteSaleBarcode').fill('CI-STOCK-IN-001');
-            await page.waitForFunction(expected => sqliteSaleCart.filter(item => item.productId === 'scan-accessory').reduce((sum,item) => sum + item.quantity, 0) === expected, expectedQuantity, { timeout: 5000 });
+            await page.waitForTimeout(900);
+            const repeatedProductState = await page.evaluate(() => ({
+              quantity: sqliteSaleCart.filter(item => item.productId === 'scan-accessory').reduce((sum,item) => sum + item.quantity, 0),
+              status: document.querySelector('#sqliteSaleEntryStatus')?.innerText,
+              barcode: document.querySelector('#sqliteSaleBarcode')?.value
+            }));
+            if (repeatedProductState.quantity !== expectedQuantity) throw new Error('Repeated product barcode scan did not reach expected quantity: ' + JSON.stringify(repeatedProductState));
           }
           await page.locator('#sqliteSaleBarcode').fill('CI-STOCK-IN-001');
-          await page.waitForFunction(() => document.querySelector('#sqliteSaleEntryStatus')?.innerText.includes('total available stock'), { timeout: 5000 });
+          await page.waitForTimeout(900);
+          const productLimitStatus = await page.locator('#sqliteSaleEntryStatus').innerText();
+          if (!productLimitStatus.includes('total available stock')) throw new Error('Fourth product scan was not rejected by the aggregate stock limit: ' + productLimitStatus);
           const productLimitCheck = await page.evaluate(() => ({ quantity: sqliteSaleCart.filter(item => item.productId === 'scan-accessory').reduce((sum,item) => sum + item.quantity, 0), status: document.querySelector('#sqliteSaleEntryStatus')?.innerText }));
           if (productLimitCheck.quantity !== 3) throw new Error('Repeated product barcode scans exceeded aggregate stock: ' + JSON.stringify(productLimitCheck));
           await page.evaluate(() => { sqliteSaleCart = []; renderSqliteSaleCart(); });
