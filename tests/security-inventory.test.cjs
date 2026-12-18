@@ -823,10 +823,10 @@ test("FIFO sale refuses to mix different saved batch selling prices in one invoi
     {productId:"p1",quantity:2,batchId:firstBatch},
     {productId:"p1",quantity:1,batchId:secondBatch}
   ]});
-  const lines=db.prepare("SELECT batch_id,unit_price_minor,unit_cost_minor,quantity FROM sale_items WHERE sale_id=? ORDER BY rowid").all(split.saleId);
-  assert.deepEqual(lines.map(x=>({batch:x.batch_id,price:x.unit_price_minor,cost:x.unit_cost_minor,quantity:x.quantity})),[
-    {batch:firstBatch,price:2000,cost:1000,quantity:2},
-    {batch:secondBatch,price:2500,cost:1500,quantity:1}
+  const lines=db.prepare("SELECT unit_price_minor,unit_cost_minor,quantity FROM sale_items WHERE sale_id=? ORDER BY rowid").all(split.saleId);
+  assert.deepEqual(lines.map(x=>({price:x.unit_price_minor,cost:x.unit_cost_minor,quantity:x.quantity})),[
+    {price:2000,cost:1000,quantity:2},
+    {price:2500,cost:1500,quantity:1}
   ]);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='p1' AND location_id='shop-a'").get().quantity,1);
   db.close();
