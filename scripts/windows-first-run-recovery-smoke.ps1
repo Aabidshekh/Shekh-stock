@@ -113,9 +113,85 @@ try {
       }
     } catch {}
   }
-  $combinedText = $visibleText -join "`n"
-  if ($combinedText -match '(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])') {
-    $code = $Matches[0]
+  # The native dialog detail is one static-text value. Its recovery code is
+  # the final 43-character base64url token; the preceding literal "\\n\\n"
+  # separators are not word boundaries, so match the token at the end.
+  foreach ($candidate in $visibleText) {
+    $candidate = $candidate.Trim()
+    if ($candidate -match '([A-Za-z0-9_-]{43})
+  if (-not $code) {
+    $diagnostic = @(
+      "Recovery dialog was found and its confirmation button was available, but UI Automation did not expose the recovery code text.",
+      "Descendant controls: " + ((Get-Descendants $recoveryDialog | ForEach-Object {
+        try { "$($_.Current.ControlType.ProgrammaticName):nameLength=$(([string]$_.Current.Name).Length)" } catch { "unavailable" }
+      }) -join "; ")
+    ) -join " "
+    throw $diagnostic
+  }
+  Set-Content -LiteralPath $recoveryFile -Value $code -NoNewline
+  $code = $null
+  Invoke-DialogButton $recoveryDialog "I have saved the recovery code"
+
+  $encryptedDb = Join-Path $userData "shekh-stock.encrypted.sqlite"
+  $keyFile = Join-Path $userData "security\database-key.json"
+  $recoveryRecord = Join-Path $userData "security\database-key-recovery.json"
+  $confirmation = Join-Path $userData "security\recovery-code-confirmed.json"
+  $deadline = (Get-Date).AddSeconds(45)
+  while ((Get-Date) -lt $deadline -and
+      (-not (Test-Path $encryptedDb) -or -not (Test-Path $keyFile) -or
+       -not (Test-Path $recoveryRecord) -or -not (Test-Path $confirmation))) {
+    if ($process.HasExited) { throw "App exited during first-run database setup." }
+    Start-Sleep -Milliseconds 300
+  }
+  foreach ($path in @($encryptedDb,$keyFile,$recoveryRecord,$confirmation)) {
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "First-run setup did not create required security file: $path" }
+  }
+  $header = [System.IO.File]::ReadAllBytes($encryptedDb)
+  $plainHeader = [System.Text.Encoding]::ASCII.GetString($header,0,[Math]::Min(16,$header.Length))
+  if ($plainHeader -eq "SQLite format 3") { throw "First-run database was unexpectedly created as plaintext SQLite." }
+  Stop-ShekhStock
+
+  # Simulate loss of the Windows-protected key while retaining the encrypted
+  # database and separately saved owner recovery code.
+  Remove-Item -LiteralPath $keyFile -Force
+  Start-ShekhStock
+  $picker = Find-Window "Choose the separate Shekh Stock recovery-code file"
+  $edit = $null
+  foreach ($element in (Get-Descendants $picker)) {
+    try {
+      if ($element.Current.ControlType -eq [System.Windows.Automation.ControlType]::Edit) {
+        $edit = $element
+        break
+      }
+    } catch {}
+  }
+  if (-not $edit) { throw "Recovery file picker filename field was not found." }
+  $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($recoveryFile)
+  Invoke-DialogButton $picker "Open"
+
+  $deadline = (Get-Date).AddSeconds(45)
+  while ((Get-Date) -lt $deadline -and -not (Test-Path -LiteralPath $keyFile -PathType Leaf)) {
+    if ($process.HasExited) { throw "App exited during recovery-code restore." }
+    Start-Sleep -Milliseconds 300
+  }
+  if (-not (Test-Path -LiteralPath $keyFile -PathType Leaf)) {
+    throw "Windows-protected database key was not recreated from the owner recovery code."
+  }
+  if ($process.HasExited) { throw "Shekh Stock did not remain open after first-run and recovery." }
+
+  Write-Host "WINDOWS FIRST-RUN AND RECOVERY SMOKE PASSED: native role chooser, owner recovery-code confirmation, encrypted database creation, simulated DPAPI-key loss, recovery-file picker, and key re-protection."
+}
+finally {
+  Stop-ShekhStock
+  $env:APPDATA = $originalAppData
+  if (Test-Path -LiteralPath $root) {
+    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+  }
+}
+) {
+      $code = $Matches[1]
+      break
+    }
   }
   if (-not $code) {
     $diagnostic = @(
