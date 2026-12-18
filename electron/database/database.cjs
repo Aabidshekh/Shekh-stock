@@ -3,7 +3,7 @@ const path = require("node:path");
 const CipherDatabase = require("better-sqlite3-multiple-ciphers");
 const { CIPHER, backupEncryptedDatabase } = require("../security/encrypted-sqlite.cjs");
 
-const SCHEMA_VERSION = 33;
+const SCHEMA_VERSION = 34;
 
 function openDatabase(userDataPath, options = {}) {
   const databasePath = path.resolve(options.databasePath || path.join(userDataPath, "shekh-stock.sqlite"));
@@ -376,6 +376,16 @@ function openDatabase(userDataPath, options = {}) {
     });
     applyThirtyThirdMigration();
     current = 33;
+  }
+
+  if (current < 34) {
+    const migration = fs.readFileSync(path.join(__dirname, "migrations", "034_damage_idempotency.sql"), "utf8");
+    const applyThirtyFourthMigration = db.transaction(() => {
+      db.exec(migration);
+      db.prepare("INSERT INTO schema_migrations(version) VALUES (34)").run();
+    });
+    applyThirtyFourthMigration();
+    current = 34;
   }
 
   if (current > SCHEMA_VERSION) {
