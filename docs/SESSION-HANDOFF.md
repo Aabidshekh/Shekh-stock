@@ -117,3 +117,13 @@ Purpose: Continue implementation quickly across ChatGPT chats. This file is the 
 - Transfer review found no confirmed production defect in role gates, IMEI assignment, dispatch, FIFO layer preservation, or partial receipt; the new regression tests cover accessory batch price/cost layers and mobile IMEI partial receipt.
 - Main remains unchanged at `5cc743afb1964fdd3efe341bc2e280465e3f3816`; current work stays on `desktop-foundation`. Dashboard unchanged.
 - Next: verify #1652 end-to-end on its exact SHA. If green, proceed with profit/report cross-ledger reconciliation; if not, fix only confirmed failing tests or code paths.
+
+
+## CI green + profit/report reconciliation checkpoint — 19 December 2026
+
+- Latest exact-code Windows CI #1652 / run 50361677635 on code SHA `a21ee6735fe8342cbed0540f69804e5356fcd26b` completed with conclusion `success`. All 37 job steps completed successfully, including automated tests, dependency advisory review, encrypted SQLite/WAL/wrong-key/backup, Windows installer, upgrade/reinstall/uninstall, first-run owner recovery, Electron native SQLite, Windows DPAPI safeStorage, and artifact uploads.
+- Targeted profit/report audit reviewed `getProfitSummary`, `getDashboardSummary`, daily profit aggregation, sale COGS capture, customer return cost/revenue credits, damage records, and the Asia/Kolkata business-date filter in `electron/commerce/service.cjs`.
+- Confirmed current design: verified sale-item cost drives COGS; incomplete cost history suppresses gross-profit output rather than showing a misleading zero; customer returns reverse allocated revenue and verified cost; damaged returns create separately itemized damage records; ordinary damage loss is displayed separately from gross profit; daily profit includes sales, returns, and damage records by business date. No confirmed cross-ledger production defect found in this pass, so no speculative code change was made.
+- Transfer regression tests from `tests/transfer-workflow.test.cjs` are included in the latest code SHA and therefore covered by CI #1652.
+- Keep financial acceptance pending until real shop scenarios reconcile invoice totals, FIFO purchase costs, partial/good/damaged returns, separate damage loss, replacement receipts, and location filters against actual records.
+- Next exact task: continue targeted cross-ledger checks for supplier purchase returns/payments and stock adjustment/replacement operational history; add tests only for confirmed discrepancies. Then prepare the real-PC/shop acceptance checklist. Main and Dashboard remain untouched.
