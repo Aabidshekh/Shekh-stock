@@ -5,7 +5,7 @@
 - [x] Windows CI run #1578 passed on application commit `af6cf42544a53bf9ba66a970d4a24437309f4271`: **335/335 application tests**, **29/29 isolated encryption tests**, and **0 known dependency vulnerabilities**. Windows installer, upgrade/reinstall/uninstall, first-run/owner-recovery, encrypted SQLite native module, Windows DPAPI safeStorage and artifact upload all passed.
 - [x] Final restored browser smoke #390 and final Node 24-compatible browser smoke #392 passed every step. #392 covered demo isolation, page navigation, Stock In barcode/IMEI scan, accessory add/stock-in/valuation, product edit, sale batch barcode, direct label layouts, Dashboard date filters, SQLite hydration, zero-stock categories, Stock Out FIFO/manual/mobile IMEI, Customer Return good/damaged, normalized dashboard/report source-of-truth, and screenshot artifact upload. Artifact #392: `17242666568`.
 - [x] GitHub Actions workflows upgraded to Node 24-compatible `actions/checkout@v7`, `actions/setup-node@v7`, and `actions/upload-artifact@v7`. Browser run #392 logs showed no Node 20 action-runtime or `punycode`/`url.parse` deprecation warnings. The app/test/build Node version remains 22.
-- [ ] Windows CI run #1579 is validating the upgraded Actions workflow and installer build. Its full app test step, isolated encrypted-SQLite/WAL/wrong-key/backup tests, and previous-version installer build have passed; the current Windows installer build and remaining upgrade/recovery/native-module/DPAPI checks are still running.
+- [x] Windows CI run #1579 completed successfully on 18 December 2026: 335/335 application tests, 29/29 isolated encryption tests, npm audit 0 vulnerabilities, installer/upgrade/reinstall/uninstall, first-run recovery, native SQLite and DPAPI checks passed. See docs/OWNER-WINDOWS-ACCEPTANCE.md and docs/PROJECT-CONTINUATION.md for evidence. This is CI only, not real-PC acceptance.
 - [x] Production encrypted SQLite, DPAPI-protected key, owner recovery-code flow, encrypted automatic/manual/safety backups and verified restore are integrated on this branch. Current schema version is 32.
 - [x] Shared-host software is implemented: private-LAN HTTPS, pinned host certificate, one-time device pairing/revocation, central staff authorization and shop-scoped client commands. Clients do not open the host database or receive its key.
 - [ ] Real Windows acceptance remains outstanding: install/first-run, offline persistence, select and verify the second-drive backup folder, restore to replacement hardware, simultaneous shop use, host/network interruption, physical barcode scanner and both label sizes. GST/accounting examples also require owner/accountant approval. Do not treat CI as a substitute for these checks.
@@ -153,7 +153,7 @@
 - [x] Add Node regression tests for namespace isolation, reset, banner and Electron guard; local check passed 4/4.
 - [x] Chromium browser smoke run #324 passed the demo initialization and reset checks.
 - [x] Windows build run #1038 passed: 207/207 application tests, 25/25 isolated encryption prototype tests, 0 dependency vulnerabilities, and Windows installer artifact `16439728083`.
-- [ ] Verify the public demo deployment and its URL; repository Pages settings/deployment have not yet been confirmed.
+- [x] Public demo deployment is intentionally NOT part of the commercial release. Owner confirmed no public source/installer/demo publishing. Local sample-only demo exists; see docs/CURRENT-AUDIT-REGISTER.md for private demo isolation and delivery tasks.
 - [ ] Review the demo on a real phone/browser. This mode uses browser compatibility workflows and sample data only; it does not simulate the installed SQLite backend, physical barcode scanner or label printer.
 
 ## Three-shop shared-ledger deployment — software implemented; physical acceptance pending
@@ -176,14 +176,14 @@
 - Commercial release security requires tested authorization at every backend entry point, durable audit history, safe backup/restore, data migration reconciliation, and license tamper resistance. Do not market the current testing build as production-ready.
 
 ## Later phases — deliberately out of current scope
-- [ ] Central server and secure private connectivity for remote shops.
-- [ ] Android interface using the same permissions and central API.
-- [ ] iPhone support after the Windows and Android workflows are stable.
+- [x] Private-LAN central host/client software is implemented; real multi-PC owner acceptance remains pending under W10. Do not confuse this with a future public/cloud server.
+- [ ] FUTURE PHASE — Android interface using the same permissions and central API; start only after current Windows release audit and commercial release gates pass.
+- [ ] FUTURE PHASE — iPhone support after the Windows and Android workflows are stable.
 
 ## Approved future product expansion (planning accepted; not current release scope)
-- [ ] **Separate Repairing Workspace:** distinct dashboard/navigation, one-click switching from Stock Management, repair jobs, repair-parts stock, customer/device intake, IMEI/model/problem details, technicians, parts usage, labour charges, payments, repair status, invoices and reports. Share core customers and inventory where appropriate; keep repair profit separate from normal sales.
-- [ ] **Multi-Business Profiles:** activation-time business selection for Mobile, Medical, Grocery, Clothing, Electronics, or Other. Keep a business-neutral core (users, locations, products, inventory, purchases, sales, invoices, reports, backups) and enable industry-specific modules/settings (e.g. mobile IMEI/repairing, medical batch/expiry, grocery weight/expiry, clothing size/colour).
-- [ ] Allow changing business profile later only through a compatibility-checked migration.
+- [ ] FUTURE PHASE — **Separate Repairing Workspace:** distinct dashboard/navigation, one-click switching from Stock Management, repair jobs, repair-parts stock, customer/device intake, IMEI/model/problem details, technicians, parts usage, labour charges, payments, repair status, invoices and reports. Share core customers and inventory where appropriate; keep repair profit separate from normal sales.
+- [ ] FUTURE PHASE — **Multi-Business Profiles:** activation-time business selection for Mobile, Medical, Grocery, Clothing, Electronics, or Other. Keep a business-neutral core (users, locations, products, inventory, purchases, sales, invoices, reports, backups) and enable industry-specific modules/settings (e.g. mobile IMEI/repairing, medical batch/expiry, grocery weight/expiry, clothing size/colour).
+- [ ] FUTURE PHASE — Allow changing business profile later only through a compatibility-checked migration.
 - [ ] Architecture planning may happen during current work, but implementation starts after the Mobile Shop release is stable. Do not delay current release work with these future modules.
 
 ## Verified current status
