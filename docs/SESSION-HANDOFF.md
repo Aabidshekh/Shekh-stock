@@ -351,3 +351,12 @@ User asked to work across all remaining areas together and finish as much as pos
 - CI #1671 / `50378540099` (test SHA) and #1672 / `50378544713` (workflow SHA) are in progress. #1672 is the exact workflow revision to require green.
 - #1669 / `50377212153` now completed success with all 37 steps. #1668 and #1670 also passed all applicable Windows gates. #1667 retry job `155423514904` is still active after a prior GitHub network refusal; tests had passed on the previous attempt.
 - Next exact action: poll #1671/#1672 and #1667 retry. If #1672 passes, update Phase 9 signed test-fixture status to DONE + CI; keep activation, licence persistence/UI, host binding and seat enforcement unimplemented until owner policy is confirmed.
+
+
+## Latest checkpoint — CI #1672 checkout network failure retried (19 December 2026)
+
+- #1672 / run `50378544713`, job `155424275113`, failed at checkout before any project step: Git fetch repeatedly failed to connect to github.com:443. The signed licence fixture test did not run; this is an external network failure, not a test failure.
+- Failed checkout job was retried. Poll the new attempt and require the dedicated `Verify signed offline licence fixture round-trip` step to pass before marking it verified.
+- #1671 / run `50378540099`, job `155424255815`, was still in progress at checkout; it targets the signed-fixture test commit.
+- #1667 retry job `155423514904` passed dependency audit and was at previous-version installer packaging at last poll; await final conclusion.
+- Do not change code or weaken the Windows release gate for GitHub runner connectivity. Continue with CI verification only; licence activation policy remains unselected and no production activation is implemented.
