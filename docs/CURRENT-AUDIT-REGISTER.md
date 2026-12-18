@@ -204,3 +204,13 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Follow-up test-alignment commits: supplier fixture 55297d774b02be9d9aca8f17db89e3a74e6ae101; migration replay 3dcfa3e696cb459f87ffa4258881b4e5e6b97c78; backup restore 6175993afc59af0afe2194f7b0ddeedc127afb0e; catalog e195cbd61c718d28669a76475a857b67c253bd7f; pairing d14bab8226cc4cf56ff33da4982c3d0e3d0792fc; encrypted provider eb7c161357930fdd57be8e60c642a47c96bf3330; encrypted startup 64918e63db3af0521011ce416c5495a0895cbed3; security inventory 0a76c640ea0908acae490b78588cc36fdf6f89f9.
 - New Windows CI runs are in progress for the sequential commits; latest currently visible run 50348940258 (SHA 64918e63db3af0521011ce416c5495a0895cbed3) is in progress. The latest security-inventory test update may have a newer run; verify the newest SHA/run before calling green.
 - Branch refs at checkpoint: desktop-foundation 0a76c640ea0908acae490b78588cc36fdf6f89f9; main 5cc743afb1964fdd3efe341bc2e280465e3f3816 (untouched). Dashboard remains unchanged.
+
+
+### Schema v33 CI follow-up — 18 December 2026
+
+- Follow-up CI logs exposed remaining stale schema-v32 test names/assertions in security-inventory and encrypted plaintext-migration checks. Updated them to schema v33.
+- Fixed the taxable-revenue migration replay fixture: migration 033 had already been applied by initial openDatabase; dropping its column and then deleting its migration record caused duplicate-column failure. Replay now deletes only migration records 24–32, retains the v33 migration record/column, and sets the legacy user_version to 23 so only missing intermediate migrations replay.
+- Windows migration check had a transient Windows EBUSY during temp-directory cleanup; its cleanup now retries EBUSY/EPERM/ENOTEMPTY safely rather than failing immediately.
+- Commits: security-inventory schema naming 3112620f3688eb4e01711ecc2ab88a555b9d555e; taxable migration replay 6d91bf039e048d5afc7c3e464bff56a1dbb0f8bb; plaintext migration check c16bed107590d2a0101bc2660771e692570216c5.
+- Latest observed CI runs before the last commit: 50349962638 and 50349950976 were in progress; verify CI triggered by c16bed107590d2a0101bc2660771e692570216c5 before marking schema-v33 changes verified. Older runs failed due these stale expectations/fixtures and Windows cleanup lock; not release-green yet.
+- Current branch HEAD c16bed107590d2a0101bc2660771e692570216c5; main 5cc743afb1964fdd3efe341bc2e280465e3f3816 unchanged.
