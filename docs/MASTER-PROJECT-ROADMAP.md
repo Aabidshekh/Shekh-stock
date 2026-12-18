@@ -203,3 +203,14 @@ Paste this in a new ChatGPT chat:
 - Test correction commit: `29b08079c02884fb597e9a0538c9c06eb53052ed`.
 - New Windows CI #1661 / run `50374090423` targets that exact commit and was in progress at the latest check. Job ID `155408333280`; tests/build/installer gates pending. Do not claim green until all required steps complete.
 - Next: poll run #1661. If green, proceed with deeper verifier review and add regression coverage for duplicate JSON keys / strict envelope parsing if needed. If failing, inspect only the failing step and fix the confirmed defect.
+
+
+## Checkpoint — strict licence JSON parsing hardening (19 December 2026)
+
+- Security review identified that JavaScript `JSON.parse` silently accepts duplicate object keys. Although the signature check operates on the parsed canonical payload, accepting duplicate keys in licence envelopes/claims creates avoidable parser ambiguity.
+- Added a bounded duplicate-key scan over the already-validated JSON text. It checks every object (including nested objects), decodes escaped key names before comparison, and rejects duplicate keys; recursion is capped at 24 levels and file size remains capped at 64 KiB.
+- Added tests for duplicate envelope keys, duplicate signed claim keys, and escaped-equivalent duplicate keys.
+- Production verifier change commit: `0d832673e39a4675245eb48c11737c5c4a32dbd6`.
+- Regression test commit: `e24b63b2531974988159d474fb4a70a34b8fe5c1`.
+- Windows CI #1662 / run `50374501525` targets the production change; CI #1663 / run `50374509137` targets the test commit. Both were in progress at the last check. Prior seat-test fix CI #1661 / `50374090423` was also still marked in progress. No verifier CI-green claim yet.
+- Next: verify the latest CI #1663 on exact test SHA, inspect logs if failed, then review verifier integration boundaries. This verifier remains a standalone prototype, not production activation.
