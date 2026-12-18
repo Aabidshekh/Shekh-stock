@@ -924,7 +924,16 @@ jobs:
                 }
                 if (selector) selector.value = 'Main Godown';
               }
-              show(pageId);
+            }, id);
+            // Use the real sidebar interaction for screenshots so the active navigation item
+            // matches the page being captured. Direct show() calls only switch sections.
+            const navButton = page.locator(`#sidebar button[data-ui-page="${id}"]`).first();
+            if (await navButton.count() && await navButton.isVisible().catch(() => false)) {
+              await navButton.click();
+            } else {
+              await page.evaluate(pageId => show(pageId), id);
+            }
+            await page.evaluate(pageId => {
               if (pageId === 'backup') {
                 const backupPanel = document.getElementById('sqliteBackupPanel');
                 if (backupPanel) backupPanel.style.display = 'block';
