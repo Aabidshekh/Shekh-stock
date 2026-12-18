@@ -390,3 +390,12 @@ User asked to work across all remaining areas together and finish as much as pos
 - Integration-readiness review document committed: `773eff1063b6a287b90ea0f562865edd7b6252ef` (`docs/LICENCE-INTEGRATION-READINESS.md`). It records exact code boundaries and the transaction-safe future seat enforcement point.
 - Current branch head will advance with this documentation update; latest code SHA verified remains `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9`. Main remains unchanged.
 - Next: host-local activation persistence/Owner UI design only; production integration and enforcement wait for owner commercial decisions. W01–W12 physical acceptance, installer signing, private repository and artifact cleanup remain pending.
+
+
+## Release artifact and branch verification — 19 December 2026
+
+- Rechecked GitHub repository metadata: visibility remains **PUBLIC**, default branch remains `main`; no visibility or branch-protection setting was changed.
+- Current `main` SHA remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; work remains isolated to `desktop-foundation`.
+- Actions artifact ID `17258302471` (old `Shekh-Stock-Windows-Installer` from run `50366801692`) is still present, size 132,625,829 bytes, with expiry `2027-01-01T19:08:22Z`. It has **not** been deleted. No artifact-delete action is available through the current GitHub connection; Owner must delete it manually or let it expire. Do not share its download URL.
+- CI #1672 / run `50378544713` has only the lockfile review artifact (`shekh-stock-package-lock`); installer upload was skipped.
+- Compare from workflow commit `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9` to current docs head showed 12 commits affecting only the four documentation files; no application code, workflow, Dashboard or `main` changes were introduced by this documentation batch.
