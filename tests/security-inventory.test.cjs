@@ -1845,3 +1845,47 @@ test("trusted Stock Out and Customer Return IPC adapters execute real SQLite tra
 
   db.close();
 });
+
+
+test("Stock Out and Customer Return roll back every write when a later item fails", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case-a','Case A','accessory'),('case-b','Case B','accessory')").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",idempotencyKey:"atomic-purchase",items:[
+    {productId:"case-a",quantity:2,unitCostMinor:100,unitSellingPriceMinor:200},
+    {productId:"case-b",quantity:2,unitCostMinor:150,unitSellingPriceMinor:250}
+  ]});
+
+  db.exec("CREATE TRIGGER fail_second_stock_out_item BEFORE INSERT ON stock_out_items WHEN NEW.product_id='case-b' BEGIN SELECT RAISE(ABORT,'forced stock-out failure'); END;");
+  assert.throws(()=>inventory.createStockOut(owner,{
+    locationId:"shop-a",reason:"Atomicity regression",idempotencyKey:"atomic-stock-out",
+    items:[{productId:"case-a",quantity:1},{productId:"case-b",quantity:1}]
+  }),/forced stock-out failure/);
+  db.exec("DROP TRIGGER fail_second_stock_out_item;");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_outs").get().n,0);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case-a' AND location_id='shop-a'").get().quantity,2);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case-b' AND location_id='shop-a'").get().quantity,2);
+  assert.equal(db.prepare("SELECT SUM(quantity_remaining) AS n FROM batches WHERE product_id IN ('case-a','case-b')").get().n,4);
+
+  const sale=commerce.createSale(owner,{locationId:"shop-a",idempotencyKey:"atomic-sale",items:[
+    {productId:"case-a",quantity:1,unitPriceMinor:200},
+    {productId:"case-b",quantity:1,unitPriceMinor:250}
+  ]});
+  const saleItems=db.prepare("SELECT id,product_id FROM sale_items WHERE sale_id=? ORDER BY rowid").all(sale.saleId);
+  assert.throws(()=>commerce.createReturn(owner,{
+    saleId:sale.saleId,idempotencyKey:"atomic-return",reason:"Atomicity regression",
+    items:[
+      {saleItemId:saleItems[0].id,quantity:1,condition:"good"},
+      {saleItemId:saleItems[1].id,quantity:2,condition:"good"}
+    ]
+  }),/Return quantity cannot exceed the quantity sold/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_returns").get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_return_items").get().n,0);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case-a' AND location_id='shop-a'").get().quantity,1);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case-b' AND location_id='shop-a'").get().quantity,1);
+  assert.deepEqual(commerce.getSaleDetails(owner,sale.saleId).items.map(item=>item.returnable_quantity),[1,1]);
+  db.close();
+});
