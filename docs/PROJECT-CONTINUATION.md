@@ -69,11 +69,12 @@ Known release caveats:
 
 ## Next exact work
 
-1. Verify Windows run #1579 (`50332176931`) through previous-version/current installer, upgrade/reinstall/uninstall, first-run/recovery, native SQLite and DPAPI checks. Its full app test, isolated encryption suite, previous-version installer build and current Windows installer build already passed. Upgrade/reinstall/uninstall smoke is currently running. Browser run #392 (`50332439244`) passed with no runtime/deprecation warnings; app runtime remains Node 22.
-2. If #1579 passes, refresh the owner acceptance record with the new installer artifact ID and run evidence. Keep the installer labelled unsigned until the owner supplies a trusted code-signing certificate and signature verification passes.
-3. Review any remaining `punycode` / `url.parse` warnings in #1579/#391. Do not change transitive dependencies merely to silence warnings unless the exact dependency path and safe fix are established.
-4. Software-side targeted audits and current browser UI smoke coverage are complete for the reviewed paths. Remaining W01–W12 checks require owner hardware/actions: install, backup to a second physical disk, restore/recovery, multi-PC LAN, scanner/printer, shop permissions and GST/accounting acceptance.
-5. Preserve Dashboard/theme. Continue only on `desktop-foundation`; do not merge/rebase/modify `main` without explicit owner approval.
+1. Continue the current-release all-features audit: inspect every page, action, calculation, role boundary, import/export, backup/restore, and business workflow against the recorded requirements. Add every discovered gap to a durable task register before fixing it.
+2. P5-03 fresh all-pages visual audit is DONE — VERIFIED: browser run #393 (`50336319569`) passed; 20 page screenshots were captured in artifact `17244077843` and manually reviewed. Navigation was checked across 23 sections; page headings were within expected top offsets and no browser runtime errors were reported. Dashboard was visually reviewed but its approved design was not altered.
+3. P5-04 visual-audit follow-up is DONE — VERIFIED: commit `9d513e5b44bf543f5d9209dcc18c4af51be2a6f1` updates `.github/workflows/ui-check.yml` to use real sidebar clicks for screenshots, ensuring the highlighted navigation item matches the captured page. Browser run #393 passed all steps. No product UI defect was confirmed by this visual pass; screenshot-fixture state is sample data only.
+4. P5-05 public demo verification is BLOCKED, not complete: GitHub repository metadata reports Pages enabled (`has_pages=true`), but no homepage URL or `gh-pages` branch is exposed; the candidate `https://aabidshekh.github.io/Shekh-stock/` and its `demo.html` could not be independently opened with the available web access. Do not claim it works. Obtain owner approval before configuring or publishing a separate public sample-only demo, or verify the existing deployment when direct access is available.
+5. Keep the installer unsigned until a trusted code-signing certificate is configured and verified. W01–W12 physical acceptance still requires owner hardware/actions. Preserve Dashboard/theme; keep all work on `desktop-foundation`; do not merge/rebase/modify `main` without explicit owner approval.
+
 ## Owner acceptance still pending
 
 See `docs/OWNER-WINDOWS-ACCEPTANCE.md`. In particular:
