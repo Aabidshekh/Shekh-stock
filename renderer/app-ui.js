@@ -740,7 +740,19 @@ function setupDatabaseSecurity(){
  }
 }
 
-function show(id){if(document.body.classList.contains("ss-desktop-mode")){if(id==="stock")id="purchase";if(id==="history"||id==="outHistory")id="reports";}document.querySelectorAll("main > section").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll("#sidebar button").forEach(b=>b.classList.toggle("nav-active",b.getAttribute("onclick")===("show('"+id+"')")));render();if(id==="productList"||id==="barcodes")void refreshSqliteCatalogCache().then(()=>render()).catch(error=>console.warn("SQLite catalog refresh failed:",error));}
+function show(id){
+ if(document.body.classList.contains("ss-desktop-mode")){
+  if(id==="stock")id="purchase";
+  if(id==="history"||id==="outHistory")id="reports";
+ }
+ document.querySelectorAll("main > section").forEach(s=>s.classList.remove("active"));
+ $(id).classList.add("active");
+ document.querySelectorAll("#sidebar button").forEach(b=>b.classList.toggle("nav-active",b.getAttribute("onclick")==="show('"+id+"')"));
+ // Start every workspace at its heading instead of preserving the previous page scroll.
+ window.scrollTo(0,0);
+ render();
+ if(id==="productList"||id==="barcodes")void refreshSqliteCatalogCache().then(()=>render()).catch(error=>console.warn("SQLite catalog refresh failed:",error));
+}
 function setActiveLocation(location){if(!locations.includes(location))return;activeLocation=location;localStorage.setItem(ACTIVE_LOCATION_KEY,location);render()}
 
 function downloadBackup(){const payload={app:"Shekh Stock",version:1,createdAt:now(),data:db};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Shekh-Stock-Backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);$("backupInfo").textContent="Backup downloaded: "+new Date().toLocaleString();}
