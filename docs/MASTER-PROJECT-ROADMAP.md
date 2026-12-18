@@ -243,3 +243,12 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Corrected the parser block in commit `8cbe3160c773f02d8eef23a78582c09c05c32f76`.
 - CI #1666 / run `50375343347` targets the exact corrected code SHA. At last poll automated tests were still running.
 - Next: verify #1666 through all Windows installer, recovery, native SQLite, DPAPI and artifact gates. In parallel, continue safe independent audits/docs without touching Dashboard or `main`.
+
+
+## Parallel security review checkpoint — renderer CSP (19 December 2026)
+
+- Inspected current `index.html`: only external script tags are present; no inline executable script blocks or inline HTML event-handler attributes were found. Existing `tests/csp-hardening.test.cjs` enforces these constraints.
+- Confirmed `script-src 'self'`; `style-src 'unsafe-inline'` remains intentionally documented as a legacy styling limitation pending a separately tested style migration.
+- Targeted dynamic-render sink inspection covered dashboard summaries, staff/device/shop options, supplier and invoice displays, stock/return/damage rows and product icon rendering. The inspected business-text paths use `esc()`; product icon SVG uses a fixed allowlist. This is not a complete formal XSS audit.
+- Security audit note updated in commit `7f4e71b5444aafbccf304dff513925152cc4b790`.
+- CI #1666 / `50375343347`: automated application tests passed; isolated encrypted SQLite/WAL/wrong-key/backup suite passed; previous-version installer build was in progress at last poll. Continue through Windows installer, upgrade/reinstall/uninstall, first-run recovery, native SQLite, DPAPI and artifact gates.
