@@ -19,12 +19,10 @@ test("database, security, backup, IPC and startup changes select the full suite"
   }
 });
 
-test("inventory changes select inventory and directly affected catalog and ledger tests", () => {
-  const result = selectTests(["electron/inventory/service.cjs"]);
+test("isolated notification changes select only the focused notification regression", () => {
+  const result = selectTests(["electron/notifications/service.cjs"]);
   assert.equal(result.mode, "focused");
-  assert.ok(result.tests.includes("tests/security-inventory.test.cjs"));
-  assert.ok(result.tests.includes("tests/catalog-categories.test.cjs"));
-  assert.ok(result.tests.includes("tests/supplier-ledger.test.cjs"));
+  assert.deepEqual(result.tests, ["tests/notifications.test.cjs"]);
 });
 
 test("renderer changes select focused checks and the browser workflow", () => {
