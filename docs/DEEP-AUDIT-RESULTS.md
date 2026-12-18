@@ -17,6 +17,12 @@ The current desktop branch has a substantial Windows/Electron implementation. Pr
 
 Run #1577 immediately before #1578 failed; #1578 is the subsequent successful run. The test totals above are taken from the #1578 workflow logs, not copied from an older roadmap snapshot.
 
+### Supplemental verification — 18 December 2026
+
+- Browser smoke #390 and #392 passed all steps, including the full normalized Stock Out FIFO/manual/mobile-IMEI checks, good/damaged Customer Return checks, browser page navigation and screenshot artifact upload.
+- GitHub Actions references were upgraded to Node 24-compatible v7 majors for checkout, setup-node and upload-artifact. The application build/test Node version remains 22. Browser run #392 produced artifact `17242666568` and logged no Node 20 action-runtime or `punycode`/`url.parse` deprecation warnings.
+- Windows build #1579 passed its full application test step and isolated encrypted-SQLite/WAL/wrong-key/backup suite. The previous-version installer, current installer, upgrade/reinstall/uninstall, first-run/owner-recovery, Electron native-module and Windows DPAPI steps are still running at this supplemental update.
+
 **This is not a live penetration test or real-owner-PC acceptance.** The review covered the critical source paths and tests listed below; it was not a formal line-by-line review of every file or a guarantee that no defect exists.
 
 ## 1. Database and encryption
@@ -129,7 +135,7 @@ Test two or more physical PCs on the private LAN with concurrent sales, returns,
 - The approved Dashboard design is not changed by this audit.
 - CSV/XLSX import and legacy migration have dedicated preflight/reconciliation tests; imports are owner-gated and transactional.
 - The Windows workflow always runs the full `npm test` suite after its impact-selection preview. It also runs the isolated encryption prototype suite and Windows installer/smoke checks.
-- The installer is unsigned. CI emits deprecation warnings from transitive `punycode`/`url.parse` dependencies and GitHub Actions reports Node 20 action-runtime deprecation; these are maintenance items, not evidence of a current npm advisory.
+- The installer is unsigned. Earlier workflow runs showed Node 20 action-runtime and `punycode`/`url.parse` deprecation warnings. The action-runtime references have been upgraded to v7; browser run #392 showed no action-runtime or deprecation warnings. Windows run #1579 remains the final check for the installer workflow's warning profile.
 
 ## 8. Release blockers / next actions
 
