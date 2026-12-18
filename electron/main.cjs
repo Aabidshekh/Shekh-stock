@@ -11,7 +11,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { createReadStream } = require("node:fs");
 const { pathToFileURL } = require("node:url");
-const { openEncryptedDatabase } = require("./database/database.cjs");
+const { openEncryptedDatabase, SCHEMA_VERSION } = require("./database/database.cjs");
 const { prepareEncryptedDatabase, ensureRecoveryCode, verifyMigrationReceipt } = require("./security/encrypted-startup.cjs");
 const { verifyEncryptedDatabase } = require("./security/encrypted-sqlite.cjs");
 const { createAuthService } = require("./security/auth.cjs");
@@ -145,7 +145,7 @@ function registerHandlers() {
     if (!shopClientMode) return electronCommands.handle(channel,handler);
     ipcMain.handle(channel,async(event,...args)=>{
       if(!isTrustedAppFrame(event))throw new Error("Untrusted application frame.");
-      if(channel==="app:status")return {databaseReady:true,schemaVersion:32,ownerSetupRequired:false,shopClientMode:true};
+      if(channel==="app:status")return {databaseReady:true,schemaVersion:SCHEMA_VERSION,ownerSetupRequired:false,shopClientMode:true};
       if(!LAN_CLIENT_COMMANDS.has(channel))throw new Error("This operation is available only on the central host PC.");
       if(!lanClient)throw new Error("This shop PC is not paired with a central host.");
       let input=args[0]??{};
