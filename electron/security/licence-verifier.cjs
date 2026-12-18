@@ -265,6 +265,7 @@ function createLicenceVerifier({ publicKeyPem, now = () => Date.now() } = {}) {
 module.exports = {
   createLicenceVerifier,
   canonicalize,
+  rejectDuplicateJsonKeys,
   PRODUCT_ID,
   LICENCE_SCHEMA_VERSION,
   MAX_LICENCE_BYTES,
