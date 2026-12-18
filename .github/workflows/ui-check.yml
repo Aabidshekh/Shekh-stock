@@ -344,7 +344,15 @@ jobs:
           }
           // Scanner-without-Enter regression: typing/filling the scanned code must auto-add after the short input debounce.
           await page.evaluate(() => { document.querySelector('#sqliteSaleEntryStatus').textContent = 'Waiting for barcode scan diagnostic'; });
-          await page.locator('#sqliteSaleBarcode').fill('CI-BATCH-OLD-001');
+          const barcodeDispatchDiagnostic = await page.evaluate(() => {
+            const field = document.querySelector('#sqliteSaleBarcode');
+            window.__saleBarcodeInputEvents = 0;
+            field.addEventListener('input', () => window.__saleBarcodeInputEvents++, { once: true });
+            field.value = 'CI-BATCH-OLD-001';
+            field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: 'CI-BATCH-OLD-001' }));
+            return { value: field.value, inputEvents: window.__saleBarcodeInputEvents, bound: document.querySelector('#sqliteSaleEntryForm')?.dataset.bound };
+          });
+          console.log('SQLITE SALE BARCODE EVENT DIAGNOSTIC ' + JSON.stringify(barcodeDispatchDiagnostic));
           await page.waitForFunction(() => {
             const status = document.querySelector('#sqliteSaleEntryStatus')?.innerText || '';
             return sqliteSaleCart.some(item => item.batchId === 'batch-old-price') || (status && status !== 'Waiting for barcode scan diagnostic');
