@@ -353,23 +353,22 @@ jobs:
             return { value: field.value, inputEvents: window.__saleBarcodeInputEvents, bound: document.querySelector('#sqliteSaleEntryForm')?.dataset.bound };
           });
           console.log('SQLITE SALE BARCODE EVENT DIAGNOSTIC ' + JSON.stringify(barcodeDispatchDiagnostic));
-          await page.waitForFunction(() => {
-            const status = document.querySelector('#sqliteSaleEntryStatus')?.innerText || '';
-            return sqliteSaleCart.some(item => item.batchId === 'batch-old-price') || (status && status !== 'Waiting for barcode scan diagnostic');
-          }, null, { timeout: 7000 }).catch(async error => {
-            const state = await page.evaluate(() => ({
-              location: document.querySelector('#sqliteSaleLocation')?.value,
-              barcode: document.querySelector('#sqliteSaleBarcode')?.value,
-              product: document.querySelector('#sqliteSaleProduct')?.value,
-              batch: document.querySelector('#sqliteSaleBatch')?.value,
-              price: document.querySelector('#sqliteSalePrice')?.value,
-              status: document.querySelector('#sqliteSaleEntryStatus')?.innerText,
-              cart: sqliteSaleCart,
-              products: sqliteSaleProducts,
-              batches: sqliteSaleBatches
-            }));
-            throw new Error('Barcode scan did not settle: ' + JSON.stringify(state) + '; ' + error.message);
-          });
+          await page.waitForTimeout(1200);
+          let barcodeState = await page.evaluate(() => ({
+            location: document.querySelector('#sqliteSaleLocation')?.value,
+            barcode: document.querySelector('#sqliteSaleBarcode')?.value,
+            product: document.querySelector('#sqliteSaleProduct')?.value,
+            batch: document.querySelector('#sqliteSaleBatch')?.value,
+            price: document.querySelector('#sqliteSalePrice')?.value,
+            status: document.querySelector('#sqliteSaleEntryStatus')?.innerText,
+            cart: sqliteSaleCart,
+            products: sqliteSaleProducts,
+            batches: sqliteSaleBatches
+          }));
+          console.log('SQLITE SALE BARCODE PROCESSING STATE ' + JSON.stringify(barcodeState));
+          if (!barcodeState.cart.some(item => item.batchId === 'batch-old-price') && barcodeState.status === 'Waiting for barcode scan diagnostic') {
+            throw new Error('Barcode input event was received but the scan handler did not process it: ' + JSON.stringify(barcodeState));
+          }
           const batchScanCheck = await page.evaluate(() => ({ item: sqliteSaleCart.find(item => item.batchId === 'batch-old-price'), batch: document.querySelector('#sqliteSaleBatch').value, price: document.querySelector('#sqliteSalePrice').value, status: document.querySelector('#sqliteSaleEntryStatus')?.innerText }));
           if (batchScanCheck.item.productId !== 'scan-accessory' || batchScanCheck.item.unitPriceMinor !== 12500 || batchScanCheck.item.quantity !== 1 || batchScanCheck.batch !== 'batch-old-price' || batchScanCheck.price !== '125.00') {
             throw new Error('Batch barcode did not add the saved batch price to the invoice: ' + JSON.stringify(batchScanCheck));
