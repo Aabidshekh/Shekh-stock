@@ -242,3 +242,12 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 - Fixed the two seat-limit test calls to supply the matching host binding; no production code changed. Commit: `29b08079c02884fb597e9a0538c9c06eb53052ed`.
 - New Windows CI #1661 / run `50374090423` on that exact SHA is in progress; job `155408333280`. Poll it before proceeding.
 - After CI green, review strict envelope parsing (including duplicate JSON key handling) and add focused regression tests. Verifier remains prototype-only; not integrated as production activation.
+
+
+## Latest checkpoint — duplicate JSON key hardening (19 December 2026)
+
+- Added strict duplicate-key rejection to the standalone offline licence verifier. It checks envelope and nested payload objects, including escaped-equivalent key names, with a 24-level scan depth cap.
+- Added focused tests for duplicate envelope key, duplicate claim key, and escaped duplicate key.
+- Production change: `0d832673e39a4675245eb48c11737c5c4a32dbd6`; tests: `e24b63b2531974988159d474fb4a70a34b8fe5c1`.
+- CI #1662 / `50374501525` targets production change; CI #1663 / `50374509137` targets test commit. Both in progress at last poll; older #1661 / `50374090423` also remained in progress. Poll #1663 first and require full Windows workflow success before marking verified.
+- Next task: verify CI #1663, inspect exact failing logs if any, then audit verifier integration boundaries. No commercial licence enforcement has been enabled.
