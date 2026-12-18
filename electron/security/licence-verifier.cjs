@@ -192,6 +192,9 @@ function createLicenceVerifier({ publicKeyPem, now = () => Date.now() } = {}) {
     throw new TypeError("A trusted licence verification public key is required.");
   }
   if (typeof now !== "function") throw new TypeError("A clock function is required.");
+  if (!/^-----BEGIN PUBLIC KEY-----\s/.test(publicKeyPem)) {
+    throw new TypeError("The licence verifier must be configured with a public key, not a private key.");
+  }
   const publicKey = crypto.createPublicKey(publicKeyPem);
   if (publicKey.asymmetricKeyType !== "ed25519") {
     throw new TypeError("The licence verification key must be Ed25519.");
@@ -229,8 +232,12 @@ function createLicenceVerifier({ publicKeyPem, now = () => Date.now() } = {}) {
       throw new Error("Licence signature verification failed.");
     }
 
+    const currentTime = now();
+    if (!Number.isSafeInteger(currentTime) || currentTime < 0) {
+      throw new Error("Licence verification clock is invalid.");
+    }
     const claims = validateClaims(envelope.payload, {
-      now: now(),
+      now: currentTime,
       expectedHostBinding
     });
     return Object.freeze({
