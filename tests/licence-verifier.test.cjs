@@ -90,14 +90,14 @@ test("rejects wrong product, unsupported schema, unknown claims and malformed en
 
 test("rejects duplicate JSON keys in both the envelope and signed claims", () => {
   const valid = JSON.parse(signedEnvelope(claims()));
-  const duplicateEnvelope = \`{"payload":\${JSON.stringify(valid.payload)},"signature":\${JSON.stringify(valid.signature)},"signature":\${JSON.stringify(valid.signature)}}\`;
+  const duplicateEnvelope = '{"payload":' + JSON.stringify(valid.payload) + ',"signature":' + JSON.stringify(valid.signature) + ',"signature":' + JSON.stringify(valid.signature) + '}';
   assert.throws(() => verifier().verify(duplicateEnvelope), /duplicate object keys/);
 
   const payloadWithDuplicate = JSON.stringify(valid.payload).replace(
     '"maxClientSeats":3',
     '"maxClientSeats":3,"maxClientSeats":3'
   );
-  const duplicateClaim = \`{"payload":\${payloadWithDuplicate},"signature":\${JSON.stringify(valid.signature)}}\`;
+  const duplicateClaim = '{"payload":' + payloadWithDuplicate + ',"signature":' + JSON.stringify(valid.signature) + '}';
   assert.throws(() => verifier().verify(duplicateClaim), /duplicate object keys/);
 
   const escapedDuplicate = '{"payload":{"a":1,"\\u0061":2},"signature":"x"}';
