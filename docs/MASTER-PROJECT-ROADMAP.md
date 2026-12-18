@@ -290,3 +290,13 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - CI #1668 / run `50376734637` initially failed only at checkout due to a transient GitHub network connection error (`Could not connect to server`). The failed checkout job was retried; new attempt/job is in progress.
 - CI #1667 / run `50376707799` passed automated tests and encryption/backup checks but failed at previous-version installer build because the runner could not connect to GitHub (`ECONNREFUSED`). The failed job was retried; new attempt/job is in progress.
 - Latest poll: #1668, #1669 and #1670 had reached automated tests; #1667 retry was at checkout. Continue polling exact runs and distinguish external runner/network failures from code/test failures.
+
+
+## CI checkpoint — verifier hardening runs and network-only retry (19 December 2026)
+
+- CI #1668 / run `50376734637`, retry job `155419114605`: **PASS**. All applicable Windows steps passed: automated tests, encrypted SQLite/WAL/wrong-key/backup, previous/current installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage. Installer upload was skipped because repository is public.
+- CI #1670 / run `50377232138`, job `155419384908`: **PASS** with the same full applicable Windows checks; installer upload skipped by the public-repository gate.
+- CI #1669 / run `50377212153`, job `155419316809`: automated tests and all Windows build/smoke/recovery/native/DPAPI checks passed; at last poll only lockfile review artifact upload was still running. Final job completion still needs confirmation.
+- CI #1667 / run `50376707799`, retry job `155419834661`: tests passed (29/29 licence/encryption prototype tests), but previous-version installer build failed on `ECONNREFUSED 140.82.114.4:443` while electron-builder tried to reach GitHub. Logs confirm this is hosted-runner network connectivity, not a test or product-code failure. A further retry was started; poll its new job before treating this run as resolved.
+- No code fix is indicated by the #1667 failure. Keep retrying only the failed network-dependent job; do not weaken or skip the installer validation gate.
+- Next exact action: poll the new #1667 retry and final status of #1669. If #1667 fails again for network reasons, retain the evidence and avoid endless retries; #1668/#1670 already provide green full Windows coverage for the same verifier revisions. Then proceed with the signed test-fixture workflow and continue updating this roadmap/handoff.
