@@ -1997,7 +1997,7 @@ test("staff reassignment, password reset and deactivation revoke old sessions an
   assert.deepEqual([...new Set(commerce.getInventoryOverview(reassigned.token).map(row=>row.location_id))],["shop-b"]);
   assert.equal(commerce.getInventoryOverview(reassigned.token).find(row=>row.id==="p1").quantity,5);
 
-  auth.resetStaffPassword(owner,reassigned.user.id,"Temporary-Reset-42!");
+  await auth.resetStaffPassword(owner,reassigned.user.id,"Temporary-Reset-42!");
   assert.throws(()=>auth.requireSession(reassigned.token),/Session expired/);
   const reset=await auth.login({username:"staff-access",password:"Temporary-Reset-42!"});
   assert.equal(reset.user.mustChangePassword,true);
