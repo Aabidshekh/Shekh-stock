@@ -88,6 +88,22 @@ test("rejects wrong product, unsupported schema, unknown claims and malformed en
   assert.throws(() => verifier().verify(JSON.stringify({ payload: claims(), signature: "bad!" })), /unsupported format/);
 });
 
+test("rejects duplicate JSON keys in both the envelope and signed claims", () => {
+  const valid = JSON.parse(signedEnvelope(claims()));
+  const duplicateEnvelope = \`{"payload":\${JSON.stringify(valid.payload)},"signature":\${JSON.stringify(valid.signature)},"signature":\${JSON.stringify(valid.signature)}}\`;
+  assert.throws(() => verifier().verify(duplicateEnvelope), /duplicate object keys/);
+
+  const payloadWithDuplicate = JSON.stringify(valid.payload).replace(
+    '"maxClientSeats":3',
+    '"maxClientSeats":3,"maxClientSeats":3'
+  );
+  const duplicateClaim = \`{"payload":\${payloadWithDuplicate},"signature":\${JSON.stringify(valid.signature)}}\`;
+  assert.throws(() => verifier().verify(duplicateClaim), /duplicate object keys/);
+
+  const escapedDuplicate = '{"payload":{"a":1,"\\u0061":2},"signature":"x"}';
+  assert.throws(() => verifier().verify(escapedDuplicate), /duplicate object keys/);
+});
+
 test("rejects wrong host, invalid dates, expiry, seat counts and feature lists", () => {
   assert.throws(() => verifier().verify(signedEnvelope(claims()), { expectedHostBinding: "different-host-binding-0001" }), /different host/);
   assert.throws(() => verifier().verify(signedEnvelope(claims({ issuedAtMs: NOW + 10 * 60 * 1000 }))), /issue date is invalid/);
