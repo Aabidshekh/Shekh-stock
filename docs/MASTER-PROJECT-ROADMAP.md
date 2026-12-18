@@ -1,0 +1,196 @@
+# SHEKH STOCK — MASTER PROJECT ROADMAP
+
+Last updated: 19 December 2026
+Branch: `desktop-foundation`
+Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
+
+## How every new chat must continue
+
+1. Read `docs/MASTER-PROJECT-ROADMAP.md` first, then `docs/SESSION-HANDOFF.md`.
+2. Check the current `desktop-foundation` HEAD and latest relevant Windows CI run. Do not assume an old CI pass covers newer code.
+3. Resume from **Next task** below. Do not restart broad audits of completed areas.
+4. Work one module/checkpoint at a time. Finish the implementation, tests, review and CI verification for that checkpoint before moving on, unless an independent safe task can be done in parallel.
+5. After each meaningful task, update this roadmap and SESSION-HANDOFF with status, commit SHA, tests/CI, evidence, blockers and next task.
+6. User message **OK** means continue the next task without asking again. Ask only when a real owner decision, physical action, or missing input blocks progress.
+7. Report briefly in every update: **Complete / Pending / Next**.
+8. Never call a feature physically accepted just because code or CI passes. Use the status definitions below.
+
+## Status definitions
+
+- **DONE + CI**: implementation exists and the relevant automated/Windows CI checks passed on the stated code SHA.
+- **IMPLEMENTED**: code exists, but the latest relevant verification is not confirmed.
+- **DESIGN / PROTOTYPE**: design or isolated prototype only; not integrated/production-ready.
+- **PHYSICAL TEST PENDING**: must be tested on the actual Windows PC, LAN, scanner, printer or shop workflow.
+- **OWNER ACTION**: requires the user's action or an explicit commercial/product decision.
+- **FUTURE**: deliberately deferred to a later phase.
+- **BLOCKED**: cannot proceed until the named dependency is resolved.
+
+A module is fully complete for release only when implementation, automated regression tests, CI, physical acceptance where applicable, and documentation are all complete.
+
+## Non-negotiable project guardrails
+
+- Repository: `Aabidshekh/Shekh-stock`.
+- Engineering branch: `desktop-foundation` only.
+- Never modify `main` without explicit approval. Last recorded main SHA: `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
+- Keep the approved Dashboard design/theme/layout unchanged.
+- Final product is Windows-installed Electron desktop software, offline-first; not a browser-only product.
+- Do not change repository visibility or branch protections without explicit owner approval. Repository was last confirmed PUBLIC; this is a commercial-release blocker.
+- Do not distribute or link public installer artifacts. Installer upload is gated to private repositories.
+- No photos/images stored in the business database.
+- Preserve business data, backup and restore access even if licensing expires or hardware changes.
+- Separate staff authentication, LAN device pairing, database encryption and commercial licensing; they are not interchangeable.
+
+## Ordered roadmap
+
+### Phase 0 — Project governance and continuity
+- [x] Dedicated `desktop-foundation` work branch; keep `main` untouched.
+- [x] Session handoff document established.
+- [x] Installer artifact upload blocked while repository is public; workflow CI #1657 / run `50368237286` passed and installer upload step was skipped.
+- [ ] Owner: make repository private before commercial source/installer distribution.
+- [ ] Owner: enable appropriate branch protections after reviewing access and recovery.
+- [ ] Owner: manually delete old installer artifact ID `17258302471` from Actions run `50366801692` (or allow expiry on 1 Jan 2027); do not share its URL.
+
+### Phase 1 — Windows desktop foundation and data safety
+- [x] Electron Windows desktop foundation and installer workflow.
+- [x] SQLite schema/migrations; current schema recorded as v35.
+- [x] Encrypted database prototype/integration, WAL and wrong-key checks.
+- [x] Windows DPAPI-backed Electron safeStorage path.
+- [x] Owner first-run/recovery path and installer upgrade/reinstall/uninstall CI coverage.
+- [x] Backup/restore automated tests and encrypted database backup checks.
+- [x] Electron hardening: context isolation, sandbox, no Node integration, trusted IPC frame checks, external navigation/webview restrictions and CSP tests.
+- [x] Windows installer build and smoke tests in CI.
+- [ ] Physical Windows PC installation, first launch, upgrade/reinstall/uninstall and data preservation acceptance (W01, W12).
+- [ ] Confirm production database/backup locations and documented restore procedure on target PC.
+
+### Phase 2 — Product catalogue, categories and location inventory
+- [x] Product/category/location foundations and database persistence.
+- [x] Zero-stock categories remain representable; location-aware inventory model.
+- [x] Stock adjustments with role restriction, idempotency, non-negative balance, batch cost layers and immutable movement/audit records.
+- [ ] Physical verification of shop/godown visibility, role boundaries and location totals (W02, W03).
+- [ ] Reconcile representative real-world stock counts and inventory valuation before release (W03, W10).
+
+### Phase 3 — Purchases, suppliers and batch costing
+- [x] Purchase/supplier records and supplier ledger foundations.
+- [x] FIFO batch cost/selling-price layers and manual batch selection support.
+- [x] Supplier rename legacy association and immutable ledger history safeguards.
+- [x] Supplier account purchase-count stable-ID mismatch fixed; regression test added.
+- [x] Schema v35 migration and supplier immutable-history test fixtures corrected.
+- [x] Latest recorded Windows CI #1654 / run `50363285246` passed all 37 steps on SHA `6b89e954b7fa8eb011707a4d143b740b41c67fbc`; later Windows CI #1657 also passed its workflow mitigation SHA.
+- [ ] Physical purchase, supplier rename, payment, purchase return, GST allocation and batch valuation reconciliation (W04).
+
+### Phase 4 — Sales, invoices, barcode and IMEI lifecycle
+- [x] Sales/invoice and stock-out foundations.
+- [x] Barcode generation and scan-to-cart implementation.
+- [x] IMEI lifecycle and mobile sale/return validation foundations.
+- [x] Purchase/sales/IMEI/FIFO regression coverage exists.
+- [ ] Physical barcode scanner: scan must add/select the correct product/batch in the intended invoice flow; validate quantity and price (W05, W06, W07).
+- [ ] Physical barcode printer and direct-print workflow/label sizes acceptance (W06).
+- [ ] Reconcile invoices, discounts, old/new price batch selection and stock deduction with test transactions (W06, W07, W10).
+
+### Phase 5 — Transfers, returns, damage and replacement
+- [x] Shop/godown transfer workflow with role scope and owner approval.
+- [x] Accessory FIFO layer preservation and mobile IMEI transfer/partial-receipt regression tests in `tests/transfer-workflow.test.cjs`.
+- [x] Customer returns: transactional stock/ledger writes, sold-quantity bounds, original IMEI checks and good/damaged handling reviewed.
+- [x] Purchase returns and cumulative GST allocation reviewed with partial-return regression coverage.
+- [x] Damage idempotency/double-submit protection and separate damage-cost ledger/reporting.
+- [x] Replacement receipt quantity/location/IMEI/idempotency checks reviewed.
+- [x] Stock adjustment and replacement operational history reviewed; no confirmed defect in those passes.
+- [ ] Physical transfer, partial receipt, IMEI movement, good/damaged returns and replacement reconciliation (W05, W08, W09).
+- [ ] Reconcile operational movement history against location stock and audit records.
+
+### Phase 6 — Dashboard, financial reports and reconciliation
+- [x] Dashboard and reporting data backed by normalized SQLite.
+- [x] Profit/COGS logic reviewed: verified sale-item cost drives COGS; incomplete cost history suppresses misleading gross profit.
+- [x] Customer returns reverse allocated revenue and verified cost; damage loss displayed separately from gross profit.
+- [x] Daily profit/report business-date handling reviewed for Asia/Kolkata.
+- [x] Supplier ledger totals/counts stable-ID logic reviewed and regression added.
+- [ ] Physical day/week/month/year dashboard, sales-history and profit reconciliation against actual test invoices/returns/damage records (W10).
+- [ ] Keep Dashboard appearance unchanged; only fix confirmed calculation/data defects.
+
+### Phase 7 — Authentication, roles, LAN host/client and security
+- [x] Owner/staff authentication, role and shop-scope controls.
+- [x] Password hashing, failed-login throttling and session controls.
+- [x] Owner-only one-time LAN pairing code, expiry/single-use redemption, hashed credentials and Owner revoke/list.
+- [x] Client credential safeStorage/Windows DPAPI and TLS certificate pinning.
+- [x] Electron IPC, renderer and CSP hardening checks.
+- [ ] Physical two-PC LAN tests, offline workflow, reconnect/revoke and shop data separation (W02, W03, W12).
+- [ ] Confirm central host PC shutdown/offline behavior matches the agreed operating model.
+
+### Phase 8 — Backup, restore and PC recovery
+- [x] Automated backup/restore and encrypted database backup test coverage.
+- [x] Wrong-key and WAL-related checks in Windows CI.
+- [ ] Configure and test automatic backup to the user's second HDD.
+- [ ] Test restore from backup after simulated primary-drive failure using a safe test database.
+- [ ] Test replacement-PC/Owner recovery without losing access to business data (W11).
+- [ ] Write concise owner-facing backup/recovery instructions.
+
+### Phase 9 — Commercial offline licensing and release security
+- [x] Offline licensing design documented in `docs/OFFLINE-LICENSING-DESIGN.md`.
+- [x] Standalone Ed25519 verifier prototype and test-only key negative/positive tests added.
+- [ ] **Immediate:** inspect and fix latest verifier CI failure on run `50370079891` (test step failed; Windows installer and later steps were skipped). Do not call verifier CI-green until a full relevant Windows run passes.
+- [ ] Add licence verifier signed test-fixture workflow and persistence.
+- [ ] Add Owner activation/status UI.
+- [ ] Implement privacy-minimized host identity binding and Owner rehost/replacement-PC recovery.
+- [ ] Enforce client-seat limits transactionally in host pairing only after owner confirms policy.
+- [ ] Owner decisions required: perpetual vs subscription; client seats and whether host counts; replacement-PC allowance; offline grace/expiry; future paid module entitlements.
+- [ ] Never block Owner access to inventory, invoices, backup, restore or data export due to licence mismatch/expiry.
+- [ ] Obtain legitimate Windows code-signing certificate; configure CI signing secrets securely; verify Authenticode signature. Installer is currently unsigned.
+
+### Phase 10 — Pre-release physical shop acceptance
+- [ ] Complete and record all W01–W12 checks in `docs/SHOP-ACCEPTANCE-W01-W12.md`.
+- [ ] Test on intended Windows PC(s), scanner/printer and LAN setup using test data.
+- [ ] Reconcile inventory, invoice, FIFO, returns, damage, replacement, supplier ledger, profit, backup and restore.
+- [ ] Resolve every failed test with a regression test where appropriate and repeat the physical test.
+- [ ] Owner release sign-off and record installer version/checksum.
+- [ ] This phase is not complete until all 12 physical checks are PASS.
+
+### Phase 11 — Repairing Workspace (future module)
+- [ ] Define repairing workflow and data model separately from stock/sales.
+- [ ] Customer/device intake, device details and job/ticket number.
+- [ ] Fault/condition, accessories received, technician assignment and job status.
+- [ ] Estimate/approval, parts used, labour/charges and payment.
+- [ ] IMEI/serial traceability, repair history and customer delivery.
+- [ ] Repair parts stock integration, permissions, reports and audit history.
+- [ ] Automated tests, CI and physical acceptance before release.
+
+### Phase 12 — Multi-business architecture (future)
+- [ ] Define business profiles and strict data isolation.
+- [ ] Define business-specific locations, users, tax/invoice settings and permissions.
+- [ ] Decide shared catalogue vs business-specific catalogue and transfer rules.
+- [ ] Migration, backup/restore and reporting across business profiles.
+- [ ] Test data isolation and cross-business access denial.
+
+### Phase 13 — Android companion app (future)
+- [ ] Define Android use cases and offline/LAN sync rules.
+- [ ] Authentication, device pairing, permissions and conflict handling.
+- [ ] Stock lookup, barcode scan, transfer/notification and approved workflows.
+- [ ] Secure sync, retry queue, audit trail and Android device acceptance.
+
+### Phase 14 — iPhone support (future)
+- [ ] Evaluate iPhone requirements after Android workflow stabilizes.
+- [ ] Implement supported companion features and secure sync.
+- [ ] Device testing and release acceptance.
+
+## Current verified checkpoints
+
+- Latest recorded successful Windows workflow mitigation: CI #1657 / run `50368237286`, commit `5e82c6577b87020b3a763576842fd9bc28b66264`. All 37 steps passed; installer artifact upload was skipped because repository visibility was public.
+- Latest licensing verifier CI recorded in the current session: run `50370079891`, commit `cd69383093ac9f31a18e1733dec1b2d158ebd9f1`; automated test step failed, so verifier remains unverified. Inspect its logs first.
+- `main` last recorded SHA: `5cc743afb1964fdd3efe341bc2e280465e3f3816`; do not change it.
+- Physical acceptance W01–W12: all NOT TESTED.
+- Installer signing: NOT CONFIGURED / unsigned.
+- Commercial activation and enforcement: NOT IMPLEMENTED; verifier prototype only.
+- Repository visibility: PUBLIC (commercial release blocker).
+- Old public-repository installer artifact ID `17258302471` from run `50366801692`: owner manual deletion required; expiry 1 Jan 2027.
+
+## Next task — exact resume point
+
+1. Inspect failure logs for Windows CI run `50370079891` (job `155394378531`) and identify the precise failing licence verifier test.
+2. Fix only confirmed defect(s), add/update regression test, commit to `desktop-foundation`, and run full Windows CI.
+3. Once green, update this roadmap and SESSION-HANDOFF, then continue Phase 9 implementation in dependency order. Do not begin activation enforcement until owner policy choices are confirmed.
+4. In parallel only where safe, prepare physical test setup notes; do not mark W01–W12 complete without actual hardware/shop results.
+
+## New-chat starter message
+
+Paste this in a new ChatGPT chat:
+
+> Shekh Stock project ko continue karo. Sabse pehle repository ke `docs/MASTER-PROJECT-ROADMAP.md` aur `docs/SESSION-HANDOFF.md` padho, current `desktop-foundation` branch HEAD aur latest relevant CI verify karo, phir roadmap ke **Next task** se kaam shuru karo. Completed modules dobara audit mat karna jab tak koi naya failure/discrepancy na ho. Har task ke baad roadmap aur handoff update karna. Main ko aur approved Dashboard design ko bina permission change mat karna. Main sirf OK bolunga to agla task continue karna.
