@@ -184,10 +184,11 @@ A module is fully complete for release only when implementation, automated regre
 
 ## Next task — exact resume point
 
-1. Inspect failure logs for Windows CI run `50370079891` (job `155394378531`) and identify the precise failing licence verifier test.
-2. Fix only confirmed defect(s), add/update regression test, commit to `desktop-foundation`, and run full Windows CI.
-3. Once green, update this roadmap and SESSION-HANDOFF, then continue Phase 9 implementation in dependency order. Do not begin activation enforcement until owner policy choices are confirmed.
-4. In parallel only where safe, prepare physical test setup notes; do not mark W01–W12 complete without actual hardware/shop results.
+1. Poll Windows CI #1666 / run `50375343347`, which targets code SHA `8cbe3160c773f02d8eef23a78582c09c05c32f76`. The duplicate-key parser syntax integration fix is not verified until the full Windows workflow passes.
+2. If it fails, inspect the exact failing step/log, fix only the confirmed issue, add regression coverage, and rerun the full Windows workflow.
+3. If it passes, continue the Phase 9 verifier integration/security review and prepare the activation architecture. Keep commercial enforcement blocked until the owner confirms licence policy and supplies a production signing key through a secure offline process.
+4. In parallel, prepare W01–W12 physical acceptance execution and release prerequisites; do not mark them passed without actual owner hardware/shop evidence.
+5. Continue consolidated batches: parallelize independent audits/tests/docs/release checks, but preserve dependency order and avoid concurrent writes to shared files.
 
 ## New-chat starter message
 
