@@ -1130,7 +1130,7 @@ function createCommerceService(db, auth) {
       COALESCE((SELECT SUM(sp.amount_minor) FROM supplier_payments sp
         WHERE sp.supplier_id=s.id OR (sp.supplier_id IS NULL AND lower(trim(sp.supplier_name_snapshot))=lower(trim(s.name)))),0) AS payments_minor,
       (SELECT COUNT(*) FROM purchases p WHERE p.status='received'
-        AND lower(trim(COALESCE(p.supplier_name,'')))=lower(trim(s.name))) AS purchase_count,
+        AND (p.supplier_id=s.id OR (p.supplier_id IS NULL AND lower(trim(COALESCE(p.supplier_name,'')))=lower(trim(s.name))))) AS purchase_count,
       (SELECT COUNT(*) FROM purchase_returns pr
         WHERE pr.supplier_id=s.id OR (pr.supplier_id IS NULL AND lower(trim(COALESCE(pr.supplier_name_snapshot,'')))=lower(trim(s.name)))) AS return_count,
       (SELECT COUNT(*) FROM supplier_payments sp
