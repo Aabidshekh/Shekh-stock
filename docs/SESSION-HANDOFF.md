@@ -264,3 +264,13 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 ## User direction — consolidated execution (19 December 2026)
 
 User asked to work across all remaining areas together and finish as much as possible in one coordinated effort. Use parallel work for independent audits/tests/docs/release checks, but preserve dependency order and avoid concurrent writes to the same files. Report only evidence-backed completion; physical acceptance, code signing, public-repository artifact cleanup, and owner-specific commercial licence policy remain external dependencies. Dashboard design and `main` must remain untouched.
+
+
+## Latest execution checkpoint — parser syntax correction (19 December 2026)
+
+- Latest verified failed run #1665 / `50374692000` on test SHA `ac9acc3595df1cb413c564d05d352ec029958c69` failed because the duplicate-key scanner had been inserted between a JavaScript `try` and its `catch`. This was a syntax integration error, not a licence signature bypass.
+- Corrected verifier so duplicate-key scanning and JSON parsing are inside the same `try/catch`, preserving duplicate-key/depth errors and normalizing malformed JSON errors.
+- Fix commit: `8cbe3160c773f02d8eef23a78582c09c05c32f76`.
+- Latest Windows CI #1666 / run `50375343347` targets this exact code SHA. At last poll automated tests were in progress; no green claim yet.
+- Duplicate-key test fixtures and host binding assertions are now present. Poll #1666, inspect logs on failure, and continue parallel safe audits while it runs.
+- User requested consolidated execution. Use parallel work for independent tracks; preserve dependency order and do not claim physical acceptance, signing, or production licence activation complete without the required owner actions.
