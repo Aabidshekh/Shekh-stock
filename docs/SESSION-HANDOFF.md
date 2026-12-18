@@ -179,3 +179,14 @@ Purpose: Continue implementation quickly across ChatGPT chats. This file is the 
 - `main` remains at `5cc743afb1964fdd3efe341bc2e280465e3f3816`; `desktop-foundation` remains at `5f65a6e6b3039231f0c16017351684547074860b` at this checkpoint. Dashboard design untouched.
 - Physical shop acceptance W01–W12 remains NOT TESTED; CI success does not replace actual shop PC/LAN/backup and inventory reconciliation.
 - Next: complete the commercial release-readiness gap plan (offline activation/hardware binding design, code signing, repository privacy/branch protection owner action) without exposing source or installer publicly; then continue physical acceptance preparation. Do not alter `main` or Dashboard.
+
+
+## Paired-device security vs commercial licensing distinction — 19 December 2026
+
+- Existing LAN device pairing is implemented and covered by tests: Owner-only pairing-code issuance, 10-minute expiry, single-use redemption (including competing redemption attempts), hashed pairing-code and credential storage on the host, Owner-only device listing/revocation, and rejection after revocation.
+- Shop-client credentials are stored through Electron asynchronous safeStorage (Windows DPAPI) and are not saved as plaintext. Host-side device authentication checks the credential verifier and revocation state.
+- Pairing configuration includes the host TLS certificate fingerprint for pinned LAN connection. This protects the shop-client connection against connecting to an unexpected host certificate; it is not a commercial licence or Windows hardware lock.
+- No maximum paired-device count is enforced in the reviewed pairing service. This is a LAN pairing policy, not evidence of a licence seat limit.
+- Keep the distinction explicit in UI/docs: paired-device authentication protects LAN access; commercial offline activation/device binding is still unimplemented.
+- Suggested next design (not yet implemented): digitally signed offline licence file verified with an embedded public key; signing private key kept offline; licence claims identify product edition, business/customer reference, permitted host/client seats, issue/expiry policy, and a recoverable activation entitlement. Hardware binding should use a stable, privacy-minimized machine identity with explicit owner reactivation/replacement flow and an audit trail. Never rely on a plaintext secret embedded in the app as the licence-signing key.
+- Before implementing licensing, confirm deployment policy for one central host plus the intended number of shop PCs, whether licence expiry/renewal is required, and the PC-replacement allowance. Do not make pairing or database access fail closed on a transient hardware-identity change without a tested recovery route.
