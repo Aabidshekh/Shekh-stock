@@ -50,6 +50,13 @@ function Invoke-DialogButton {
       }
     } catch {}
   }
+  # The Windows common file picker can expose its Open button outside the
+  # normal ControlView. Alt+O invokes the same native dialog action.
+  if ($Name -eq "Open") {
+    [System.Windows.Forms.SendKeys]::SendWait("%o")
+    Start-Sleep -Milliseconds 250
+    return
+  }
   throw "Could not find dialog button: $Name"
 }
 
