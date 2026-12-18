@@ -330,3 +330,12 @@ After every meaningful milestone, update both files with the branch/commit, chan
 - LAN security review source pass 1 completed: private IPv4-only host, TLS fingerprint pin before sending credentials, paired-device credentials, one-time pairing/rate limits, bounded requests, command allowlist, paired-shop authorization and server-side scope, persistent replay guard, encrypted pending request IDs. Focused tests cover pairing, shop scoping, replay and revocation. No confirmed source defect found; live W10 physical acceptance/penetration test remains outstanding.
 - Audit Register checkpoint commit: `56faa2662a36b8fe8ea8114c9a8e4c3dd1ea7233`.
 - Windows #1589 failed on the previous test version; #1590 tests corrected test commit `b59bf80d548d74f89adc58eeca4718d77274616f` and was still running at this checkpoint.
+
+
+## Latest continuation checkpoint — 18 December 2026 (LAN edge review)
+
+- Re-checked live refs before this edit: `desktop-foundation` was `4d2598e994d6a3ce5c0e349dd2d05da79c48dd5f`; `main` remained `5cc743afb1964fdd3efe341bc2e280465e3f3816` (untouched).
+- Windows CI #1590 (`50345528514`) on corrected FIFO regression test SHA `b59bf80d548d74f89adc58eeca4718d77274616f` was still `in_progress`; verify final status before declaring test verified.
+- LAN edge review extended to transfer details, receiving-shop authorization, request-envelope validation, bounded rate-limit state and encrypted pending-request lifecycle. No confirmed defect; details are in `CURRENT-AUDIT-REGISTER.md`.
+- **Next exact action:** continue stock/accounting cross-ledger invariant review for supplier-return tax/cost, customer damaged returns and replacement caps, duplicate item lines and movement/batch/balance reconciliation. Fix only reproducible defects; run focused tests and Windows CI for any code change.
+- Checkpoint document update follows Audit Register commit `ade28f420130b745969e1f3d1a6595e44e83e7cd`. Work remains on `desktop-foundation`; `main` and approved Dashboard remain unchanged. Physical owner acceptance W01–W12 is still separate and outstanding.
