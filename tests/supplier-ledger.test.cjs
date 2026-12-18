@@ -83,6 +83,9 @@ test("owner can record supplier payment and purchase return with stock, batch an
   assert.equal(renamedSummary.purchases_minor,1180);
   assert.equal(renamedSummary.returns_minor,472);
   assert.equal(renamedSummary.payments_minor,250);
+  assert.equal(renamedSummary.purchase_count,1);
+  assert.equal(renamedSummary.return_count,1);
+  assert.equal(renamedSummary.payment_count,1);
   const ledgerRows=directory.getSupplierLedger(owner,"sup-a");
   assert.deepEqual(ledgerRows.map(row=>row.type).sort(),["Payment","Purchase","Purchase Return"].sort());
   assert.equal(ledgerRows.find(row=>row.type==="Purchase").debit_minor,1180);
