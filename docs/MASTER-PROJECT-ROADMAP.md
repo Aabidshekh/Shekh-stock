@@ -187,13 +187,12 @@ A module is fully complete for release only when implementation, automated regre
 
 ## Next task — exact resume point
 
-1. Poll Windows CI #1673 (`50382454462`) to completion. CI #1674 (`50382474290`) on exact test SHA `c4862201` has passed all 22 applicable Windows steps.
-2. Review the new design in `docs/LICENCE-ACTIVATION-STORAGE-DESIGN.md`; keep it DESIGN ONLY until the Owner's commercial policy decisions are confirmed.
-3. Next safe engineering task: implement isolated host-local installation identity/activation persistence and Owner-only import/status UI only after reviewing design acceptance tests; do not enable seat/feature enforcement or generate a production key.
-4. Preserve Owner backup, restore and export under every licence state; never expose licensing through shop-client/LAN APIs.
-5. Prepare W01–W12 physical acceptance; all remain NOT TESTED until actual Windows PC(s), LAN, scanner/printer and shop workflows are exercised.
-6. Resolve Owner release actions: private repository/branch protections, old artifact ID `17258302471` cleanup, legitimate code-signing certificate and CI secrets, and commercial licence decisions.
-7. Keep `main` and the approved Dashboard unchanged; update this roadmap and handoff after each meaningful checkpoint.
+1. Poll CI #1683 / run `50384424883` on exact clean test commit `21259a79667cd68d916a191ef0812d0aaf8673a1`; require the activation-store test suite and every applicable Windows gate to pass. Intermediate failed runs #1676–#1682 are superseded; their test fixture errors were corrected in the latest test commit.
+2. If #1683 passes, mark the isolated host-local storage module DONE + CI. If it fails, inspect exact failing test/log, fix only the confirmed defect, add regression coverage and rerun.
+3. Do not yet wire activation into Electron main/preload or expose UI import until a trusted production public key and Owner commercial policy are approved. No production private key may enter GitHub, CI, app files or this repository.
+4. After Owner policy approval, implement host-only Owner IPC/UI and an offline activation-request/export flow. Never expose licence data or import commands through shop-client/LAN APIs.
+5. Preserve Owner access to business data, backup, restore and export in every licence state. Seat/feature enforcement remains disabled until policy is approved.
+6. Physical W01–W12, installer signing, private repository, old artifact cleanup and release prerequisites remain pending. Keep `main` and the approved Dashboard unchanged.
 
 ## New-chat starter message
 
@@ -392,3 +391,15 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - CI #1673 / run `50382454462` on production hardening SHA `744c9d2d2c8a71b9f4e707e767941a3b5b6d4180` remains in progress at the latest poll; installer build is running. Do not mark the production change fully CI-verified until this run completes.
 - Current branch head before the roadmap/handoff update: `c45d9a85dba86612d3c4eba2cbea926795cf1da8`. Main remains unchanged.
 - Next: poll #1673; then perform the next design-approved, isolated host-local persistence/Owner UI implementation only after reviewing this design and its tests. Production enforcement still requires Owner decisions.
+
+
+## Checkpoint — host-local activation store implementation (19 December 2026)
+
+- Added isolated `electron/security/licence-activation-store.cjs` with DPAPI/safeStorage-protected 256-bit random installation identity, domain-separated HMAC host binding, bounded signed activation storage, read-back verification, safe status allowlist, corruption handling, duplicate-key rejection, and rollback if persisted verification fails.
+- Added `tests/licence-activation-store.test.cjs` with 10 focused cases for stable identity, host binding, valid activation, tampered replacement, missing identity/rehost, unavailable DPAPI, corruption, not-installed state, rollback, and duplicate JSON keys.
+- Latest clean test commit: `21259a79667cd68d916a191ef0812d0aaf8673a1`. The earlier interim test commits #1676–#1682 had test-fixture/syntax errors; the final test file was rewritten cleanly. Do not count those intermediate CI failures as the final module result.
+- CI #1683 / run `50384424883` is the exact current verification for the clean test commit. At the latest poll, dependency security audit passed and automated tests were still running. Keep status IMPLEMENTED / CI PENDING until all Windows gates pass.
+- The module is not wired into Electron main/preload/UI. No production public/private key, commercial policy, seat enforcement, feature gating, database migration or LAN exposure was added.
+- Verifier hardening CI #1673 and #1674 both passed all 22 applicable Windows steps.
+- Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; engineering branch remains `desktop-foundation`.
+
