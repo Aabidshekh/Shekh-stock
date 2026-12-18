@@ -111,3 +111,14 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 **Not yet verified/closed:** full cross-ledger reconciliation for purchase/sale/return/damage/replacement/transfer combinations; numeric overflow and malformed input edge cases; all IPC adapters and renderer-to-service mapping; end-to-end CI run on any code changes. No changes made to application code in this review pass because no reproducible defect has been confirmed.
 
 **Next exact action:** continue tracing purchase and sale allocation/cost-layer updates, then compare all movement ledger entries against inventory balances and batch layers in mixed transaction scenarios. Keep Dashboard visuals unchanged.
+
+## Mixed batch selling-price protection — 18 December 2026
+
+**Status: CODE + REGRESSION TEST COMMITTED; Windows CI #1586 IN PROGRESS.**
+
+- Confirmed issue: one accessory sale line used the first FIFO batch's saved selling price while the FIFO cost/quantity loop could consume additional batches with a different saved selling price. This could charge the wrong price for units from a later batch.
+- Fix commit: `f8b99ae7547c13c7c5981d668671d443059bf3e7`. `electron/commerce/service.cjs` now rejects a FIFO sale line if its requested quantity crosses into a different saved selling-price layer. The owner can split the invoice into explicit batch-priced lines; each line then uses its own batch selling price and cost.
+- Regression test commit: `b6f2295613b301d43f183997801911e089f46530`. New test proves rejected mixed-price sale leaves inventory/batches unchanged and split explicit-batch lines preserve each batch's selling price and cost.
+- CI: Windows run #1586, ID `50344516597`, triggered on service fix SHA `f8b99ae7547c13c7c5981d668671d443059bf3e7`; observed status was `in_progress` at checkpoint. Test commit `b6f2295613b301d43f183997801911e089f46530` followed; verify run conclusion and that workflow tests that commit before declaring verified.
+- Limitation: this guard intentionally refuses one line spanning differently priced batches; the renderer flow must let owner/staff create separate batch-priced invoice lines when needed. Confirm the UI supports this before marking the end-to-end barcode/price workflow complete.
+- Permissions/Stock/Accounting audit remains IN PROGRESS. Next: reconcile purchase/sale/return/damage/replacement/transfer ledgers and check UI/IPC support for split batch lines; then LAN security audit.
