@@ -84,6 +84,9 @@ jobs:
       - name: Run automated tests
         run: npm test
 
+      - name: Verify signed offline licence fixture round-trip
+        run: node --test tests/licence-fixture-roundtrip.test.cjs
+
       - name: Install isolated encryption prototype dependency
         shell: pwsh
         run: npm install --prefix security-prototype --ignore-scripts --no-package-lock
