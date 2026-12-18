@@ -1,6 +1,6 @@
 # Shekh Stock Database Encryption Plan
 
-**Status:** Isolated prototype only; no live database encryption has been enabled.  
+**Status:** Historical design/prototype record — superseded by `docs/PRODUCTION-DATABASE-ENCRYPTION-MIGRATION.md`. As of 18 December 2026, production encrypted SQLite, DPAPI-protected key storage, owner recovery, encrypted backups and verified restore are integrated on `desktop-foundation`. Windows CI run #1539 passed 327 application tests, 29 isolated encryption tests, zero dependency vulnerabilities and built installer artifact `17213841450`. Real-PC acceptance (power-loss durability, second-drive backup, and replacement-PC recovery) remains pending. The proposal and “Production integration still required” sections below are retained as historical design notes, not the current implementation status.  
 **Reviewed:** 10 December 2026  
 **Prototype CI:** Windows workflow run #1019, tested head `f696d63e0e22db9b5c62da0b48d7b65aea6a7e5c`  
 **Prototype verification:** 199 application tests passed; 25 isolated encryption, backup, restore, recovery and migration tests passed; Electron 45 native-module smoke test passed; real Electron async safeStorage/Windows DPAPI round-trip passed; Windows x64 installer built successfully.  

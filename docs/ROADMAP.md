@@ -1,14 +1,16 @@
 # Shekh Stock — implementation roadmap
 
-## Latest verified build — 10 December 2026
+## Latest verified build — 18 December 2026
 
-- [x] Windows CI run #1038 passed on code commit `02209f3cda57ac15d467a08dbddf166725695b07` on `desktop-foundation`; documentation-only commits follow.
-- [x] **207/207 automated tests passed** (0 failures); dependency advisory review reported **0 vulnerabilities**.
-- [x] Isolated encryption prototype suite passed **25/25 tests**, including encrypted SQLite/WAL, wrong-key rejection, backup/recovery and Windows DPAPI key-store round-trip. This is prototype verification only; production database encryption is not integrated.
-- [x] Windows x64 NSIS installer built and uploaded as artifact `16439728083` (130,385,081 bytes; 14-day retention).
-- [x] Browser smoke run #324 passed on commit `ce2a7d88f0b3795a0268e9738739f40fc4f08151`: isolated sample-data demo, demo-only reset, no desktop bridge, navigation across 23 sections and 12 page screenshots.
-- [ ] Real Windows owner acceptance remains outstanding: install/first-run, offline persistence, second-drive backup/restore, separate shop logins, scanner and both physical label sizes.
-- Installer is unsigned because no code-signing certificate is configured.
+- [x] Windows CI run #1539 passed on `desktop-foundation` commit `3d9785e1445b4dd51442a94614f0b3fc860644de`.
+- [x] **327/327 application tests passed**, **29/29 isolated encryption tests passed**, and dependency advisory review reported **0 vulnerabilities**.
+- [x] Windows x64 NSIS installer built and uploaded as artifact `17213841450` (132,624,871 bytes; expires 1 January 2027). Installer remains unsigned because no code-signing certificate is configured.
+- [x] Browser smoke run #378 passed after the repeated-scan validation fix; barcode scans add the correct batch/price and enforce stock limits.
+- [x] Inventory lifecycle reconciliation regression passed in Windows CI run #1537: purchase, transfer, sale, damage, adjustment, stock-out and supplier return reconcile location balances, remaining batch layers and inventory valuations.
+- [x] Staff security regression passed in run #1539: reassignment, password reset and deactivation revoke old sessions and retain shop isolation.
+- [x] Production encrypted SQLite, DPAPI-protected key, owner recovery-code flow, encrypted automatic/manual/safety backups and verified restore are integrated on this branch. Current schema version is 32.
+- [x] Shared-host software is implemented: private-LAN HTTPS, pinned host certificate, one-time device pairing/revocation, central staff authorization and shop-scoped client commands. Clients do not open the host database or receive its key.
+- [ ] Real Windows acceptance remains outstanding: install/first-run, offline persistence, select and verify the second-drive backup folder, restore to replacement hardware, simultaneous shop use, host/network interruption, physical barcode scanner and both label sizes. Do not treat CI as a substitute for these checks.
 - Keep `main` untouched until the owner explicitly approves a release merge.
 
 ## Non-negotiable project rules
@@ -24,10 +26,10 @@
 ## Phase 1 — Windows desktop foundation
 - [x] Electron desktop shell with context isolation, sandboxing, navigation restrictions, and CSP.
 - [x] Windows NSIS installer configuration and GitHub Actions build workflow.
-- [x] Per-user app data directory, SQLite WAL mode, foreign keys, and versioned schema migrations through version 30, including supplier-return GST allocation and normalized product icon/HSN/inclusive-price metadata.
+- [x] Per-user app data directory, SQLite WAL mode, foreign keys, and versioned schema migrations through version 32, including supplier-return GST allocation and normalized product icon/HSN/inclusive-price metadata.
 - [x] SQLite-backed persistence for the existing app-state key.
 - [x] First-owner setup, owner sign-in, scrypt password hashing, expiring in-memory sessions, and temporary lockout after repeated failed sign-ins.
-- [x] Owner-authenticated manual database backup and automatic pre-import safety backup.
+- [x] Owner-authenticated manual backup, automatic daily encrypted backups (30-day default retention), pre-import and pre-restore safety backups; owner can select another drive and retention period.
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
 - [x] Latest verified Windows x64 installer build: GitHub Actions run #1034 on `desktop-foundation` commit `4e7b83af58292666d3d9619d5e61ab322195b637`; 203/203 automated tests passed, dependency audit reported 0 vulnerabilities, and installer artifact `16439161790` was uploaded. Installer is unsigned because no code-signing certificate is configured.
@@ -154,17 +156,17 @@
 - [ ] Verify the public demo deployment and its URL; repository Pages settings/deployment have not yet been confirmed.
 - [ ] Review the demo on a real phone/browser. This mode uses browser compatibility workflows and sample data only; it does not simulate the installed SQLite backend, physical barcode scanner or label printer.
 
-## Three-shop shared-ledger deployment — required before multi-shop production
+## Three-shop shared-ledger deployment — software implemented; physical acceptance pending
 
-- [x] Document the central-host security architecture: one owner-controlled host PC, one database, private LAN transport, device pairing, central authorization and recovery boundaries.
-- [x] Define the safe default: shop clients must not create independent local business ledgers when disconnected.
-- [ ] Owner decision: should shop clients pause new stock-changing operations while the host is unreachable, or must they queue sales locally and synchronize later?
-- [ ] Extract a reusable business-command dispatcher so local IPC and remote host requests use the same domain services.
-- [ ] Implement the host service, TLS/pinned certificate, device pairing/revocation and Windows Firewall restriction to the shop LAN.
-- [ ] Implement the shop-client transport without exposing the SQLite file or database key to clients.
-- [ ] Implement safe one-time migration to the host with backup and count/value/IMEI reconciliation.
-- [ ] Test simultaneous three-shop operations, duplicate retries, host restart, network loss, power interruption, device revocation and restore to replacement hardware.
-- Do not install separate independent databases at all three shops and assume they share stock. The current build is local SQLite on one PC; the central host service is design-only.
+- [x] One owner-controlled host PC owns the encrypted SQLite database and database key; shop clients never open the database file directly or receive the key.
+- [x] Local IPC and remote LAN commands use the same registered business-command dispatcher and domain services.
+- [x] Host transport uses HTTPS on a private IPv4 interface, TLS 1.2/1.3 and a pinned SHA-256 certificate fingerprint; requests are size-limited and rate-limited.
+- [x] One-time pairing codes expire, are single-use, and create revocable device credentials. Device credentials are protected with Windows DPAPI/safeStorage.
+- [x] Every client command is allowlisted, authenticated against the paired device and central staff session, forced to the paired shop, and protected by persistent replay receipts.
+- [x] Staff clients cannot access owner administration, purchase intake/cost, database files, backups, imports or host settings.
+- [x] Safe default while the host is unreachable: clients fail closed and do not create a second local business ledger. Pending request identifiers support safe retries; they are not an offline sales queue.
+- [ ] Real-PC acceptance: pair three shop PCs, test simultaneous sales/transfers, host restart, network loss/retry, device revocation, Windows Firewall behavior and recovery to replacement hardware.
+- Do not install independent business databases at each shop and assume they share stock. One host must remain available for shared multi-shop operations.
 
 ## Customer onboarding and data portability\n- Treat data portability as a permanent commercial product feature, not a one-time developer migration script.\n- A customer switching from another software must be able to export their data there, map it in Shekh Stock, inspect a preview, correct errors, and import safely.\n- Keep the import engine modular: generic CSV/XLSX/JSON readers plus separate source-software adapters, with a visible import history and downloadable error report.\n- Never merge unknown fields or conflicting records silently; ask the customer to resolve duplicates or choose an explicit merge/skip policy.\n\n## Commercial product architecture rules
 - Keep the normalized inventory and transaction engine business-type neutral: product types, units, categories, locations, batches, prices, taxes, suppliers, customers, and stock movements must not assume mobile-phone-only workflows.
@@ -186,17 +188,20 @@
 
 ## Verified current status
 
-Latest verified Windows product build: run #870 on commit `03c493ec7c3c564ac8e6c55d4fe919521df610e8` (6 December 2026):
-- 175/175 automated tests passed, with 0 failures and 0 skips.
-- Dependency advisory review reported 0 vulnerabilities.
-- Windows x64 NSIS installer built and uploaded as artifact `15990090264` (14-day retention).
-- Browser smoke run #290 on commit `8031464d1a49c2eec43be55c3b5d62d7d0147733` passed, including normalized desktop forms, product/category/supplier flows, barcode scanning/printing, dashboard date ranges, SQLite restore hydration and desktop cutover checks.
-- Restore hydration coverage verifies locations, products, batches, accessory balances, IMEI devices and category-location visibility are restored into the renderer cache.
-- The branded Windows icon is configured; the installer remains unsigned because no code-signing certificate is configured.
+Latest verified Windows product build: run #1539 on `desktop-foundation` commit `3d9785e1445b4dd51442a94614f0b3fc860644de` (18 December 2026):
+- 327/327 application tests and 29/29 isolated encryption tests passed; dependency audit reported 0 vulnerabilities.
+- Windows x64 NSIS installer artifact `17213841450` was uploaded (132,624,871 bytes; 14-day retention).
+- Browser smoke run #378 passed on barcode scan/cart validation.
+- Run #1537 verified full accessory inventory lifecycle reconciliation; run #1539 verified staff reassignment/reset/deactivation session revocation.
+- Production encrypted database and encrypted backup/restore paths are integrated. Schema version is 32.
+- Shared-host LAN service and shop-client mode are implemented in software; real multi-PC/network acceptance remains pending.
+- Installer is unsigned because no code-signing certificate is configured.
 
-The approved Dashboard layout remains unchanged. Installed Windows mode uses normalized SQLite for active business workflows; the renderer compatibility state is a cache hydrated from normalized catalog/inventory data, not a competing transaction source. Browser compatibility behavior remains separate. Active forms/services cover catalog and locations, purchases, sales, returns, supplier ledger, stock-out, adjustments, transfers, damage/replacements, inventory, reports, notifications, imports and backups. Software-side source-of-truth cutover is complete; real Windows acceptance remains the release gate.
+The approved Dashboard layout remains unchanged. Installed Windows mode uses normalized encrypted SQLite for active business workflows; renderer compatibility state is a cache, not a competing transaction source. Browser compatibility behavior remains separate. The shared host owns the only business database; paired shop clients use central authorization and shop-scoped commands.
 
-The old browser testing dataset is not required for a fresh installation. Legacy migration is optional and must remain owner-controlled, backup-protected and reconciliation-gated. Do not use this development build as the only live-business record system until real Windows acceptance, backup/restore and hardware checks are complete.
+Automatic backups create one verified encrypted snapshot per India calendar day, with 30-day default retention and configurable retention. The default path is under the Windows user-data folder; the owner must select the second HDD/drive in Settings before relying on it as an off-device backup. If the filesystem cannot flush directory metadata, the app warns and preserves older snapshots.
+
+The old browser testing dataset is not required for a fresh installation. Legacy migration remains optional, owner-controlled, backup-protected and reconciliation-gated. Do not use this development build as the only live-business record system until real Windows install, second-drive backup/restore, replacement-host recovery, multi-PC operation and physical barcode hardware have been accepted.
 
 ## Code audit findings — 6 December 2026
 - [x] Confirmed current desktop branch and schema version 30.
