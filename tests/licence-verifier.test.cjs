@@ -65,6 +65,12 @@ test("canonicalization sorts object keys recursively and rejects non-JSON values
   assert.equal(canonicalize({ z: 1, a: { y: true, b: null } }), '{"a":{"b":null,"y":true},"z":1}');
   assert.throws(() => canonicalize({ value: undefined }), /JSON data/);
   assert.throws(() => canonicalize({ value: Number.NaN }), /invalid number/);
+  assert.throws(() => canonicalize(new Array(1)), /dense JSON arrays/);
+  const sparseNested = [1, , 3];
+  assert.throws(() => canonicalize({ values: sparseNested }), /dense JSON arrays/);
+  const customArray = [1];
+  customArray.extra = true;
+  assert.throws(() => canonicalize(customArray), /dense JSON arrays/);
 });
 
 test("tampered payload, signature and wrong signing key are rejected", () => {
