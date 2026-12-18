@@ -214,3 +214,17 @@ test("failed persisted re-verification restores the previous activation record",
     assert.equal(await fs.readFile(activationPath, "utf8"), previousRecord);
   } finally { await f.cleanup(); }
 });
+
+test("duplicate JSON keys in protected local records are rejected", async () => {
+  const f = await fixture();
+  try {
+    const activationPath = path.join(f.directory, "security", "activation.json");
+    const identityPath = path.join(f.directory, "security", "installation-identity.json");
+    await fs.mkdir(path.dirname(identityPath), { recursive: true });
+    await fs.writeFile(activationPath, '{"version":1,"version":1,"envelope":"{}"}');
+    assert.equal((await f.store.getStatus()).state, "invalid-file");
+    await fs.writeFile(activationPath, JSON.stringify({ version: 1, envelope: makeEnvelope(null, { hostBinding: null }) }));
+    await fs.writeFile(identityPath, '{"version":1,"version":1,"encryptedSecret":"AAAA"}');
+    assert.equal((await f.store.getStatus()).state, "storage-corrupt");
+  } finally { await f.cleanup(); }
+});
