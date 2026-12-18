@@ -138,3 +138,12 @@ Purpose: Continue implementation quickly across ChatGPT chats. This file is the 
 - No Windows workflow run was returned for this exact new SHA at checkpoint. Treat the fix as committed but NOT CI-verified until a workflow run on this SHA (or a newer code SHA) completes green.
 - Previous exact-code SHA `a21ee6735fe8342cbed0540f69804e5356fcd26b` remains fully green in Windows CI #1652 / run `50361677635`.
 - Next: obtain exact-SHA CI verification for `6b89e954b7fa8eb011707a4d143b740b41c67fbc`; then continue stock adjustment/replacement history reconciliation. Main and Dashboard remain unchanged.
+
+
+## Stock adjustment and replacement audit — 19 December 2026
+
+- Reviewed normalized stock adjustment flow: owner-only authorization, idempotency fingerprint, non-negative balance guard, FIFO/manual batch-layer cost capture for reductions, costed batch creation for increases, before/after quantities, immutable operational audit/movement records. Existing `tests/security-inventory.test.cjs` covers normalized adjustment cost layers, replay protection, and role restriction. No confirmed production defect found.
+- Reviewed replacement receipt flow: same-location restriction as the originating damage record, quantity bounded by outstanding damaged quantity, unique IMEI for mobile replacement, idempotency, replacement batch/device creation, inventory balance/movement/audit update. Existing regression coverage includes accessory replacement receipt behavior. No confirmed production defect found in this pass.
+- Operational history returns damage and replacement records as separate ledgers; damage cost remains separately reported and is not silently netted into gross profit.
+- Latest supplier-count fix CI #1654 / run `50363285246` on code SHA `6b89e954b7fa8eb011707a4d143b740b41c67fbc` is still in progress at this checkpoint; automated tests are running. Do not claim this new fix verified until the complete Windows job passes.
+- Next: poll #1654; inspect and fix only any confirmed failure. After green, prepare the real-PC/shop acceptance checklist W01–W12. Main and Dashboard remain unchanged.
