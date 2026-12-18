@@ -252,3 +252,10 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Targeted dynamic-render sink inspection covered dashboard summaries, staff/device/shop options, supplier and invoice displays, stock/return/damage rows and product icon rendering. The inspected business-text paths use `esc()`; product icon SVG uses a fixed allowlist. This is not a complete formal XSS audit.
 - Security audit note updated in commit `7f4e71b5444aafbccf304dff513925152cc4b790`.
 - CI #1666 / `50375343347`: automated application tests passed; isolated encrypted SQLite/WAL/wrong-key/backup suite passed; previous-version installer build was in progress at last poll. Continue through Windows installer, upgrade/reinstall/uninstall, first-run recovery, native SQLite, DPAPI and artifact gates.
+
+
+## Release documentation reconciliation — 19 December 2026
+
+- Updated `docs/RELEASE-STATUS-RECONCILIATION.md` to reflect production database encryption, schema v35, current main SHA `5cc743afb1964fdd3efe341bc2e280465e3f3816`, latest verifier code SHA and CI #1666. Documentation commit: `6eb6485abde53df4cf001ef315f560d863c865c7`.
+- Current CI #1666 / `50375343347`: app tests and isolated encrypted SQLite/WAL/wrong-key/backup suite passed; previous-version installer passed; Windows installer build was still in progress at last poll.
+- Do not mark this verifier revision fully verified until installer build, upgrade/reinstall/uninstall, first-run recovery, Electron native SQLite, DPAPI and artifact steps complete.
