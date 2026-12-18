@@ -44,11 +44,11 @@ Latest verified Windows CI run:
 - Artifact ID: `17232463753`; 14-day retention from Dec 18, 2026, so it may expire around Jan 1, 2027. Do not assume it remains downloadable.
 - A prior run #1577 failed; #1578 passed.
 - Final restored-workflow browser smoke run #390 (run ID `50331702309`) passed every step: Chromium navigation/page checks and screenshot upload.
-- GitHub Actions runtime maintenance: `.github/workflows/windows-build.yml` and `.github/workflows/ui-check.yml` now use `actions/checkout@v7`, `actions/setup-node@v7`, and (Windows workflow) `actions/upload-artifact@v7`, which support the Node 24 Actions runtime. The app test/build Node version remains 22; `package-manager-cache: false` is explicit. Current verification runs: Windows #1579 (run ID `50332176931`) and browser #391 (run ID `50332186968`), both in progress at checkpoint update.
+- GitHub Actions runtime maintenance: `.github/workflows/windows-build.yml` and `.github/workflows/ui-check.yml` now use `actions/checkout@v7`, `actions/setup-node@v7`, and (Windows workflow) `actions/upload-artifact@v7`, which support the Node 24 Actions runtime. The app test/build Node version remains 22; `package-manager-cache: false` is explicit. Browser smoke #391 (run ID `50332186968`) has passed on the upgraded Node 24-compatible actions. Windows installer/build run #1579 (run ID `50332176931`) is still running its full app test suite.
 
 Known release caveats:
 - Installer is unsigned because no code-signing certificate is configured.
-- Prior CI emitted Node 20 runtime deprecation warnings from GitHub Actions v4 and transitive `punycode` / `url.parse` deprecation warnings. The action major versions have now been upgraded for Node 24 compatibility; confirm #1579/#391 logs after completion. The app runtime remains Node 22. Transitive deprecation warnings are maintenance warnings, not necessarily security vulnerabilities.
+- Prior CI emitted Node 20 runtime deprecation warnings from GitHub Actions v4 and transitive `punycode` / `url.parse` deprecation warnings. The action major versions have now been upgraded for Node 24 compatibility; browser run #391 passed; inspect Windows #1579 logs after completion for any remaining transitive `punycode` / `url.parse` warnings. The app runtime remains Node 22. Transitive deprecation warnings are maintenance warnings, not necessarily security vulnerabilities.
 - Real-PC acceptance is still required. Passing CI is not a substitute for physical installation, backup restore, multi-PC LAN, printer/scanner, and business workflow checks.
 
 ## Already completed / documented
@@ -69,7 +69,7 @@ Known release caveats:
 
 ## Next exact work
 
-1. Verify Windows run #1579 (`50332176931`) and browser run #391 (`50332186968`) after the Node 24-compatible Actions upgrade. Fix only any confirmed failure; app runtime remains Node 22.
+1. Verify Windows run #1579 (`50332176931`) after the Node 24-compatible Actions upgrade. Browser run #391 (`50332186968`) has already passed. Fix only any confirmed Windows failure; app runtime remains Node 22.
 2. If #1579 passes, refresh the owner acceptance record with the new installer artifact ID and run evidence. Keep the installer labelled unsigned until the owner supplies a trusted code-signing certificate and signature verification passes.
 3. Review any remaining `punycode` / `url.parse` warnings in #1579/#391. Do not change transitive dependencies merely to silence warnings unless the exact dependency path and safe fix are established.
 4. Software-side targeted audits and current browser UI smoke coverage are complete for the reviewed paths. Remaining W01–W12 checks require owner hardware/actions: install, backup to a second physical disk, restore/recovery, multi-PC LAN, scanner/printer, shop permissions and GST/accounting acceptance.
@@ -102,4 +102,4 @@ Do not migrate live business data until the relevant acceptance checks pass and 
 
 - 2026-12-18: Created this continuation checkpoint from the verified handoff state. No application code changed in this checkpoint creation.
 - 2026-12-18: Reconciled Architecture, Module Integration, Security Audit and Production Encryption Migration documentation with current implementation status; added the installer signing release gate; confirmed existing service/IPC and browser test coverage for the core business workflows.
-- 2026-12-18: Final restored-workflow browser smoke #390 passed all steps. Upgraded GitHub Actions to Node 24-compatible action majors (checkout/setup-node v7; upload-artifact v7), keeping the app runtime on Node 22. Windows build #1579 and browser smoke #391 are running for validation.
+- 2026-12-18: Final restored-workflow browser smoke #390 passed all steps. Upgraded GitHub Actions to Node 24-compatible action majors (checkout/setup-node v7; upload-artifact v7), keeping the app runtime on Node 22. Browser smoke #391 passed on Node 24-compatible Actions; Windows build #1579 is running for validation.
