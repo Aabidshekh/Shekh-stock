@@ -56,7 +56,7 @@ jobs:
 
       - name: Apply non-breaking dependency security fixes
         shell: bash
-        run: npm audit fix --no-fund || true
+        run: npm audit fix --ignore-scripts --no-fund || true
 
       - name: Commit resolved dependency lockfile
         shell: bash
