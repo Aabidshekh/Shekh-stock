@@ -670,6 +670,12 @@ test("schema version 5 upgrades to version 34 without losing existing locations 
   assert.match(upgraded.db.prepare("SELECT barcode FROM batches WHERE id='legacy-batch'").get().barcode,/^SHB[A-F0-9]{12}$/);
   const transferColumns=upgraded.db.pragma("table_info(transfer_items)").map(column=>column.name);
   assert.ok(transferColumns.includes("batch_layers_json"));
+  const damageColumns=upgraded.db.pragma("table_info(damage_records)").map(column=>column.name);
+  assert.ok(damageColumns.includes("total_cost_minor"));
+  assert.ok(damageColumns.includes("idempotency_key"));
+  assert.ok(damageColumns.includes("request_fingerprint"));
+  const damageIdempotencyIndex=upgraded.db.pragma("index_list(damage_records)").find(index=>index.name==="idx_damage_records_idempotency");
+  assert.ok(damageIdempotencyIndex?.unique,"damage request keys must have a unique database constraint");
   const saleColumns=upgraded.db.pragma("table_info(sales)").map(column=>column.name);
   for (const column of ["invoice_type","seller_gstin_snapshot","seller_state_code","customer_state_code","payment_method","payment_reference"]) {
     assert.ok(saleColumns.includes(column), "Expected schema v18 sales column: " + column);
