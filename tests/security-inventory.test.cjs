@@ -47,6 +47,7 @@ function fixture() {
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/029_persistent_login_throttling.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/030_sale_request_fingerprints.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/033_exact_damage_cost.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/034_damage_idempotency.sql"),"utf8"));
   const auth = createAuthService(db);
   const inventory = createInventoryService(db,auth);
   return {db,auth,inventory};
@@ -429,7 +430,7 @@ test("damage write-off is separately recorded and reduces FIFO stock", async () 
   assert.equal(replay.damageId,damage.damageId);
   assert.equal(replay.replayed,true);
   assert.throws(()=>commerce.createDamage(owner,{...damageInput,quantity:2}),/already used for a different write-off/);
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM damage_records WHERE legacy_source_id='damage-writeoff-once'").get().n,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM damage_records WHERE idempotency_key='damage-writeoff-once'").get().n,1);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,3);
   assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE product_id='case'").get().quantity_remaining,3);
   assert.equal(db.prepare("SELECT unit_cost_minor FROM damage_records WHERE id=?").get(damage.damageId).unit_cost_minor,250);
@@ -456,10 +457,10 @@ test("duplicate IMEI values are rejected by the database", () => {
   db.close();
 });
 
-test("database migrations reach version 33 and app data survives reopening", () => {
+test("database migrations reach version 34 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion,33);
+  assert.equal(opened.schemaVersion,34);
   opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
   opened.close();
   opened=openDatabase(folder);
