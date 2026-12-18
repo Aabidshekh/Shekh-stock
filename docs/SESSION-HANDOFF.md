@@ -341,3 +341,13 @@ User asked to work across all remaining areas together and finish as much as pos
 - #1667 retry job `155419834661` failed at previous-version installer packaging due to GitHub connection refusal (`ECONNREFUSED 140.82.114.4:443`); all 29 automated tests passed. New retry job `155423514904` is active. No code defect is indicated; retain the build gate.
 - Latest docs commits: roadmap `16e700c0d62a3e442d62677e149993727796af2c`; handoff `b10c0ad93241bb5da43a6d3c7e62e37763a38309` (subsequent checkpoint update may advance them).
 - Next: poll #1667 job `155423514904`; then add an explicit CI assertion for the ephemeral signed Ed25519 test-fixture path and update docs. No production signing key or real licence is to be created or committed.
+
+
+## Latest task — signed licence fixture CI step added (19 December 2026)
+
+- New test `tests/licence-fixture-roundtrip.test.cjs` generates a test-only Ed25519 keypair in memory, signs a sample licence, writes the signed licence plus public key to a temporary folder, reads both back and verifies the imported file. It asserts the temporary folder contains only the licence and public key, and no private-key PEM is persisted. Cleanup runs even on failure.
+- New explicit Windows CI step: `Verify signed offline licence fixture round-trip`.
+- Test commit: `3feb2f92cfea03620eb93c6e3c7b628781f25093`; workflow commit: `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9`.
+- CI #1671 / `50378540099` (test SHA) and #1672 / `50378544713` (workflow SHA) are in progress. #1672 is the exact workflow revision to require green.
+- #1669 / `50377212153` now completed success with all 37 steps. #1668 and #1670 also passed all applicable Windows gates. #1667 retry job `155423514904` is still active after a prior GitHub network refusal; tests had passed on the previous attempt.
+- Next exact action: poll #1671/#1672 and #1667 retry. If #1672 passes, update Phase 9 signed test-fixture status to DONE + CI; keep activation, licence persistence/UI, host binding and seat enforcement unimplemented until owner policy is confirmed.
