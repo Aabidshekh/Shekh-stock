@@ -272,6 +272,17 @@ function createCommerceService(db, auth) {
       } else {
         let remaining=item.quantity;
         const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(item.productId,locationId);
+        // A single invoice line has one selling price. Never silently consume a
+        // second FIFO layer with a different saved price under the first layer's price.
+        if(!item.batchId){
+          const firstLayer=batches[0];
+          let pricedAvailable=0;
+          for(const batch of batches){
+            if(batch.unit_selling_price_minor!==firstLayer?.unit_selling_price_minor)break;
+            pricedAvailable+=batch.quantity_remaining;
+          }
+          if(remaining>pricedAvailable)throw new Error("FIFO stock crosses a different batch selling price. Split this product into separate batch-priced invoice lines.");
+        }
         for (const batch of batches) {
           if (remaining<=0) break;
           const take=Math.min(remaining,batch.quantity_remaining);
