@@ -1,3 +1,14 @@
+> **Supersession notice — current verified status as of 18 December 2026**
+> This audit's dated sections below are historical snapshots. In particular, statements below that production encryption is not integrated, that the production database remains plaintext, or that the central host/client transport is not implemented are superseded by the current code and the later deep audit.
+>
+> Current status: production encrypted SQLite, DPAPI/safeStorage key protection, owner recovery-code handling, encrypted backup/restore, and the private-LAN host/client security boundary are implemented on `desktop-foundation`. The host remains off by default. Latest recorded Windows CI run #1578 passed 335/335 app tests, 29/29 isolated encryption tests, dependency audit (0 known vulnerabilities), Windows installer/native-module/DPAPI smoke checks. Physical owner-PC and multi-PC acceptance remains pending. The installer is unsigned pending a trusted code-signing certificate.
+>
+> Current normalized business-flow verification is not complete solely because individual service tests exist: the remaining high-value integration checks are to reconcile Purchase → batch/stock → barcode → sale → return/damage → profit end-to-end, especially normalized Stock Out submission and full normalized Customer Return UI submission. Check the live test suite before adding tests; do not duplicate existing coverage.
+>
+> Use `docs/DEEP-AUDIT-RESULTS.md`, `docs/RELEASE-STATUS-RECONCILIATION.md`, and `docs/OWNER-WINDOWS-ACCEPTANCE.md` as the current source of truth. The remainder of this file is retained for historical audit context, not as a current implementation claim.
+
+---
+
 # Shekh Stock — Module Integration Audit
 
 ## Current verified snapshot — 11 December 2026
