@@ -320,3 +320,8 @@ After every meaningful milestone, update both files with the branch/commit, chan
 
 - Staff normalized sale UI hardening follow-up: `c5b4097a9a2d39b2f0e5b81252e2a5d90919478a` makes saved selling price/GST read-only and manual discount zero/read-only for staff. Backend authorization remains authoritative. Browser smoke #397 passed on prior renderer payload commit; verify Windows CI for the latest commit before marking all sale work complete.
 - Audit Register update: `1b54efdb0894291de35858a8f8ae5dfe09f788d6`.
+
+
+- Regression test CI follow-up: Windows #1587/#1588 failed because the new test queried nonexistent `sale_items.batch_id`; the schema stores line price/cost but no batch foreign key. Corrected test now checks persisted line price/cost/quantity and stock balance. Commit `b59bf80d548d74f89adc58eeca4718d77274616f`; Windows CI #1590 (`50345528514`) pending.
+- Application FIFO guard passed Windows CI #1586. Staff UI restriction browser smoke #398 passed; Windows CI #1589 pending.
+- Audit Register checkpoint commit: `107becfcc92baa36e2b1caf3a97f32e84a2ba3ef`.
