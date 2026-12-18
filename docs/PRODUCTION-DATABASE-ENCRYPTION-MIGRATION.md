@@ -10,7 +10,7 @@
 - Never overwrite or delete the original plaintext database during first conversion.
 - Only publish a backup after verifying it with the expected key.
 - Never store the recovery code beside the database, DPAPI-protected key file, or backups.
-- LAN hosting and shop-client connections remain disabled until production encryption and restore gates pass.
+- The LAN host is off by default and starts only through an owner-authenticated action. The encrypted database/key remain on the host; paired clients use the private-LAN service. CI gates pass, but multi-PC production use still requires real-PC acceptance.
 
 ## Current implementation
 
