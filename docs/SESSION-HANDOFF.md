@@ -28,12 +28,13 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 
 ## Branch and CI checkpoint
 
-- Current `desktop-foundation` HEAD before this documentation batch: `773eff1063b6a287b90ea0f562865edd7b6252ef` (new licence integration-readiness review document).
-- Latest completed Windows workflow: code/workflow SHA `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9`, CI #1672 / run `50378544713`, retry job `155431525196`; conclusion **success**, all 22 steps completed, no failures.
-- New verifier hardening: code SHA `744c9d2d2c8a71b9f4e707e767941a3b5b6d4180`, test SHA/current latest code SHA `c4862201ab459f33be8d9347ee4551612e3136a2`. It rejects sparse arrays and custom enumerable array properties in licence canonicalization. CI #1673 / `50382454462` and #1674 / `50382474290` are running; do not claim verified until #1674 and all applicable gates pass.
-- #1672 passed automated tests, signed offline licence fixture round-trip, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage. Installer upload was skipped as required because the repository is public; lockfile review artifact upload passed.
-- `main` remains unchanged at `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
-- Licence verifier remains standalone: no production activation, persistence/UI, host binding/rehost, feature entitlement or seat enforcement. No production private key exists in the repo.
+- Current `desktop-foundation` HEAD before this handoff update: `9d2909ccbc9ce717c1be2b966d38a48365f40c6f` (roadmap updated after activation-storage design).
+- Latest completed verifier-hardening Windows workflow: CI #1674 / run `50382474290`, exact test SHA `c4862201ab459f33be8d9347ee4551612e3136a2`; conclusion **success**, all 22 applicable steps passed, including tests, signed fixture, encrypted SQLite/WAL/backup, installer build/upgrade/reinstall/uninstall, Owner recovery, Electron native SQLite and Windows DPAPI safeStorage. Installer upload was skipped because repository is public.
+- CI #1673 / run `50382454462` targets production hardening SHA `744c9d2d2c8a71b9f4e707e767941a3b5b6d4180`; still **in progress** at latest poll, with Windows installer build running. Do not mark the production code change DONE + CI until this run completes.
+- Latest verifier/test SHA: `c4862201ab459f33be8d9347ee4551612e3136a2`; latest production code SHA: `744c9d2d2c8a71b9f4e707e767941a3b5b6d4180`.
+- Added design-only document `docs/LICENCE-ACTIVATION-STORAGE-DESIGN.md`, commit `c45d9a85dba86612d3c4eba2cbea926795cf1da8`. It specifies DPAPI-protected random host identity, signed activation persistence, atomic replacement, Owner-only local UI/IPC, safe status handling, and a separate rehost process.
+- No production activation code, database migration, commercial terms, production private key, seat enforcement or feature gating was added. Verifier remains standalone.
+- `main` remains unchanged at `5cc743afb1964fdd3efe341bc2e280465e3f3816`; Dashboard remains untouched.
 - Physical W01–W12 remain NOT TESTED. Installer remains unsigned. Repository remains public and commercial release-blocked.
 
 ## Recently completed work
@@ -49,12 +50,12 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 
 ## Next exact task
 
-1. Poll CI #1673 (`50382454462`) and #1674 (`50382474290`) for the sparse-array canonicalization fix; inspect only failing steps and require full applicable Windows gates.
-2. Continue from `docs/LICENCE-INTEGRATION-READINESS.md`: design host-local activation persistence and Owner import/status UI. Keep the implementation disabled until policy and recovery behavior are approved.
-3. Preserve the exact seat-check boundary: if/when enabled, count active (non-revoked) devices inside the same `redeemPairingCode()` database transaction before inserting the new device; failed seat checks must roll back pairing-code consumption.
-4. Do not integrate licence import/status into the shop-client LAN API. Owner data, backup, restore and export must remain accessible during licence mismatch/expiry/corruption.
-5. Obtain owner decisions on perpetual/subscription, seats/host count, replacement-PC allowance, offline grace/expiry and paid module entitlements before production enforcement or key creation.
-6. Prepare W01–W12 physical acceptance and resolve owner release actions. Keep `main` and the approved Dashboard unchanged.
+1. Poll CI #1673 (`50382454462`) to completion; inspect only any failing step. #1674 exact test-SHA run is already green.
+2. Review `docs/LICENCE-ACTIVATION-STORAGE-DESIGN.md` before coding. Implement only the isolated host-local installation identity/activation persistence and Owner-only import/status UI; keep enforcement disabled.
+3. Do not create a production signing key, real customer licence, commercial policy, seat limit or grace-period assumption. Obtain Owner decisions before any enforcement.
+4. Never expose activation import/status or raw identity through shop-client/LAN APIs. Preserve Owner backup, restore and export under every licence state.
+5. Physical W01–W12, installer signing, private repository, old artifact cleanup and commercial decisions remain release blockers.
+6. Keep `main` and approved Dashboard unchanged; update roadmap and handoff after each meaningful checkpoint.
 
 ## Remaining release blockers (not current coding tasks)
 
@@ -409,3 +410,11 @@ User asked to work across all remaining areas together and finish as much as pos
 - Code commit: `744c9d2d2c8a71b9f4e707e767941a3b5b6d4180`; regression test commit: `c4862201ab459f33be8d9347ee4551612e3136a2`.
 - CI #1673 / `50382454462` and #1674 / `50382474290` were in progress at the latest poll. #1674 is the exact test SHA. Await complete Windows workflow success before marking verified.
 - Next: poll both runs; then continue safe host-local activation design. Production licence enforcement still waits for Owner commercial decisions.
+
+
+## Checkpoint — host-local activation design and CI #1674 (19 December 2026)
+
+- Added `docs/LICENCE-ACTIVATION-STORAGE-DESIGN.md` (commit `c45d9a85dba86612d3c4eba2cbea926795cf1da8`); design-only, no application code or database changes.
+- CI #1674 / run `50382474290` completed success on exact test SHA `c4862201ab459f33be8d9347ee4551612e3136a2`; all 22 applicable Windows steps passed.
+- CI #1673 / run `50382454462` for production code SHA `744c9d2d2c8a71b9f4e707e767941a3b5b6d4180` remained in progress at the latest poll.
+- Next: finish polling #1673; then implement the design's safe host-local storage and Owner-only UI without activation enforcement. Owner commercial decisions remain mandatory before production enforcement.
