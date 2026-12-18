@@ -460,7 +460,7 @@ jobs:
               normalizedStockOutCheck.reason !== 'CI normalized stock-out' ||
               normalizedStockOutCheck.items?.[0]?.productId !== 'scan-accessory' ||
               normalizedStockOutCheck.items?.[0]?.quantity !== 1 ||
-              normalizedStockOutCheck.items?.[0]?.removalMethod !== undefined) {
+              normalizedStockOutCheck.removalMethod !== 'fifo') {
             throw new Error('Normalized Stock Out form submitted incorrect data: ' + JSON.stringify(normalizedStockOutCheck));
           }
           console.log('NORMALIZED STOCK OUT UI TEST PASSED: selected location/product, FIFO quantity and reason reached trusted IPC.');
