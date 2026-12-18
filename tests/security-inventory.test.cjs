@@ -1118,7 +1118,7 @@ test("SQLite dashboard summary aggregates normalized sales and inventory with st
   const dayHistory=commerce.getSalesHistory(owner,{from:today.today,to:today.today});
   assert.equal(dayHistory.length,daySummary.totals.invoice_count);
   assert.equal(dayHistory.reduce((sum,row)=>sum+row.total_minor,0),daySummary.totals.sales_minor);
-  const shopADaySummary=commerce.getDashboardSummary(owner,{from:today,to:today,locationId:"shop-a"});
+  const shopADaySummary=commerce.getDashboardSummary(owner,{from:today.today,to:today.today,locationId:"shop-a"});
   const shopADayHistory=commerce.getSalesHistory(owner,{from:today.today,to:today.today,locationId:"shop-a"});
   assert.equal(shopADayHistory.length,shopADaySummary.totals.invoice_count);
   assert.equal(shopADayHistory.reduce((sum,row)=>sum+row.total_minor,0),shopADaySummary.totals.sales_minor);
