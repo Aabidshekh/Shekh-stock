@@ -290,10 +290,23 @@ test("retention keeps recent snapshots without rescanning them and quarantines p
     "automatic-2026-12-05.sqlite": "good-5"
   };
   for (const [name, value] of Object.entries(files)) await fs.writeFile(path.join(directory, name), value);
+  // Make directory metadata flushing deterministic across Windows and POSIX.
+  // This test verifies quarantine + retention behavior when flushing is supported;
+  // the unsupported-flush safety fallback has its own test below.
+  const fileSystem = {
+    ...fs,
+    async open(filePath, flags, ...args) {
+      if (filePath === directory && flags === "r") {
+        return { async sync() {}, async close() {} };
+      }
+      return fs.open(filePath, flags, ...args);
+    }
+  };
   const service = createAutomaticBackupService({
     database: { backup: async () => { throw new Error("Existing verified daily backup should be reused"); } },
     backupDirectory: directory,
     retentionDays: 2,
+    fileSystem,
     verifyBackup: async filePath => (await fs.readFile(filePath, "utf8")).startsWith("good-"),
     clock: () => new Date("2026-12-08T12:00:00.000Z")
   });
