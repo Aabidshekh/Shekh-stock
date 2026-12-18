@@ -1,12 +1,12 @@
 # Shekh Stock — Project Continuation Checkpoint
 
-Last updated: 2026-12-18 (commercial licensing status reconciled)
+Last updated: 2026-12-18 (audit register and roadmap handoff refreshed)
 
 ## How to resume in a new ChatGPT chat
 
 1. Read this file first: `docs/PROJECT-CONTINUATION.md`.
 2. Read the current release gate checklist: `docs/OWNER-WINDOWS-ACCEPTANCE.md`.
-3. Read the current audit findings: `docs/DEEP-AUDIT-RESULTS.md` and `docs/RELEASE-STATUS-RECONCILIATION.md`.
+3. Read the current audit register: `docs/CURRENT-AUDIT-REGISTER.md`; then read `docs/DEEP-AUDIT-RESULTS.md`, `docs/RELEASE-STATUS-RECONCILIATION.md`, and `docs/ROADMAP.md`.
 4. Check the live `desktop-foundation` branch HEAD and latest GitHub Actions run before changing code. This checkpoint is a handoff, not a substitute for checking the live repository.
 5. Resume from **Next exact work**, without repeating completed audits unless new evidence requires it.
 6. Work only on `desktop-foundation`. Do not merge, rebase, force-push, or modify `main` unless the owner explicitly approves.
@@ -212,6 +212,18 @@ These are previously agreed owner requirements, not new decisions. Do not ask th
 9. Keep Windows Authenticode certificate/signing verification as its own release gate.
 
 Status: **Requirements already approved; implementation NOT STARTED / NOT FOUND in current source audit.** These tasks belong to current commercial release readiness and must be included in the all-features audit register.
+
+---
+## Current release audit handoff — 18 December 2026
+
+- Durable detailed register: `docs/CURRENT-AUDIT-REGISTER.md` (created in commit `08ba84229fc04ac95bc7724484ee864a73d037ec`). This is the source of truth for module audit statuses, concrete findings, and next exact action.
+- Roadmap status cleanup: `docs/ROADMAP.md` updated in commit `8ee1b1f6eacfcd648adfd3730de62c6ea1682560`; Windows CI #1579 is marked passed, public demo publishing is explicitly not intended, private LAN is identified as implemented software awaiting W10 hardware acceptance, and future Android/iPhone/Repairing Workspace/Multi-Business items are labelled future phase.
+- Live branch at handoff: `desktop-foundation` HEAD `8ee1b1f6eacfcd648adfd3730de62c6ea1682560`; `main` observed unchanged at `b056b4bbe3698c52d307ffaa99c03b58cede0cdc`.
+- Latest relevant CI remains browser #393 success (`50336319569`), browser #392 success (`50332439244`), and Windows #1579 success (`50332176931`).
+- Initial repository inventory: 188 paths, 43 test files, 23 UI sections. This is the audit inventory, not a claim that all functionality is complete.
+- Demo review: `demo-mode.js` loads before renderer storage/app scripts; it isolates browser demo storage under `shekh-stock-demo-v1:` and does not activate in Electron. Four unit tests cover storage isolation/reset/banner and non-activation in Electron/normal browser. Full release/demo delivery verification remains open.
+- Commercial license implementation remains absent in the source tree despite approved requirements. See AUD-012–AUD-015 in the audit register.
+- **Next exact action:** verify/run the demo-mode test suite against current branch CI evidence, then audit Authentication/Owner recovery/Staff roles source and tests. Record concrete findings in `docs/CURRENT-AUDIT-REGISTER.md` before code changes. Do not ask the owner to repeat commercial requirements.
 
 ---
 ## 18 December 2026 — fresh visual audit and screenshot harness correction
