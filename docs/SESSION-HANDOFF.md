@@ -210,3 +210,15 @@ Purpose: Continue implementation quickly across ChatGPT chats. This file is the 
 - Existing installer artifact from run `50366801692` (artifact ID `17258302471`) remains an owner cleanup task. Delete it manually in GitHub Actions; no delete action is exposed through the current integration.
 - Newest workflow commit CI link: https://github.com/Aabidshekh/Shekh-stock/actions/runs/50368237286
 - Current next engineering task: prepare a signed offline licence architecture (public-key verification, offline signed licence file, host binding/recovery, configurable device seats) as a separate module. Do not enforce a seat count or commercial terms until the owner confirms policy. Existing LAN pairing and TLS certificate pinning must remain distinct from commercial licensing.
+
+
+## Offline commercial licensing architecture drafted — 19 December 2026
+
+- Added `docs/OFFLINE-LICENSING-DESIGN.md` (commit `d8a28b001fab0dbddc3034fc63e4c246e6c7cc82`).
+- Design uses offline Ed25519 signed licence files with the private signing key held outside the repository/application; the app contains only a public verification key.
+- Separates staff authentication, LAN device pairing, database encryption, and commercial licence entitlements. Existing LAN pairing/TLS fingerprint pinning is not a commercial hardware lock.
+- Proposed host-only installation binding with privacy-minimized identity, Windows DPAPI protection, owner-controlled rehost/recovery, configurable client seats, and no cloud heartbeat.
+- Explicitly prohibits locking the Owner out of business data, backup or restore because of licence expiry/mismatch.
+- No licence verifier, activation UI, hardware-binding enforcement or commercial seat limit has been implemented yet. The document is design-only.
+- Owner policy decisions remain: perpetual vs subscription, client seat count and whether host counts, replacement-PC allowance, offline grace period, and future paid module entitlements.
+- Next: implement a standalone Ed25519 licence verifier with test-only keys and strict negative tests, without introducing production signing secrets or enforcing unconfirmed commercial policy. Then integrate persistence and host-side seat checks only after policy is confirmed.
