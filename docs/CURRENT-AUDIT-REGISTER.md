@@ -184,3 +184,13 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Code is committed on desktop-foundation; main untouched. No Dashboard redesign. Next: inspect CI result/logs, then continue supplier-return tax and duplicate-line transaction invariants.
 
 - Follow-up fixture correction: the focused in-memory test fixture now applies migration 033 before exercising the new column. Commit b7ea7b623d1e9a9e822363ff758b9144051e1e0f. Earlier CI run 50347990382 targets the immediately prior test SHA and is still in progress; await the workflow triggered by the fixture-correction commit for final verification.
+
+
+### Customer-return duplicate-line invariant — 18 December 2026
+
+- Found and fixed a real over-return edge case: the return loop checked already-returned quantity against the database for each line, but duplicate entries for the same sale_item_id in one request were not yet persisted during preparation. A repeated invoice line could therefore pass both checks and cumulatively return more than sold.
+- Added an early uniqueness guard on saleItemId before creating the return record; SQLite transaction rollback remains an additional safety boundary.
+- Added regression test: duplicate return lines for one sold quantity are rejected, no sale_return record remains, and stock balance remains unchanged.
+- Commits: service b1f377d6a5109d3c0c57289324a1c27e05470357; regression test e2b55c3f2d1adbab2a82fb253a21dc74e54e332a.
+- Exact damage-cost work remains pending Windows CI verification; run 50348102617 targets the previous fixture commit b7ea7b623d1e9a9e822363ff758b9144051e1e0f. Latest duplicate-return test commit has its own CI run expected; verify its status before marking either change fully tested.
+- Main branch remains 5cc743afb1964fdd3efe341bc2e280465e3f3816 and was not modified. Continue on desktop-foundation only.
