@@ -184,6 +184,8 @@ jobs:
                 { name: 'CI Scan Accessory', category: 'Accessories', product_type: 'accessory', location_name: 'Shop 1', quantity: 3, is_low_stock: false }
               ]
             };
+            // Mirror the owner-login initialization normally performed by auth-ui.js.
+            setupStaffManager();
           });
           const setSelect = async (selector, value) => page.locator(selector).evaluate((node, nextValue) => { node.value = nextValue; node.dispatchEvent(new Event('change', { bubbles: true })); }, value);
           const syntaxCheck = await page.evaluate(() => Array.from(document.scripts).map((node,index) => { try { return { index, result: 'OK', chars: node.textContent.length }; } catch (e) { return { index, result: e.name + ': ' + e.message, chars: node.textContent.length }; } }));
