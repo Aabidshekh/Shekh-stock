@@ -187,12 +187,13 @@ A module is fully complete for release only when implementation, automated regre
 
 ## Next task — exact resume point
 
-1. Poll Windows CI #1673 (`50382454462`) and #1674 (`50382474290`) for sparse-array canonicalization hardening; inspect only any failing step and require all applicable Windows gates.
-2. Continue Phase 9 from `docs/LICENCE-INTEGRATION-READINESS.md`: design host-local activation persistence and Owner import/status UI without enabling enforcement or inventing commercial terms.
-3. Before implementing production activation/seat enforcement, obtain the owner decisions listed in the integration-readiness document. Preserve Owner access to business data, backup, restore and export in every licence state.
-4. Prepare W01–W12 physical acceptance execution; all remain NOT TESTED until actual Windows PC(s), LAN, scanner/printer and shop workflows are exercised.
-5. Resolve owner release actions: make repository private and enable suitable branch protections; manually delete old installer artifact ID `17258302471` from run `50366801692` (or allow expiry 1 Jan 2027); provide a legitimate code-signing certificate and secure CI secrets; decide licence commercial terms.
-6. Continue consolidated batches, update this roadmap and handoff after each meaningful task, and do not modify `main` or the approved Dashboard design.
+1. Poll Windows CI #1673 (`50382454462`) to completion. CI #1674 (`50382474290`) on exact test SHA `c4862201` has passed all 22 applicable Windows steps.
+2. Review the new design in `docs/LICENCE-ACTIVATION-STORAGE-DESIGN.md`; keep it DESIGN ONLY until the Owner's commercial policy decisions are confirmed.
+3. Next safe engineering task: implement isolated host-local installation identity/activation persistence and Owner-only import/status UI only after reviewing design acceptance tests; do not enable seat/feature enforcement or generate a production key.
+4. Preserve Owner backup, restore and export under every licence state; never expose licensing through shop-client/LAN APIs.
+5. Prepare W01–W12 physical acceptance; all remain NOT TESTED until actual Windows PC(s), LAN, scanner/printer and shop workflows are exercised.
+6. Resolve Owner release actions: private repository/branch protections, old artifact ID `17258302471` cleanup, legitimate code-signing certificate and CI secrets, and commercial licence decisions.
+7. Keep `main` and the approved Dashboard unchanged; update this roadmap and handoff after each meaningful checkpoint.
 
 ## New-chat starter message
 
@@ -381,3 +382,13 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Code commit `744c9d2d2c8a71b9f4e707e767941a3b5b6d4180`; focused regression test commit `c4862201ab459f33be8d9347ee4551612e3136a2`.
 - Windows CI #1673 / run `50382454462` and #1674 / run `50382474290` were in progress at the latest poll. Do not mark this hardening DONE + CI until the exact test SHA run completes all applicable Windows gates.
 - This is verifier input-hardening only; no activation/persistence/UI, host binding, seat enforcement or commercial policy has been introduced.
+
+
+## Checkpoint — activation storage/UI design and CI #1674 (19 December 2026)
+
+- Added `docs/LICENCE-ACTIVATION-STORAGE-DESIGN.md` (commit `c45d9a85dba86612d3c4eba2cbea926795cf1da8`). It defines a host-local DPAPI-protected random installation identity, signed activation file verification, atomic replacement, Owner-only local IPC/UI, safe status states, replacement-PC rehost boundary, and no business-data lockout.
+- This is DESIGN ONLY. No production code, database migration, key generation, activation enforcement, seat enforcement, or commercial terms were changed.
+- CI #1674 / run `50382474290` on exact test SHA `c4862201ab459f33be8d9347ee4551612e3136a2` completed **success**. All 22 applicable Windows steps passed, including tests, signed fixture, encrypted SQLite/WAL/backup, installer build/upgrade/reinstall/uninstall, first-run recovery, Electron native SQLite and DPAPI safeStorage. Installer upload was skipped by the public-repository gate.
+- CI #1673 / run `50382454462` on production hardening SHA `744c9d2d2c8a71b9f4e707e767941a3b5b6d4180` remains in progress at the latest poll; installer build is running. Do not mark the production change fully CI-verified until this run completes.
+- Current branch head before the roadmap/handoff update: `c45d9a85dba86612d3c4eba2cbea926795cf1da8`. Main remains unchanged.
+- Next: poll #1673; then perform the next design-approved, isolated host-local persistence/Owner UI implementation only after reviewing this design and its tests. Production enforcement still requires Owner decisions.
