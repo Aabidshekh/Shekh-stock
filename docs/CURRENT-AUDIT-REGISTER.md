@@ -214,3 +214,13 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Commits: security-inventory schema naming 3112620f3688eb4e01711ecc2ab88a555b9d555e; taxable migration replay 6d91bf039e048d5afc7c3e464bff56a1dbb0f8bb; plaintext migration check c16bed107590d2a0101bc2660771e692570216c5.
 - Latest observed CI runs before the last commit: 50349962638 and 50349950976 were in progress; verify CI triggered by c16bed107590d2a0101bc2660771e692570216c5 before marking schema-v33 changes verified. Older runs failed due these stale expectations/fixtures and Windows cleanup lock; not release-green yet.
 - Current branch HEAD c16bed107590d2a0101bc2660771e692570216c5; main 5cc743afb1964fdd3efe341bc2e280465e3f3816 unchanged.
+
+
+### Schema v33 migration replay — fresh-chat continuation 18 December 2026
+
+- Re-checked live refs: working branch `desktop-foundation`; code/test fix commit `cb3086e0bac74db20c76cc4a7cab3d064fde7424`. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; untouched.
+- Latest completed Windows CI before this fix: run #1609 (ID `50350033263`) on `c16bed107590d2a0101bc2660771e692570216c5` FAILED at test 338/342: `tests/taxable-revenue-migration.test.cjs` reported `no such column: taxable_total_minor`. The test fixture had deleted migration records 24–32 but retained migration 33; the migration runner uses MAX(schema_migrations.version), so it saw version 33 and skipped the missing migrations 24–32.
+- Corrected the isolated legacy-v23 fixture in commit `cb3086e0bac74db20c76cc4a7cab3d064fde7424`: remove v24–v33 schema artifacts (including v33 damage cost column and tables introduced by migrations 29/31/32), delete all migration records >=24, then reopen so migrations 24–33 replay in order. This is a test-fixture correction; production migration code was not changed.
+- Verification status: **NOT YET VERIFIED**. No workflow run was returned for the fix SHA at the time of this checkpoint. Confirm a fresh Windows run includes this exact SHA, inspect the full suite and installer steps, and fix any further reproducible fixture issues before proceeding.
+- Next exact action: verify CI for `cb3086e0bac74db20c76cc4a7cab3d064fde7424`; if green, continue supplier-return GST/cost and multi-line purchase/sale/return invariants, then update this register and continuation checkpoint.
+- Keep all work on `desktop-foundation`; do not modify, merge or rebase `main`. Preserve the approved Dashboard. Physical W01–W12 acceptance, private commercial licensing/demo, Authenticode signing and future Android/Repairing Workspace/iPhone remain separately tracked.
