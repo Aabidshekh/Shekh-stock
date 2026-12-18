@@ -306,3 +306,13 @@ After every meaningful milestone, update both files with the branch/commit, chan
 - UI support for entering separate batch-priced invoice lines is not yet verified; do not mark full barcode/price workflow complete until renderer/IPC path is reviewed.
 - Audit Register checkpoint commit: `853272f798a81f514983d080ab6be8b6ebaebec6`.
 - **Next exact action:** review renderer sale cart + IPC mapping for `batchId`, barcode scan auto-add and duplicate product lines; then verify CI. Continue cross-ledger reconciliation and LAN/Multi-PC security audit. Keep Dashboard design and `main` branch unchanged.
+
+
+## Normalized sale UI and batch-price checkpoint — 18 December 2026
+
+- Renderer/IPC review verified the normalized sale form is active in the desktop render flow. It supports FIFO, explicit batch selection, batch barcode auto-add and separate batch invoice lines.
+- Fixed staff-sale payload mismatch in commit `e32a34efdee5febaebbb9bec3023eb6eb148022e`: staff no longer send price/GST override fields; backend derives trusted saved batch/device price and product GST. Owner override behavior remains.
+- Mixed selling-price FIFO guard in `f8b99ae7547c13c7c5981d668671d443059bf3e7`, with regression test in `b6f2295613b301d43f183997801911e089f46530`.
+- Windows CI #1588 (`50344848114`) and browser smoke #397 (`50344848116`) were in progress; re-check before declaring verified.
+- **Next exact action:** complete ledger reconciliation across purchase, sale, customer return, supplier return, damage, replacement and transfer; inspect renderer handlers for all these flows and staff access. Then proceed to LAN/Multi-PC security audit. Keep main untouched and preserve Dashboard design.
+- Audit Register checkpoint commit: `f8bd4d6a10a6dae4fc3350bb1846906200f7889f`.
