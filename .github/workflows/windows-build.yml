@@ -81,6 +81,13 @@ jobs:
       - name: Build Windows installer
         run: npm run dist:win
 
+      - name: Smoke-test silent Windows install and uninstall
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem -LiteralPath release -Filter "*.exe" -File | Select-Object -First 1
+          if (-not $installer) { throw "Windows installer executable was not produced." }
+          ./scripts/windows-installer-smoke.ps1 -InstallerPath $installer.FullName
+
       - name: Verify encrypted SQLite native module under Electron
         shell: pwsh
         run: npx electron --disable-gpu security-prototype/encrypted-sqlite-electron-smoke.cjs
