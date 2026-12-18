@@ -1223,6 +1223,10 @@ test("owner profit summary uses verified purchase costs, reverses customer retur
   assert.equal(summary.gross_profit_minor,0);
   assert.equal(summary.damage_loss_minor,400);
   assert.equal(summary.damage_is_separate,true);
+  db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,quantity,unit_cost_minor,total_cost_minor,reason,created_by) VALUES (?,?,?,?,?,?,?,?,?)").run("damage-rounding","DMG-ROUNDING","shop-a","p1",2,101,201,"Mixed FIFO batch costs",(SELECT id FROM users WHERE username="owner"));
+  const daily=commerce.getDashboardSummary(owner).dailyProfit.find(row=>row.damage_record_count>0);
+  assert.ok(daily);
+  assert.equal(daily.damage_loss_minor,601,"daily damage loss must use exact batch-layer total cost, not rounded average unit cost");
   assert.equal(summary.cost_data_complete,true);
   db.prepare("INSERT INTO sales(id,invoice_number,location_id,subtotal_minor,discount_minor,tax_minor,total_minor,status,created_by,legacy_source_id,legacy_metadata_json) VALUES ('legacy-sale','LEGACY-UNKNOWN','shop-a',1000,0,0,1000,'draft',(SELECT id FROM users WHERE username='owner'),'legacy-sale-source','{}')").run();
   db.prepare("INSERT INTO sale_items(id,sale_id,product_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,cost_status,legacy_source_id,legacy_metadata_json) VALUES ('legacy-line','legacy-sale','p1',1,1000,0,0,1000,'unverified','legacy-line-source','{\\\"costVerified\\\":false}')").run();
