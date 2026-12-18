@@ -214,3 +214,12 @@ Paste this in a new ChatGPT chat:
 - Regression test commit: `e24b63b2531974988159d474fb4a70a34b8fe5c1`.
 - Windows CI #1662 / run `50374501525` targets the production change; CI #1663 / run `50374509137` targets the test commit. Both were in progress at the last check. Prior seat-test fix CI #1661 / `50374090423` was also still marked in progress. No verifier CI-green claim yet.
 - Next: verify the latest CI #1663 on exact test SHA, inspect logs if failed, then review verifier integration boundaries. This verifier remains a standalone prototype, not production activation.
+
+
+## Follow-up checkpoint — test fixture completion (19 December 2026)
+
+- CI #1661 / `50374090423` exposed one more fixture omission: duplicate-feature assertion also needed the matching expected host binding. No production verifier defect was indicated by that failure.
+- Fixed the duplicate-feature test to provide the correct host binding. Latest test commit: `ac9acc3595df1cb413c564d05d352ec029958c69`.
+- Strict JSON parser production commit remains `0d832673e39a4675245eb48c11737c5c4a32dbd6`; duplicate-key regression tests plus fixture corrections are in subsequent commits.
+- Latest Windows CI #1665 / run `50374692000` targets exact test commit `ac9acc3595df1cb413c564d05d352ec029958c69` and is queued. Older overlapping runs #1662–#1664 may still be active; do not use them as verification for the latest SHA.
+- Next: poll #1665; inspect automated test output and complete all remaining Windows installer gates before marking this verifier revision verified.
