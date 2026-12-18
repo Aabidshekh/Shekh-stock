@@ -1962,6 +1962,28 @@ test("shop staff can return only their own shop invoice without exposing purchas
 });
 
 
+
+test("damage loss preserves exact FIFO batch cost when batch unit costs differ", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner-damage-exact",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=await loginStaff(auth,"owner-damage-exact","Correct-Horse-42!");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('cable','USB Cable','accessory',500)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",purchaseNumber:"PO-COST-100",items:[{productId:"cable",quantity:1,unitCostMinor:100,unitSellingPriceMinor:500,gstPercent:0}]});
+  commerce.createPurchase(owner,{locationId:"shop-a",purchaseNumber:"PO-COST-101",items:[{productId:"cable",quantity:1,unitCostMinor:101,unitSellingPriceMinor:500,gstPercent:0}]});
+  commerce.createDamage(owner,{locationId:"shop-a",productId:"cable",quantity:2,reason:"Mixed FIFO batch damage"});
+  const damage=db.prepare("SELECT quantity,unit_cost_minor,total_cost_minor FROM damage_records").get();
+  assert.equal(damage.quantity,2);
+  assert.equal(damage.unit_cost_minor,101,"legacy per-unit display remains rounded");
+  assert.equal(damage.total_cost_minor,201,"exact FIFO cost is retained without average-rounding loss");
+  const history=commerce.getOperationalHistory(owner);
+  assert.equal(history.damages[0].loss_minor,201);
+  const profit=commerce.getProfitSummary(owner);
+  assert.equal(profit.damage_loss_minor,201);
+  db.close();
+});
+
 test("full accessory stock lifecycle reconciles balances, batch layers and location valuations", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner-reconcile",displayName:"Owner",password:"Correct-Horse-42!"});
