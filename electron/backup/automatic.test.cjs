@@ -599,7 +599,7 @@ test("quarantine flush becoming unsupported preserves older encrypted snapshots"
   });
   try {
     await fs.writeFile(path.join(directory, "automatic-2026-12-16.sqlite"), "verified-old-snapshot");
-    await fs.writeFile(path.join(directory, "automatic-2026-12-15.sqlite"), Buffer.from("SQLite format 3\\0", "binary"));
+    await fs.writeFile(path.join(directory, "automatic-2026-12-15.sqlite"), Buffer.from("SQLite format 3\0", "binary"));
     const result = await service.runIfDue();
     assert.equal(result.skipped, false);
     const names = await fs.readdir(directory);
