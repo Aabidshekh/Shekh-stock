@@ -1,0 +1,76 @@
+# Offline Licence Integration Readiness
+
+**Review date:** 19 December 2026  
+**Branch:** `desktop-foundation`  
+**Status:** Design/integration review complete; production activation is not implemented.
+
+## Verified current state
+
+- `electron/security/licence-verifier.cjs` is a standalone Ed25519 verifier. It validates the trusted public-key type, envelope size/shape, duplicate JSON keys, signature encoding/signature, product/schema, claim types, issue/expiry timestamps, optional host binding, seat bounds and unique feature identifiers.
+- `tests/licence-verifier.test.cjs` covers positive and negative verifier cases, including duplicate nested keys, exact expiry, private-key PEM rejection and invalid clocks.
+- `tests/licence-fixture-roundtrip.test.cjs` creates an ephemeral Ed25519 keypair, writes only a signed licence and public key to a temporary directory, imports/verifies them, asserts that no private key was persisted, and removes the directory.
+- Windows CI #1672 / run `50378544713`, retry job `155431525196`, completed successfully. The dedicated signed-fixture step and all applicable Windows build, upgrade, reinstall/uninstall, first-run recovery, encrypted SQLite/WAL/backup, Electron SQLite and DPAPI safeStorage checks passed. Installer upload was skipped by the public-repository gate.
+- The verifier is **not referenced by** `electron/main.cjs`, `electron/preload.cjs`, or the LAN host pairing route. No activation persistence, Owner UI, host identity binding, rehost process, entitlement enforcement or client-seat enforcement is active.
+
+## Current integration boundary
+
+### Local application startup and Owner UI
+
+The Electron main/preload files currently contain no licence activation/status API. Licence file selection/import must remain host-local and Owner-only. A shop client must never be able to import, replace, inspect, or reset the host's commercial licence through LAN commands.
+
+### Central host and shop-client pairing
+
+- `electron/security/device-pairing.cjs` owns `redeemPairingCode()`.
+- Pairing-code consumption and insertion into `paired_devices` already occur inside one database transaction.
+- `electron/host/lan-https-server.cjs` delegates its pairing endpoint to the pairing redemption callback.
+- The licence seat check, once policy is approved, must run **inside the same transaction and immediately before device insertion**. Count only non-revoked paired devices according to the owner-approved seat definition. Do not perform a count outside the transaction: concurrent pairings could overrun the limit.
+- Revoked devices must not consume an active seat. A failed seat check must roll back pairing-code consumption so a legitimate Owner can retry after resolving the seat issue.
+- Existing paired shops must not be silently deleted or disconnected when a new pairing is rejected.
+
+### Data safety
+
+A licence mismatch, corruption, expiry, clock issue, or host replacement must never destroy or encrypt-over the only business database copy. Owner backup, restore and export/recovery paths must remain available. Licensing must remain separate from staff authentication, device pairing and database encryption.
+
+## Implementation sequence
+
+1. **Completed:** standalone verifier and test-only Ed25519 key coverage.
+2. **Completed:** signed-file round-trip fixture and Windows CI step (#1672 PASS).
+3. **Before production integration:** Owner confirms commercial policy (see below); define exact edition and feature identifiers and decide how the host PC is counted.
+4. Add a host-local activation service that accepts a bounded signed file, verifies it with the embedded trusted public key, and exposes only a minimal status result to Owner UI. No private signing key may enter the application or repository.
+5. Add a DPAPI/safeStorage-protected local installation identity and activation record with atomic write/replace, corruption detection and documented recovery. Do not bind to a single mutable hardware signal.
+6. Add Owner-only activation import/status/rehost UI through trusted Electron IPC. Never expose licence import or raw activation state through shop-client LAN commands.
+7. Add a host-side entitlement provider. Until a valid production licence is installed, do not enable commercial seat/feature enforcement by default in existing deployments.
+8. Once policy is approved, add the seat check inside the pairing transaction described above. Preserve existing devices; reject only the new pairing when the active seat limit is reached.
+9. Add recovery-safe behavior for expired/mismatched/corrupt licences. Keep Owner data export, backup and restore available in every state.
+10. Add tests for concurrent pairing seat races, revoked-seat reuse, failed-pairing rollback, invalid/tampered activation files, storage corruption, clock rollback/grace policy, rehost recovery and Owner-only access. Run the complete Windows CI and physical replacement-PC acceptance.
+11. Generate the production Ed25519 private key offline under owner-controlled custody. Never upload it to GitHub, CI secrets, the installer, or this repository.
+
+## Owner decisions required
+
+These are genuine product/commercial decisions; implementation must not guess them:
+
+- Perpetual core licence or subscription?
+- How many shop-client PCs are included, and does the host PC count as a seat?
+- How many replacement-PC/reactivation events are allowed, and who approves them?
+- If subscription is selected, what offline grace period and clock-rollback response apply?
+- Which future modules (Repairing Workspace, Android companion, iPhone support, multi-business) are separately licensed?
+- Which exact edition names and feature identifiers should be issued?
+
+## Acceptance tests before enforcement
+
+- Valid licence import is Owner-only and remains offline.
+- Wrong signer, wrong product/schema, duplicate JSON keys, altered payload, invalid host, expired licence and malformed file are rejected without changing the current valid activation.
+- Storage corruption produces a recoverable Owner warning and never touches business data.
+- Host identity survives ordinary restart/reinstall; replacement-PC recovery follows the Owner-approved process.
+- Two concurrent pairing requests cannot exceed the seat limit.
+- Revoked seats become reusable; rejected pairings do not consume the one-time pairing code.
+- Existing paired devices continue working when a new pairing is denied.
+- Invalid/expired licence never blocks Owner backup, restore or data export.
+- No licence secret, signing key, activation token or raw host identity appears in logs or shop-client responses.
+
+## Release status
+
+- Verifier prototype: **DONE + CI**.
+- Signed fixture and Windows workflow: **DONE + CI #1672**.
+- Production activation, persistence, Owner UI, host identity/rehost, seat enforcement and feature enforcement: **NOT IMPLEMENTED**.
+- Physical W01–W12 acceptance, installer signing and private-repository release prerequisites remain separate release gates.
