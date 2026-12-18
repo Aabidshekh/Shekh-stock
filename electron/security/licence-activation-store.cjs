@@ -1,0 +1,280 @@
+const crypto = require("node:crypto");
+const fs = require("node:fs/promises");
+const path = require("node:path");
+
+const RECORD_VERSION = 1;
+const INSTALLATION_SECRET_BYTES = 32;
+const MAX_IDENTITY_RECORD_BYTES = 16 * 1024;
+const MAX_ACTIVATION_RECORD_BYTES = 96 * 1024;
+const HOST_BINDING_DOMAIN = "shekh-stock:licence-host-binding:v1";
+
+function decodeSecret(value) {
+  if (typeof value !== "string" || value.length > 128) {
+    throw new Error("Protected installation identity is invalid.");
+  }
+  const secret = Buffer.from(value, "base64");
+  if (secret.length !== INSTALLATION_SECRET_BYTES || secret.toString("base64") !== value) {
+    secret.fill(0);
+    throw new Error("Protected installation identity has an invalid format.");
+  }
+  return secret;
+}
+
+function deriveHostBinding(secret) {
+  if (!Buffer.isBuffer(secret) || secret.length !== INSTALLATION_SECRET_BYTES) {
+    throw new TypeError("A 256-bit installation identity is required.");
+  }
+  return "ss1:" + crypto.createHmac("sha256", secret)
+    .update(HOST_BINDING_DOMAIN, "utf8")
+    .digest("hex");
+}
+
+function safeStatus(state, summary = null, reasonCode = null) {
+  if (!summary) return Object.freeze({ state, reasonCode });
+  return Object.freeze({
+    state,
+    edition: summary.edition,
+    issuedAt: summary.issuedAtMs,
+    expiresAt: summary.expiresAtMs,
+    hostBound: summary.hostBound,
+    reasonCode
+  });
+}
+
+function classifyVerificationError(error) {
+  const message = String(error?.message || "");
+  if (/different host/i.test(message)) return "host-mismatch";
+  if (/expired/i.test(message)) return "expired";
+  if (/clock is invalid|issue date is invalid/i.test(message)) return "clock-invalid";
+  if (/signature verification failed/i.test(message)) return "signature-invalid";
+  return "invalid-file";
+}
+
+function createLicenceActivationStore({
+  safeStorage,
+  identityFilePath,
+  activationFilePath,
+  verifier,
+  fileSystem = fs,
+  randomBytes = crypto.randomBytes
+} = {}) {
+  if (!safeStorage ||
+      typeof safeStorage.isAsyncEncryptionAvailable !== "function" ||
+      typeof safeStorage.encryptStringAsync !== "function" ||
+      typeof safeStorage.decryptStringAsync !== "function") {
+    throw new TypeError("Electron asynchronous safeStorage is required for licence activation.");
+  }
+  for (const value of [identityFilePath, activationFilePath]) {
+    if (typeof value !== "string" || !path.isAbsolute(value)) {
+      throw new TypeError("Absolute licence storage paths are required.");
+    }
+  }
+  if (identityFilePath === activationFilePath) {
+    throw new TypeError("Installation identity and activation must use separate files.");
+  }
+  if (!verifier || typeof verifier.verify !== "function") {
+    throw new TypeError("A trusted licence verifier is required.");
+  }
+
+  async function assertProtectionAvailable() {
+    if (await safeStorage.isAsyncEncryptionAvailable() !== true) {
+      const error = new Error("Windows secure storage is unavailable. Licence identity was not stored.");
+      error.code = "LICENCE_STORAGE_UNAVAILABLE";
+      throw error;
+    }
+  }
+
+  async function inspectFile(filePath, maximumBytes, label) {
+    let stat;
+    try {
+      stat = await fileSystem.lstat(filePath);
+    } catch (error) {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    }
+    if (stat.isSymbolicLink() || !stat.isFile() || stat.size < 1 || stat.size > maximumBytes) {
+      throw new Error(label + " is invalid, linked, or exceeds its size limit. No data was changed.");
+    }
+    return stat;
+  }
+
+  async function readJsonRecord(filePath, maximumBytes, label) {
+    const stat = await inspectFile(filePath, maximumBytes, label);
+    if (!stat) return null;
+    const raw = await fileSystem.readFile(filePath, "utf8");
+    let record;
+    try { record = JSON.parse(raw); }
+    catch { throw new Error(label + " is corrupt. Existing activation was left untouched."); }
+    if (!record || typeof record !== "object" || Array.isArray(record) ||
+        Object.getPrototypeOf(record) !== Object.prototype) {
+      throw new Error(label + " has an unsupported format.");
+    }
+    return record;
+  }
+
+  async function writeJsonAtomically(filePath, record, maximumBytes, label) {
+    const serialized = JSON.stringify(record) + "\n";
+    if (Buffer.byteLength(serialized, "utf8") > maximumBytes) {
+      throw new Error(label + " exceeds its size limit.");
+    }
+    await fileSystem.mkdir(path.dirname(filePath), { recursive: true });
+    const temporaryPath = filePath + "." + crypto.randomUUID() + ".tmp";
+    let handle;
+    try {
+      handle = await fileSystem.open(temporaryPath, "wx", 0o600);
+      await handle.writeFile(serialized, "utf8");
+      await handle.sync();
+      await handle.close();
+      handle = null;
+      await fileSystem.rename(temporaryPath, filePath);
+    } catch (error) {
+      if (handle) { try { await handle.close(); } catch {} }
+      try { await fileSystem.unlink(temporaryPath); } catch {}
+      throw new Error(label + " could not be saved safely: " + error.message);
+    }
+  }
+
+  async function activationExists() {
+    return Boolean(await inspectFile(
+      activationFilePath, MAX_ACTIVATION_RECORD_BYTES, "Licence activation record"
+    ));
+  }
+
+  async function loadIdentity({ createIfMissing = false } = {}) {
+    await assertProtectionAvailable();
+    const record = await readJsonRecord(
+      identityFilePath, MAX_IDENTITY_RECORD_BYTES, "Licence installation identity"
+    );
+    if (!record) {
+      if (!createIfMissing) return null;
+      if (await activationExists()) {
+        throw new Error("Licence identity is missing while an activation record exists. Rehost recovery is required; identity was not regenerated.");
+      }
+      const secret = randomBytes(INSTALLATION_SECRET_BYTES);
+      if (!Buffer.isBuffer(secret) || secret.length !== INSTALLATION_SECRET_BYTES) {
+        throw new Error("Secure random generator did not return a 256-bit installation identity.");
+      }
+      try {
+        const encrypted = await safeStorage.encryptStringAsync(secret.toString("base64"));
+        if (!Buffer.isBuffer(encrypted) || encrypted.length < 16 || encrypted.length > MAX_IDENTITY_RECORD_BYTES) {
+          throw new Error("Windows secure storage returned an invalid protected identity.");
+        }
+        await writeJsonAtomically(identityFilePath, {
+          version: RECORD_VERSION,
+          encryptedSecret: encrypted.toString("base64")
+        }, MAX_IDENTITY_RECORD_BYTES, "Licence installation identity");
+      } catch (error) {
+        secret.fill(0);
+        throw error;
+      }
+      return secret;
+    }
+
+    const keys = Object.keys(record).sort();
+    if (keys.length !== 2 || keys[0] !== "encryptedSecret" || keys[1] !== "version" ||
+        record.version !== RECORD_VERSION || typeof record.encryptedSecret !== "string" ||
+        record.encryptedSecret.length < 16 || record.encryptedSecret.length > MAX_IDENTITY_RECORD_BYTES) {
+      throw new Error("Licence installation identity has an unsupported or corrupt format.");
+    }
+    const encrypted = Buffer.from(record.encryptedSecret, "base64");
+    if (!encrypted.length || encrypted.toString("base64") !== record.encryptedSecret) {
+      throw new Error("Licence installation identity is corrupt.");
+    }
+    let decrypted;
+    try { decrypted = await safeStorage.decryptStringAsync(encrypted); }
+    catch { throw new Error("Windows could not decrypt the licence installation identity."); }
+    if (!decrypted || typeof decrypted.result !== "string") {
+      throw new Error("Windows did not return a valid licence installation identity.");
+    }
+    const secret = decodeSecret(decrypted.result);
+    if (decrypted.shouldReEncrypt === true) {
+      try {
+        const refreshed = await safeStorage.encryptStringAsync(decrypted.result);
+        if (!Buffer.isBuffer(refreshed) || refreshed.length < 16 || refreshed.length > MAX_IDENTITY_RECORD_BYTES) {
+          throw new Error("Windows secure storage returned an invalid refreshed identity.");
+        }
+        await writeJsonAtomically(identityFilePath, {
+          version: RECORD_VERSION,
+          encryptedSecret: refreshed.toString("base64")
+        }, MAX_IDENTITY_RECORD_BYTES, "Licence installation identity");
+      } catch (error) {
+        secret.fill(0);
+        throw new Error("Licence installation identity needs protection refresh; activation was not opened.");
+      }
+    }
+    return secret;
+  }
+
+  async function verifyStoredActivation() {
+    const record = await readJsonRecord(
+      activationFilePath, MAX_ACTIVATION_RECORD_BYTES, "Licence activation record"
+    );
+    if (!record) return safeStatus("not-installed");
+    const keys = Object.keys(record).sort();
+    if (keys.length !== 2 || keys[0] !== "envelope" || keys[1] !== "version" ||
+        record.version !== RECORD_VERSION || typeof record.envelope !== "string") {
+      return safeStatus("invalid-file", null, "activation-record-format");
+    }
+    let secret;
+    try {
+      secret = await loadIdentity();
+      if (!secret) return safeStatus("rehost-required", null, "installation-identity-missing");
+      const summary = verifier.verify(record.envelope, {
+        expectedHostBinding: deriveHostBinding(secret)
+      });
+      return safeStatus("valid", summary);
+    } catch (error) {
+      if (error.code === "LICENCE_STORAGE_UNAVAILABLE") {
+        return safeStatus("storage-unavailable", null, "windows-protection-unavailable");
+      }
+      if (/identity|decrypt|protected|corrupt|unsupported format/i.test(String(error.message))) {
+        return safeStatus("storage-corrupt", null, "installation-identity-unavailable");
+      }
+      return safeStatus(classifyVerificationError(error), null, "activation-verification-failed");
+    } finally {
+      if (Buffer.isBuffer(secret)) secret.fill(0);
+    }
+  }
+
+  async function importEnvelope(serializedEnvelope) {
+    if (typeof serializedEnvelope !== "string" ||
+        Buffer.byteLength(serializedEnvelope, "utf8") < 2 ||
+        Buffer.byteLength(serializedEnvelope, "utf8") > 64 * 1024) {
+      throw new Error("Licence file is missing or exceeds the size limit.");
+    }
+    const secret = await loadIdentity({ createIfMissing: true });
+    let summary;
+    try {
+      summary = verifier.verify(serializedEnvelope, {
+        expectedHostBinding: deriveHostBinding(secret)
+      });
+    } finally {
+      secret.fill(0);
+    }
+    // Verification happens before writing. A bad replacement never overwrites
+    // the last valid activation record.
+    await writeJsonAtomically(activationFilePath, {
+      version: RECORD_VERSION,
+      envelope: serializedEnvelope
+    }, MAX_ACTIVATION_RECORD_BYTES, "Licence activation record");
+    const persisted = await verifyStoredActivation();
+    if (persisted.state !== "valid") {
+      throw new Error("Saved licence activation could not be re-verified (" + persisted.state + ").");
+    }
+    return safeStatus("valid", summary);
+  }
+
+  return Object.freeze({
+    getStatus: verifyStoredActivation,
+    importEnvelope
+  });
+}
+
+module.exports = {
+  createLicenceActivationStore,
+  deriveHostBinding,
+  RECORD_VERSION,
+  INSTALLATION_SECRET_BYTES,
+  MAX_IDENTITY_RECORD_BYTES,
+  MAX_ACTIVATION_RECORD_BYTES
+};
