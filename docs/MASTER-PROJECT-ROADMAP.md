@@ -279,3 +279,14 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Test commit: `086ba3b55f3c783bb168ec3e75e83c3d3b7c8b4d`.
 - Windows CI #1667 / run `50376707799` targets the production fix; CI #1668 / run `50376734637` targets the tests. Both were still in progress at the latest poll. #1667 had reached automated tests; #1668 was still at checkout. No green claim for these changes yet.
 - Next: poll both runs; inspect logs and fix any confirmed failure. Once green, update signed-fixture/verification plan and continue production licensing architecture only after owner policy is confirmed.
+
+
+## Additional verifier key/clock hardening and CI retries (19 December 2026)
+
+- Review identified that Node's `crypto.createPublicKey()` accepts private-key PEM input and derives its public key. To prevent accidental private signing-key configuration in the app, verifier now explicitly requires the `BEGIN PUBLIC KEY` PEM form and rejects private-key PEM before parsing.
+- Verifier now rejects invalid injected clock values (non-safe integer or negative) rather than letting invalid time values weaken date comparisons.
+- Production commit: `0f3d0b4e0a310516e09c3da39a6820728d31a6f8`; regression tests: `7cc8bf5e78dd812ee20706ed6ecd15c3eb12e089`.
+- CI #1669 / run `50377212153` targets the production hardening; CI #1670 / run `50377232138` targets the tests. Both are in progress; no verification claim yet.
+- CI #1668 / run `50376734637` initially failed only at checkout due to a transient GitHub network connection error (`Could not connect to server`). The failed checkout job was retried; new attempt/job is in progress.
+- CI #1667 / run `50376707799` passed automated tests and encryption/backup checks but failed at previous-version installer build because the runner could not connect to GitHub (`ECONNREFUSED`). The failed job was retried; new attempt/job is in progress.
+- Latest poll: #1668, #1669 and #1670 had reached automated tests; #1667 retry was at checkout. Continue polling exact runs and distinguish external runner/network failures from code/test failures.
