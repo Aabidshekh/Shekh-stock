@@ -148,3 +148,14 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Corrected the test to assert the actual persisted sale-line selling price, unit cost and quantity for each explicit batch line, while separately checking the selected batch IDs through the invoice inputs and final inventory balance.
 - Test correction commit: `b59bf80d548d74f89adc58eeca4718d77274616f`. Windows CI #1590 (run ID `50345528514`) was triggered on this commit and must finish successfully before the regression test is marked verified.
 - The application fix itself passed Windows CI #1586 (`f8b99ae7547c13c7c5981d668671d443059bf3e7`). Staff UI hardening browser smoke #398 passed; Windows CI #1589 was in progress at checkpoint.
+
+
+### LAN / multi-PC security review — source pass 1 — 18 December 2026
+
+- Reviewed `electron/host/lan-https-server.cjs`, `lan-https-client.cjs`, `lan-command-policy.cjs`, `shop-client-authorizer.cjs`, `shop-client-bootstrap.cjs`, command dispatcher and focused LAN authorization/end-to-end tests.
+- Confirmed source controls: private IPv4 binding and peer filtering; HTTPS TLS 1.2–1.3; SHA-256 pinned host certificate checked before client transmits credentials/commands; paired-device credential required; one-time pairing endpoint with strict body shape and separate low rate limit; bounded request/response sizes, timeouts, connection limits and per-IP request throttling.
+- LAN command allowlist excludes owner administration, stock intake/adjustment, supplier/purchase administration, backups, restore, imports, file dialogs and host setup. Host resolves paired device/shop from its own pairing database; client cannot choose device/location context. Staff session must belong to the paired shop; read filters are overwritten with paired shop ID; backend service independently scopes inventory overview and sale details. Device revocation is checked by host authentication.
+- Persistent replay guard consumes request IDs only after paired-device and staff authorization. Pending business request IDs are encrypted with Windows secure storage to prevent accidental duplicate writes after network timeouts.
+- Existing end-to-end tests cover one-time pairing, assigned-shop staff login, scoped dispatch, replay rejection and device revocation; focused authorizer tests cover cross-shop and owner-session rejection.
+- No confirmed source defect found in this pass. This is source/test review, not a live multi-PC penetration test or physical W10 acceptance. W10 remains an owner hardware acceptance step.
+- Separate CI note: Windows #1589 failed because it was built from the older test commit that still queried nonexistent `sale_items.batch_id`. Corrected test is on commit `b59bf80d548d74f89adc58eeca4718d77274616f`; Windows #1590 is still running. Do not mark the FIFO regression test verified until #1590 succeeds.
