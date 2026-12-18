@@ -360,3 +360,15 @@ User asked to work across all remaining areas together and finish as much as pos
 - #1671 / run `50378540099`, job `155424255815`, was still in progress at checkout; it targets the signed-fixture test commit.
 - #1667 retry job `155423514904` passed dependency audit and was at previous-version installer packaging at last poll; await final conclusion.
 - Do not change code or weaken the Windows release gate for GitHub runner connectivity. Continue with CI verification only; licence activation policy remains unselected and no production activation is implemented.
+
+
+## Checkpoint — Windows CI validation and signed-fixture workflow retry (19 December 2026)
+
+- CI #1671 / run `50378540099`, job `155424255815`, completed **success**. Automated tests, encrypted SQLite/WAL/wrong-key/backup checks, previous-version and current Windows installer builds, upgrade/reinstall/uninstall smoke tests, first-run Owner recovery, Electron native SQLite, Windows DPAPI safeStorage, and lockfile review artifact upload all passed.
+- Installer upload was correctly skipped because the repository remains public. No installer artifact was published by #1671.
+- CI #1667 / run `50376707799`, retry job `155423514904`, completed **success**. This resolves the earlier transient GitHub network failure; all Windows packaging and smoke-test gates passed.
+- CI #1672 / run `50378544713` contains the dedicated `Verify signed offline licence fixture round-trip` workflow step. Its first attempt failed during checkout before any project step because the hosted runner could not connect to github.com:443. The retry was queued as job `155431525196`; the fixture step has **not yet been verified**.
+- Keep Phase 9 signed-fixture workflow pending until the dedicated step on the updated workflow revision passes. Do not confuse #1671's full Windows pass with execution of the newly-added dedicated step.
+- No production signing key, real customer licence, activation persistence/UI, host-binding enforcement or commercial seat enforcement has been added.
+- Physical acceptance W01–W12 remains NOT TESTED; installer remains unsigned; repository remains public; old installer artifact cleanup and owner licence-policy decisions remain pending.
+- Next: poll #1672 job `155431525196`; if checkout succeeds, require the fixture step and all applicable Windows gates to pass. If checkout fails only from GitHub network, retry without weakening gates. Then continue Phase 9 integration design only where no owner commercial-policy decision is required.
