@@ -28,13 +28,13 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 
 ## Branch and CI checkpoint
 
-- Latest code SHA under Windows CI: `29b08079c02884fb597e9a0538c9c06eb53052ed` (run #1661 / `50374090423`, currently in progress).
-- Latest branch HEAD after documentation commits: `e7d369f4b1666705cab15b088014f04b02dce494` (roadmap/handoff checkpoints updated after code commit).
+- Latest code SHA under Windows CI: `8cbe3160c773f02d8eef23a78582c09c05c32f76` (run #1666 / `50375343347`).
+- Latest branch HEAD: `24536a0bac3f2178d726acf460853f64241c9dd8` (documentation checkpoint after the code SHA).
 - `main` remains unchanged: `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
-- Windows CI #1633 / run `50356462244` passed fully on code SHA `808bc22c775c557fb13de5f953ec317cbe586406`: automated tests, encrypted SQLite/WAL/wrong-key/backup, previous-version installer, Windows installer, upgrade/reinstall/uninstall, first-run owner recovery, native encrypted SQLite in Electron, Windows DPAPI safeStorage, artifact upload.
-- Later supplier-ledger fixes are newer than #1633 and are NOT yet verified by a completed green Windows run.
-- Latest run at checkpoint: #1661 / run `50374090423`, targeting code SHA `29b08079c02884fb597e9a0538c9c06eb53052ed`; automated tests were in progress at last poll. Poll this run first. Do not use older CI runs as verification of this code SHA.
-- CI run #1633 green is valid for its exact SHA only; do not extend that claim to later changes.
+- CI #1665 / `50374692000` failed because the duplicate-key scanner had been placed between a JavaScript `try` and `catch`, causing a syntax error while loading the verifier test. Fixed in code SHA `8cbe3160c773f02d8eef23a78582c09c05c32f76`.
+- CI #1666 / `50375343347` targets that exact code SHA. At last poll automated tests were in progress; no green claim yet. Poll this run and verify all later Windows installer/recovery/native-SQLite/DPAPI/artifact steps.
+- Earlier CI #1633 green is valid for its exact SHA only; do not extend that claim to newer code.
+- Keep Dashboard approved theme/layout and `main` untouched.
 
 ## Recently completed work
 
@@ -49,9 +49,10 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 
 ## Next exact task
 
-1. Poll Windows CI #1661 (`50374090423`) for code SHA `29b08079c02884fb597e9a0538c9c06eb53052ed`; verify all steps through installer, upgrade/reinstall/uninstall, owner recovery, Electron native SQLite, DPAPI and artifact restrictions.
-2. If green, update this handoff and continue the cross-ledger audit at **Customer Returns → Stock Transfers → Profit/Operational Reports reconciliation**. Audit only those modules; supplier fixes above do not need to be re-audited unless CI exposes a regression.
-3. Add invariant/regression tests for any confirmed discrepancy; do not make speculative changes.
+1. Poll Windows CI #1666 (`50375343347`) for code SHA `8cbe3160c773f02d8eef23a78582c09c05c32f76`; inspect failure logs if any and verify every Windows build, upgrade/reinstall/uninstall, first-run/recovery, Electron native SQLite, DPAPI and artifact gate.
+2. If green, continue the offline licence verifier integration/security review. Activation and seat enforcement remain blocked until the owner confirms commercial policy and production key handling.
+3. In parallel, prepare W01–W12 physical acceptance and release-owner actions; do not mark physical checks complete without actual hardware/shop evidence.
+4. Use consolidated batches for independent work; preserve dependency order and avoid concurrent writes to shared files.
 
 ## Remaining release blockers (not current coding tasks)
 
