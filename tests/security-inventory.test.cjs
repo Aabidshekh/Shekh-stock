@@ -1101,6 +1101,9 @@ test("SQLite dashboard summary aggregates normalized sales and inventory with st
   const saleA=commerce.createSale(owner,{locationId:"shop-a",customerName:"A Customer",items:[{productId:"p1",quantity:1,unitPriceMinor:500}],idempotencyKey:"dashboard-sale-a"});
   const saleB=commerce.createSale(owner,{locationId:"shop-b",customerName:"B Customer",items:[{productId:"p1",quantity:2,unitPriceMinor:600}],idempotencyKey:"dashboard-sale-b"});
   const today=db.prepare("SELECT date('now','+330 minutes') AS today,date('now','+330 minutes','-1 day') AS yesterday").get();
+  // Historical fixtures must bypass the production immutability guard only while seeding test dates.
+  // Separate tests verify that completed sales cannot be edited through normal application paths.
+  db.exec("DROP TRIGGER completed_sales_readonly_update");
   // Store UTC timestamps corresponding to distinct Asia/Kolkata business dates.
   db.prepare("UPDATE sales SET created_at=datetime(?,'-330 minutes') WHERE id=?").run(today.yesterday+" 12:00:00",saleA.saleId);
   db.prepare("UPDATE sales SET created_at=datetime(?,'-330 minutes') WHERE id=?").run(today.today+" 12:00:00",saleB.saleId);
