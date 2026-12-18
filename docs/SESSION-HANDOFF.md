@@ -147,3 +147,11 @@ Purpose: Continue implementation quickly across ChatGPT chats. This file is the 
 - Operational history returns damage and replacement records as separate ledgers; damage cost remains separately reported and is not silently netted into gross profit.
 - Latest supplier-count fix CI #1654 / run `50363285246` on code SHA `6b89e954b7fa8eb011707a4d143b740b41c67fbc` is still in progress at this checkpoint; automated tests are running. Do not claim this new fix verified until the complete Windows job passes.
 - Next: poll #1654; inspect and fix only any confirmed failure. After green, prepare the real-PC/shop acceptance checklist W01–W12. Main and Dashboard remain unchanged.
+
+
+## Latest CI verification and physical acceptance plan — 19 December 2026
+
+- Windows CI #1654 / run `50363285246` completed successfully on code SHA `6b89e954b7fa8eb011707a4d143b740b41c67fbc`. All 37 job steps passed, including dependency advisory review, automated tests, encrypted SQLite/WAL/wrong-key/backup tests, Windows installer, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite, Windows DPAPI safeStorage, and artifact uploads.
+- Added `docs/SHOP-ACCEPTANCE-W01-W12.md` (commit `05795296ed809e06ef8d3282aab25e2c8baebebe`) defining 12 real-hardware/shop checks: install/first-run, roles, location separation, purchases/suppliers, IMEI lifecycle, barcode/sales, FIFO/manual batches, transfers, returns/damage/replacement, dashboard/profit reconciliation, backup/restore/PC recovery, offline/LAN/upgrade/uninstall.
+- All physical W01–W12 checks remain NOT TESTED until performed on the intended Windows PC(s). CI does not prove shop-floor acceptance.
+- Next: verify exact current branch heads and repo visibility, then continue remaining pre-release audit. Keep main and Dashboard unchanged; do not distribute a public installer or source snapshot.
