@@ -269,3 +269,13 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Lockfile review artifact upload passed. Installer upload was skipped as intended because repository visibility is public; no installer release artifact was published by this run.
 - This verifies the current standalone verifier parser revision and Windows packaging gates on this SHA. It does not establish physical shop acceptance or production commercial activation.
 - Next: deeper verifier security review and signed test-fixture workflow; prepare W01–W12 physical acceptance and resolve owner release prerequisites. `main` and Dashboard remain untouched.
+
+
+## Licence expiry-boundary and parser regression checkpoint (19 December 2026)
+
+- Deeper verifier review found expiry was checked with `now > expiresAtMs`, leaving the exact expiry millisecond valid. Changed to `now >= expiresAtMs` so a licence is invalid at its expiry instant.
+- Added regression for exact-expiry rejection, nested duplicate object keys, and key-like text inside ordinary string values (which must not be treated as duplicate JSON keys).
+- Production fix commit: `5280e653239d88308e4e9b400f25d5666cb46179`.
+- Test commit: `086ba3b55f3c783bb168ec3e75e83c3d3b7c8b4d`.
+- Windows CI #1667 / run `50376707799` targets the production fix; CI #1668 / run `50376734637` targets the tests. Both were still in progress at the latest poll. #1667 had reached automated tests; #1668 was still at checkout. No green claim for these changes yet.
+- Next: poll both runs; inspect logs and fix any confirmed failure. Once green, update signed-fixture/verification plan and continue production licensing architecture only after owner policy is confirmed.
