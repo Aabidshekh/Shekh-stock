@@ -44,7 +44,7 @@ Latest verified Windows CI run:
 - Artifact ID: `17232463753`; 14-day retention from Dec 18, 2026, so it may expire around Jan 1, 2027. Do not assume it remains downloadable.
 - A prior run #1577 failed; #1578 passed.
 - Final restored-workflow browser smoke run #390 (run ID `50331702309`) passed every step: Chromium navigation/page checks and screenshot upload.
-- GitHub Actions runtime maintenance: `.github/workflows/windows-build.yml` and `.github/workflows/ui-check.yml` now use `actions/checkout@v7`, `actions/setup-node@v7`, and (Windows workflow) `actions/upload-artifact@v7`, which support the Node 24 Actions runtime. The app test/build Node version remains 22; `package-manager-cache: false` is explicit. Browser smoke #391 (run ID `50332186968`) has passed on the upgraded Node 24-compatible actions. Windows installer/build run #1579 (run ID `50332176931`) is still running its full app test suite.
+- GitHub Actions runtime maintenance: `.github/workflows/windows-build.yml` and `.github/workflows/ui-check.yml` now use `actions/checkout@v7`, `actions/setup-node@v7`, and `actions/upload-artifact@v7` in both workflows, which support the Node 24 Actions runtime. The app test/build Node version remains 22; `package-manager-cache: false` is explicit. Browser smoke #391 (run ID `50332186968`) passed page checks, but its final upload step still used an overlooked `actions/upload-artifact@v4` reference and emitted a Node 20 deprecation warning. That last reference is now upgraded to v7; browser smoke #392 (run ID `50332439244`) is validating the fully upgraded workflow. Windows installer/build run #1579 (run ID `50332176931`) is still running its full app test suite.
 
 Known release caveats:
 - Installer is unsigned because no code-signing certificate is configured.
@@ -69,7 +69,7 @@ Known release caveats:
 
 ## Next exact work
 
-1. Verify Windows run #1579 (`50332176931`) after the Node 24-compatible Actions upgrade. Browser run #391 (`50332186968`) has already passed. Fix only any confirmed Windows failure; app runtime remains Node 22.
+1. Verify Windows run #1579 (`50332176931`) and browser run #392 (`50332439244`) after every workflow action was upgraded to Node 24-compatible v7. Browser run #391 passed page checks but exposed one overlooked v4 artifact uploader, now fixed. Fix only confirmed failures; app runtime remains Node 22.
 2. If #1579 passes, refresh the owner acceptance record with the new installer artifact ID and run evidence. Keep the installer labelled unsigned until the owner supplies a trusted code-signing certificate and signature verification passes.
 3. Review any remaining `punycode` / `url.parse` warnings in #1579/#391. Do not change transitive dependencies merely to silence warnings unless the exact dependency path and safe fix are established.
 4. Software-side targeted audits and current browser UI smoke coverage are complete for the reviewed paths. Remaining W01–W12 checks require owner hardware/actions: install, backup to a second physical disk, restore/recovery, multi-PC LAN, scanner/printer, shop permissions and GST/accounting acceptance.
@@ -102,4 +102,4 @@ Do not migrate live business data until the relevant acceptance checks pass and 
 
 - 2026-12-18: Created this continuation checkpoint from the verified handoff state. No application code changed in this checkpoint creation.
 - 2026-12-18: Reconciled Architecture, Module Integration, Security Audit and Production Encryption Migration documentation with current implementation status; added the installer signing release gate; confirmed existing service/IPC and browser test coverage for the core business workflows.
-- 2026-12-18: Final restored-workflow browser smoke #390 passed all steps. Upgraded GitHub Actions to Node 24-compatible action majors (checkout/setup-node v7; upload-artifact v7), keeping the app runtime on Node 22. Browser smoke #391 passed on Node 24-compatible Actions; Windows build #1579 is running for validation.
+- 2026-12-18: Final restored-workflow browser smoke #390 passed all steps. Upgraded GitHub Actions to Node 24-compatible action majors (checkout/setup-node/upload-artifact v7), keeping the app runtime on Node 22. Browser smoke #391 passed page checks but revealed a remaining upload-artifact v4 reference; updated it to v7 and queued browser #392. Windows build #1579 is still running for validation.
