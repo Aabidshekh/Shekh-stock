@@ -392,6 +392,18 @@ function createCommerceService(db, auth) {
     if(user.role!=="owner"&&input.locationId&&input.locationId!==user.locationId) throw new Error("Staff can record damage only at their assigned shop.");
     const p=product.get(input.productId);
     if(!p||!Number.isSafeInteger(input.quantity)||input.quantity<=0) throw new Error("Invalid damaged product or quantity.");
+    const idempotencyKey=String(input.idempotencyKey||"").trim();
+    if(idempotencyKey.length>160) throw new Error("Damage request key is too long.");
+    const reason=String(input.reason||"");
+    const requestFingerprint=JSON.stringify({locationId,productId:p.id,quantity:input.quantity,deviceId:input.deviceId||null,reason,createdBy:user.id});
+    if(idempotencyKey){
+      const existing=db.prepare("SELECT id,damage_number,quantity,legacy_metadata_json FROM damage_records WHERE legacy_source_id=?").get(idempotencyKey);
+      if(existing){
+        let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}
+        if(metadata.requestFingerprint!==requestFingerprint) throw new Error("This damage request key was already used for a different write-off.");
+        return {damageId:existing.id,damageNumber:existing.damage_number,quantity:existing.quantity,replayed:true};
+      }
+    }
     const current=balance.get(p.id,locationId)?.quantity||0;
     if(current<input.quantity) throw new Error("Insufficient stock to record this damage.");
     let unitCost=0,totalCost=0;
@@ -413,11 +425,11 @@ function createCommerceService(db, auth) {
     }
     setBalance.run(p.id,locationId,current-input.quantity);
     const damageId=randomUUID(),damageNumber="DMG-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
-    db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,total_cost_minor,reason,created_by) VALUES (?,?,?,?,?,?,?,?,?,?)")
-      .run(damageId,damageNumber,locationId,p.id,input.deviceId||null,input.quantity,unitCost,totalCost,String(input.reason||""),user.id);
-    movement.run(randomUUID(),p.id,locationId,null,input.quantity,"damage","damage",damageId,user.id,String(input.reason||"Damaged stock"));
+    db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,total_cost_minor,reason,created_by,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+      .run(damageId,damageNumber,locationId,p.id,input.deviceId||null,input.quantity,unitCost,totalCost,reason,user.id,idempotencyKey||null,JSON.stringify({requestFingerprint:idempotencyKey?requestFingerprint:null}));
+    movement.run(randomUUID(),p.id,locationId,null,input.quantity,"damage","damage",damageId,user.id,reason||"Damaged stock");
     audit.run(randomUUID(),user.id,"stock_damaged","damage",damageId,JSON.stringify({productId:p.id,quantity:input.quantity,unitCostMinor:unitCost}));
-    return {damageId,damageNumber,quantity:input.quantity};
+    return {damageId,damageNumber,quantity:input.quantity,replayed:false};
   });
 
   const createReplacementTx = db.transaction((user,input) => {
