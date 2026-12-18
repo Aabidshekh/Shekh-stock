@@ -50,7 +50,7 @@ Baseline HEAD before this register: ade414f66d8d51c5420797293f371b0de9df06f2
 | Module | Status | Audit focus |
 |---|---|---|
 | Authentication, owner recovery, staff roles | DONE — VERIFIED | Reviewed `auth.cjs`, all 5 focused auth tests, `renderer/auth-ui.js`, trusted IPC/preload contract tests, and paired-LAN shop authorizer. Confirmed scrypt password hashing (12–256 chars), 8-hour in-memory sessions, persistent 5-failure/60-second lockout, dummy hash for unknown users, temporary-password gate, owner-only staff operations, session revocation on reset/reassignment/deactivation, transactional audit rollback, and paired-device shop binding. No concrete defect found. Verification evidence: Windows CI #1579 passed 335/335 app tests; focused source review complete. Limits: not a live penetration test or physical multi-PC acceptance.
-| Dashboard, date filters, KPIs and profit | IN PROGRESS | Initial source review confirms Windows Dashboard reads normalized SQLite summary; range dates are calculated in renderer and SQL applies +330-minute India business-day boundaries. Reviewing date controls, location scoping, empty states, profit/returns and damage separation; no defect confirmed yet. Preserve design. |
+| Dashboard, date filters, KPIs and profit | IN PROGRESS | Confirmed chart-scale defect: negative gross profit was mapped against a zero-to-positive-only scale and clipped. Fixed with `renderer/dashboard-chart.js` zero-aware scale; `renderer/app-ui.js` now maps mixed/negative values and the sales area to the zero baseline. Added `tests/dashboard-chart.test.cjs` (4 cases: mixed loss/profit, all-negative, all-positive, empty/unverified) and mapped it in `scripts/test-impact-map.json`. Commits: app `f61a788efbc3e5de523e897892c13743414f7e5f`; helper `44aee9d4ce3c181e15459652209e2fdfdee476d1`; tests `b1bf943a2733faa8c76d8c35a3b7b5f839211d11`; impact map `fb997d4b32b8bf2cb833762e28c88657516f8aad`; script order verified in `index.html` (`b7c604d70d8f72b12f714e3b236cb78b11226926`). Windows/browser CI runs triggered and are pending at checkpoint. Still audit normalized summary/date filters, location scoping, empty states, profit/returns and damage separation. Preserve design. |
 | Product catalog/categories | NOT STARTED | Zero-stock categories, category CRUD, product icons, product visibility/location scope, duplicate codes and deletion safeguards. |
 | Purchases/Stock In/suppliers | NOT STARTED | Supplier ledger, GST arithmetic, batch cost/price layers, IMEI and accessory quantity, barcode generation and duplicate prevention. |
 | Sales/invoices/barcode | NOT STARTED | Scan-to-cart, batch price selection, FIFO/manual selection, discounts, GST/non-GST, invoice immutability/printing and stock rollback. |
@@ -66,10 +66,10 @@ Baseline HEAD before this register: ade414f66d8d51c5420797293f371b0de9df06f2
 | Commercial licensing/private demo | IN PROGRESS | AUD-011 through AUD-015. |
 
 ## Exact next action
-1. Continue Dashboard/date filters/KPIs/profit audit: inspect the remainder of `refreshNormalizedDashboardSummary`, Dashboard date/history UI wiring, and existing normalized commerce/dashboard tests. Preserve the approved Dashboard design.
-2. Record each confirmed discrepancy in this register before changing code; add regression tests and run focused + full CI.
-3. Continue through Product Catalog, Purchases, Sales, Stock Out, Returns, Transfers, Reports, Notifications, Import/Export, Backup/Restore, LAN and Installer modules.
-4. Update this register and docs/PROJECT-CONTINUATION.md after each meaningful milestone.
+1. Verify the triggered Windows/browser CI for the zero-aware Dashboard chart change (latest expected runs: Windows `50340358074`, browser `50340348354`; earlier per-file-triggered runs also exist). Confirm `tests/dashboard-chart.test.cjs` executes in CI and all app/browser checks pass.
+2. Continue Dashboard/date filters/KPIs/profit audit: finish checking normalized summary/date/history wiring, location scope, no-sales states, returns and damage-loss separation. Preserve the approved Dashboard design.
+3. Record every confirmed discrepancy before changing code; add regression tests and run focused + full CI.
+4. Continue Product Catalog, Purchases, Sales, Stock Out, Returns, Transfers, Reports, Notifications, Import/Export, Backup/Restore, LAN and Installer modules.
 
 ## New-chat handoff
 Read this register, docs/PROJECT-CONTINUATION.md, docs/ROADMAP.md and docs/OWNER-WINDOWS-ACCEPTANCE.md. Verify live branch HEAD and latest CI. Resume at Exact next action. Authentication/owner/staff audit is DONE — VERIFIED; next module is Dashboard/date filters/KPIs/profit. Do not repeat completed visual/Windows CI or authentication review unless new evidence/regression appears. Do not modify main.
