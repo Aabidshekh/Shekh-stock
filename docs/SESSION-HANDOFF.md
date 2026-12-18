@@ -199,3 +199,14 @@ Purpose: Continue implementation quickly across ChatGPT chats. This file is the 
 - CI run for the workflow-only mitigation commit had not appeared at checkpoint; verify the workflow parses and that the installer upload step is skipped while repo visibility is public before treating mitigation as verified.
 - This integration has no artifact-delete action. Owner must manually delete existing `Shekh-Stock-Windows-Installer` artifact from Actions run `50366801692` (artifact ID `17258302471`) using GitHub UI. Do not share its download URL. It also expires automatically on 1 January 2027 if not deleted.
 - Keep repo privacy and branch protection as explicit owner actions; no visibility/protection change was made. Main remains unchanged.
+
+
+## Installer artifact upload restriction verified — 19 December 2026
+
+- Workflow mitigation commit `5e82c6577b87020b3a763576842fd9bc28b66264` completed Windows CI #1657 / run `50368237286` with conclusion `success`.
+- All 37 job steps passed, including dependency advisory review, automated tests, encrypted SQLite/WAL/wrong-key/backup checks, Windows installer build, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage.
+- Crucially, the `Upload installer` step completed with conclusion `skipped` while the repository visibility was public. The installer was still built and smoke-tested in CI, but no new installer artifact was uploaded.
+- The lockfile review artifact remains uploaded; it contains dependency metadata rather than the application installer.
+- Existing installer artifact from run `50366801692` (artifact ID `17258302471`) remains an owner cleanup task. Delete it manually in GitHub Actions; no delete action is exposed through the current integration.
+- Newest workflow commit CI link: https://github.com/Aabidshekh/Shekh-stock/actions/runs/50368237286
+- Current next engineering task: prepare a signed offline licence architecture (public-key verification, offline signed licence file, host binding/recovery, configurable device seats) as a separate module. Do not enforce a seat count or commercial terms until the owner confirms policy. Existing LAN pairing and TLS certificate pinning must remain distinct from commercial licensing.
