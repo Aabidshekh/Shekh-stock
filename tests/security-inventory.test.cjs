@@ -1098,12 +1098,20 @@ test("SQLite dashboard summary aggregates normalized sales and inventory with st
   const commerce=createCommerceService(db,auth);
   commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",idempotencyKey:"dashboard-purchase-a",items:[{productId:"p1",quantity:4,unitCostMinor:200,unitSellingPriceMinor:500}]});
   commerce.createPurchase(owner,{locationId:"shop-b",supplierName:"Supplier B",idempotencyKey:"dashboard-purchase-b",items:[{productId:"p1",quantity:3,unitCostMinor:250,unitSellingPriceMinor:600}]});
-  commerce.createSale(owner,{locationId:"shop-a",customerName:"A Customer",items:[{productId:"p1",quantity:1,unitPriceMinor:500}],idempotencyKey:"dashboard-sale-a"});
-  commerce.createSale(owner,{locationId:"shop-b",customerName:"B Customer",items:[{productId:"p1",quantity:2,unitPriceMinor:600}],idempotencyKey:"dashboard-sale-b"});
+  const saleA=commerce.createSale(owner,{locationId:"shop-a",customerName:"A Customer",items:[{productId:"p1",quantity:1,unitPriceMinor:500}],idempotencyKey:"dashboard-sale-a"});
+  const saleB=commerce.createSale(owner,{locationId:"shop-b",customerName:"B Customer",items:[{productId:"p1",quantity:2,unitPriceMinor:600}],idempotencyKey:"dashboard-sale-b"});
+  const today=db.prepare("SELECT date('now','+330 minutes') AS today,date('now','+330 minutes','-1 day') AS yesterday").get();
+  // Store UTC timestamps corresponding to distinct Asia/Kolkata business dates.
+  db.prepare("UPDATE sales SET created_at=datetime(?,'-330 minutes') WHERE id=?").run(today.yesterday+" 12:00:00",saleA.saleId);
+  db.prepare("UPDATE sales SET created_at=datetime(?,'-330 minutes') WHERE id=?").run(today.today+" 12:00:00",saleB.saleId);
 
   const all=commerce.getDashboardSummary(owner);
-  const today=db.prepare("SELECT date('now','+330 minutes') AS today").get().today;
-  const daySummary=commerce.getDashboardSummary(owner,{from:today,to:today});
+  const daySummary=commerce.getDashboardSummary(owner,{from:today.today,to:today.today});
+  const yesterdaySummary=commerce.getDashboardSummary(owner,{from:today.yesterday,to:today.yesterday});
+  assert.equal(yesterdaySummary.totals.invoice_count,1);
+  assert.equal(yesterdaySummary.totals.sales_minor,500);
+  assert.equal(yesterdaySummary.dailySales.length,1);
+  assert.equal(yesterdaySummary.dailySales[0].day,today.yesterday);
   const dayHistory=commerce.getSalesHistory(owner,{from:today,to:today});
   assert.equal(dayHistory.length,daySummary.totals.invoice_count);
   assert.equal(dayHistory.reduce((sum,row)=>sum+row.total_minor,0),daySummary.totals.sales_minor);
@@ -1121,9 +1129,12 @@ test("SQLite dashboard summary aggregates normalized sales and inventory with st
   assert.equal(all.recentSales.length,2);
   assert.equal(all.profit.gross_profit_minor,1000);
   assert.equal(all.profit.cost_data_complete,true);
-  assert.equal(all.dailyProfit.length,1);
-  assert.equal(all.dailyProfit[0].profit_minor,1000);
-  assert.equal(all.dailyProfit[0].unverified_units,0);
+  assert.equal(all.dailyProfit.length,2);
+  assert.deepEqual(all.dailyProfit.map(row=>row.day).sort(),[today.yesterday,today.today].sort());
+  assert.equal(all.dailyProfit.reduce((sum,row)=>sum+row.profit_minor,0),1000);
+  assert.equal(all.dailyProfit.find(row=>row.day===today.yesterday).profit_minor,300);
+  assert.equal(all.dailyProfit.find(row=>row.day===today.today).profit_minor,700);
+  assert.equal(all.dailyProfit.every(row=>row.unverified_units===0),true);
 
   const shopA=commerce.getDashboardSummary(owner,{locationId:"shop-a"});
   assert.equal(shopA.totals.invoice_count,1);
