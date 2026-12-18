@@ -122,3 +122,14 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - CI: Windows run #1586, ID `50344516597`, triggered on service fix SHA `f8b99ae7547c13c7c5981d668671d443059bf3e7`; observed status was `in_progress` at checkpoint. Test commit `b6f2295613b301d43f183997801911e089f46530` followed; verify run conclusion and that workflow tests that commit before declaring verified.
 - Limitation: this guard intentionally refuses one line spanning differently priced batches; the renderer flow must let owner/staff create separate batch-priced invoice lines when needed. Confirm the UI supports this before marking the end-to-end barcode/price workflow complete.
 - Permissions/Stock/Accounting audit remains IN PROGRESS. Next: reconcile purchase/sale/return/damage/replacement/transfer ledgers and check UI/IPC support for split batch lines; then LAN security audit.
+
+
+## Normalized sale UI role contract — checkpoint 18 December 2026
+
+- Renderer review confirms normalized sale entry is bound from the desktop render flow; it supports automatic FIFO, explicit batch selection, batch barcode scanning that auto-adds an invoice item, and separate invoice lines for separate batches.
+- Confirmed integration defect: normalized sale form always sent `unitPriceMinor`, `gstPercent` and `priceIncludesGst` for staff. Backend correctly rejects staff-supplied overrides, so staff could not complete normalized sales through this form.
+- Fix commit: `e32a34efdee5febaebbb9bec3023eb6eb148022e`. The renderer now sends these override fields only for owner sessions; staff submissions omit them so the backend derives saved batch/device selling price and product GST configuration. This preserves owner override capability.
+- Windows CI #1588 (ID `50344848114`) and browser smoke #397 (ID `50344848116`) were in progress at checkpoint; verify both final results before marking the fix verified.
+- UI supports selecting a batch and its price, and quantity validation against selected batch stock. Barcode scanning selects the matching batch, loads its saved price and triggers Add Item.
+- Mixed FIFO price-layer protection fix: `f8b99ae7547c13c7c5981d668671d443059bf3e7`; regression test commit `b6f2295613b301d43f183997801911e089f46530`. A sale line cannot silently consume later batches with a different saved selling price; separate explicit batch lines are supported.
+- Permissions/Stock/Accounting audit remains IN PROGRESS pending full CI and reconciliation across purchase, sale, customer return, supplier return, damage, replacement and transfer. Physical W08 accounting acceptance remains owner action.
