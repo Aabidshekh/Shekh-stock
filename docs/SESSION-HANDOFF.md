@@ -29,7 +29,8 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 ## Branch and CI checkpoint
 
 - Current `desktop-foundation` HEAD before this documentation batch: `773eff1063b6a287b90ea0f562865edd7b6252ef` (new licence integration-readiness review document).
-- Latest code/workflow SHA verified by Windows CI: `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9`, CI #1672 / run `50378544713`, retry job `155431525196`; conclusion **success**, all 22 steps completed, no failures.
+- Latest completed Windows workflow: code/workflow SHA `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9`, CI #1672 / run `50378544713`, retry job `155431525196`; conclusion **success**, all 22 steps completed, no failures.
+- New verifier hardening: code SHA `744c9d2d2c8a71b9f4e707e767941a3b5b6d4180`, test SHA/current latest code SHA `c4862201ab459f33be8d9347ee4551612e3136a2`. It rejects sparse arrays and custom enumerable array properties in licence canonicalization. CI #1673 / `50382454462` and #1674 / `50382474290` are running; do not claim verified until #1674 and all applicable gates pass.
 - #1672 passed automated tests, signed offline licence fixture round-trip, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage. Installer upload was skipped as required because the repository is public; lockfile review artifact upload passed.
 - `main` remains unchanged at `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
 - Licence verifier remains standalone: no production activation, persistence/UI, host binding/rehost, feature entitlement or seat enforcement. No production private key exists in the repo.
@@ -48,11 +49,12 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 
 ## Next exact task
 
-1. Continue from `docs/LICENCE-INTEGRATION-READINESS.md`: design host-local activation persistence and Owner import/status UI. Keep the implementation disabled until policy and recovery behavior are approved.
-2. Preserve the exact seat-check boundary: if/when enabled, count active (non-revoked) devices inside the same `redeemPairingCode()` database transaction before inserting the new device; failed seat checks must roll back pairing-code consumption.
-3. Do not integrate licence import/status into the shop-client LAN API. Owner data, backup, restore and export must remain accessible during licence mismatch/expiry/corruption.
-4. Obtain owner decisions on perpetual/subscription, seats/host count, replacement-PC allowance, offline grace/expiry and paid module entitlements before production enforcement or key creation.
-5. Prepare W01–W12 physical acceptance and resolve owner release actions. Keep `main` and the approved Dashboard unchanged.
+1. Poll CI #1673 (`50382454462`) and #1674 (`50382474290`) for the sparse-array canonicalization fix; inspect only failing steps and require full applicable Windows gates.
+2. Continue from `docs/LICENCE-INTEGRATION-READINESS.md`: design host-local activation persistence and Owner import/status UI. Keep the implementation disabled until policy and recovery behavior are approved.
+3. Preserve the exact seat-check boundary: if/when enabled, count active (non-revoked) devices inside the same `redeemPairingCode()` database transaction before inserting the new device; failed seat checks must roll back pairing-code consumption.
+4. Do not integrate licence import/status into the shop-client LAN API. Owner data, backup, restore and export must remain accessible during licence mismatch/expiry/corruption.
+5. Obtain owner decisions on perpetual/subscription, seats/host count, replacement-PC allowance, offline grace/expiry and paid module entitlements before production enforcement or key creation.
+6. Prepare W01–W12 physical acceptance and resolve owner release actions. Keep `main` and the approved Dashboard unchanged.
 
 ## Remaining release blockers (not current coding tasks)
 
@@ -399,3 +401,11 @@ User asked to work across all remaining areas together and finish as much as pos
 - Actions artifact ID `17258302471` (old `Shekh-Stock-Windows-Installer` from run `50366801692`) is still present, size 132,625,829 bytes, with expiry `2027-01-01T19:08:22Z`. It has **not** been deleted. No artifact-delete action is available through the current GitHub connection; Owner must delete it manually or let it expire. Do not share its download URL.
 - CI #1672 / run `50378544713` has only the lockfile review artifact (`shekh-stock-package-lock`); installer upload was skipped.
 - Compare from workflow commit `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9` to current docs head showed 12 commits affecting only the four documentation files; no application code, workflow, Dashboard or `main` changes were introduced by this documentation batch.
+
+
+## Current in-progress verifier hardening (19 December 2026)
+
+- Hardened the exported licence canonicalizer to reject sparse arrays and arrays with extra enumerable properties. This prevents in-memory non-JSON array shapes from silently collapsing to the same canonical representation.
+- Code commit: `744c9d2d2c8a71b9f4e707e767941a3b5b6d4180`; regression test commit: `c4862201ab459f33be8d9347ee4551612e3136a2`.
+- CI #1673 / `50382454462` and #1674 / `50382474290` were in progress at the latest poll. #1674 is the exact test SHA. Await complete Windows workflow success before marking verified.
+- Next: poll both runs; then continue safe host-local activation design. Production licence enforcement still waits for Owner commercial decisions.
