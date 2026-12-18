@@ -284,3 +284,14 @@ After every meaningful milestone, update both files with the branch/commit, chan
 - Audit register evidence update commit: `76c1f3263da682c3da959e8f9427fbc73c75a269`.
 - **Next exact action:** begin Permissions, Stock and Accounting audit by tracing stock mutation service paths, role/location enforcement, transactional stock ledger effects, purchase cost/batch selection, sale/return/damage/transfer reconciliation and associated regression tests. Add confirmed findings, fix only verified defects, run focused tests, then checkpoint both docs.
 - Keep the approved Dashboard unchanged, work only on `desktop-foundation`, leave `main` untouched, and maintain the complete pending software, commercial, signing and owner hardware acceptance list.
+
+
+## Stock/Permissions audit checkpoint — 18 December 2026
+
+- Current branch head before this checkpoint: `ce7a2efaa7e6b56a66fc615a826ca599de57db8c`; `main` remains at `5cc743afb1964fdd3efe341bc2e280465e3f3816` and was not modified.
+- Reviewed inventory transfer/stock-out/adjustment paths, sale pricing and role enforcement, customer return/damage/replacement paths, supplier purchase-return/payment ledger and relevant integration tests.
+- Confirmed tests exercise staff transfer request → owner approval → dispatch → partial/final receipt; balances and batch quantity reconcile, and distinct selling-price layers are preserved. Mobile IMEI transfer coverage also exists.
+- No new defect confirmed in this review slice; no product code changed. Do not mark the audit complete.
+- Audit Register checkpoint commit: `e9bbc32c58368d053940315b0a5262d9c1f444d8`.
+- **Next exact action:** trace purchase/sale cost allocation and return/damage/replacement cost credits; check consistency among stock_movements, inventory_balances, batch quantities, device states and accounting ledgers. Then add focused regression tests for any confirmed gap, run focused tests/Windows CI, and checkpoint both docs again.
+- Continue on `desktop-foundation` only; leave `main` untouched.
