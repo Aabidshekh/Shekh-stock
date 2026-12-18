@@ -130,6 +130,7 @@ A module is fully complete for release only when implementation, automated regre
 - [x] Standalone licence verifier strict-JSON parser revision passed full Windows CI #1666 / run `50375343347` on code SHA `8cbe3160c773f02d8eef23a78582c09c05c32f76`; production activation remains prototype-only.
 - [x] Add signed licence test-fixture round-trip and explicit Windows CI step; CI #1672 / run `50378544713` passed on workflow commit `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9`.
 - [x] Complete integration-boundary review: verifier is not yet wired into Electron startup, Owner IPC/UI or LAN pairing; see `docs/LICENCE-INTEGRATION-READINESS.md`.
+- [ ] Verify sparse-array canonicalization hardening and regression tests in Windows CI #1673 / #1674 (code `744c9d2`, test `c486220`).
 - [ ] Add host-local licence persistence and Owner activation/status UI (policy and recovery design must be approved first).
 - [ ] Add Owner activation/status UI.
 - [ ] Implement privacy-minimized host identity binding and Owner rehost/replacement-PC recovery.
@@ -186,11 +187,12 @@ A module is fully complete for release only when implementation, automated regre
 
 ## Next task — exact resume point
 
-1. Continue Phase 9 from `docs/LICENCE-INTEGRATION-READINESS.md`: design host-local activation persistence and Owner import/status UI without enabling enforcement or inventing commercial terms.
-2. Before implementing production activation/seat enforcement, obtain the owner decisions listed in the integration-readiness document. Preserve Owner access to business data, backup, restore and export in every licence state.
-3. Prepare W01–W12 physical acceptance execution; all remain NOT TESTED until actual Windows PC(s), LAN, scanner/printer and shop workflows are exercised.
-4. Resolve owner release actions: make repository private and enable suitable branch protections; manually delete old installer artifact ID `17258302471` from run `50366801692` (or allow expiry 1 Jan 2027); provide a legitimate code-signing certificate and secure CI secrets; decide licence commercial terms.
-5. Continue consolidated batches, update this roadmap and handoff after each meaningful task, and do not modify `main` or the approved Dashboard design.
+1. Poll Windows CI #1673 (`50382454462`) and #1674 (`50382474290`) for sparse-array canonicalization hardening; inspect only any failing step and require all applicable Windows gates.
+2. Continue Phase 9 from `docs/LICENCE-INTEGRATION-READINESS.md`: design host-local activation persistence and Owner import/status UI without enabling enforcement or inventing commercial terms.
+3. Before implementing production activation/seat enforcement, obtain the owner decisions listed in the integration-readiness document. Preserve Owner access to business data, backup, restore and export in every licence state.
+4. Prepare W01–W12 physical acceptance execution; all remain NOT TESTED until actual Windows PC(s), LAN, scanner/printer and shop workflows are exercised.
+5. Resolve owner release actions: make repository private and enable suitable branch protections; manually delete old installer artifact ID `17258302471` from run `50366801692` (or allow expiry 1 Jan 2027); provide a legitimate code-signing certificate and secure CI secrets; decide licence commercial terms.
+6. Continue consolidated batches, update this roadmap and handoff after each meaningful task, and do not modify `main` or the approved Dashboard design.
 
 ## New-chat starter message
 
@@ -371,3 +373,11 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Actions artifact ID `17258302471` (old `Shekh-Stock-Windows-Installer` from run `50366801692`) is still present, size 132,625,829 bytes, with expiry `2027-01-01T19:08:22Z`. It has **not** been deleted. No artifact-delete action is available through the current GitHub connection; Owner must delete it manually or let it expire. Do not share its download URL.
 - CI #1672 / run `50378544713` has only the lockfile review artifact (`shekh-stock-package-lock`); installer upload was skipped.
 - Compare from workflow commit `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9` to current docs head showed 12 commits affecting only the four documentation files; no application code, workflow, Dashboard or `main` changes were introduced by this documentation batch.
+
+
+## Verifier hardening checkpoint — sparse array canonicalization (19 December 2026)
+
+- `canonicalize()` now rejects sparse arrays and arrays with extra enumerable properties instead of silently canonicalizing holes as empty slots.
+- Code commit `744c9d2d2c8a71b9f4e707e767941a3b5b6d4180`; focused regression test commit `c4862201ab459f33be8d9347ee4551612e3136a2`.
+- Windows CI #1673 / run `50382454462` and #1674 / run `50382474290` were in progress at the latest poll. Do not mark this hardening DONE + CI until the exact test SHA run completes all applicable Windows gates.
+- This is verifier input-hardening only; no activation/persistence/UI, host binding, seat enforcement or commercial policy has been introduced.
