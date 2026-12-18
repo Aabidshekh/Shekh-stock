@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "policy": "Focused tests run for clearly isolated changes. Database, security, IPC, backup/restore, application startup, package, and unknown changes fall back to the full suite. Release checkpoints always run the full suite.",
+  "fullRunOn": [
+    "electron/database/**",
+    "electron/security/**",
+    "electron/backup/**",
+    "electron/ipc/**",
+    "electron/main.cjs",
+    "electron/preload.cjs",
+    "package.json",
+    "package-lock.json"
+  ],
+  "rules": [
+    {
+      "name": "inventory",
+      "paths": [
+        "electron/inventory/**"
+      ],
+      "tests": [
+        "tests/security-inventory.test.cjs",
+        "tests/catalog-categories.test.cjs",
+        "tests/supplier-ledger.test.cjs"
+      ]
+    },
+    {
+      "name": "commerce",
+      "paths": [
+        "electron/commerce/**"
+      ],
+      "tests": [
+        "tests/security-inventory.test.cjs",
+        "tests/supplier-ledger.test.cjs",
+        "tests/taxable-revenue-migration.test.cjs",
+        "tests/legacy-stock-migration.test.cjs"
+      ]
+    },
+    {
+      "name": "imports",
+      "paths": [
+        "electron/import/**"
+      ],
+      "tests": [
+        "tests/external-import.test.cjs",
+        "tests/legacy-stock-migration.test.cjs",
+        "tests/taxable-revenue-migration.test.cjs"
+      ]
+    },
+    {
+      "name": "host-and-lan",
+      "paths": [
+        "electron/host/**"
+      ],
+      "tests": [
+        "tests/host-command-dispatcher.test.cjs",
+        "tests/lan-client-end-to-end.test.cjs",
+        "tests/lan-command-policy.test.cjs",
+        "tests/lan-https-transport.test.cjs",
+        "tests/lan-rate-limit.test.cjs",
+        "tests/lan-request-replay.test.cjs",
+        "tests/lan-tls-identity.test.cjs",
+        "tests/shop-client-authorizer.test.cjs",
+        "tests/shop-client-bootstrap.test.cjs",
+        "tests/shop-client-config.test.cjs",
+        "tests/shop-client-mode.test.cjs"
+      ]
+    },
+    {
+      "name": "notifications",
+      "paths": [
+        "electron/notifications/**"
+      ],
+      "tests": [
+        "tests/notifications.test.cjs"
+      ]
+    },
+    {
+      "name": "renderer-and-ui",
+      "paths": [
+        "renderer/**",
+        "index.html"
+      ],
+      "tests": [
+        "tests/pairing-ui.test.cjs",
+        "tests/catalog-categories.test.cjs",
+        "tests/notifications.test.cjs",
+        "tests/demo-mode.test.cjs",
+        "tests/csp-hardening.test.cjs"
+      ],
+      "workflows": [
+        ".github/workflows/ui-check.yml"
+      ]
+    },
+    {
+      "name": "demo-and-static-assets",
+      "paths": [
+        "demo-mode.js",
+        "demo.html",
+        "sw.js"
+      ],
+      "tests": [
+        "tests/demo-mode.test.cjs",
+        "tests/csp-hardening.test.cjs"
+      ],
+      "workflows": [
+        ".github/workflows/ui-check.yml"
+      ]
+    }
+  ],
+  "unknownChangeFallback": "full"
+}
