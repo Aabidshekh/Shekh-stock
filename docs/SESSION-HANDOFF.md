@@ -300,3 +300,14 @@ User asked to work across all remaining areas together and finish as much as pos
 - The parser integration correction is now verified by full Windows CI on its exact code SHA. Licence verifier remains standalone prototype only; production activation, persistence/UI, host binding and commercial seat enforcement are not implemented.
 - Physical shop acceptance W01–W12 remains NOT TESTED. Installer remains unsigned. Repository remains public; old installer artifact ID `17258302471` still requires owner deletion or expiry; owner licence policy decisions remain open.
 - Next task: conduct deeper verifier security review and build a signed test-fixture workflow, without adding production signing secrets or enforcing unconfirmed commercial terms. In parallel, prepare physical acceptance and release prerequisites. Do not change `main` or Dashboard.
+
+
+## Current resume checkpoint — licence expiry boundary hardening (19 December 2026)
+
+- Deeper standalone verifier review found an expiry boundary issue: `now > expiresAtMs` accepted the licence at the exact expiry timestamp. Changed comparison to `now >= expiresAtMs`.
+- Added tests for exact-expiry rejection, duplicate keys inside nested JSON objects, and duplicate-key-looking text inside a string (must not be mistaken for actual JSON keys).
+- Production commit: `5280e653239d88308e4e9b400f25d5666cb46179`.
+- Regression test commit: `086ba3b55f3c783bb168ec3e75e83c3d3b7c8b4d`.
+- CI #1667 / run `50376707799` targets production fix; CI #1668 / run `50376734637` targets tests. Both are in progress. Last poll: #1667 automated tests running; #1668 checkout step still running. Do not mark these commits verified until the exact runs complete successfully.
+- CI #1666 / `50375343347` remains successful on the prior parser correction SHA `8cbe3160c773f02d8eef23a78582c09c05c32f76`.
+- Next exact action: poll #1667 and #1668. If either fails, inspect its job logs and address the specific defect. If green, proceed with signed test-fixture workflow and verifier integration design. Commercial licence policy, production signing key, persistence/UI and enforcement remain unimplemented; physical W01–W12 remains NOT TESTED.
