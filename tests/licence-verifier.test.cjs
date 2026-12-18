@@ -132,6 +132,22 @@ test("rejects wrong host, invalid dates, expiry, seat counts and feature lists",
   assert.throws(() => verifier().verify(signedEnvelope(claims({ features: ["reports", "reports"] })), { expectedHostBinding: "host-binding-test-000001" }), /feature entitlements are invalid/);
 });
 
+test("rejects private-key PEM configuration and invalid verifier clocks", () => {
+  const privateKeyPem = keyPair.privateKey.export({ type: "pkcs8", format: "pem" });
+  assert.throws(
+    () => createLicenceVerifier({ publicKeyPem: privateKeyPem }),
+    /public key, not a private key/
+  );
+  assert.throws(
+    () => verifier(() => Number.NaN).verify(signedEnvelope(claims())),
+    /verification clock is invalid/
+  );
+  assert.throws(
+    () => verifier(() => -1).verify(signedEnvelope(claims())),
+    /verification clock is invalid/
+  );
+});
+
 test("rejects invalid key types and missing trusted public key", () => {
   assert.throws(() => createLicenceVerifier(), /public key is required/);
   const rsa = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
