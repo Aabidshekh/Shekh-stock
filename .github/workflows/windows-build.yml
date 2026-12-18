@@ -78,15 +78,23 @@ jobs:
         shell: pwsh
         run: npm test --prefix security-prototype
 
+      - name: Build previous-version installer for upgrade testing
+        shell: pwsh
+        run: |
+          $previousInstaller = Join-Path $env:RUNNER_TEMP "Shekh-Stock-0.9.0-Installer.exe"
+          ./scripts/build-previous-version-installer.ps1 -OutputInstallerPath $previousInstaller
+
       - name: Build Windows installer
         run: npm run dist:win
 
-      - name: Smoke-test silent Windows install and uninstall
+      - name: Smoke-test version upgrade, reinstall, and uninstall
         shell: pwsh
         run: |
           $installer = Get-ChildItem -LiteralPath release -Filter "*.exe" -File | Select-Object -First 1
           if (-not $installer) { throw "Windows installer executable was not produced." }
-          ./scripts/windows-installer-smoke.ps1 -InstallerPath $installer.FullName
+          $previousInstaller = Join-Path $env:RUNNER_TEMP "Shekh-Stock-0.9.0-Installer.exe"
+          if (-not (Test-Path -LiteralPath $previousInstaller -PathType Leaf)) { throw "Previous-version installer was not produced." }
+          ./scripts/windows-installer-smoke.ps1 -InstallerPath $installer.FullName -PreviousInstallerPath $previousInstaller
 
       - name: Verify encrypted SQLite native module under Electron
         shell: pwsh
