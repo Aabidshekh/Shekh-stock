@@ -639,7 +639,7 @@ test("renderer escapes imported identifiers before inserting them into HTML", ()
   assert.equal(renderer.includes("onclick=\"printInvoice('${savedSale.id}')\""),false);
 });
 
-test("schema version 5 upgrades to version 33 without losing existing locations or invoice fields", () => {
+test("schema version 5 upgrades to version 34 without losing existing locations or invoice fields", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-v5-upgrade-"));
   const file=path.join(folder,"shekh-stock.sqlite");
   const legacy=new Database(file);
@@ -659,7 +659,7 @@ test("schema version 5 upgrades to version 33 without losing existing locations 
   legacy.close();
 
   const upgraded=openDatabase(folder);
-  assert.equal(upgraded.schemaVersion,33);
+  assert.equal(upgraded.schemaVersion,34);
   assert.equal(upgraded.db.prepare("SELECT name FROM locations WHERE id='legacy-shop'").get().name,"Legacy Shop");
   const purchaseColumns=upgraded.db.pragma("table_info(purchases)").map(column=>column.name);
   assert.ok(purchaseColumns.includes("idempotency_key"));
