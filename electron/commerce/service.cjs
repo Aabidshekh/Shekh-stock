@@ -332,8 +332,7 @@ function createCommerceService(db, auth) {
     if(idempotencyKey){
       const existing=db.prepare("SELECT id,return_number,legacy_metadata_json FROM sale_returns WHERE legacy_source_id=?").get(idempotencyKey);
       if(existing){
-        let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}
-        if(metadata.requestFingerprint!==requestFingerprint)throw new Error("This customer return request key was already used for a different return.");
+        if(existing.request_fingerprint!==requestFingerprint)throw new Error("This customer return request key was already used for a different return.");
         const counts=db.prepare("SELECT COALESCE(SUM(CASE WHEN item_condition='good' THEN quantity ELSE 0 END),0) AS goodItemCount,COALESCE(SUM(CASE WHEN item_condition='damaged' THEN quantity ELSE 0 END),0) AS damagedItemCount,COUNT(*) AS itemCount FROM sale_return_items WHERE return_id=?").get(existing.id);
         return {returnId:existing.id,returnNumber:existing.return_number,replayed:true,itemCount:counts.itemCount,goodItemCount:counts.goodItemCount,damagedItemCount:counts.damagedItemCount};
       }
@@ -397,7 +396,7 @@ function createCommerceService(db, auth) {
     const reason=String(input.reason||"");
     const requestFingerprint=JSON.stringify({locationId,productId:p.id,quantity:input.quantity,deviceId:input.deviceId||null,reason,createdBy:user.id});
     if(idempotencyKey){
-      const existing=db.prepare("SELECT id,damage_number,quantity,legacy_metadata_json FROM damage_records WHERE legacy_source_id=?").get(idempotencyKey);
+      const existing=db.prepare("SELECT id,damage_number,quantity,request_fingerprint FROM damage_records WHERE idempotency_key=?").get(idempotencyKey);
       if(existing){
         let metadata={};try{metadata=JSON.parse(existing.legacy_metadata_json||"{}");}catch{}
         if(metadata.requestFingerprint!==requestFingerprint) throw new Error("This damage request key was already used for a different write-off.");
@@ -425,8 +424,8 @@ function createCommerceService(db, auth) {
     }
     setBalance.run(p.id,locationId,current-input.quantity);
     const damageId=randomUUID(),damageNumber="DMG-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
-    db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,total_cost_minor,reason,created_by,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
-      .run(damageId,damageNumber,locationId,p.id,input.deviceId||null,input.quantity,unitCost,totalCost,reason,user.id,idempotencyKey||null,JSON.stringify({requestFingerprint:idempotencyKey?requestFingerprint:null}));
+    db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,total_cost_minor,reason,created_by,idempotency_key,request_fingerprint) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+      .run(damageId,damageNumber,locationId,p.id,input.deviceId||null,input.quantity,unitCost,totalCost,reason,user.id,idempotencyKey||null,idempotencyKey?requestFingerprint:null);
     movement.run(randomUUID(),p.id,locationId,null,input.quantity,"damage","damage",damageId,user.id,reason||"Damaged stock");
     audit.run(randomUUID(),user.id,"stock_damaged","damage",damageId,JSON.stringify({productId:p.id,quantity:input.quantity,unitCostMinor:unitCost}));
     return {damageId,damageNumber,quantity:input.quantity,replayed:false};
