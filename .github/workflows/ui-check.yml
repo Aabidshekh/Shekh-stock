@@ -210,7 +210,15 @@ jobs:
           for (const id of orderedIds) {
             const navButton = page.locator(`#sidebar button[data-ui-page="${id}"]`).first();
             if (!(await navButton.count()) || !(await navButton.isVisible().catch(() => false))) continue;
+            const scrollBeforeNavigation = await page.evaluate(() => {
+              const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+              window.scrollTo(0, Math.min(400, maxScroll));
+              return window.scrollY;
+            });
             await navButton.click();
+            if (scrollBeforeNavigation > 0) {
+              await page.waitForFunction(() => window.scrollY === 0, { timeout: 3000 });
+            }
             await page.waitForTimeout(150);
             if (id === 'productList') {
               const diagnostic = await page.evaluate(() => ({button: document.querySelector('#sidebar button[data-ui-page="productList"]')?.outerHTML, showType: typeof show, active: document.getElementById('productList')?.className, dashboard: document.getElementById('dashboard')?.className, errors: window.__testErrors || []}));
