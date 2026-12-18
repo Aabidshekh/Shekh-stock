@@ -1,6 +1,6 @@
 # Offline Commercial Licensing — Design and Release Gate
 
-**Status:** Design only. No licence enforcement is implemented.
+**Status:** Standalone verifier prototype and signed fixture are complete and Windows-CI verified. No production licence enforcement is integrated.
 **Branch:** `desktop-foundation`
 **Scope:** Commercial authorization for the installed Windows host and paired shop clients. This is separate from staff login, LAN pairing, and database encryption.
 
@@ -119,18 +119,22 @@ Out of scope:
 
 ## Implementation sequence
 
-1. Freeze the licence policy: perpetual vs subscription, seat count, host binding, replacement-PC allowance, and grace/expiry.
-2. Add a standalone pure licence verifier with a test-only keypair. Do not add production signing private keys to the repo.
-3. Add licence persistence and Owner status UI with tamper/corruption recovery behavior.
-4. Integrate host binding and rehost flow with DPAPI-protected installation identity.
-5. Enforce client-seat count inside the host's transactional pairing path.
-6. Enforce only explicitly licensed optional modules; never block access to existing business data, backup or restore.
-7. Add signed test licences and negative tests; include the verifier and host pairing paths in Windows CI.
-8. Have the Owner generate and safeguard the production signing key outside GitHub and the application environment.
+1. **Complete:** standalone pure Ed25519 verifier with test-only keys and strict negative tests. No production signing key is present.
+2. **Complete:** signed test fixture round-trip and explicit Windows CI step; CI #1672 / run `50378544713` passed the fixture step and all applicable Windows gates.
+3. Review the exact integration boundary in `docs/LICENCE-INTEGRATION-READINESS.md`; keep activation local to the Owner on the host PC and keep commercial licensing separate from staff authentication, LAN pairing and database encryption.
+4. Freeze the owner policy: perpetual vs subscription, client seats and whether host counts, replacement-PC allowance, offline grace/expiry, and future module entitlements. Do not infer these values.
+5. Add host-local licence persistence and Owner status/import UI with atomic storage, DPAPI protection, corruption recovery and no impact on business data/backup/restore.
+6. Add privacy-minimized host installation identity and Owner-controlled rehost/replacement-PC recovery.
+7. After seat policy is confirmed, enforce the active client-seat limit inside the same database transaction that consumes the pairing code and inserts the paired device. A failed seat check must roll back code consumption; revoked devices must not consume active seats.
+8. Enforce only explicitly approved feature entitlements; never block Owner access to inventory, invoices, backup, restore or data export.
+9. Add integration tests for tampered/corrupt activation files, concurrent seat races, revoked-seat reuse, pairing rollback, clock/grace policy and replacement-PC recovery; include them in Windows CI and physical acceptance.
+10. Have the Owner generate and safeguard the production Ed25519 signing key offline, outside GitHub and the application environment.
 
 ## Release gate
 
-Offline licensing remains **NOT IMPLEMENTED** until the verifier, host binding/recovery, seat enforcement, Owner UI, signed test fixtures, Windows CI and replacement-PC acceptance all pass. Code signing of the Windows installer is a separate requirement documented in `docs/RELEASE-SIGNING.md`.
+The verifier prototype and signed fixture are **DONE + CI**. Production offline licensing remains **NOT IMPLEMENTED** until host-local persistence, Owner import/status UI, host binding/recovery, policy-approved seat/feature enforcement, integration tests, Windows CI and replacement-PC acceptance all pass. Code signing of the Windows installer is a separate requirement documented in `docs/RELEASE-SIGNING.md`.
+
+See `docs/LICENCE-INTEGRATION-READINESS.md` for the verified code paths, transaction boundary, non-negotiable data-safety rules and implementation acceptance tests.
 
 ## Owner decisions required before production enforcement
 
