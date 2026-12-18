@@ -423,7 +423,13 @@ test("damage write-off is separately recorded and reduces FIFO stock", async () 
   db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case','Phone Case','accessory')").run();
   const commerce=createCommerceService(db,auth);
   commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"case",quantity:4,unitCostMinor:250}]});
-  const damage=commerce.createDamage(owner,{locationId:"shop-a",productId:"case",quantity:1,reason:"Broken"});
+  const damageInput={locationId:"shop-a",productId:"case",quantity:1,reason:"Broken",idempotencyKey:"damage-writeoff-once"};
+  const damage=commerce.createDamage(owner,damageInput);
+  const replay=commerce.createDamage(owner,damageInput);
+  assert.equal(replay.damageId,damage.damageId);
+  assert.equal(replay.replayed,true);
+  assert.throws(()=>commerce.createDamage(owner,{...damageInput,quantity:2}),/already used for a different write-off/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM damage_records WHERE legacy_source_id='damage-writeoff-once'").get().n,1);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,3);
   assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE product_id='case'").get().quantity_remaining,3);
   assert.equal(db.prepare("SELECT unit_cost_minor FROM damage_records WHERE id=?").get(damage.damageId).unit_cost_minor,250);
