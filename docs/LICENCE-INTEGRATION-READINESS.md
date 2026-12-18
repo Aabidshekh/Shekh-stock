@@ -74,3 +74,11 @@ These are genuine product/commercial decisions; implementation must not guess th
 - Signed fixture and Windows workflow: **DONE + CI #1672**.
 - Production activation, persistence, Owner UI, host identity/rehost, seat enforcement and feature enforcement: **NOT IMPLEMENTED**.
 - Physical W01–W12 acceptance, installer signing and private-repository release prerequisites remain separate release gates.
+
+
+## Additional verifier hardening — sparse array canonicalization (19 December 2026)
+
+- Code review found that the exported canonicalizer could silently treat sparse JavaScript arrays as empty slots. Parsed JSON licence files cannot contain sparse arrays, but the signing/canonicalization helper is also used with in-memory claim objects; accepting sparse/custom-property arrays creates an avoidable representation ambiguity.
+- Hardened `canonicalize()` to reject arrays unless every index is present and the array has no extra enumerable properties. No licence format or production activation behavior changed.
+- Production code commit: `744c9d2d2c8a71b9f4e707e767941a3b5b6d4180`; regression tests commit: `c4862201ab459f33be8d9347ee4551612e3136a2`.
+- Windows CI #1673 / run `50382454462` targets the production hardening; #1674 / run `50382474290` targets the regression tests. Both were in progress at the latest poll; require exact-run full Windows success before marking DONE + CI.
