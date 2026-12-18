@@ -158,7 +158,15 @@ jobs:
                 window.__catalogCategories = window.__catalogCategories.filter(row => !(row.id === category.categoryId && row.location_id === category.locationId));
                 return { deleted: true };
               },
-              getLocations: async () => [{ id: 'test-shop-1', name: 'Shop 1', type: 'shop' }],
+              getLocations: async () => [{ id: 'test-shop-1', name: 'Shop 1', type: 'shop', is_active: 1 }],
+              listUsers: async () => [],
+              getPurchaseHistory: async () => [],
+              getPurchaseDetails: async () => ({ purchase: {}, items: [] }),
+              getNotifications: async () => ({ notifications: [], unreadCount: 0 }),
+              markNotificationRead: async () => ({ success: true }),
+              markAllNotificationsRead: async () => ({ success: true }),
+              getDatabaseSecurityStatus: async () => ({ encryptedDatabaseOpen: true, legacyPlaintextExists: false, legacyPlaintextRemovalAvailable: false }),
+              getLanNetworkStatus: async () => ({ running: false }),
               getProducts: async () => [
                 { id: 'scan-accessory', name: 'CI Scan Accessory', product_type: 'accessory', category: 'Accessories', barcode: 'CI-STOCK-IN-001', purchase_price_minor: 10000, selling_price_minor: 15000, gst_percent: 18 },
                 { id: 'scan-mobile', name: 'CI Scan Mobile', product_type: 'mobile', category: 'Mobile', barcode: 'CI-MOBILE-001', purchase_price_minor: 1000000, selling_price_minor: 1200000, gst_percent: 18 }
@@ -668,7 +676,7 @@ jobs:
                 window.__stockOutCalls.push(structuredClone(stockOut));
                 return { totalUnits: stockOut.items.reduce((sum, item) => sum + item.quantity, 0), costMinor: 10000 };
               },
-              getSalesHistory: async () => [{ id: 'sale-ci-1', invoice_number: 'CI-INV-001', customer_name: 'CI Customer', location_name: 'Shop 1' }],
+              getSalesHistory: async () => [{ id: 'sale-ci-1', invoice_number: 'CI-INV-001', created_at: '2026-12-18T09:00:00.000Z', customer_name: 'CI Customer', location_name: 'Shop 1', subtotal_minor: 0, discount_minor: 0, taxable_total_minor: 0, tax_minor: 0, total_minor: 0 }],
               getSaleDetails: async () => ({
                 sale: { id: 'sale-ci-1', invoice_number: 'CI-INV-001' },
                 items: [{
