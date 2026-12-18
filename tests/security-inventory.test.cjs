@@ -1932,3 +1932,46 @@ test("shop staff can return only their own shop invoice without exposing purchas
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_returns").get().n,1);
   db.close();
 });
+
+
+test("full accessory stock lifecycle reconciles balances, batch layers and location valuations", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner-reconcile",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=await loginStaff(auth,"owner-reconcile","Correct-Horse-42!");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('godown','Main Godown','godown'),('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('cable','USB Cable','accessory',999,1999)").run();
+  const commerce=createCommerceService(db,auth);
+  const ledger=createSupplierLedgerService(db,auth);
+  const purchase=commerce.createPurchase(owner,{
+    locationId:"godown",supplierName:"Supplier",purchaseNumber:"PO-FULL-RECONCILE",
+    items:[{productId:"cable",quantity:10,unitCostMinor:200,unitSellingPriceMinor:500,gstPercent:0}]
+  });
+  const purchaseItem=db.prepare("SELECT id FROM purchase_items WHERE purchase_id=?").get(purchase.purchaseId);
+  const transfer=inventory.createTransfer(owner,{fromLocationId:"godown",toLocationId:"shop-a",items:[{productId:"cable",quantity:4}]});
+  inventory.dispatchTransfer(owner,transfer.transferId);
+  const transferItem=db.prepare("SELECT id FROM transfer_items WHERE transfer_id=?").get(transfer.transferId);
+  inventory.receiveTransfer(owner,transfer.transferId,[{itemId:transferItem.id,quantity:4}]);
+  commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"cable",quantity:1,unitPriceMinor:500,gstPercent:0}]});
+  commerce.createDamage(owner,{locationId:"shop-a",productId:"cable",quantity:1,reason:"Handling damage"});
+  inventory.createStockAdjustment(owner,{locationId:"shop-a",reason:"Physical count correction",items:[{productId:"cable",quantityDelta:2,unitCostMinor:250}]});
+  inventory.createStockOut(owner,{locationId:"shop-a",reason:"Internal use",items:[{productId:"cable",quantity:1}]});
+  ledger.createPurchaseReturn(owner,{
+    purchaseId:purchase.purchaseId,returnNumber:"PR-FULL-RECONCILE",reason:"Supplier return",
+    items:[{purchaseItemId:purchaseItem.id,quantity:1}]
+  });
+
+  const locations=["godown","shop-a","shop-b"];
+  for(const locationId of locations){
+    const balance=db.prepare("SELECT COALESCE(quantity,0) AS quantity FROM inventory_balances WHERE product_id='cable' AND location_id=?").get(locationId)?.quantity||0;
+    const batches=db.prepare("SELECT COALESCE(SUM(quantity_remaining),0) AS quantity,COALESCE(SUM(quantity_remaining*unit_cost_minor),0) AS purchase_value,COALESCE(SUM(quantity_remaining*unit_selling_price_minor),0) AS selling_value FROM batches WHERE product_id='cable' AND location_id=?").get(locationId);
+    assert.equal(balance,batches.quantity,"inventory balance must equal remaining batch quantity at "+locationId);
+    const overview=commerce.getInventoryOverview(owner).find(row=>row.location_id===locationId&&row.id==="cable");
+    assert.equal(overview.quantity,balance,"inventory overview must match the balance at "+locationId);
+    assert.equal(overview.purchase_value_minor,batches.purchase_value,"purchase valuation must match remaining batch layers at "+locationId);
+    assert.equal(overview.selling_value_minor,batches.selling_value,"selling valuation must match remaining batch layers at "+locationId);
+  }
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='cable' AND location_id='godown'").get().quantity,5);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='cable' AND location_id='shop-a'").get().quantity,4);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM inventory_balances WHERE product_id='cable' AND location_id='shop-b'").get().n,0);
+  db.close();
+});
