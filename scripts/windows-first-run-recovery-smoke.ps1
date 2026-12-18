@@ -191,7 +191,10 @@ try {
   }
   if (-not $edit) { throw "Recovery file picker filename field was not found." }
   $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($recoveryFile)
-  Invoke-DialogButton $picker "Open"
+  # Commit the filename through the focused native filename field. This is
+  # more reliable than an accelerator when Windows exposes a modern picker.
+  $edit.SetFocus()
+  [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
 
   $deadline = (Get-Date).AddSeconds(45)
   while ((Get-Date) -lt $deadline -and -not (Test-Path -LiteralPath $keyFile -PathType Leaf)) {
@@ -199,7 +202,14 @@ try {
     Start-Sleep -Milliseconds 300
   }
   if (-not (Test-Path -LiteralPath $keyFile -PathType Leaf)) {
-    throw "Windows-protected database key was not recreated from the owner recovery code."
+    $pickerStillOpen = $false
+    try { $null = Find-Window "Choose the separate Shekh Stock recovery-code file" 2; $pickerStillOpen = $true } catch {}
+    $visibleWindows = @([System.Windows.Automation.AutomationElement]::RootElement.FindAll(
+      [System.Windows.Automation.TreeScope]::Children,
+      [System.Windows.Automation.Condition]::TrueCondition
+    ) | ForEach-Object { try { $_.Current.Name } catch { "" } } | Where-Object { $_ })
+    throw ("Windows-protected database key was not recreated from the owner recovery code. " +
+      "Picker still open: $pickerStillOpen. Visible windows: " + ($visibleWindows -join " | "))
   }
   if ($process.HasExited) { throw "Shekh Stock did not remain open after first-run and recovery." }
 
