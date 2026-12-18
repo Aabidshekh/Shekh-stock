@@ -309,3 +309,13 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - CI #1667 retry job `155419834661` failed only because previous-version packaging could not reach GitHub (`ECONNREFUSED 140.82.114.4:443`); tests passed. A further retry job `155423514904` is now active. This is an external runner network issue, not a product-code failure.
 - Security verifier revisions now have successful full Windows CI evidence from #1668/#1669/#1670. Continue only the pending network retry; do not alter code or weaken the packaging gate to address connectivity.
 - Next engineering task: make the signed test-fixture execution explicit and auditable in CI/docs, then continue independent verifier review. Production activation, persistence/UI, host binding and seat enforcement remain unimplemented pending owner policy.
+
+
+## Signed licence fixture round-trip added (19 December 2026)
+
+- Added `tests/licence-fixture-roundtrip.test.cjs`: generates an Ed25519 keypair at test runtime, signs a sample licence, writes only the signed JSON and public verification key to a temporary directory, reads them back and verifies the imported licence through the production verifier. Temporary files are removed in `finally`; the private signing key is never written to disk or committed.
+- Added a dedicated Windows CI step, `Verify signed offline licence fixture round-trip`, so the fixture check is visible as its own release-gate step in addition to the general test suite.
+- Test commit: `3feb2f92cfea03620eb93c6e3c7b628781f25093`; workflow commit/current tip: `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9`.
+- CI #1671 / run `50378540099` targets the test commit; CI #1672 / run `50378544713` targets the workflow commit. Both were in progress at the latest check; do not mark fixture CI verified until #1672 completes all applicable Windows steps.
+- #1669 / run `50377212153` has now completed successfully, all 37 steps. #1668 and #1670 are also successful. #1667 retry job `155423514904` remains active; earlier failure was only GitHub network refusal during previous-version packaging.
+- Next: poll #1671/#1672 and #1667 retry. If the fixture step fails, inspect its exact log and correct the test; if green, mark the signed fixture workflow DONE + CI. Production licence activation remains separate and blocked on owner policy choices.
