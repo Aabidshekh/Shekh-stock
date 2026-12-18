@@ -18,7 +18,7 @@ This automated baseline does not replace the real-PC checks below.
 
 - Browser smoke run #392 (run ID `50332439244`) passed all steps, including Chromium page checks, normalized Stock Out FIFO/manual/mobile IMEI, good/damaged Customer Return, barcode workflows, Dashboard date filters, SQLite hydration and screenshot artifact upload. Artifact ID: `17242666568`.
 - GitHub Actions now use Node 24-compatible v7 action majors. The app/test/build runtime remains Node 22. Browser run #392 logs contain no Node 20 action-runtime or Node deprecation warnings.
-- Windows run #1579 (run ID `50332176931`) passed the full application test step and isolated encrypted SQLite/WAL/wrong-key/backup suite. Its previous-version installer build and current installer/Windows smoke checks are still in progress; do not mark the Windows CI release gate complete until that run succeeds.
+- Windows run #1579 (run ID `50332176931`) passed the full application test step and isolated encrypted SQLite/WAL/wrong-key/backup suite. Its previous-version installer build has passed; current installer build and Windows upgrade/reinstall/first-run/native-module/DPAPI checks are still in progress. Do not mark the Windows CI release gate complete until the entire run succeeds.
 - Installer signing remains blocked until a trusted certificate is supplied; see `docs/RELEASE-SIGNING.md`.
 
 ## Acceptance checklist
