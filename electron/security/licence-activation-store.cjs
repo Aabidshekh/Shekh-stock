@@ -206,9 +206,14 @@ function createLicenceActivationStore({
   }
 
   async function verifyStoredActivation() {
-    const record = await readJsonRecord(
-      activationFilePath, MAX_ACTIVATION_RECORD_BYTES, "Licence activation record"
-    );
+    let record;
+    try {
+      record = await readJsonRecord(
+        activationFilePath, MAX_ACTIVATION_RECORD_BYTES, "Licence activation record"
+      );
+    } catch {
+      return safeStatus("invalid-file", null, "activation-record-unreadable");
+    }
     if (!record) return safeStatus("not-installed");
     const keys = Object.keys(record).sort();
     if (keys.length !== 2 || keys[0] !== "envelope" || keys[1] !== "version" ||
@@ -226,6 +231,9 @@ function createLicenceActivationStore({
     } catch (error) {
       if (error.code === "LICENCE_STORAGE_UNAVAILABLE") {
         return safeStatus("storage-unavailable", null, "windows-protection-unavailable");
+      }
+      if (/identity is missing while an activation record exists/i.test(String(error.message))) {
+        return safeStatus("rehost-required", null, "installation-identity-missing");
       }
       if (/identity|decrypt|protected|corrupt|unsupported format/i.test(String(error.message))) {
         return safeStatus("storage-corrupt", null, "installation-identity-unavailable");
@@ -251,15 +259,25 @@ function createLicenceActivationStore({
     } finally {
       secret.fill(0);
     }
-    // Verification happens before writing. A bad replacement never overwrites
-    // the last valid activation record.
+    // Verification happens before writing. Preserve the previous activation so
+    // a failed read-back verification cannot strand a previously valid licence.
+    const previous = await readJsonRecord(
+      activationFilePath, MAX_ACTIVATION_RECORD_BYTES, "Licence activation record"
+    );
     await writeJsonAtomically(activationFilePath, {
       version: RECORD_VERSION,
       envelope: serializedEnvelope
     }, MAX_ACTIVATION_RECORD_BYTES, "Licence activation record");
     const persisted = await verifyStoredActivation();
     if (persisted.state !== "valid") {
-      throw new Error("Saved licence activation could not be re-verified (" + persisted.state + ").");
+      if (previous) {
+        await writeJsonAtomically(
+          activationFilePath, previous, MAX_ACTIVATION_RECORD_BYTES, "Previous licence activation"
+        );
+      } else {
+        try { await fileSystem.unlink(activationFilePath); } catch {}
+      }
+      throw new Error("Saved licence activation could not be re-verified (" + persisted.state + "). Previous activation was preserved.");
     }
     return safeStatus("valid", summary);
   }
