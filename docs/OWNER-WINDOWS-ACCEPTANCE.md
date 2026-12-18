@@ -6,7 +6,7 @@
 
 ## CI baseline already passed
 
-Windows workflow run #1578 on code commit `af6af42544a53bf9ba66a970d4a24437309f4271` passed:
+Windows workflow run #1579 (run ID `50332176931`) on branch `desktop-foundation` completed successfully:
 - 335/335 application tests.
 - 29/29 isolated encryption tests.
 - Dependency audit: 0 known vulnerabilities.
@@ -16,9 +16,9 @@ This automated baseline does not replace the real-PC checks below.
 
 ## Supplemental verification — 18 December 2026
 
-- Browser smoke run #392 (run ID `50332439244`) passed all steps, including Chromium page checks, normalized Stock Out FIFO/manual/mobile IMEI, good/damaged Customer Return, barcode workflows, Dashboard date filters, SQLite hydration and screenshot artifact upload. Artifact ID: `17242666568`.
-- GitHub Actions now use Node 24-compatible v7 action majors. The app/test/build runtime remains Node 22. Browser run #392 logs contain no Node 20 action-runtime or Node deprecation warnings.
-- Windows run #1579 (run ID `50332176931`) passed the full application test step and isolated encrypted SQLite/WAL/wrong-key/backup suite. Its previous-version installer build has passed; current installer build and Windows upgrade/reinstall/first-run/native-module/DPAPI checks are still in progress. Do not mark the Windows CI release gate complete until the entire run succeeds.
+- Browser smoke run #392 (run ID `50332439244`) passed all business-flow checks and uploaded artifact `17242666568`.
+- Fresh visual audit run #393 (run ID `50336319569`) passed on commit `9d513e5b44bf543f5d9209dcc18c4af51be2a6f1`; artifact `17244077843` contains 20 screenshots, with navigation exercised across 23 sections. The screenshot harness now uses real sidebar clicks so each captured page highlights its matching navigation item.
+- GitHub Actions use Node 24-compatible v7 action majors. The app/test/build runtime remains Node 22. Browser run #392 logs contain no Node 20 action-runtime or Node deprecation warnings.
 - Installer signing remains blocked until a trusted certificate is supplied; see `docs/RELEASE-SIGNING.md`.
 
 ## Acceptance checklist
@@ -76,3 +76,10 @@ Never share passwords, recovery codes, device credentials, database keys, custom
 - Installer artifact ID: `17242961517`; dependency lockfile artifact ID: `17243680451`.
 - Workflow uses v7 GitHub Actions. No Node 20 action-runtime or `punycode`/`url.parse` warning appeared; npm does emit a separate upstream deprecation notice for `boolean@3.2.0`. Security audit reports zero vulnerabilities.
 - This completes the **automated Windows CI gate only**. W01–W12 below still require physical owner-PC, second-drive, replacement-profile, shop/LAN, GST and barcode hardware acceptance. Installer remains unsigned pending a trusted certificate.
+
+
+## Fresh visual audit record — 18 December 2026
+
+- Browser run #393 (`50336319569`) passed; artifact `17244077843` contains 20 manually reviewed page screenshots. Navigation was checked across 23 sections and no browser runtime errors were reported.
+- Screenshot capture now clicks the actual sidebar item before taking each screenshot, preventing stale active-navigation highlights. Dashboard was reviewed and left unchanged.
+- This remains a browser/sample-data visual audit; it does not count as physical owner-PC acceptance W01–W12.
