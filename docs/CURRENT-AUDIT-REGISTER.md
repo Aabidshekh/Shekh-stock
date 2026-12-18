@@ -194,3 +194,13 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Commits: service b1f377d6a5109d3c0c57289324a1c27e05470357; regression test e2b55c3f2d1adbab2a82fb253a21dc74e54e332a.
 - Exact damage-cost work remains pending Windows CI verification; run 50348102617 targets the previous fixture commit b7ea7b623d1e9a9e822363ff758b9144051e1e0f. Latest duplicate-return test commit has its own CI run expected; verify its status before marking either change fully tested.
 - Main branch remains 5cc743afb1964fdd3efe341bc2e280465e3f3816 and was not modified. Continue on desktop-foundation only.
+
+
+### Schema v33 test-suite alignment — 18 December 2026
+
+- CI for the exact-damage-cost change exposed test-fixture and schema-version assumptions, not a production migration failure: several test fixtures lacked migration 033; schema replay test needed to remove the new column before simulating a v23 database; multiple tests still asserted schema version 32.
+- Updated supplier-ledger fixture to apply migration 033, updated taxable-revenue migration replay to drop total_cost_minor before resetting to v23 and expect schema v33, and updated backup/restore, catalog, pairing, encrypted-provider/startup, and security-inventory test expectations to v33.
+- Also added duplicate customer-return-line guard and regression test in prior commits: b1f377d6a5109d3c0c57289324a1c27e05470357 and e2b55c3f2d1adbab2a82fb253a21dc74e54e332a.
+- Follow-up test-alignment commits: supplier fixture 55297d774b02be9d9aca8f17db89e3a74e6ae101; migration replay 3dcfa3e696cb459f87ffa4258881b4e5e6b97c78; backup restore 6175993afc59af0afe2194f7b0ddeedc127afb0e; catalog e195cbd61c718d28669a76475a857b67c253bd7f; pairing d14bab8226cc4cf56ff33da4982c3d0e3d0792fc; encrypted provider eb7c161357930fdd57be8e60c642a47c96bf3330; encrypted startup 64918e63db3af0521011ce416c5495a0895cbed3; security inventory 0a76c640ea0908acae490b78588cc36fdf6f89f9.
+- New Windows CI runs are in progress for the sequential commits; latest currently visible run 50348940258 (SHA 64918e63db3af0521011ce416c5495a0895cbed3) is in progress. The latest security-inventory test update may have a newer run; verify the newest SHA/run before calling green.
+- Branch refs at checkpoint: desktop-foundation 0a76c640ea0908acae490b78588cc36fdf6f89f9; main 5cc743afb1964fdd3efe341bc2e280465e3f3816 (untouched). Dashboard remains unchanged.
