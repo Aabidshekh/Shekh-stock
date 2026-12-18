@@ -161,10 +161,12 @@ try {
   foreach ($path in @($encryptedDb,$keyFile,$recoveryRecord,$confirmation)) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "First-run setup did not create required security file: $path" }
   }
+  # Close the app before reading the database header; SQLite keeps the
+  # database file open while the owner session is active on Windows.
+  Stop-ShekhStock
   $header = [System.IO.File]::ReadAllBytes($encryptedDb)
   $plainHeader = [System.Text.Encoding]::ASCII.GetString($header,0,[Math]::Min(16,$header.Length))
   if ($plainHeader -eq "SQLite format 3") { throw "First-run database was unexpectedly created as plaintext SQLite." }
-  Stop-ShekhStock
 
   # Simulate loss of the Windows-protected key while retaining the encrypted
   # database and separately saved owner recovery code.
