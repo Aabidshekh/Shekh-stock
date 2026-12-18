@@ -333,7 +333,15 @@ jobs:
           if (saleLocationDiagnostic.chain.some(item => item.display === 'none' || item.visibility === 'hidden' || item.height === 0)) {
             throw new Error('SQLite Sale form is hidden in desktop mode: ' + JSON.stringify(saleLocationDiagnostic));
           }
-          await page.locator('#sqliteSaleLocation').selectOption('test-shop-1');
+          await page.locator('#sqliteSaleLocation').selectOption('test-shop-1', { timeout: 5000 });
+          const barcodeInputDiagnostic = await page.locator('#sqliteSaleBarcode').evaluate(node => {
+            const style = getComputedStyle(node), rect = node.getBoundingClientRect();
+            return { exists: !!node, type: node.type, disabled: node.disabled, readOnly: node.readOnly, display: style.display, visibility: style.visibility, opacity: style.opacity, width: Math.round(rect.width), height: Math.round(rect.height), parent: node.parentElement?.className };
+          });
+          console.log('SQLITE SALE BARCODE INPUT DIAGNOSTIC ' + JSON.stringify(barcodeInputDiagnostic));
+          if (barcodeInputDiagnostic.display === 'none' || barcodeInputDiagnostic.visibility === 'hidden' || barcodeInputDiagnostic.width === 0 || barcodeInputDiagnostic.height === 0 || barcodeInputDiagnostic.disabled || barcodeInputDiagnostic.readOnly) {
+            throw new Error('SQLite Sale barcode input is not usable: ' + JSON.stringify(barcodeInputDiagnostic));
+          }
           // Scanner-without-Enter regression: typing/filling the scanned code must auto-add after the short input debounce.
           await page.evaluate(() => { document.querySelector('#sqliteSaleEntryStatus').textContent = 'Waiting for barcode scan diagnostic'; });
           await page.locator('#sqliteSaleBarcode').fill('CI-BATCH-OLD-001');
