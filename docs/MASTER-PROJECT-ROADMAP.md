@@ -194,3 +194,12 @@ A module is fully complete for release only when implementation, automated regre
 Paste this in a new ChatGPT chat:
 
 > Shekh Stock project ko continue karo. Sabse pehle repository ke `docs/MASTER-PROJECT-ROADMAP.md` aur `docs/SESSION-HANDOFF.md` padho, current `desktop-foundation` branch HEAD aur latest relevant CI verify karo, phir roadmap ke **Next task** se kaam shuru karo. Completed modules dobara audit mat karna jab tak koi naya failure/discrepancy na ho. Har task ke baad roadmap aur handoff update karna. Main ko aur approved Dashboard design ko bina permission change mat karna. Main sirf OK bolunga to agla task continue karna.
+
+
+## Checkpoint — licence verifier test-fixture correction (19 December 2026)
+
+- Inspected failing Windows CI #1658 / run `50370079891`, job `155394378531`. Automated tests reported 355/356 passing; the only failure was in `tests/licence-verifier.test.cjs` line 96: the maxClientSeats=0 assertion did not provide the expected host binding, so verifier correctly rejected the host mismatch before reaching seat-limit validation.
+- Corrected both invalid-seat assertions (0 and 101 seats) to pass `expectedHostBinding: "host-binding-test-000001"`. Production verifier logic was not changed.
+- Test correction commit: `29b08079c02884fb597e9a0538c9c06eb53052ed`.
+- New Windows CI #1661 / run `50374090423` targets that exact commit and was in progress at the latest check. Job ID `155408333280`; tests/build/installer gates pending. Do not claim green until all required steps complete.
+- Next: poll run #1661. If green, proceed with deeper verifier review and add regression coverage for duplicate JSON keys / strict envelope parsing if needed. If failing, inspect only the failing step and fix the confirmed defect.
