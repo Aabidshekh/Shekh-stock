@@ -113,12 +113,15 @@ try {
       }
     } catch {}
   }
-  # The native dialog detail is one static-text value. Its recovery code is
-  # the final 43-character base64url token; the preceding literal "\\n\\n"
-  # separators are not word boundaries, so match the token at the end.
+  # Electron exposes the recovery code as the final token in the native dialog detail.
+  # Match the final token so the literal escaped newline separators do not interfere.
   foreach ($candidate in $visibleText) {
     $candidate = $candidate.Trim()
-    if ($candidate -match '([A-Za-z0-9_-]{43})
+    if ($candidate -match '([A-Za-z0-9_-]{43})$') {
+      $code = $Matches[1]
+      break
+    }
+  }
   if (-not $code) {
     $diagnostic = @(
       "Recovery dialog was found and its confirmation button was available, but UI Automation did not expose the recovery code text.",
