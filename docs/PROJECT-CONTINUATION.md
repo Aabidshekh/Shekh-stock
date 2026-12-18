@@ -26,7 +26,7 @@ Last updated: 2026-12-18
 - Repository: https://github.com/Aabidshekh/Shekh-stock
 - Working branch: `desktop-foundation`
 - Main branch: `main` — leave untouched without explicit approval.
-- Latest verified branch commit at this checkpoint update: `b93b3854526b515f6f37700069f749ff25016b0e` (`docs: update owner acceptance with latest CI verification`). The most recent application-code baseline remains the Windows CI-tested app commit recorded below; newer commits are workflow/documentation maintenance. `main` remains `b056b4bbe3698c52d307ffaa99c03b58cede0cdc` and was not modified. Current compare: `desktop-foundation` is diverged from `main` (1,998 commits ahead / 2 behind); do not merge or rebase without explicit approval.
+- Latest verified branch commit before this update: `fce098dfa495643e6e4c475b8905f6530f3aea88` (`docs: add permanent cross-chat project continuity protocol`). Current checkpoint update will advance the branch; re-check live HEAD after commit. The most recent application-code baseline remains the Windows CI-tested app commit recorded below; newer commits are workflow/documentation maintenance. `main` remains `b056b4bbe3698c52d307ffaa99c03b58cede0cdc` and was not modified. Current compare: `desktop-foundation` is diverged from `main` (1,998 commits ahead / 2 behind); do not merge or rebase without explicit approval.
 - Last known main SHA: `b056b4bbe3698c52d307ffaa99c03b58cede0cdc` (historical reference only; re-check live state).
 - Previous branch comparison showed substantial divergence (about 1,964 commits ahead / 2 behind at that time). Do not merge or rebase based on this stale count; re-check before any future integration discussion.
 
@@ -143,11 +143,11 @@ This section is the mandatory handoff procedure for every new chat. The chat tra
 |---|---|---|---|
 | P5-01 | First-run Recovery GUI test | DONE — VERIFIED | Windows workflow #1579, run ID `50332176931`, completed successfully; owner recovery-code confirmation, recovery file selection and key re-protection smoke passed. |
 | P5-02 | Final Windows installer CI verification | DONE — VERIFIED | Windows workflow #1579, run ID `50332176931`; 335/335 app tests, 29/29 isolated encryption tests, npm audit 0 vulnerabilities, installer upgrade/reinstall/uninstall, native module and DPAPI checks passed. Installer artifact ID `17242961517`; installer remains unsigned. |
-| P5-03 | Fresh all-pages visual audit | IN PROGRESS / NOT VERIFIED | Prior browser audit covered 20 screens and smoke #392 captured workflow evidence, but this does not prove a fresh visual review of every current page. Re-enumerate current routes/pages, capture current screenshots, inspect them, and record coverage/results. Preserve Dashboard design. |
-| P5-04 | Fix UI/interaction issues found by fresh visual audit | NOT STARTED | Create issue list from P5-03, fix each reproducible defect on `desktop-foundation`, add/regress tests, rerun browser smoke and Windows CI as appropriate. Do not alter approved Dashboard layout/theme. |
-| P5-05 | Verify public demo/testing link | NOT STARTED | Branch README explicitly says public URL is unverified. Verify Pages/deployment configuration and the exact public URL from live evidence. Local `demo.html` is sample-data-only and is not proof of a public deployment. If unavailable, report the exact blocker; do not invent or claim a working URL. |
+| P5-03 | Fresh all-pages visual audit | DONE — VERIFIED | Browser run #393 (`50336319569`) passed; artifact `17244077843` contains 20 screenshots manually reviewed; navigation checked across 23 sections; heading geometry within expected bounds; no browser runtime errors. Dashboard design unchanged. |
+| P5-04 | Fix UI/interaction issues found by fresh visual audit | DONE — VERIFIED | Fixed the screenshot harness so it clicks the actual sidebar button before each capture; commit `9d513e5b44bf543f5d9209dcc18c4af51be2a6f1`; browser run #393 passed and artifact `17244077843` confirms correct active navigation on captured pages. No confirmed product UI defect from this pass. |
+| P5-05 | Verify public demo/testing link | BLOCKED | GitHub repo metadata reports Pages enabled (`has_pages=true`), but no homepage URL or `gh-pages` branch is exposed; the candidate Pages URL and `/demo.html` could not be independently opened with available web access. Do not claim a working URL. Needs owner approval to configure a separate public sample-only demo, or direct live verification access. |
 
-**Gate:** P5-03, P5-04, and P5-05 must all reach `DONE — VERIFIED` before starting the next development phase. No exceptions by chat transition.
+**Gate:** P5-03 and P5-04 are verified complete. P5-05 remains blocked; do not start the next development phase until it is resolved. The current-release all-features audit may continue, and every finding must be tracked without losing the blocker.
 
 ### Other known open release gates — keep separate from the five tasks above
 
@@ -171,3 +171,12 @@ Resume P5-03: inspect the current `desktop-foundation` UI page/route inventory a
 - **Release gate:** state what is still blocking release or the next phase.
 
 If the full task inventory is uncertain, do not guess that the project is complete. Reconcile this checkpoint against the roadmap, acceptance checklist, audit/release docs, open CI failures, and current branch before declaring any phase complete.
+
+
+## 18 December 2026 — fresh visual audit and screenshot harness correction
+
+- Current branch before this update: `9d513e5b44bf543f5d9209dcc18c4af51be2a6f1` on `desktop-foundation`; live `main` remains `b056b4bbe3698c52d307ffaa99c03b58cede0cdc`.
+- Browser run #393 (`50336319569`) completed successfully on `desktop-foundation`; screenshot artifact `17244077843` contains 20 page captures. Browser workflow confirmed navigation across 23 sections, no runtime errors, and heading offsets from 98–126 px.
+- Manual visual review found the prior screenshots were misleading because the harness called `show()` directly and left a stale sidebar selection. The harness now clicks each real sidebar item before capture; the new artifact confirms the active navigation item matches the visible page. This was a test-capture issue, not a confirmed end-user navigation bug.
+- Dashboard was reviewed and left unchanged. Visual review is not a substitute for functional business-flow tests or owner hardware acceptance.
+- P5-05 remains blocked: GitHub reports Pages enabled but the public URL cannot be independently opened/verified with available access. No public URL is being represented as working.
