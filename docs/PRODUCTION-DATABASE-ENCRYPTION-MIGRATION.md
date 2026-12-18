@@ -1,3 +1,6 @@
+> **Status reconciliation — 18 December 2026**
+> This document's implementation description is current for the encrypted database and backup/restore path, with the corrections below. CI verification is recorded in `docs/OWNER-WINDOWS-ACCEPTANCE.md`; real-PC migration, recovery, backup and restore acceptance is still pending. LAN transport is also implemented, but remains disabled by default pending physical multi-PC acceptance.
+
 # Production Database Encryption
 
 **Status:** Production encryption and backup/restore integration are implemented on `desktop-foundation`; owner-PC acceptance and release are still pending. Do not treat this branch as an already-migrated user database.
@@ -25,7 +28,7 @@
 - `electron/security/encrypted-startup.cjs` handles format checks, DPAPI key loading/recovery, owner consent, recovery-code confirmation, encrypted pre-migration backup, and legacy conversion.
 - The active database filename is `shekh-stock.encrypted.sqlite`. A legacy `shekh-stock.sqlite` is preserved unchanged until the owner verifies the new database and backup; it is not automatically deleted.
 - `electron/database/database.cjs` now has an encrypted provider path. Production startup uses it; the ordinary provider remains for explicit legacy/test paths only.
-- Production backup and restore entry points are being switched to the encrypted provider and active key. Interrupted encrypted backup temporary files are cleaned on startup.
+- Production backup and restore entry points use the encrypted provider and active key. Interrupted encrypted backup temporary files are cleaned on startup.
 - Owner Settings now exposes recovery-code regeneration. The previous recovery code remains valid unless the owner confirms the replacement code.
 
 ## Migration procedure
@@ -74,6 +77,6 @@ The source file is not modified during conversion. No additional plaintext stagi
 - Compare stock quantities, IMEIs, sales, purchase/supplier ledgers, GST data and audit history against a real owner-approved test database before migrating production data.
 - Confirm the recovery code is stored separately and complete an off-device backup/recovery drill before enabling LAN host/client features.
 
-## Sequencing
+## Sequencing and current release status
 
-Finish and verify the encrypted production database and backup/restore lifecycle first. Only then resume central-host pairing, TLS, shop-client transport and multi-PC tests. LAN access remains disabled meanwhile.
+Production encryption, encrypted backup/restore, and the central-host pairing/TLS/shop-client transport are implemented on `desktop-foundation`. The LAN host remains disabled by default and must be enabled only by the owner for controlled acceptance. The remaining sequence is physical owner-PC recovery and backup drills, then two-PC LAN authorization/replay/restart acceptance, followed by scanner/printer and business-accounting reconciliation. Do not treat CI as a substitute for those real-hardware gates.
