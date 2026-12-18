@@ -259,3 +259,8 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 - Latest test commit: `ac9acc3595df1cb413c564d05d352ec029958c69`. Latest CI #1665 / run `50374692000` is queued for this exact SHA.
 - Duplicate-key parser production code: `0d832673e39a4675245eb48c11737c5c4a32dbd6`. Added tests cover duplicate envelope keys, duplicate claim keys, and escaped-equivalent key names.
 - Poll #1665 first and require full Windows CI success. Earlier runs #1662–#1664 are older SHAs and do not verify the latest test fix.
+
+
+## User direction — consolidated execution (19 December 2026)
+
+User asked to work across all remaining areas together and finish as much as possible in one coordinated effort. Use parallel work for independent audits/tests/docs/release checks, but preserve dependency order and avoid concurrent writes to the same files. Report only evidence-backed completion; physical acceptance, code signing, public-repository artifact cleanup, and owner-specific commercial licence policy remain external dependencies. Dashboard design and `main` must remain untouched.
