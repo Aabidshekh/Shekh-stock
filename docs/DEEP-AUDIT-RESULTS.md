@@ -154,3 +154,19 @@ Future Repairing Workspace and Android/iPhone apps remain separate phases after 
 ## 9. Audit conclusion
 
 No high-confidence critical exploit was confirmed in the reviewed paths. The architecture has meaningful controls and a strong automated test suite. The main current risks are **operational acceptance and recovery** (second-drive backup, recovery on another PC, physical LAN, hardware), **unsigned installer distribution**, and the residual risk of a compromised Windows account. Passing CI does not establish production readiness or prove the application is unhackable.
+
+
+## Windows CI closure — 18 December 2026
+
+Windows run #1579 (`50332176931`) completed successfully. All 18 primary workflow steps passed. The workflow log confirms:
+
+- Full application suite: **335 passed / 0 failed**.
+- Isolated encryption suite: **29 passed / 0 failed**.
+- Dependency audit: **0 known vulnerabilities**.
+- Previous-version install, in-place upgrade, same-version reinstall, native module checks, uninstall and user-data preservation passed.
+- Fresh first-run and owner recovery smoke passed, including simulated loss of the DPAPI-protected key, recovery-code flow and key re-protection.
+- Electron 45 encrypted SQLite native module, backup/restore and recovery passed; Windows DPAPI safeStorage round-trip passed.
+- Installer artifact `17242961517`; lockfile artifact `17243680451`.
+- GitHub Actions v7 action majors are in use. No Node 20 action-runtime or `punycode`/`url.parse` warnings appeared. npm emits an upstream deprecation notice for `boolean@3.2.0`; npm audit still reports zero vulnerabilities.
+
+This closes the automated Windows CI verification for this build only. It does not replace owner-PC W01–W12 acceptance, separate physical backup-drive/restore, replacement-PC recovery, actual multi-PC LAN, scanner/printer, GST/accounting approval or code signing. The installer is unsigned; do not claim production readiness or immunity from compromise.
