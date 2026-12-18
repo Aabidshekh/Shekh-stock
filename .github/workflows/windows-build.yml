@@ -101,12 +101,18 @@ jobs:
       - name: Test Windows first-run setup and owner recovery flow
         shell: pwsh
         run: |
-          $app = Join-Path $env:RUNNER_TEMP "shekh-stock-installer-smoke-installed\Shekh Stock.exe"
-          if (-not (Test-Path -LiteralPath $app -PathType Leaf)) {
-            $app = Get-ChildItem -LiteralPath "$env:LOCALAPPDATA\Programs" -Filter "Shekh Stock.exe" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
-          }
-          if (-not $app) { throw "Installed Shekh Stock executable was not found for first-run testing." }
+          $installer = Get-ChildItem -LiteralPath release -Filter "*.exe" -File | Select-Object -First 1
+          if (-not $installer) { throw "Windows installer executable was not produced." }
+          $firstRunInstall = Join-Path $env:RUNNER_TEMP "shekh-stock-first-run-install"
+          $install = Start-Process -FilePath $installer.FullName -ArgumentList @("/S", "/D=$firstRunInstall") -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Could not install Shekh Stock for first-run testing." }
+          $app = Join-Path $firstRunInstall "Shekh Stock.exe"
+          if (-not (Test-Path -LiteralPath $app -PathType Leaf)) { throw "Installed app executable is missing." }
           ./scripts/windows-first-run-recovery-smoke.ps1 -AppExecutable $app
+          $uninstaller = Join-Path $firstRunInstall "Uninstall Shekh Stock.exe"
+          if (Test-Path -LiteralPath $uninstaller -PathType Leaf) {
+            Start-Process -FilePath $uninstaller -ArgumentList @("/S") -Wait | Out-Null
+          }
 
       - name: Verify encrypted SQLite native module under Electron
         shell: pwsh
