@@ -1,0 +1,47 @@
+# Shekh Stock — release status reconciliation
+
+**Reviewed:** 18 December 2026  
+**Target branch:** `desktop-foundation`  
+**Reviewed branch head:** `af6af42544a53bf9ba66a970d4a24437309f4271`  
+**Main branch observed:** `b056b4bbe3698c52d307ffaa99c03b58cede0cdc` (unchanged by this review)
+
+## Current verification
+
+- Windows workflow run **#1578** completed successfully on the reviewed branch head.
+- The workflow's automated-test step, isolated encrypted-SQLite/WAL/wrong-key/backup checks, previous-version installer build, current Windows installer build, upgrade/reinstall/uninstall smoke checks, first-run/owner-recovery checks, Electron native encrypted-SQLite check, Windows DPAPI safeStorage check, and installer upload all completed successfully.
+- Do not infer an exact application-test count from run #1578; the workflow job summary does not expose the test totals. The roadmap's **327/327 application tests and 29/29 isolated encryption tests** refer to earlier run #1539 on commit `3d9785e`, not the reviewed #1578 head.
+- Run #1577 immediately before #1578 failed; #1578 is the later successful run.
+- The latest installer is an unsigned CI artifact. CI success is not real-PC acceptance or a live penetration test.
+
+## Source-code status confirmed in this review
+
+- `electron/main.cjs` imports and starts the encrypted database path, encrypted startup/recovery, encrypted backup/restore, and LAN host/client services.
+- `electron/database/database.cjs` uses `better-sqlite3-multiple-ciphers`, configures the cipher/key before database reads, and has schema version **32**.
+- `electron/security/encrypted-startup.cjs` contains plaintext-source inspection, recovery-code setup/recovery, and migration receipt verification.
+- `electron/security/plaintext-migration.cjs` contains logical database-copy and content-verification routines.
+- `electron/host/` is wired from the Electron main process. LAN use remains subject to real private-network multi-PC acceptance; it must not be described as production-ready solely because CI passes.
+- The renderer-to-main architecture remains renderer -> explicit preload API -> trusted main-process IPC -> services -> SQLite. Do not treat browser compatibility/local-storage paths as the installed Windows database source of truth.
+
+## Documentation conflicts found
+
+The following documents are older than the current implementation and must be reconciled before release:
+
+1. `docs/ARCHITECTURE.md` is dated 7 December and reports schema v28, older test/build IDs, plaintext-era security claims, and CSP `unsafe-inline` as current. These statements conflict with later source and the 18 December roadmap.
+2. `docs/MODULE-INTEGRATION-AUDIT.md` is dated 11 December. It says production encryption is not integrated and multi-shop host transport is not implemented, while current source and `docs/ROADMAP.md` describe both as integrated (with physical acceptance still pending).
+3. `docs/SECURITY-AUDIT.md` is dated 10 December. Its conclusion that production DB/backups remain plaintext is superseded by the production encryption integration. Its source-review findings should be retained only where still verified; it must not be used as the current security posture.
+4. `docs/PRODUCTION-DATABASE-ENCRYPTION-MIGRATION.md` correctly states production encryption is implemented in its opening status and current-implementation sections, but later paragraphs still use transitional wording such as “being switched” and its sequencing section says to finish encryption before resuming LAN work. Those passages are stale.
+5. `docs/CENTRAL-HOST-COMMAND-BOUNDARY.md` is broadly consistent with the current architecture: host/client implementation is wired, disabled by default, and not approved for live use until physical acceptance.
+
+## Remaining release gates (not solved by CI)
+
+- Install and launch the latest packaged installer on the owner's real Windows PC; verify first-run and offline restart persistence.
+- Confirm recovery code is stored separately; test actual recovery on the owner's Windows account.
+- Select a second HDD/external drive for backups and verify backup, restore, and replacement-PC recovery using a disposable copy first.
+- Validate stock, IMEIs, invoices, GST, supplier ledger, damage and audit history against owner-approved test data before production migration.
+- Test two or more physical shop PCs on a private LAN, including concurrent writes, host interruption/restart, revoked devices, wrong-shop staff, and uncertain network retries.
+- Test the actual barcode scanner, direct printer path, and both agreed label sizes.
+- Installer code signing remains outstanding.
+
+## Scope and next audit work
+
+This is a status reconciliation and targeted source inspection, not a line-by-line audit of every file and not a live penetration test. Next review the complete database encryption/restore lifecycle, permission checks at service boundaries, transaction idempotency and accounting reconciliation, LAN request authorization/replay behavior, renderer CSP/HTML sinks, and the physical acceptance test plan. Preserve the approved Dashboard design and do not merge into `main` without explicit owner approval.
