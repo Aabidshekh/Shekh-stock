@@ -393,12 +393,13 @@ function createCommerceService(db, auth) {
     if(!p||!Number.isSafeInteger(input.quantity)||input.quantity<=0) throw new Error("Invalid damaged product or quantity.");
     const current=balance.get(p.id,locationId)?.quantity||0;
     if(current<input.quantity) throw new Error("Insufficient stock to record this damage.");
-    let unitCost=0;
+    let unitCost=0,totalCost=0;
     if(p.product_type==="mobile"){
       if(input.quantity!==1||!input.deviceId) throw new Error("Damaged mobile phones must be selected by IMEI.");
       const device=db.prepare("SELECT * FROM devices WHERE id=? AND product_id=? AND location_id=? AND status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id)").get(input.deviceId,p.id,locationId);
       if(!device) throw new Error("Selected IMEI is not available at this location.");
       unitCost=device.purchase_price_minor;
+      totalCost=unitCost*input.quantity;
       db.prepare("UPDATE devices SET status='damaged',location_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(device.id);
       if(device.batch_id) db.prepare("UPDATE batches SET quantity_remaining=MAX(0,quantity_remaining-1) WHERE id=?").run(device.batch_id);
     } else {
@@ -406,12 +407,13 @@ function createCommerceService(db, auth) {
       const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(p.id,locationId);
       for(const batch of batches){if(remaining<=0)break;const take=Math.min(remaining,batch.quantity_remaining);db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(take,batch.id);cost+=take*batch.unit_cost_minor;if(!Number.isSafeInteger(cost))throw new Error("Damage cost total exceeds the supported money limit.");remaining-=take;}
       if(remaining>0) throw new Error("Stock batches are missing. Reconcile opening stock before recording damage.");
+      totalCost=cost;
       unitCost=Math.round(cost/input.quantity);
     }
     setBalance.run(p.id,locationId,current-input.quantity);
     const damageId=randomUUID(),damageNumber="DMG-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
     db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,total_cost_minor,reason,created_by) VALUES (?,?,?,?,?,?,?,?,?,?)")
-      .run(damageId,damageNumber,locationId,p.id,input.deviceId||null,input.quantity,unitCost,unitCost*input.quantity,String(input.reason||""),user.id);
+      .run(damageId,damageNumber,locationId,p.id,input.deviceId||null,input.quantity,unitCost,totalCost,String(input.reason||""),user.id);
     movement.run(randomUUID(),p.id,locationId,null,input.quantity,"damage","damage",damageId,user.id,String(input.reason||"Damaged stock"));
     audit.run(randomUUID(),user.id,"stock_damaged","damage",damageId,JSON.stringify({productId:p.id,quantity:input.quantity,unitCostMinor:unitCost}));
     return {damageId,damageNumber,quantity:input.quantity};
