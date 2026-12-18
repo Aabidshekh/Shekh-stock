@@ -340,3 +340,13 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - No production signing key, real customer licence, activation persistence/UI, host-binding enforcement or commercial seat enforcement has been added.
 - Physical acceptance W01–W12 remains NOT TESTED; installer remains unsigned; repository remains public; old installer artifact cleanup and owner licence-policy decisions remain pending.
 - Next: poll #1672 job `155431525196`; if checkout succeeds, require the fixture step and all applicable Windows gates to pass. If checkout fails only from GitHub network, retry without weakening gates. Then continue Phase 9 integration design only where no owner commercial-policy decision is required.
+
+
+## Checkpoint — signed licence fixture test passed (19 December 2026)
+
+- CI #1672 / run `50378544713`, retry job `155431525196`: checkout and automated tests passed; the dedicated `Verify signed offline licence fixture round-trip` step completed **success**.
+- The signed fixture test exercises ephemeral Ed25519 key generation, signed licence serialization to a temporary directory, read-back verification through the production verifier, and confirmation that the private key is not persisted.
+- At this checkpoint, the previous-version installer build was in progress. Current Windows installer, upgrade/reinstall/uninstall, first-run recovery, Electron native SQLite and DPAPI safeStorage checks were still pending. Do not mark the entire workflow green yet.
+- Phase 9 signed-fixture test itself is now **DONE + targeted step PASS**; full Windows workflow verification remains pending.
+- No production signing key or real licence was created. Production activation, persistence/UI, host binding enforcement and commercial seat enforcement remain unimplemented pending owner policy.
+- Next: poll #1672 to completion. If all applicable Windows gates pass, update Phase 9 status and move to a safe integration-boundary design/review that does not assume unconfirmed commercial terms.
