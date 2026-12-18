@@ -17,7 +17,7 @@
 - All development, fixes, tests, and documentation changes stay on `desktop-foundation`.
 - Do not change or merge into `main` until the desktop release is complete and the owner explicitly approves.
 - Preserve the approved dashboard theme and layout. Do not redesign working screens without an explicit request.
-- Windows desktop and offline SQLite are the current release target. Central server and Android are later phases.
+- Windows desktop with encrypted SQLite is the current release target; the optional private-LAN host/client software is implemented and awaits real multi-PC acceptance. Android is a later phase.
 - Preserve customer business data. Imports must preview counts/totals, validate mappings and references, create a safety backup, be repeatable, and never silently overwrite data. The old browser app's sample/testing records are not production data and do not need to be restored into this desktop app. Keep any one-off compatibility migration separate from the general-purpose importer.
 - Enforce permissions and stock ownership in backend services, not only by hiding UI.
 - Staff must see only their assigned shop and must not see purchase cost or owner profit data.
@@ -164,7 +164,7 @@
 - [x] One-time pairing codes expire, are single-use, and create revocable device credentials. Device credentials are protected with Windows DPAPI/safeStorage.
 - [x] Every client command is allowlisted, authenticated against the paired device and central staff session, forced to the paired shop, and protected by persistent replay receipts.
 - [x] Staff clients cannot access owner administration, purchase intake/cost, database files, backups, imports or host settings.
-- [x] Safe default while the host is unreachable: clients fail closed and do not create a second local business ledger. Pending request identifiers support safe retries; they are not an offline sales queue.
+- [x] Safe default while the host is unreachable: clients fail closed and do not create a second local business ledger. Pending request identifiers prevent duplicate re-submission after an ambiguous network timeout; if a response is lost after the host commits, staff must inspect host history before manually creating a new transaction. This is not an offline sales queue.
 - [ ] Real-PC acceptance: pair three shop PCs, test simultaneous sales/transfers, host restart, network loss/retry, device revocation, Windows Firewall behavior and recovery to replacement hardware.
 - Do not install independent business databases at each shop and assume they share stock. One host must remain available for shared multi-shop operations.
 
