@@ -33,6 +33,7 @@ test("automatic backup creates one daily snapshot and prunes old snapshots", asy
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-"));
   let day = "2026-12-01";
   const calls = [];
+  const fileSystem = { ...fs, async open(filePath, flags, ...args) { if (filePath === directory && flags === "r") return { async sync() {}, async close() {} }; return fs.open(filePath, flags, ...args); } };
   const database = { backup: async target => { calls.push(target); await fs.writeFile(target, "sqlite-backup"); } };
   try {
     for (const date of ["2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28"]) {
@@ -43,6 +44,7 @@ test("automatic backup creates one daily snapshot and prunes old snapshots", asy
       database,
       backupDirectory: directory,
       retentionDays: 3,
+      fileSystem,
       verifyBackup: async () => true,
       clock: () => new Date(day + "T12:00:00.000Z")
     });
@@ -233,6 +235,7 @@ test("automatic backup destination and retention can be changed safely", async (
 test("changing retention prunes old snapshots even when today's backup already exists", async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-retention-"));
   const calls = [];
+  const fileSystem = { ...fs, async open(filePath, flags, ...args) { if (filePath === directory && flags === "r") return { async sync() {}, async close() {} }; return fs.open(filePath, flags, ...args); } };
   for (const date of ["2026-11-24","2026-11-25","2026-11-26","2026-11-27"]) {
     await fs.writeFile(path.join(directory, `automatic-${date}.sqlite`), "valid");
   }
@@ -241,6 +244,7 @@ test("changing retention prunes old snapshots even when today's backup already e
     database: { backup: async target => { calls.push(target); await fs.writeFile(target, "valid"); } },
     backupDirectory: directory,
     retentionDays: 30,
+    fileSystem,
     verifyBackup: async target => (await fs.readFile(target, "utf8")) === "valid",
     clock: () => new Date("2026-12-08T10:00:00.000Z")
   });
@@ -338,6 +342,7 @@ test("automatic backup quarantines legacy plaintext snapshots instead of silentl
       database,
       backupDirectory:directory,
       retentionDays:3,
+      fileSystem: { ...fs, async open(filePath, flags, ...args) { if (filePath === directory && flags === "r") return { async sync() {}, async close() {} }; return fs.open(filePath, flags, ...args); } },
       verifyBackup:async filePath=>filePath!==legacyPath,
       clock:()=>new Date("2026-12-01T12:00:00.000Z")
     });
