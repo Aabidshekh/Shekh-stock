@@ -415,3 +415,14 @@ After every meaningful milestone, update both files with the branch/commit, chan
 - Do not mark Accounting audit complete: mixed cross-ledger reconciliation and renderer/IPC payload mapping remain to be reviewed; physical shop GST/accounting acceptance remains owner work.
 - **Next exact action:** continue purchase/sale/customer return/supplier return/damage/replacement/transfer cross-ledger invariants, then inspect corresponding renderer and IPC mappings. Fix only reproducible defects; run focused tests and full Windows CI for code changes.
 - Release blockers still open: GitHub repo currently public (owner must make it private or explicitly authorize a visibility change; none made); lifetime licensing/activation and private demo delivery; Authenticode signing; real owner Windows/LAN/backup/barcode acceptance W01–W12. Android, Repairing Workspace and iPhone remain future phase. Preserve approved Dashboard and never touch main without explicit approval.
+
+
+## Current work — damage duplicate-submit protection (18 December 2026)
+
+- Found a confirmed double-submit risk in normalized damage write-off: UI awaited product loading before disabling the button and backend lacked idempotency.
+- Fixed backend in 28c3b679ad5dccf044e356f74be1fd68901c9703: stable request key + fingerprint stored in existing damage_records legacy metadata; identical retries replay original record; changed payload with same key is rejected; unique partial index protects duplicate inserts. No migration required.
+- Fixed renderer in 40b18f4b2fbc5bfb376ac78ad75b30a68ba817b3: synchronous in-flight guard before first await, immediate button disable, stable retry key and key invalidation when form values change.
+- Added regression coverage: 1387a471062647f32651154429d55b0c39ed7801 (backend replay/stock invariant) and caa5fb0532598eca9b1a2a212a8a4ef178bfbe6a (UI lock/idempotency contract).
+- CI verification pending: Windows #1611 / 50354371391 (backend), Windows #1612 / 50354383707 (renderer), browser #399 / 50354383667 (renderer), Windows #1613 / 50354419960 (latest regression test). All were in progress at last check; re-check latest SHA and browser smoke before closing.
+- Next: inspect these workflow results, fix any reproducible failures, then continue the broader purchase/sale/return/damage/replacement/transfer ledger reconciliation and renderer/IPC review.
+- Keep main untouched and Dashboard unchanged. Public repository visibility, commercial licensing/private delivery, Authenticode signing and owner physical acceptance W01–W12 remain release blockers.
