@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "policy": "Focused tests run for clearly isolated changes. Database, security, IPC, backup/restore, application startup, package, and unknown changes fall back to the full suite. Release checkpoints always run the full suite.",
+  "policy": "Focused tests run only for clearly isolated low-risk changes. Database, security, backup/restore, IPC, startup, stock, financial, import, LAN-host and dependency changes, plus unknown files, fall back to the full suite. Release checkpoints always run the full suite.",
   "fullRunOn": [
     "electron/database/**",
     "electron/security/**",
