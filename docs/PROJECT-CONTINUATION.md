@@ -26,7 +26,7 @@ Last updated: 2026-12-18
 - Repository: https://github.com/Aabidshekh/Shekh-stock
 - Working branch: `desktop-foundation`
 - Main branch: `main` — leave untouched without explicit approval.
-- Latest verified branch commit at this checkpoint update: `b9951515feae99975cff8a627aa1c862ea4e9ebc` (`docs: record final browser and CI runtime verification status`). The most recent application-code baseline remains the Windows CI-tested app commit recorded below; newer commits in this checkpoint are workflow/documentation maintenance. Re-check the live branch HEAD before proceeding.
+- Latest verified branch commit at this checkpoint update: `b93b3854526b515f6f37700069f749ff25016b0e` (`docs: update owner acceptance with latest CI verification`). The most recent application-code baseline remains the Windows CI-tested app commit recorded below; newer commits are workflow/documentation maintenance. `main` remains `b056b4bbe3698c52d307ffaa99c03b58cede0cdc` and was not modified. Current compare: `desktop-foundation` is diverged from `main` (1,998 commits ahead / 2 behind); do not merge or rebase without explicit approval.
 - Last known main SHA: `b056b4bbe3698c52d307ffaa99c03b58cede0cdc` (historical reference only; re-check live state).
 - Previous branch comparison showed substantial divergence (about 1,964 commits ahead / 2 behind at that time). Do not merge or rebase based on this stale count; re-check before any future integration discussion.
 
@@ -62,14 +62,14 @@ Known release caveats:
   - `docs/PROJECT-CONTINUATION.md` — durable cross-chat handoff checkpoint.
 - Encryption/DPAPI database protection, recovery handling, encrypted backups, staged restore, owner/staff role enforcement, shop scoping, transactional inventory/sales flows, and LAN command restrictions are implemented in the reviewed code paths. Physical acceptance remains pending.
 - Acceptance checklist W01–W12 is in `docs/OWNER-WINDOWS-ACCEPTANCE.md`.
-- Historical Architecture, Module Integration, Security Audit and Production Encryption Migration docs now carry current-status notices; old claims are explicitly marked historical/superseded.
+- Historical Architecture, Module Integration, Security Audit and Production Encryption Migration docs now carry current-status notices; old claims are explicitly marked historical/superseded. `docs/RELEASE-STATUS-RECONCILIATION.md`, `docs/DEEP-AUDIT-RESULTS.md`, and `docs/ROADMAP.md` were refreshed with the current browser/action-runtime status; `docs/OWNER-WINDOWS-ACCEPTANCE.md` records #392 and the in-progress #1579 gate.
 - Business-flow test coverage reviewed: `tests/security-inventory.test.cjs` has real SQLite service tests for purchase/batches, FIFO/manual sale, returns, damage, replacement, stock-out, supplier returns, profit and location valuation; `tests/ipc-contract.test.cjs` checks trusted Stock Out/Return IPC adapters; `tests/supplier-ledger.test.cjs` covers supplier/GST arithmetic.
 - Existing browser smoke workflow covers normalized Stock Out with FIFO/manual batch/exact mobile IMEI and Customer Return with good/damaged condition through a mocked desktop bridge; actual SQLite transaction behavior is covered separately by Node integration tests.
 - Experimental duplicate UI assertions were removed after discovering the existing browser workflow already covered these flows. Final restored-workflow run #390 (run ID `50331702309`) passed every step.
 
 ## Next exact work
 
-1. Verify the remaining Windows run #1579 (`50332176931`) steps after the Node 24-compatible Actions upgrade. Browser run #392 (`50332439244`) has passed every step with no runtime/deprecation warnings; app runtime remains Node 22. Fix only confirmed Windows failures.
+1. Verify Windows run #1579 (`50332176931`) through previous-version/current installer, upgrade/reinstall/uninstall, first-run/recovery, native SQLite and DPAPI checks. Its full app test and isolated encryption suites already passed. Browser run #392 (`50332439244`) passed with no runtime/deprecation warnings; app runtime remains Node 22.
 2. If #1579 passes, refresh the owner acceptance record with the new installer artifact ID and run evidence. Keep the installer labelled unsigned until the owner supplies a trusted code-signing certificate and signature verification passes.
 3. Review any remaining `punycode` / `url.parse` warnings in #1579/#391. Do not change transitive dependencies merely to silence warnings unless the exact dependency path and safe fix are established.
 4. Software-side targeted audits and current browser UI smoke coverage are complete for the reviewed paths. Remaining W01–W12 checks require owner hardware/actions: install, backup to a second physical disk, restore/recovery, multi-PC LAN, scanner/printer, shop permissions and GST/accounting acceptance.
