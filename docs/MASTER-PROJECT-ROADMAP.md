@@ -174,7 +174,7 @@ A module is fully complete for release only when implementation, automated regre
 ## Current verified checkpoints
 
 - Latest recorded successful Windows workflow mitigation: CI #1657 / run `50368237286`, commit `5e82c6577b87020b3a763576842fd9bc28b66264`. All 37 steps passed; installer artifact upload was skipped because repository visibility was public.
-- Latest licensing verifier CI recorded in the current session: run `50370079891`, commit `cd69383093ac9f31a18e1733dec1b2d158ebd9f1`; automated test step failed, so verifier remains unverified. Inspect its logs first.
+- Previous licensing verifier CI run `50370079891` failed only due to a test fixture omission (355/356 passed). Corrected test commit is `29b08079c02884fb597e9a0538c9c06eb53052ed`; latest run #1661 / `50374090423` is currently testing this fix. Verifier remains unverified until full Windows CI is green.
 - `main` last recorded SHA: `5cc743afb1964fdd3efe341bc2e280465e3f3816`; do not change it.
 - Physical acceptance W01–W12: all NOT TESTED.
 - Installer signing: NOT CONFIGURED / unsigned.
