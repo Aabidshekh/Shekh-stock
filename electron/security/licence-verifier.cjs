@@ -45,6 +45,91 @@ function canonicalize(value, depth = 0) {
   ).join(",") + "}";
 }
 
+function rejectDuplicateJsonKeys(source) {
+  let cursor = 0;
+
+  function skipWhitespace() {
+    while (/\s/.test(source[cursor] || "")) cursor += 1;
+  }
+
+  function parseString() {
+    const start = cursor;
+    cursor += 1;
+    while (cursor < source.length) {
+      const char = source[cursor];
+      if (char === "\\") {
+        cursor += 2;
+      } else if (char === '"') {
+        cursor += 1;
+        return JSON.parse(source.slice(start, cursor));
+      } else {
+        cursor += 1;
+      }
+    }
+    throw new Error("Licence JSON contains an unterminated string.");
+  }
+
+  function parseValue(depth) {
+    if (depth > 24) throw new Error("Licence JSON is nested too deeply.");
+    skipWhitespace();
+    const char = source[cursor];
+
+    if (char === "{") {
+      cursor += 1;
+      skipWhitespace();
+      const keys = new Set();
+      if (source[cursor] === "}") {
+        cursor += 1;
+        return;
+      }
+      while (cursor < source.length) {
+        skipWhitespace();
+        const key = parseString();
+        if (keys.has(key)) throw new Error("Licence JSON contains duplicate object keys.");
+        keys.add(key);
+        skipWhitespace();
+        cursor += 1;
+        parseValue(depth + 1);
+        skipWhitespace();
+        if (source[cursor] === "}") {
+          cursor += 1;
+          return;
+        }
+        cursor += 1;
+      }
+      return;
+    }
+
+    if (char === "[") {
+      cursor += 1;
+      skipWhitespace();
+      if (source[cursor] === "]") {
+        cursor += 1;
+        return;
+      }
+      while (cursor < source.length) {
+        parseValue(depth + 1);
+        skipWhitespace();
+        if (source[cursor] === "]") {
+          cursor += 1;
+          return;
+        }
+        cursor += 1;
+      }
+      return;
+    }
+
+    if (char === '"') {
+      parseString();
+      return;
+    }
+
+    while (cursor < source.length && !/[\s,\]}]/.test(source[cursor])) cursor += 1;
+  }
+
+  parseValue(0);
+}
+
 function validateClaims(claims, { now, expectedHostBinding }) {
   if (!claims || typeof claims !== "object" || Array.isArray(claims) ||
       (Object.getPrototypeOf(claims) !== Object.prototype && Object.getPrototypeOf(claims) !== null)) {
@@ -120,6 +205,7 @@ function createLicenceVerifier({ publicKeyPem, now = () => Date.now() } = {}) {
     }
     let envelope;
     try { envelope = JSON.parse(serializedEnvelope); }
+    rejectDuplicateJsonKeys(serializedEnvelope);
     catch { throw new Error("Licence file is not valid JSON."); }
     if (!envelope || typeof envelope !== "object" || Array.isArray(envelope) ||
         Object.keys(envelope).length !== 2 ||
