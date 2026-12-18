@@ -300,3 +300,12 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - CI #1667 / run `50376707799`, retry job `155419834661`: tests passed (29/29 licence/encryption prototype tests), but previous-version installer build failed on `ECONNREFUSED 140.82.114.4:443` while electron-builder tried to reach GitHub. Logs confirm this is hosted-runner network connectivity, not a test or product-code failure. A further retry was started; poll its new job before treating this run as resolved.
 - No code fix is indicated by the #1667 failure. Keep retrying only the failed network-dependent job; do not weaken or skip the installer validation gate.
 - Next exact action: poll the new #1667 retry and final status of #1669. If #1667 fails again for network reasons, retain the evidence and avoid endless retries; #1668/#1670 already provide green full Windows coverage for the same verifier revisions. Then proceed with the signed test-fixture workflow and continue updating this roadmap/handoff.
+
+
+## CI finalization — #1669 complete; #1667 network retry active (19 December 2026)
+
+- CI #1669 / run `50377212153`, job `155419316809`: **PASS**. All 37 steps completed; all applicable tests, encrypted SQLite/WAL/wrong-key/backup checks, previous/current installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite, Windows DPAPI safeStorage and lockfile review artifact upload passed. Installer upload was skipped because repository is public.
+- CI #1668 / run `50376734637` and #1670 / run `50377232138`: both **PASS** on their respective verifier/test revisions, with full applicable Windows gates green.
+- CI #1667 retry job `155419834661` failed only because previous-version packaging could not reach GitHub (`ECONNREFUSED 140.82.114.4:443`); tests passed. A further retry job `155423514904` is now active. This is an external runner network issue, not a product-code failure.
+- Security verifier revisions now have successful full Windows CI evidence from #1668/#1669/#1670. Continue only the pending network retry; do not alter code or weaken the packaging gate to address connectivity.
+- Next engineering task: make the signed test-fixture execution explicit and auditable in CI/docs, then continue independent verifier review. Production activation, persistence/UI, host binding and seat enforcement remain unimplemented pending owner policy.
