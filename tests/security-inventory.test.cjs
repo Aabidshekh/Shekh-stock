@@ -450,7 +450,7 @@ test("duplicate IMEI values are rejected by the database", () => {
   db.close();
 });
 
-test("database migrations reach version 32 and app data survives reopening", () => {
+test("database migrations reach version 33 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
   assert.equal(opened.schemaVersion,33);
@@ -632,7 +632,7 @@ test("renderer escapes imported identifiers before inserting them into HTML", ()
   assert.equal(renderer.includes("onclick=\"printInvoice('${savedSale.id}')\""),false);
 });
 
-test("schema version 5 upgrades to version 32 without losing existing locations or invoice fields", () => {
+test("schema version 5 upgrades to version 33 without losing existing locations or invoice fields", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-v5-upgrade-"));
   const file=path.join(folder,"shekh-stock.sqlite");
   const legacy=new Database(file);
