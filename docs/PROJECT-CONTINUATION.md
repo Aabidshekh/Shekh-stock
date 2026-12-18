@@ -360,3 +360,11 @@ After every meaningful milestone, update both files with the branch/commit, chan
 - Service commit b1f377d6a5109d3c0c57289324a1c27e05470357; test commit e2b55c3f2d1adbab2a82fb253a21dc74e54e332a.
 - Exact damage-cost fix and new duplicate-line guard are awaiting Windows CI. Run 50348102617 is for the earlier damage-cost fixture commit; inspect it, then inspect the CI triggered by the latest test commit.
 - Next: finish CI verification, then continue duplicate-line and supplier GST/cost reconciliation. Main branch stays untouched; only desktop-foundation is used.
+
+
+## Latest checkpoint — schema v33 test alignment
+
+- Windows CI exposed missing migration 033 in standalone test fixtures and old schema-version-32 expectations after introducing migration 033. These are test alignment issues. Updated affected fixtures and schema replay test, plus all affected version assertions in backup/restore, catalog, device pairing, encrypted database/startup and security inventory tests.
+- Supplier fixture commit 55297d774b02be9d9aca8f17db89e3a74e6ae101; migration replay 3dcfa3e696cb459f87ffa4258881b4e5e6b97c78; test expectation updates 6175993afc59af0afe2194f7b0ddeedc127afb0e, e195cbd61c718d28669a76475a857b67c253bd7f, d14bab8226cc4cf56ff33da4982c3d0e3d0792fc, eb7c161357930fdd57be8e60c642a47c96bf3330, 64918e63db3af0521011ce416c5495a0895cbed3, 0a76c640ea0908acae490b78588cc36fdf6f89f9.
+- Latest observed CI run 50348940258 is in progress; check the newest run for latest commit and only close the task after success.
+- Continue next with supplier-return tax/cost and multi-line transaction invariants. Work remains on desktop-foundation; main untouched.
