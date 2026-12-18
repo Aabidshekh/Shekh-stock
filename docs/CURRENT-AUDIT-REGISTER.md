@@ -1,0 +1,75 @@
+# Shekh Stock — Current Release Audit Register
+
+Last reviewed: 18 December 2026
+Branch: desktop-foundation
+Baseline HEAD before this register: ade414f66d8d51c5420797293f371b0de9df06f2
+
+## Rules
+- This register covers the existing Windows Mobile Shop release only. Android, Repairing Workspace, iPhone and multi-business profiles remain future phases.
+- Preserve the approved Dashboard theme/layout.
+- Work only on desktop-foundation. Do not modify/merge/rebase main without explicit owner approval.
+- Status vocabulary: NOT STARTED, IN PROGRESS, BLOCKED, DONE — VERIFIED.
+- Mark DONE — VERIFIED only with commit/file + test or workflow evidence + stated limits.
+- Commercial licensing requirements below were already approved by the owner; do not ask the owner to decide them again.
+
+## Confirmed complete gates
+| ID | Work | Status | Evidence / limit |
+|---|---|---|---|
+| AUD-001 | Fresh all-pages visual audit | DONE — VERIFIED | Browser run #393, run ID 50336319569; artifact 17244077843; 20 screenshots manually reviewed across 23 sections. Dashboard unchanged. |
+| AUD-002 | Correct screenshot navigation-state harness | DONE — VERIFIED | Commit 9d513e5b44bf543f5d9209dcc18c4af51be2a6f1; run #393 passed. This corrected test capture, not a confirmed product navigation defect. |
+| AUD-003 | Windows CI installer/recovery gate | DONE — VERIFIED | Run #1579, ID 50332176931; 335/335 app tests, 29/29 isolated encryption tests, npm audit 0 vulnerabilities, Windows installer/upgrade/reinstall/uninstall, first-run recovery, native SQLite and DPAPI smoke passed. CI is not real-PC acceptance. |
+| AUD-004 | Browser smoke/business-flow baseline | DONE — VERIFIED | Run #392, ID 50332439244; artifact 17242666568. Covers demo isolation, navigation, stock-in, product edit, barcode/labels, Dashboard filters, stock-out, returns and related flows. |
+| AUD-005 | Commercial requirements continuity | DONE — VERIFIED | Checkpoint commit ade414f66d8d51c5420797293f371b0de9df06f2; requirements and current implementation gap recorded. |
+
+## Current software/release tasks
+| ID | Work | Status | Evidence / next action |
+|---|---|---|---|
+| AUD-010 | Full feature-by-feature audit of all current pages, controls, calculations, roles and workflows | IN PROGRESS | 23 UI sections, 43 test files and 188 repository paths identified. Audit each module against owner requirements; add each gap below before fixing. |
+| AUD-011 | Demo isolation and private demo delivery | IN PROGRESS | demo-mode.js uses shekh-stock-demo-v1: namespace; 4 tests in tests/demo-mode.test.cjs verify browser storage isolation/reset/banner and no activation in Electron/normal browser. Still verify test run in current CI, production/demo entry wiring, private delivery and no real data exposure. |
+| AUD-012 | Lifetime commercial licensing and activation | NOT STARTED | Approved model: lifetime; multi-shop/shop-device limits; hardware-bound signed license; offline request/response files; PC transfer/replacement; signature/tamper validation. No license/activation/entitlement source module or license-specific tests found in recursive branch tree. |
+| AUD-013 | License issuance/signing service | NOT STARTED | Owner-side signing must be separate from customer app; private signing key must not ship in app, installer or repository. Design and test secure issuance/revocation/transfer. |
+| AUD-014 | Entitlement enforcement | NOT STARTED | Enforce shop/device counts and licensed capabilities in trusted main/backend services, not renderer-only. Add clone, device-limit and shop-limit tests. |
+| AUD-015 | Customer-specific private installer/update delivery | NOT STARTED | Windows NSIS build exists, but no customer licensing gate/update distribution workflow was found in current source audit. Define private delivery and verify authorized build/version per customer. |
+| AUD-016 | Windows Authenticode installer signing | BLOCKED | docs/RELEASE-SIGNING.md: requires owner-provided trusted code-signing certificate and GitHub secrets WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD. Do not request PFX/password in chat. |
+| AUD-017 | Real Windows owner-PC acceptance W01–W09 | BLOCKED | Requires owner hardware/actions: install, offline restart, recovery, second physical disk backup/restore, replacement profile, staff isolation, stock/accounting and GST acceptance. See docs/OWNER-WINDOWS-ACCEPTANCE.md. |
+| AUD-018 | Physical private LAN multi-PC acceptance W10 | BLOCKED | Requires at least two real PCs and shop network; concurrent writes, host restart, revocation, wrong-shop staff, certificate mismatch and retry tests. |
+| AUD-019 | Physical barcode scanner/printer acceptance W11 | BLOCKED | Requires actual scanner/printer and both agreed label sizes. |
+| AUD-020 | Backup retention/failure physical acceptance W12 | BLOCKED | Verify second-device destination, retention and failed destination behavior on owner hardware. |
+| AUD-021 | Third-party purchase/sales history import | BLOCKED / DEFERRED | Roadmap says defer until a real source export format is available for reconciliation. Do not invent a format; revisit when owner supplies a representative redacted export. |
+| AUD-022 | Real phone/browser review of browser demo | NOT STARTED | Roadmap records this as optional browser compatibility review; does not replace Windows desktop tests. |
+
+## Initial audit observations
+- `desktop-foundation` contains 188 paths and 43 test files. UI currently has 23 main sections (prior browser audit); this is a coverage inventory, not proof that every workflow is complete.
+- `demo-mode.js` is loaded by index.html before renderer/storage-bridge.js and app UI scripts. In browser demo mode it installs an isolated localStorage wrapper with a fixed demo namespace; it does not activate when window.shekhDesktop exists. The four demo tests cover key isolation/reset behavior, but a real Windows installed-app demo and controlled customer distribution are separate concerns.
+- `electron/main.cjs` and `electron/preload.cjs` expose the installed desktop bridge and business APIs; commercial licensing must be added to the trusted main-process boundary, not as a renderer-only check.
+- Current `package.json` private=true is npm package metadata and does not prove GitHub repository visibility. Repository visibility has not been changed.
+- `docs/ROADMAP.md` contains stale unchecked notes: Windows run #1579 described as still running; public demo verification; and future-phase modules mixed among current-release unchecked tasks. Reconcile this document so it does not mislead future chats.
+- Current GitHub Actions evidence: browser #393 success (50336319569), browser #392 success (50332439244), Windows #1579 success (50332176931).
+
+## Module audit queue
+| Module | Status | Audit focus |
+|---|---|---|
+| Authentication, owner recovery, staff roles | NOT STARTED | Password lifecycle, session expiry, lockout, owner-only actions, shop scoping and UI/backend consistency. |
+| Dashboard, date filters, KPIs and profit | NOT STARTED | Today/week/month/year/manual date calculations, India timezone boundaries, normalized DB source, profit confidence and damage separation. Preserve design. |
+| Product catalog/categories | NOT STARTED | Zero-stock categories, category CRUD, product icons, product visibility/location scope, duplicate codes and deletion safeguards. |
+| Purchases/Stock In/suppliers | NOT STARTED | Supplier ledger, GST arithmetic, batch cost/price layers, IMEI and accessory quantity, barcode generation and duplicate prevention. |
+| Sales/invoices/barcode | NOT STARTED | Scan-to-cart, batch price selection, FIFO/manual selection, discounts, GST/non-GST, invoice immutability/printing and stock rollback. |
+| Stock Out/adjustments | NOT STARTED | FIFO/manual batch, exact IMEI, owner-only adjustments, movement audit and cost correctness. |
+| Returns/damage/replacements | NOT STARTED | Original invoice/IMEI matching, good/damaged stock, replacement receipt, separate damage loss and immutable history. |
+| Transfers/locations | NOT STARTED | Approval/dispatch/partial receipt, shop/godown scoping, date/history and no cross-shop data leaks. |
+| Inventory overview/reports/history | NOT STARTED | Per-location counts/value, purchase vs selling totals, source-of-truth, filters and immutable read/print. |
+| Notifications/low stock | NOT STARTED | Owner alerts, per-product limits, language, severity, read state and no misleading notifications. |
+| Import/export/migration | NOT STARTED | Preview, validation, backup, idempotency, reconciliation, source preservation and failure rollback. |
+| Backup/restore/recovery | NOT STARTED | Encryption, retention, destination, interrupted backup, restore integrity, second-drive and replacement-PC path. |
+| Private LAN/client | NOT STARTED | Host/client authorization, device pairing, role/shop scope, replay, retry, host-offline and concurrent transactions. |
+| Installer/startup/update | NOT STARTED | Clean install, upgrades, data preservation, app paths, signing, license gating and private updates. |
+| Commercial licensing/private demo | IN PROGRESS | AUD-011 through AUD-015. |
+
+## Exact next action
+1. Reconcile stale current-release/future-phase status in docs/ROADMAP.md against run #1579 and the approved no-public-release decision.
+2. Run or verify the demo-mode tests and record the exact CI evidence; inspect demo script loading and storage behavior end-to-end.
+3. Start the Authentication/roles module audit using source + existing tests; add concrete findings here before changing code.
+4. Update this register and docs/PROJECT-CONTINUATION.md after each meaningful milestone.
+
+## New-chat handoff
+Read this register, docs/PROJECT-CONTINUATION.md, docs/ROADMAP.md and docs/OWNER-WINDOWS-ACCEPTANCE.md. Verify live branch HEAD and latest CI. Resume at Exact next action. Do not repeat completed visual/Windows CI work unless a regression appears. Do not modify main.
