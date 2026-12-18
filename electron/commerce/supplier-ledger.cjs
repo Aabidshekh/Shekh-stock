@@ -129,16 +129,23 @@ function createSupplierLedgerService(db, auth) {
       .run(randomUUID(),user.id,"supplier_created","supplier",id,JSON.stringify({name:supplier.name}));
     return {id,...supplier,is_active:1};
   }
+  const updateSupplierTx=db.transaction((user,id,oldName,supplier)=>{
+    // Attach legacy name-only rows before the supplier's display name changes.
+    db.prepare("UPDATE purchases SET supplier_id=? WHERE supplier_id IS NULL AND lower(trim(COALESCE(supplier_name,'')))=lower(trim(?))").run(id,oldName);
+    db.prepare("UPDATE purchase_returns SET supplier_id=? WHERE supplier_id IS NULL AND lower(trim(COALESCE(supplier_name_snapshot,'')))=lower(trim(?))").run(id,oldName);
+    db.prepare("UPDATE supplier_payments SET supplier_id=? WHERE supplier_id IS NULL AND lower(trim(COALESCE(supplier_name_snapshot,'')))=lower(trim(?))").run(id,oldName);
+    db.prepare("UPDATE suppliers SET name=?,phone=?,gstin=?,address=?,note=? WHERE id=?").run(supplier.name,supplier.phone,supplier.gstin,supplier.address,supplier.note,id);
+    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+      .run(randomUUID(),user.id,"supplier_updated","supplier",id,JSON.stringify({name:supplier.name}));
+    return {id,...supplier,is_active:1};
+  });
   function updateSupplier(token,input={}) {
     const user=auth.requireOwner(token),id=String(input.supplierId||"");
     const current=db.prepare("SELECT * FROM suppliers WHERE id=? AND is_active=1").get(id);
     if(!current)throw new Error("Active supplier was not found.");
     const supplier=validateSupplierInput(input,current);
     if(db.prepare("SELECT id FROM suppliers WHERE is_active=1 AND id<>? AND lower(trim(name))=lower(trim(?))").get(id,supplier.name))throw new Error("A supplier with this name already exists.");
-    db.prepare("UPDATE suppliers SET name=?,phone=?,gstin=?,address=?,note=? WHERE id=?").run(supplier.name,supplier.phone,supplier.gstin,supplier.address,supplier.note,id);
-    db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
-      .run(randomUUID(),user.id,"supplier_updated","supplier",id,JSON.stringify({name:supplier.name}));
-    return {id,...supplier,is_active:1};
+    return updateSupplierTx(user,id,current.name,supplier);
   }
   function getSupplierLedger(token,supplierId) {
     auth.requireOwner(token);
