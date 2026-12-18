@@ -140,6 +140,33 @@ test("supplier ledger includes legacy payments matched by supplier-name snapshot
   db.close();
 });
 
+
+test("supplier return ledger prefers its stable supplier ID over an old name snapshot", async () => {
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner-supplier-id-priority",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner-supplier-id-priority",password:TEST_PASSWORD})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-supplier-id','Shop Supplier ID','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('supplier-id-item','Supplier ID Item','accessory')").run();
+  db.prepare("INSERT INTO suppliers(id,name) VALUES ('supplier-a','Supplier A'),('supplier-b','Supplier B')").run();
+  const commerce=createCommerceService(db,auth);
+  const ledger=createSupplierLedgerService(db,auth);
+  const purchase=commerce.createPurchase(owner,{locationId:"shop-supplier-id",supplierName:"Supplier B",items:[
+    {productId:"supplier-id-item",quantity:1,unitCostMinor:100}
+  ]});
+  const purchaseItem=db.prepare("SELECT id FROM purchase_items WHERE purchase_id=?").get(purchase.purchaseId);
+  const returned=ledger.createPurchaseReturn(owner,{purchaseId:purchase.purchaseId,supplierId:"supplier-b",items:[
+    {purchaseItemId:purchaseItem.id,quantity:1}
+  ]});
+  db.prepare("UPDATE purchase_returns SET supplier_name_snapshot='Supplier A' WHERE id=?").run(returned.returnId);
+  const supplierA=ledger.getSupplierLedger(owner,"supplier-a");
+  const supplierB=ledger.getSupplierLedger(owner,"supplier-b");
+  assert.equal(supplierA.some(row=>row.type==="Purchase Return"),false);
+  assert.equal(supplierB.filter(row=>row.type==="Purchase Return").length,1);
+  assert.equal(commerce.getSupplierAccountSummary(owner).find(row=>row.id==="supplier-a").returns_minor,0);
+  assert.equal(commerce.getSupplierAccountSummary(owner).find(row=>row.id==="supplier-b").returns_minor,100);
+  db.close();
+});
+
 test("supplier directory and ledger are normalized, audited and owner-only", async () => {
   const {db,auth}=setup();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:TEST_PASSWORD});
