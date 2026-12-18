@@ -9,7 +9,7 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 1. Read `docs/MASTER-PROJECT-ROADMAP.md` first, then `docs/SESSION-HANDOFF.md`.
 2. Check the current `desktop-foundation` HEAD and latest relevant Windows CI run. Do not assume an old CI pass covers newer code.
 3. Resume from **Next task** below. Do not restart broad audits of completed areas.
-4. Work one module/checkpoint at a time. Finish the implementation, tests, review and CI verification for that checkpoint before moving on, unless an independent safe task can be done in parallel.
+4. Work in consolidated batches: run independent audits, tests, documentation and release checks in parallel where safe; preserve dependency order for shared code, database, startup, licensing and packaging. Do not race writes to the same file. Every logical batch still needs tests, review and CI evidence.
 5. After each meaningful task, update this roadmap and SESSION-HANDOFF with status, commit SHA, tests/CI, evidence, blockers and next task.
 6. User message **OK** means continue the next task without asking again. Ask only when a real owner decision, physical action, or missing input blocks progress.
 7. Report briefly in every update: **Complete / Pending / Next**.
@@ -234,3 +234,11 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Do not claim project completion while physical shop acceptance W01–W12, code signing, or owner-dependent commercial licensing decisions remain open.
 - Current external/owner dependencies: private-repository decision and deletion/expiry of old public installer artifact; legitimate Windows code-signing certificate/secrets; licence commercial policy choices (perpetual/subscription, client seats and whether host counts, replacement-PC allowance, offline grace/expiry, future paid module entitlements); actual shop hardware for W01–W12.
 - Dashboard approved design and `main` remain protected from changes.
+
+
+## Latest code verification — duplicate-key parser integration (19 December 2026)
+
+- CI #1665 / run `50374692000` failed during test-file loading because the new duplicate-key scan had been placed syntactically between a `try` and `catch`. The parser did not load; this was an integration syntax error.
+- Corrected the parser block in commit `8cbe3160c773f02d8eef23a78582c09c05c32f76`.
+- CI #1666 / run `50375343347` targets the exact corrected code SHA. At last poll automated tests were still running.
+- Next: verify #1666 through all Windows installer, recovery, native SQLite, DPAPI and artifact gates. In parallel, continue safe independent audits/docs without touching Dashboard or `main`.
