@@ -12,6 +12,24 @@ Last updated: 2026-12-18 (audit register and roadmap handoff refreshed)
 6. Work only on `desktop-foundation`. Do not merge, rebase, force-push, or modify `main` unless the owner explicitly approves.
 7. After each meaningful task, update this checkpoint with the commit SHA, files changed, tests and results, completed/pending items, and the next exact task. Before ending a chat or when context is running low, update it again.
 
+## Current priority reset — 18 December 2026
+
+Owner confirmed the critical audit order:
+1. Database & Backup/Restore audit (IN PROGRESS).
+2. Permissions, Stock & Accounting audit.
+3. LAN Security & Multi-PC audit.
+4. Dashboard final verification.
+5. Product Catalog and remaining page-by-page module audits.
+
+Do not continue Product Catalog ahead of the three critical audits unless a critical regression requires it. Keep updates short: completed, current, pending, and next action. Continue autonomously without asking the owner to issue another OK between work items. At each meaningful milestone update this file and CURRENT-AUDIT-REGISTER.md.
+
+### Current findings / CI gate
+- Backup/restore source review has started: encrypted database key-store, encrypted backup validation, daily snapshots, configurable 1–365 day retention, path/symlink checks, plaintext legacy quarantine, staged restore, pre-restore safety backup, restore journal and startup recovery reviewed.
+- Existing tests cover corrupt/wrong-key backup, symlink rejection, restore activation failure/rollback, crash recovery and unsupported Windows directory flush. Physical second-disk backup, restore drill and replacement-PC checks remain owner hardware acceptance (W04–W06/W12).
+- Dashboard chart helper introduced a test expectation mismatch: Windows CI #1582–#1584 failed only at CSP test tests/csp-hardening.test.cjs because its script list omitted renderer/dashboard-chart.js; #1584 reported 338 pass / 1 fail. Browser smoke #396 passed.
+- Corrected CSP test to include the helper in script source order and syntax checks. Fix commit: 7f021a5bee51ae2cde9b671239338a8d3a83f6a5. Fresh Windows CI must verify this correction before the Dashboard audit is closed.
+- Audit register updated in commit 1a7e2551b349803a2f0d508bc366dba73ee046dd.
+
 ## Product scope and guardrails
 
 - Current goal: finish the existing Windows desktop release foundation and its remaining software-side checks.
