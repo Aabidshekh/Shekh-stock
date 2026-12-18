@@ -444,3 +444,14 @@ After every meaningful milestone, update both files with the branch/commit, chan
 - Recheck #1633 from start to finish, including isolated encrypted SQLite/WAL/wrong-key/backup tests, Windows installer, upgrade/reinstall/uninstall, first-run recovery, Electron native encrypted SQLite and async safeStorage/DPAPI. No release claim until all gates pass.
 - Transfer receive code review confirms receipt is bounded by dispatched-minus-received quantity, mobile IMEIs are constrained to dispatched devices, and accessory receipt restores original batch cost/selling-price layers. Supplier return review confirms cumulative per-line GST allocation and transaction boundaries; continue with dedicated partial-return rounding regression if not already covered.
 - Branch: desktop-foundation only. main remains untouched at 5cc743afb1964fdd3efe341bc2e280465e3f3816. Keep dashboard design unchanged. Public repo visibility still requires owner action before commercial release; licensing, private delivery, code signing and physical W01–W12 acceptance remain pending.
+
+## Latest checkpoint — 18 December 2026
+
+- Confirmed full green Windows CI #1633 / run 50356462244 on code SHA 808bc22c: all automated tests, encrypted SQLite/WAL/wrong-key/backup, installer build, previous-version upgrade, reinstall/uninstall, first-run owner recovery, native encrypted SQLite in Electron, DPAPI safeStorage and artifact upload passed.
+- Continued cross-ledger audit:
+  - Supplier purchase return GST partial allocations regression added (expected credits 1,2,1 across three returns; exact total preserved).
+  - Supplier detailed ledger now includes legacy supplier payments matched by name snapshot, consistent with supplier account summary.
+  - Supplier rename transaction attaches legacy name-only purchase, return and payment rows to stable supplier_id before renaming, preserving account continuity.
+  - Supplier return ledger only uses snapshot fallback when supplier_id is NULL, preventing name snapshots from overriding stable ownership.
+- These latest supplier ledger changes and regression tests are awaiting the newer Windows CI runs #1634–#1640. Latest known run #1640 targets test SHA 5fd87c843b1d119eedebd1a9578b94ba35133cc6; recheck before proceeding.
+- Main remains untouched (5cc743afb1964fdd3efe341bc2e280465e3f3816); work remains on desktop-foundation. Dashboard unchanged. Release blockers: public repository visibility, licensing/private delivery, Authenticode signing and physical W01–W12 acceptance.
