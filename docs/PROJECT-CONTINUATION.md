@@ -26,7 +26,7 @@ Last updated: 2026-12-18
 - Repository: https://github.com/Aabidshekh/Shekh-stock
 - Working branch: `desktop-foundation`
 - Main branch: `main` — leave untouched without explicit approval.
-- Last known branch state recorded in prior handoff: docs commit `488cf86d67fd86deceb56e79d537e027112af71b` added `docs/OWNER-WINDOWS-ACCEPTANCE.md`. Re-check the live branch HEAD before proceeding; do not assume this is still HEAD.
+- Latest verified branch commit at this checkpoint update: `7dd0b08aed57a66e3317c5ca045d9094c4b39d44` (`docs: record normalized workflow UI smoke coverage`). Re-check the live branch HEAD before proceeding; do not assume this is still HEAD.
 - Last known main SHA: `b056b4bbe3698c52d307ffaa99c03b58cede0cdc` (historical reference only; re-check live state).
 - Previous branch comparison showed substantial divergence (about 1,964 commits ahead / 2 behind at that time). Do not merge or rebase based on this stale count; re-check before any future integration discussion.
 
@@ -57,23 +57,24 @@ Known release caveats:
   - `docs/RELEASE-STATUS-RECONCILIATION.md` — commit `c73fb9a3813c70c1003acf2c1e8d81d949d67cb9`
   - `docs/DEEP-AUDIT-RESULTS.md` — commit `27e833457656680f5214b1cf5dad4861464b528e`
   - `docs/OWNER-WINDOWS-ACCEPTANCE.md` — commit `488cf86d67fd86deceb56e79d537e027112af71b`
+  - `docs/RELEASE-SIGNING.md` — records the unsigned-installer blocker and certificate/CI-secret verification steps.
+  - `docs/PROJECT-CONTINUATION.md` — durable cross-chat handoff checkpoint.
 - Encryption/DPAPI database protection, recovery handling, encrypted backups, staged restore, owner/staff role enforcement, shop scoping, transactional inventory/sales flows, and LAN command restrictions are implemented in the reviewed code paths. Physical acceptance remains pending.
 - Acceptance checklist W01–W12 is in `docs/OWNER-WINDOWS-ACCEPTANCE.md`.
+- Historical Architecture, Module Integration, Security Audit and Production Encryption Migration docs now carry current-status notices; old claims are explicitly marked historical/superseded.
+- Business-flow test coverage reviewed: `tests/security-inventory.test.cjs` has real SQLite service tests for purchase/batches, FIFO/manual sale, returns, damage, replacement, stock-out, supplier returns, profit and location valuation; `tests/ipc-contract.test.cjs` checks trusted Stock Out/Return IPC adapters; `tests/supplier-ledger.test.cjs` covers supplier/GST arithmetic.
+- Added Playwright browser smoke assertions for normalized Stock Out and normalized Customer Return form submission in `.github/workflows/ui-check.yml`. These use a mocked desktop bridge to validate renderer-to-IPC payloads; actual SQLite transaction behavior remains covered separately by Node integration tests.
+- UI smoke run #388 (run ID `50331295643`) is in progress on commit `0b14367b4efbcf471043c065e41a8cf8037267ab`. Do not mark these new browser checks complete until the run passes.
 
 ## Next exact work
 
-1. Re-check live `desktop-foundation` HEAD and inspect current docs before edits.
-2. Update stale documentation carefully, preserving historical findings but marking superseded conclusions clearly:
-   - `docs/ARCHITECTURE.md`
-   - `docs/MODULE-INTEGRATION-AUDIT.md`
-   - `docs/SECURITY-AUDIT.md`
-   - Review `docs/PRODUCTION-DATABASE-ENCRYPTION-MIGRATION.md` and change only if specific current-status wording is stale.
-3. Inspect existing tests for the critical business workflow chain: Purchase → Stock/Batch → Barcode → Sale → Return → Damage → Profit. Identify concrete uncovered cases or defects; do not invent work just to extend the checklist.
-4. Check release signing prerequisites and document the exact certificate requirement; do not fabricate or claim signing without a real certificate.
-5. Run the relevant tests and full CI for any code changes; verify the resulting commit and workflow run.
-6. Preserve Dashboard/theme and keep all changes on `desktop-foundation`.
+1. Check UI smoke run #388 (`50331295643`) on commit `0b14367b4efbcf471043c065e41a8cf8037267ab`; if it fails, inspect logs and fix the specific failure before moving on.
+2. If #388 passes, update the module audit and this checkpoint with its result. Do not rerun the completed deep audit.
+3. Continue only concrete release blockers: review dependency/action runtime warnings and signing configuration. Installer signing cannot be completed until the owner supplies a trusted certificate; exact steps are documented in `docs/RELEASE-SIGNING.md`.
+4. Review remaining business workflow/browser gaps and fix only confirmed defects. The new UI checks use a mocked desktop bridge; the real SQLite service and IPC paths are covered by Node integration tests.
+5. Run Windows build CI for any app/workflow changes and verify the resulting commit, tests and artifact. Documentation-only changes do not need to trigger the Windows installer build.
+6. Preserve Dashboard/theme and keep all changes on `desktop-foundation`; do not modify `main`.
 7. Once software-side checks are genuinely complete, hand the owner only the real-PC acceptance steps from W01–W12 that require their hardware/actions.
-
 ## Owner acceptance still pending
 
 See `docs/OWNER-WINDOWS-ACCEPTANCE.md`. In particular:
@@ -101,3 +102,4 @@ Do not migrate live business data until the relevant acceptance checks pass and 
 ## Progress log
 
 - 2026-12-18: Created this continuation checkpoint from the verified handoff state. No application code changed in this checkpoint creation.
+- 2026-12-18: Reconciled four historical technical documents with the current encrypted database/LAN implementation; recorded the business-flow coverage; added browser smoke submissions for normalized Stock Out and damaged Customer Return through the mocked desktop bridge. UI smoke run #388 is pending.
