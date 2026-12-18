@@ -312,3 +312,14 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - [x] Establish Sale Page as the visual/usability reference and preserve the approved Dashboard.
 - [x] Apply shared modern workspace styling to the remaining operational pages and verify with browser screenshots.
 - [ ] Continue page-by-page usability refinement where the real Windows owner workflow identifies friction; do not replace meaningful workflows with plain generic forms.
+
+
+## Windows desktop foundation verification — 18 December 2026 (run #1579)
+
+- Windows workflow run #1579 succeeded on `desktop-foundation` (workflow commit `170c12e76e7528d6766726db1f01154a05cb0abb`).
+- **335/335 application tests** and **29/29 isolated encryption tests** passed; npm audit reported **0 vulnerabilities**.
+- Windows installer build, previous-version upgrade, same-version reinstall, uninstall/user-data preservation, first-run/owner recovery, encrypted SQLite native module, backup/restore and Windows DPAPI safeStorage checks all passed.
+- Installer artifact: `17242961517`; dependency lockfile artifact: `17243680451`.
+- Browser smoke #392 also passed. GitHub Actions use v7 action majors; Node 20 action-runtime and `punycode`/`url.parse` warnings are absent. A separate upstream npm deprecation notice remains for `boolean@3.2.0`, with no known security advisories.
+- **Remaining release work is physical acceptance and signing:** owner-PC install/offline persistence, second physical disk backup/restore, recovery on a replacement profile/PC, shop authorization and stock reconciliation, GST approval, actual multi-PC private LAN, scanner/printer both label sizes, and trusted installer code signing. CI success is not production approval.
+- Preserve the approved Dashboard/theme and continue on `desktop-foundation`; `main` remains untouched.
