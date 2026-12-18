@@ -65,3 +65,14 @@ Never share passwords, recovery codes, device credentials, database keys, custom
 - Real scanner and printer checks for both label sizes.
 - Owner/accountant approval of GST invoice examples.
 - Code signing.
+
+
+## Final Windows CI verification — 18 December 2026
+
+- Windows run #1579 (run ID `50332176931`) completed successfully; all 18 primary steps passed.
+- Full app tests: **335/335 passed**; isolated encryption suite: **29/29 passed**; npm audit: **0 vulnerabilities**.
+- Previous-version install, in-place upgrade, same-version reinstall, native-module checks, uninstall and user-data preservation passed.
+- Fresh install/owner recovery smoke passed, including simulated DPAPI key loss and re-protection. Electron 45 encrypted SQLite/backup/restore and Windows DPAPI safeStorage round-trip passed.
+- Installer artifact ID: `17242961517`; dependency lockfile artifact ID: `17243680451`.
+- Workflow uses v7 GitHub Actions. No Node 20 action-runtime or `punycode`/`url.parse` warning appeared; npm does emit a separate upstream deprecation notice for `boolean@3.2.0`. Security audit reports zero vulnerabilities.
+- This completes the **automated Windows CI gate only**. W01–W12 below still require physical owner-PC, second-drive, replacement-profile, shop/LAN, GST and barcode hardware acceptance. Installer remains unsigned pending a trusted certificate.
