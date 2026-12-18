@@ -50,7 +50,7 @@ Baseline HEAD before this register: ade414f66d8d51c5420797293f371b0de9df06f2
 | Module | Status | Audit focus |
 |---|---|---|
 | Authentication, owner recovery, staff roles | DONE — VERIFIED | Reviewed `auth.cjs`, all 5 focused auth tests, `renderer/auth-ui.js`, trusted IPC/preload contract tests, and paired-LAN shop authorizer. Confirmed scrypt password hashing (12–256 chars), 8-hour in-memory sessions, persistent 5-failure/60-second lockout, dummy hash for unknown users, temporary-password gate, owner-only staff operations, session revocation on reset/reassignment/deactivation, transactional audit rollback, and paired-device shop binding. No concrete defect found. Verification evidence: Windows CI #1579 passed 335/335 app tests; focused source review complete. Limits: not a live penetration test or physical multi-PC acceptance.
-| Dashboard, date filters, KPIs and profit | NOT STARTED | Today/week/month/year/manual date calculations, India timezone boundaries, normalized DB source, profit confidence and damage separation. Preserve design. |
+| Dashboard, date filters, KPIs and profit | IN PROGRESS | Initial source review confirms Windows Dashboard reads normalized SQLite summary; range dates are calculated in renderer and SQL applies +330-minute India business-day boundaries. Reviewing date controls, location scoping, empty states, profit/returns and damage separation; no defect confirmed yet. Preserve design. |
 | Product catalog/categories | NOT STARTED | Zero-stock categories, category CRUD, product icons, product visibility/location scope, duplicate codes and deletion safeguards. |
 | Purchases/Stock In/suppliers | NOT STARTED | Supplier ledger, GST arithmetic, batch cost/price layers, IMEI and accessory quantity, barcode generation and duplicate prevention. |
 | Sales/invoices/barcode | NOT STARTED | Scan-to-cart, batch price selection, FIFO/manual selection, discounts, GST/non-GST, invoice immutability/printing and stock rollback. |
@@ -66,7 +66,7 @@ Baseline HEAD before this register: ade414f66d8d51c5420797293f371b0de9df06f2
 | Commercial licensing/private demo | IN PROGRESS | AUD-011 through AUD-015. |
 
 ## Exact next action
-1. Audit Dashboard/date filters/KPIs/profit against the normalized SQLite service and India business-day boundaries; preserve the approved Dashboard design.
+1. Continue Dashboard/date filters/KPIs/profit audit: inspect the remainder of `refreshNormalizedDashboardSummary`, Dashboard date/history UI wiring, and existing normalized commerce/dashboard tests. Preserve the approved Dashboard design.
 2. Record each confirmed discrepancy in this register before changing code; add regression tests and run focused + full CI.
 3. Continue through Product Catalog, Purchases, Sales, Stock Out, Returns, Transfers, Reports, Notifications, Import/Export, Backup/Restore, LAN and Installer modules.
 4. Update this register and docs/PROJECT-CONTINUATION.md after each meaningful milestone.
