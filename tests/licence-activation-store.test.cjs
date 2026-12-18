@@ -127,7 +127,7 @@ test("invalid replacement does not overwrite an existing valid activation", asyn
     await f.store.importEnvelope(valid);
     const activationPath = path.join(f.directory, "security", "activation.json");
     const before = await fs.readFile(activationPath, "utf8");
-    await assert.rejects(f.store.importEnvelope(makeEnvelope(deriveHostBinding(secret), { edition: "tampered" })), /signature verification failed/);
+    const tampered = JSON.parse(makeEnvelope(deriveHostBinding(secret)));\n    tampered.payload.edition = "tampered";\n    await assert.rejects(f.store.importEnvelope(JSON.stringify(tampered)), /signature verification failed/);
     assert.equal(await fs.readFile(activationPath, "utf8"), before);
   } finally { await f.cleanup(); }
 });
