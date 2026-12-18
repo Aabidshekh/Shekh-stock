@@ -190,3 +190,12 @@ Purpose: Continue implementation quickly across ChatGPT chats. This file is the 
 - Keep the distinction explicit in UI/docs: paired-device authentication protects LAN access; commercial offline activation/device binding is still unimplemented.
 - Suggested next design (not yet implemented): digitally signed offline licence file verified with an embedded public key; signing private key kept offline; licence claims identify product edition, business/customer reference, permitted host/client seats, issue/expiry policy, and a recoverable activation entitlement. Hardware binding should use a stable, privacy-minimized machine identity with explicit owner reactivation/replacement flow and an audit trail. Never rely on a plaintext secret embedded in the app as the licence-signing key.
 - Before implementing licensing, confirm deployment policy for one central host plus the intended number of shop PCs, whether licence expiry/renewal is required, and the PC-replacement allowance. Do not make pairing or database access fail closed on a transient hardware-identity change without a tested recovery route.
+
+
+## Public-repository installer artifact mitigation — 19 December 2026
+
+- Confirmed repo visibility remains `public`; Windows CI #1656 uploaded a 132.6 MB installer artifact with SHA-256 `2bb048af795ec60e26bc42ae78880f7b5cb1a48664d2412564a69b8cd2c969f8`, expiring 1 January 2027. Because the repository is public, treat that Actions artifact as potentially downloadable by public readers. It is not a customer release, but it must not be treated as private.
+- Updated `.github/workflows/windows-build.yml` so the installer upload step runs only when `github.repository_visibility == 'private'`. The installer is still built and smoke-tested in CI; future public-repo runs will not upload it as an artifact. Workflow mitigation commit: `5e82c6577b87020b3a763576842fd9bc28b66264`.
+- CI run for the workflow-only mitigation commit had not appeared at checkpoint; verify the workflow parses and that the installer upload step is skipped while repo visibility is public before treating mitigation as verified.
+- This integration has no artifact-delete action. Owner must manually delete existing `Shekh-Stock-Windows-Installer` artifact from Actions run `50366801692` (artifact ID `17258302471`) using GitHub UI. Do not share its download URL. It also expires automatically on 1 January 2027 if not deleted.
+- Keep repo privacy and branch protection as explicit owner actions; no visibility/protection change was made. Main remains unchanged.
