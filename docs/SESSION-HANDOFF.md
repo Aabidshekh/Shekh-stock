@@ -1,0 +1,66 @@
+# SHEKH STOCK — SESSION HANDOFF (READ FIRST)
+
+Last updated: 18 December 2026
+Purpose: Continue implementation quickly across ChatGPT chats. This file is the single start point. Do not repeat a broad project audit on every new chat.
+
+## Mandatory next-session procedure
+
+1. Read this file first.
+2. Check only the current `desktop-foundation` branch HEAD and the latest relevant GitHub Actions run for the latest CODE SHA listed below. Documentation-only commits after that code SHA do not require rerunning code audit.
+3. If the latest relevant CI is still running, poll it and continue safe, independent implementation/audit work. Do not restart the whole project review.
+4. If CI fails, inspect the failing job/log, fix the specific confirmed defect, add a regression test, and update this file.
+5. Continue from **Next exact task**. Do not re-audit completed modules unless a new change, failure, or specific discrepancy makes it necessary.
+6. After each meaningful code task, update this file with commits, tests, CI and the next task. Keep the other project docs in sync when needed.
+7. User saying **OK** means proceed with the next task. Ask a question only if a real user decision or missing input blocks progress.
+
+## Project guardrails
+
+- Repository: `Aabidshekh/Shekh-stock`
+- Work branch only: `desktop-foundation`
+- Never modify `main` without explicit approval.
+- Keep approved Dashboard design/theme unchanged.
+- End product remains Windows-installed Electron desktop software, not browser-only.
+- Do not change repository visibility without owner approval. It is currently public, which is a commercial release blocker.
+- Keep user updates concise: completed / pending / next.
+- Do not call prior implementation “physically accepted” without shop-floor acceptance testing.
+
+## Branch and CI checkpoint
+
+- Latest code SHA covered by the newest relevant run at this checkpoint: `5fd87c843b1d119eedebd1a9578b94ba35133cc6`.
+- Latest branch HEAD after documentation commits: `ad612d9995ccb2f155a0360106322b6b4f9669dc`.
+- `main` remains unchanged: `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
+- Windows CI #1633 / run `50356462244` passed fully on code SHA `808bc22c775c557fb13de5f953ec317cbe586406`: automated tests, encrypted SQLite/WAL/wrong-key/backup, previous-version installer, Windows installer, upgrade/reinstall/uninstall, first-run owner recovery, native encrypted SQLite in Electron, Windows DPAPI safeStorage, artifact upload.
+- Later supplier-ledger fixes are newer than #1633 and are NOT yet verified by a completed green Windows run.
+- Latest run at checkpoint: #1640 / run `50358519164`, targeting test SHA `5fd87c843b1d119eedebd1a9578b94ba35133cc6`, status was in progress. Recheck this exact run first; also confirm it is still the latest relevant code SHA. Do not treat older concurrent runs #1634–#1639 as verification of newer commits.
+- CI run #1633 green is valid for its exact SHA only; do not extend that claim to later changes.
+
+## Recently completed work
+
+- Damage double-submit protection: renderer locks before await; backend idempotency key/fingerprint; dedicated migration 034 fields and unique partial index; regression tests.
+- Dashboard damage-loss calculation now uses exact `damage_records.total_cost_minor`, avoiding rounded FIFO cost mismatch.
+- Customer returns, purchase returns and replacement flows reviewed for idempotency and IPC routing in the previous audit; no new issue found in that pass.
+- Supplier return transaction and cumulative GST allocation reviewed; partial-return paise-rounding regression added.
+- Supplier detailed ledger now includes legacy payments with null supplier_id and matching supplier_name_snapshot. Code: `877af2208077ebfae76608aa214ccff3e5dcc7b1`; test: `19be691345fba6d1fd7c86ec48ea064c50506689`.
+- Supplier rename now atomically attaches legacy name-only purchases, returns and payments to stable supplier_id before renaming. Code: `dba2ba28f05fa58b2c5a66159b1db44ab578731c`; test: `72fbd95197485871985d50270fb152cd22672e28`.
+- Supplier return ledger only uses name fallback when supplier_id is NULL; stable supplier_id wins over stale name snapshot. Code: `148219a97923472f2aa691dc9888f4c72c1f5cd7`; test: `5fd87c843b1d119eedebd1a9578b94ba35133cc6`.
+- Supplier return GST partial allocation test commit: `ac5606987a35cd9db52367b54be6b9e4c1df873f`.
+
+## Next exact task
+
+1. Poll Windows CI #1640 (`50358519164`) for code SHA `5fd87c843b1d119eedebd1a9578b94ba35133cc6`; verify all steps through installer, upgrade/reinstall/uninstall, owner recovery, Electron native SQLite, DPAPI and artifacts.
+2. If green, update this handoff and continue the cross-ledger audit at **Customer Returns → Stock Transfers → Profit/Operational Reports reconciliation**. Audit only those modules; supplier fixes above do not need to be re-audited unless CI exposes a regression.
+3. Add invariant/regression tests for any confirmed discrepancy; do not make speculative changes.
+
+## Remaining release blockers (not current coding tasks)
+
+- Repository visibility is public; owner must make it private or explicitly approve a visibility change before commercial source/installer distribution.
+- Commercial licensing, private installer delivery and recovery/device-binding acceptance.
+- Authenticode code signing.
+- Physical shop acceptance checklist W01–W12: actual Windows PC, multi-shop LAN/offline, backup/restore, barcode scanner/printer, permissions, real purchase/sale/return/transfer workflows.
+- Android app, Repairing Workspace and iPhone remain later phases.
+
+## Documentation map
+
+- This file: fast session start and next task.
+- `docs/PROJECT-CONTINUATION.md`: longer project history and continuation notes.
+- `docs/CURRENT-AUDIT-REGISTER.md`: audit findings, completed checks and remaining verification.
