@@ -307,3 +307,17 @@ test("Electron window and privileged IPC retain trusted-frame and navigation bou
   assert.match(renderer,/frame-src 'none'/);
   assert.match(renderer,/connect-src 'self'/);
 });
+
+
+test("damage form blocks concurrent submissions and sends a stable idempotency key",()=>{
+  const renderer=read("index.html");
+  const start=renderer.indexOf("async function bindNormalizedDamage()");
+  const end=renderer.indexOf("async function syncSqliteReplacementFields()",start);
+  assert.ok(start>=0&&end>start,"Damage form handler boundaries must remain identifiable.");
+  const handler=renderer.slice(start,end);
+  assert.ok(handler.includes("let submitting=false"));
+  assert.ok(handler.includes("if(submitting)return;submitting=true"));
+  assert.ok(handler.indexOf("submitting=true")<handler.indexOf("getProducts({token})"),"submission lock must be set before awaiting product data");
+  assert.ok(handler.includes("idempotencyKey:(form.dataset.requestKey||(form.dataset.requestKey=crypto.randomUUID()))"));
+  assert.ok(handler.includes("finally{submitting=false;if(button)button.disabled=false;}"));
+});
