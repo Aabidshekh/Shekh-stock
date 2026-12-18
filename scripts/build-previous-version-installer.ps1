@@ -9,7 +9,9 @@ $worktree = Join-Path $env:RUNNER_TEMP ("shekh-stock-previous-installer-" + [gui
 $output = [System.IO.Path]::GetFullPath($OutputInstallerPath)
 
 try {
-  git -C $repoRoot worktree add --detach $worktree HEAD
+  # Use the earlier CI-verified desktop build, not the current source with only its version label changed.
+  $previousSourceCommit = "3d9785e1445b4dd51442a94614f0b3fc860644de"
+  git -C $repoRoot worktree add --detach $worktree $previousSourceCommit
   if ($LASTEXITCODE -ne 0) { throw "Could not create isolated previous-version build worktree." }
 
   Push-Location $worktree
@@ -32,7 +34,7 @@ try {
     Pop-Location
   }
 
-  Write-Host "PREVIOUS VERSION INSTALLER READY: $output"
+  Write-Host "EARLIER SOURCE VERSION INSTALLER READY: $output"
 }
 finally {
   if (Test-Path -LiteralPath $worktree) {
