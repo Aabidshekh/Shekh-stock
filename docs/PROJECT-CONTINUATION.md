@@ -26,7 +26,7 @@ Last updated: 2026-12-18
 - Repository: https://github.com/Aabidshekh/Shekh-stock
 - Working branch: `desktop-foundation`
 - Main branch: `main` — leave untouched without explicit approval.
-- Latest verified branch commit before this update: `fce098dfa495643e6e4c475b8905f6530f3aea88` (`docs: add permanent cross-chat project continuity protocol`). Current checkpoint update will advance the branch; re-check live HEAD after commit. The most recent application-code baseline remains the Windows CI-tested app commit recorded below; newer commits are workflow/documentation maintenance. `main` remains `b056b4bbe3698c52d307ffaa99c03b58cede0cdc` and was not modified. Current compare: `desktop-foundation` is diverged from `main` (1,998 commits ahead / 2 behind); do not merge or rebase without explicit approval.
+- Latest verified branch commit before this checkpoint refresh: `00969e5a0f31b3c006e1334aed61a7f5cc336997` (`docs: reconcile owner acceptance with final Windows and visual CI`). Live `main` remains `b056b4bbe3698c52d307ffaa99c03b58cede0cdc`; no main changes. The most recent application-code baseline remains the Windows CI-tested app commit recorded below; newer commits are workflow/documentation maintenance. `main` remains `b056b4bbe3698c52d307ffaa99c03b58cede0cdc` and was not modified. Current compare: `desktop-foundation` is diverged from `main` (1,998 commits ahead / 2 behind); do not merge or rebase without explicit approval.
 - Last known main SHA: `b056b4bbe3698c52d307ffaa99c03b58cede0cdc` (historical reference only; re-check live state).
 - Previous branch comparison showed substantial divergence (about 1,964 commits ahead / 2 behind at that time). Do not merge or rebase based on this stale count; re-check before any future integration discussion.
 
@@ -180,3 +180,6 @@ If the full task inventory is uncertain, do not guess that the project is comple
 - Manual visual review found the prior screenshots were misleading because the harness called `show()` directly and left a stale sidebar selection. The harness now clicks each real sidebar item before capture; the new artifact confirms the active navigation item matches the visible page. This was a test-capture issue, not a confirmed end-user navigation bug.
 - Dashboard was reviewed and left unchanged. Visual review is not a substitute for functional business-flow tests or owner hardware acceptance.
 - P5-05 remains blocked: GitHub reports Pages enabled but the public URL cannot be independently opened/verified with available access. No public URL is being represented as working.
+
+
+- 2026-12-18: Fresh visual audit completed and screenshot harness corrected. `.github/workflows/ui-check.yml` commit `9d513e5b44bf543f5d9209dcc18c4af51be2a6f1`; browser run #393 (`50336319569`) passed and uploaded 20 screenshots (artifact `17244077843`). Manually reviewed screenshots; active sidebar selection now matches each captured page. Updated `docs/OWNER-WINDOWS-ACCEPTANCE.md` in commit `00969e5a0f31b3c006e1334aed61a7f5cc336997` to remove stale in-progress Windows CI statements and record visual evidence. `main` remains unchanged.
