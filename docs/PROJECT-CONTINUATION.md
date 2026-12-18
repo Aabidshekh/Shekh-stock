@@ -116,3 +116,58 @@ Do not migrate live business data until the relevant acceptance checks pass and 
 - Action versions are v7; no Node 20 action-runtime or `punycode`/`url.parse` deprecation warning appeared in this Windows run. npm still prints a separate upstream package notice that `boolean@3.2.0` is deprecated; dependency audit remains clean (0 vulnerabilities).
 - Browser smoke #392 also remains passed. `main` remains at `b056b4bbe3698c52d307ffaa99c03b58cede0cdc`; no merge/rebase was performed. Dashboard/theme unchanged.
 - **CI software gate is complete for this build, not production acceptance.** Real owner-PC W01–W12 checks, second physical disk backup/restore, actual multi-PC LAN, scanner/printer, GST/accounting acceptance and trusted code signing remain. Installer is still unsigned.
+
+
+---
+
+## Permanent chat-continuity protocol — 18 December 2026
+
+This section is the mandatory handoff procedure for every new chat. The chat transcript is not the project task register. This GitHub checkpoint is the durable source of truth.
+
+### Non-negotiable rules
+
+1. **Resume before asking:** At the start of every new Shekh Stock chat, read this checkpoint, `docs/ROADMAP.md`, `docs/OWNER-WINDOWS-ACCEPTANCE.md`, `docs/RELEASE-STATUS-RECONCILIATION.md`, and `docs/DEEP-AUDIT-RESULTS.md`. Check the live `desktop-foundation` HEAD, `main` HEAD, and latest relevant CI runs. Do not ask the owner to repeat requirements already recorded.
+2. **One source of truth:** Maintain a task register with each item marked exactly `NOT STARTED`, `IN PROGRESS`, `BLOCKED`, or `DONE — VERIFIED`. A task is not done because code was written, a checklist was edited, or an assistant said it was complete.
+3. **Evidence required:** Every `DONE — VERIFIED` item must include the relevant commit/file, test command or workflow run, result, and any limits. If evidence is missing, keep it pending.
+4. **Record every discovered task:** When an audit, test, user report, or code review reveals another issue, add it to the register before moving on. Never discard older pending items when a new phase/chat starts. Keep separate categories for software tasks, owner hardware acceptance, release/signing blockers, and future-phase work.
+5. **No silent scope closure:** Do not close, skip, merge, defer, or redefine a pending item without recording the reason and owner approval where required. Future modules do not replace unfinished current-release work.
+6. **Milestone updates:** After each meaningful task or fix, update this checkpoint and the relevant roadmap/acceptance document with status, evidence, branch/commit, tests, and next exact action. Do not wait until the chat is nearly full.
+7. **Before a chat ends:** Save an exact handoff: last completed task, current in-progress task, all remaining tasks, latest branch HEAD, latest successful/failed CI evidence, changed files, known risks, user actions required, and the single next action. If work is interrupted, mark it `IN PROGRESS` rather than completed.
+8. **New-chat start:** Continue from the "Current task register" and "Next exact action" below. First verify that the recorded branch/commit still matches GitHub. Do not repeat completed work unless fresh evidence or a regression requires it.
+9. **Branch protection:** All work remains on `desktop-foundation`. Keep `main` untouched; no merge, rebase, force push, or release deployment without explicit owner approval.
+10. **Release discipline:** Automated CI, browser smoke, visual review, and physical owner-PC acceptance are distinct gates. Passing one never implies another has passed. Never claim production-ready or fully secure without the required real-world acceptance.
+
+### Current task register — five pre-next-phase tasks
+
+| ID | Task | Status | Evidence / next action |
+|---|---|---|---|
+| P5-01 | First-run Recovery GUI test | DONE — VERIFIED | Windows workflow #1579, run ID `50332176931`, completed successfully; owner recovery-code confirmation, recovery file selection and key re-protection smoke passed. |
+| P5-02 | Final Windows installer CI verification | DONE — VERIFIED | Windows workflow #1579, run ID `50332176931`; 335/335 app tests, 29/29 isolated encryption tests, npm audit 0 vulnerabilities, installer upgrade/reinstall/uninstall, native module and DPAPI checks passed. Installer artifact ID `17242961517`; installer remains unsigned. |
+| P5-03 | Fresh all-pages visual audit | IN PROGRESS / NOT VERIFIED | Prior browser audit covered 20 screens and smoke #392 captured workflow evidence, but this does not prove a fresh visual review of every current page. Re-enumerate current routes/pages, capture current screenshots, inspect them, and record coverage/results. Preserve Dashboard design. |
+| P5-04 | Fix UI/interaction issues found by fresh visual audit | NOT STARTED | Create issue list from P5-03, fix each reproducible defect on `desktop-foundation`, add/regress tests, rerun browser smoke and Windows CI as appropriate. Do not alter approved Dashboard layout/theme. |
+| P5-05 | Verify public demo/testing link | NOT STARTED | Branch README explicitly says public URL is unverified. Verify Pages/deployment configuration and the exact public URL from live evidence. Local `demo.html` is sample-data-only and is not proof of a public deployment. If unavailable, report the exact blocker; do not invent or claim a working URL. |
+
+**Gate:** P5-03, P5-04, and P5-05 must all reach `DONE — VERIFIED` before starting the next development phase. No exceptions by chat transition.
+
+### Other known open release gates — keep separate from the five tasks above
+
+- Owner physical acceptance W01–W12 in `docs/OWNER-WINDOWS-ACCEPTANCE.md`: fresh real-PC install/first owner; offline restart persistence; recovery-code handling; encrypted backup to a physically separate disk; restore drill; replacement Windows profile/PC recovery; two-shop staff isolation; stock/accounting reconciliation; GST invoice/accountant checks; physical two-PC private-LAN host/client acceptance; physical scanner and both label sizes; backup retention/failure behavior.
+- Installer code signing: blocked until owner supplies a trusted signing certificate and configures GitHub Actions secrets `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD`. Never ask for the PFX or password in chat.
+- Production approval: do not use live business data until the release gates in the owner acceptance document are passed. A CI pass is not real-PC acceptance.
+- Future phases (Android app, Repairing Workspace, iPhone, multi-business profiles) remain future scope and must not cause current pending work to be forgotten.
+
+### Exact next action at this checkpoint
+
+Resume P5-03: inspect the current `desktop-foundation` UI page/route inventory and browser workflow, produce a complete page coverage list, then capture and manually inspect current screenshots. Record every finding before implementing P5-04. In parallel or immediately after, verify public demo hosting for P5-05. Do not begin a future module.
+
+### Required compact handoff format for every future chat
+
+- **Branch / HEAD:** exact live branch and commit SHA; confirm `main` unchanged.
+- **Completed this chat:** only verified items, with commit and test evidence.
+- **In progress:** exact file/module/task and what remains.
+- **Pending:** every open software task, hardware acceptance item, signing blocker, and user action; do not omit older items.
+- **Failures / risks:** test failures, warnings, unresolved limitations.
+- **Next exact action:** one concrete action, not a broad phase label.
+- **Release gate:** state what is still blocking release or the next phase.
+
+If the full task inventory is uncertain, do not guess that the project is complete. Reconcile this checkpoint against the roadmap, acceptance checklist, audit/release docs, open CI failures, and current branch before declaring any phase complete.
