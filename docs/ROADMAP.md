@@ -1,16 +1,15 @@
 # Shekh Stock — implementation roadmap
 
-## Latest verified build — 18 December 2026
+## Latest verified software status — 18 December 2026
 
-- [x] Windows CI run #1539 passed on `desktop-foundation` commit `3d9785e1445b4dd51442a94614f0b3fc860644de`.
-- [x] **327/327 application tests passed**, **29/29 isolated encryption tests passed**, and dependency advisory review reported **0 vulnerabilities**.
-- [x] Windows x64 NSIS installer built and uploaded as artifact `17213841450` (132,624,871 bytes; expires 1 January 2027). Installer remains unsigned because no code-signing certificate is configured.
-- [x] Browser smoke run #378 passed after the repeated-scan validation fix; barcode scans add the correct batch/price and enforce stock limits.
-- [x] Inventory lifecycle reconciliation regression passed in Windows CI run #1537: purchase, transfer, sale, damage, adjustment, stock-out and supplier return reconcile location balances, remaining batch layers and inventory valuations.
-- [x] Staff security regression passed in run #1539: reassignment, password reset and deactivation revoke old sessions and retain shop isolation.
+- [x] Windows CI run #1578 passed on application commit `af6cf42544a53bf9ba66a970d4a24437309f4271`: **335/335 application tests**, **29/29 isolated encryption tests**, and **0 known dependency vulnerabilities**. Windows installer, upgrade/reinstall/uninstall, first-run/owner-recovery, encrypted SQLite native module, Windows DPAPI safeStorage and artifact upload all passed.
+- [x] Final restored browser smoke #390 and final Node 24-compatible browser smoke #392 passed every step. #392 covered demo isolation, page navigation, Stock In barcode/IMEI scan, accessory add/stock-in/valuation, product edit, sale batch barcode, direct label layouts, Dashboard date filters, SQLite hydration, zero-stock categories, Stock Out FIFO/manual/mobile IMEI, Customer Return good/damaged, normalized dashboard/report source-of-truth, and screenshot artifact upload. Artifact #392: `17242666568`.
+- [x] GitHub Actions workflows upgraded to Node 24-compatible `actions/checkout@v7`, `actions/setup-node@v7`, and `actions/upload-artifact@v7`. Browser run #392 logs showed no Node 20 action-runtime or `punycode`/`url.parse` deprecation warnings. The app/test/build Node version remains 22.
+- [ ] Windows CI run #1579 is validating the upgraded Actions workflow and installer build. Its full app test step and isolated encrypted-SQLite/WAL/wrong-key/backup tests have passed; previous-version installer build and the remaining Windows installer/upgrade/recovery/native-module/DPAPI checks are still running.
 - [x] Production encrypted SQLite, DPAPI-protected key, owner recovery-code flow, encrypted automatic/manual/safety backups and verified restore are integrated on this branch. Current schema version is 32.
 - [x] Shared-host software is implemented: private-LAN HTTPS, pinned host certificate, one-time device pairing/revocation, central staff authorization and shop-scoped client commands. Clients do not open the host database or receive its key.
-- [ ] Real Windows acceptance remains outstanding: install/first-run, offline persistence, select and verify the second-drive backup folder, restore to replacement hardware, simultaneous shop use, host/network interruption, physical barcode scanner and both label sizes. Do not treat CI as a substitute for these checks.
+- [ ] Real Windows acceptance remains outstanding: install/first-run, offline persistence, select and verify the second-drive backup folder, restore to replacement hardware, simultaneous shop use, host/network interruption, physical barcode scanner and both label sizes. GST/accounting examples also require owner/accountant approval. Do not treat CI as a substitute for these checks.
+- [ ] Installer remains unsigned until a trusted code-signing certificate is supplied and Authenticode verification succeeds.
 - Keep `main` untouched until the owner explicitly approves a release merge.
 
 ## Non-negotiable project rules
@@ -33,7 +32,7 @@
 - [x] Owner-authenticated manual backup, automatic daily encrypted backups (30-day default retention), pre-import and pre-restore safety backups; owner can select another drive and retention period.
 - [x] Validated legacy JSON backup selection, preview, duplicate-IMEI checks, and import into the compatibility app-state key.
 - [x] Owner-controlled shop/godown and product master-data APIs; product plus opening-stock creation is atomic.
-- [x] Latest verified Windows x64 installer build: GitHub Actions run #1034 on `desktop-foundation` commit `4e7b83af58292666d3d9619d5e61ab322195b637`; 203/203 automated tests passed, dependency audit reported 0 vulnerabilities, and installer artifact `16439161790` was uploaded. Installer is unsigned because no code-signing certificate is configured.
+- [x] Historical Windows x64 installer build #1034 on commit `4e7b83af58292666d3d9619d5e61ab322195b637`: 203/203 automated tests passed and artifact `16439161790` was uploaded. The latest verified Windows CI baseline is now #1578, recorded at the top of this roadmap.
 - [x] First shared modern design pass for operational pages: consistent headings, card panels, form rows, tables and responsive layouts. Dashboard is excluded; approved Sale, Product List and Add Product layouts are preserved.
 - [x] Browser smoke run #324 passed: demo isolation/reset, navigation across 23 sections, 12 major page screenshots captured, renderer scripts parsed and no browser runtime errors.
 - [x] Add guided numbered step headers and short instructions to purchase, transfer, stock-out, returns, damage, replacement, supplier payment, stock adjustment, barcode, location, category and staff workflows.
