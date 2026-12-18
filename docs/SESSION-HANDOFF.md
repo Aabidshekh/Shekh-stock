@@ -322,3 +322,12 @@ User asked to work across all remaining areas together and finish as much as pos
 - CI #1667 / run `50376707799` passed automated tests but failed previous-version installer build because the hosted runner received `ECONNREFUSED` connecting to GitHub. Failed job retry started; latest retry job `155419834661` was at checkout.
 - Earlier #1667 test step had passed; installer build network failure is not evidence of a product defect. Wait for retries and inspect any new failure logs.
 - Next: poll #1667/#1668 retries and #1669/#1670. If only network errors persist, retry the failed job; if tests fail, inspect exact log and correct the product/test issue.
+
+
+## Current resume checkpoint — CI #1668/#1670 green; retry #1667 network-only (19 December 2026)
+
+- #1668 / run `50376734637`, retry job `155419114605`: completed **success**. All applicable Windows installer, upgrade/reinstall/uninstall, Owner recovery, encrypted SQLite/WAL/wrong-key/backup, Electron native SQLite and DPAPI checks passed. Installer upload correctly skipped because repository is public.
+- #1670 / run `50377232138`, job `155419384908`: completed **success** with all applicable Windows checks passed; installer upload skipped by the public-repository gate.
+- #1669 / run `50377212153`, job `155419316809`: automated tests, encryption checks, previous/current installer builds, upgrade/reinstall/uninstall, first-run recovery, native SQLite and DPAPI steps all passed. At last poll the lockfile review artifact upload was still in progress; poll final conclusion.
+- #1667 / run `50376707799`, retry job `155419834661`: all 29 tests passed. Previous-version installer packaging failed because electron-builder could not connect to GitHub (`ECONNREFUSED 140.82.114.4:443`). This is a transient external network failure, not a code/test failure. A further retry was started after log inspection; poll its new job ID.
+- Next: poll the new #1667 retry and #1669 final status. Do not change code for a network-only failure. If the retry repeatedly hits GitHub network refusal, document it and rely on the green full Windows coverage from #1668/#1670 for the corresponding verifier/test revisions, while preserving the installer build gate.
