@@ -275,3 +275,11 @@ User asked to work across all remaining areas together and finish as much as pos
 - Latest Windows CI #1666 / run `50375343347` targets this exact code SHA. At last poll automated tests were in progress; no green claim yet.
 - Duplicate-key test fixtures and host binding assertions are now present. Poll #1666, inspect logs on failure, and continue parallel safe audits while it runs.
 - User requested consolidated execution. Use parallel work for independent tracks; preserve dependency order and do not claim physical acceptance, signing, or production licence activation complete without the required owner actions.
+
+
+## Parallel security review — renderer CSP and CI progress (19 December 2026)
+
+- Current `index.html` has external script tags only; no inline executable script blocks or inline HTML event-handler attributes. Existing `tests/csp-hardening.test.cjs` enforces this. `script-src 'self'` is active; legacy `style-src 'unsafe-inline'` remains.
+- Targeted render-sink review checked dashboard, staff/device/shop option lists, supplier/invoice/stock/return/damage views and product icon markup. Inspected dynamic text uses `esc()`; icons use a fixed SVG path allowlist. Not a full formal XSS audit.
+- Updated `docs/SECURITY-AUDIT.md` in commit `7f4e71b5444aafbccf304dff513925152cc4b790`.
+- CI #1666 / run `50375343347`: automated tests and isolated encrypted SQLite/WAL/wrong-key/backup suite have passed; previous-version installer build was in progress at last poll. Still require Windows installer, upgrade/reinstall/uninstall, first-run recovery, native SQLite, DPAPI and artifact steps.
