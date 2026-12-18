@@ -28,12 +28,12 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 
 ## Branch and CI checkpoint
 
-- Latest code SHA covered by the newest relevant run at this checkpoint: `5fd87c843b1d119eedebd1a9578b94ba35133cc6`.
-- Latest branch HEAD after documentation commits: `ad612d9995ccb2f155a0360106322b6b4f9669dc`.
+- Latest code SHA under Windows CI: `29b08079c02884fb597e9a0538c9c06eb53052ed` (run #1661 / `50374090423`, currently in progress).
+- Latest branch HEAD after documentation commits: `e7d369f4b1666705cab15b088014f04b02dce494` (roadmap/handoff checkpoints updated after code commit).
 - `main` remains unchanged: `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
 - Windows CI #1633 / run `50356462244` passed fully on code SHA `808bc22c775c557fb13de5f953ec317cbe586406`: automated tests, encrypted SQLite/WAL/wrong-key/backup, previous-version installer, Windows installer, upgrade/reinstall/uninstall, first-run owner recovery, native encrypted SQLite in Electron, Windows DPAPI safeStorage, artifact upload.
 - Later supplier-ledger fixes are newer than #1633 and are NOT yet verified by a completed green Windows run.
-- Latest run at checkpoint: #1640 / run `50358519164`, targeting test SHA `5fd87c843b1d119eedebd1a9578b94ba35133cc6`, status was in progress. Recheck this exact run first; also confirm it is still the latest relevant code SHA. Do not treat older concurrent runs #1634–#1639 as verification of newer commits.
+- Latest run at checkpoint: #1661 / run `50374090423`, targeting code SHA `29b08079c02884fb597e9a0538c9c06eb53052ed`; automated tests were in progress at last poll. Poll this run first. Do not use older CI runs as verification of this code SHA.
 - CI run #1633 green is valid for its exact SHA only; do not extend that claim to later changes.
 
 ## Recently completed work
@@ -49,7 +49,7 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 
 ## Next exact task
 
-1. Poll Windows CI #1640 (`50358519164`) for code SHA `5fd87c843b1d119eedebd1a9578b94ba35133cc6`; verify all steps through installer, upgrade/reinstall/uninstall, owner recovery, Electron native SQLite, DPAPI and artifacts.
+1. Poll Windows CI #1661 (`50374090423`) for code SHA `29b08079c02884fb597e9a0538c9c06eb53052ed`; verify all steps through installer, upgrade/reinstall/uninstall, owner recovery, Electron native SQLite, DPAPI and artifact restrictions.
 2. If green, update this handoff and continue the cross-ledger audit at **Customer Returns → Stock Transfers → Profit/Operational Reports reconciliation**. Audit only those modules; supplier fixes above do not need to be re-audited unless CI exposes a regression.
 3. Add invariant/regression tests for any confirmed discrepancy; do not make speculative changes.
 
