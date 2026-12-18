@@ -26,7 +26,7 @@ Last updated: 2026-12-18
 - Repository: https://github.com/Aabidshekh/Shekh-stock
 - Working branch: `desktop-foundation`
 - Main branch: `main` — leave untouched without explicit approval.
-- Latest verified branch commit at this checkpoint update: `7dd0b08aed57a66e3317c5ca045d9094c4b39d44` (`docs: record normalized workflow UI smoke coverage`). Re-check the live branch HEAD before proceeding; do not assume this is still HEAD.
+- Latest verified branch commit at this checkpoint update: `17a5d8e2475b6be2bae21b89ed034d647cbdfa65` (`docs: correct business workflow coverage after full test review`). Re-check the live branch HEAD before proceeding; do not assume this is still HEAD.
 - Last known main SHA: `b056b4bbe3698c52d307ffaa99c03b58cede0cdc` (historical reference only; re-check live state).
 - Previous branch comparison showed substantial divergence (about 1,964 commits ahead / 2 behind at that time). Do not merge or rebase based on this stale count; re-check before any future integration discussion.
 
@@ -64,11 +64,11 @@ Known release caveats:
 - Historical Architecture, Module Integration, Security Audit and Production Encryption Migration docs now carry current-status notices; old claims are explicitly marked historical/superseded.
 - Business-flow test coverage reviewed: `tests/security-inventory.test.cjs` has real SQLite service tests for purchase/batches, FIFO/manual sale, returns, damage, replacement, stock-out, supplier returns, profit and location valuation; `tests/ipc-contract.test.cjs` checks trusted Stock Out/Return IPC adapters; `tests/supplier-ledger.test.cjs` covers supplier/GST arithmetic.
 - Added Playwright browser smoke assertions for normalized Stock Out and normalized Customer Return form submission in `.github/workflows/ui-check.yml`. These use a mocked desktop bridge to validate renderer-to-IPC payloads; actual SQLite transaction behavior remains covered separately by Node integration tests.
-- UI smoke run #388 (run ID `50331295643`) failed after both newly added Stock Out and Customer Return submission assertions passed. The later catalog-hydration check failed because the test had replaced renderer refresh functions without restoring them. Fix commit `1aad4a4c7e848d4fadc4dd1941fbc5607e03eb58` now saves/restores those functions; corrected UI smoke run #389 (run ID `50331525124`) is queued. Do not mark the browser suite complete until #389 passes.
+- UI smoke run #388 (run ID `50331295643`) failed because an experimental duplicate test replaced renderer refresh functions without restoring them; both new assertions had passed. Corrected run #389 (run ID `50331525124`) passed all browser smoke steps, including the original comprehensive normalized Stock Out (FIFO/manual/mobile IMEI) and Customer Return (good/damaged) UI checks. The temporary duplicate tests were removed after confirming the original workflow already covered these paths. Final restored-workflow run #390 (run ID `50331702309`) is queued.
 
 ## Next exact work
 
-1. Check corrected UI smoke run #389 (`50331525124`) on commit `1aad4a4c7e848d4fadc4dd1941fbc5607e03eb58`; if it fails, inspect logs and fix the specific failure before moving on.
+1. Check final restored-workflow UI smoke run #390 (`50331702309`) after the temporary duplicate tests were removed. Run #389 already passed the full workflow including the comprehensive normalized Stock Out and Customer Return checks.
 2. If #388 passes, update the module audit and this checkpoint with its result. Do not rerun the completed deep audit.
 3. Continue only concrete release blockers: review dependency/action runtime warnings and signing configuration. Installer signing cannot be completed until the owner supplies a trusted certificate; exact steps are documented in `docs/RELEASE-SIGNING.md`.
 4. Review remaining business workflow/browser gaps and fix only confirmed defects. The new UI checks use a mocked desktop bridge; the real SQLite service and IPC paths are covered by Node integration tests.
@@ -102,4 +102,4 @@ Do not migrate live business data until the relevant acceptance checks pass and 
 ## Progress log
 
 - 2026-12-18: Created this continuation checkpoint from the verified handoff state. No application code changed in this checkpoint creation.
-- 2026-12-18: Reconciled four historical technical documents with the current encrypted database/LAN implementation; recorded the business-flow coverage; added browser smoke submissions for normalized Stock Out and damaged Customer Return through the mocked desktop bridge. Run #388 verified both new assertions but failed a later hydration check because the test stub was not restored. Fixed the harness to restore both renderer refresh functions; run #389 is queued.
+- 2026-12-18: Reconciled four historical technical documents with the current encrypted database/LAN implementation; reviewed existing business-flow tests and confirmed browser smoke already covers normalized Stock Out FIFO/manual/mobile IMEI and good/damaged Customer Return. A redundant experimental test caused run #388 to fail after its own assertions passed; corrected run #389 passed all steps. Removed the duplicate test code and queued run #390 against the restored original workflow.
