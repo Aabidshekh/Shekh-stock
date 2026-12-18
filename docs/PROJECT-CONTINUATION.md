@@ -388,3 +388,10 @@ After every meaningful milestone, update both files with the branch/commit, chan
 - Verification status: **NOT YET VERIFIED**. No workflow run was returned for the fix SHA at the time of this checkpoint. Confirm a fresh Windows run includes this exact SHA, inspect the full suite and installer steps, and fix any further reproducible fixture issues before proceeding.
 - Next exact action: verify CI for `cb3086e0bac74db20c76cc4a7cab3d064fde7424`; if green, continue supplier-return GST/cost and multi-line purchase/sale/return invariants, then update this register and continuation checkpoint.
 - Keep all work on `desktop-foundation`; do not modify, merge or rebase `main`. Preserve the approved Dashboard. Physical W01–W12 acceptance, private commercial licensing/demo, Authenticode signing and future Android/Repairing Workspace/iPhone remain separately tracked.
+
+
+### Release visibility and CI status update — 18 December 2026
+
+- GitHub API confirms repository visibility is currently **public** (`private: false`). This conflicts with the already-approved commercial requirement not to publish source code, demo or installer publicly. No visibility change has been made; do not change repository visibility without the owner's explicit approval. Treat this as a high-priority release blocker and ask the owner to make the repository private through GitHub Settings, or explicitly authorize a visibility change if supported.
+- Windows CI #1610 (run ID `50351123539`) is running against code/test fix `cb3086e0bac74db20c76cc4a7cab3d064fde7424`. At this update, automated tests are still running; no pass/fail conclusion yet. Earlier #1609 failed at migration replay test 338/342 with missing `taxable_total_minor`; see the preceding checkpoint for the fixture correction.
+- Current observed refs after documentation checkpoints: `desktop-foundation` head `7c2be5c3c325d2a4e8c7e642bb7a4cbc6e9717e5`; `main` `5cc743afb1964fdd3efe341bc2e280465e3f3816` unchanged.
