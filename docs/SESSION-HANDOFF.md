@@ -28,14 +28,14 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 
 ## Branch and CI checkpoint
 
-- Current `desktop-foundation` HEAD before this handoff update: `9d2909ccbc9ce717c1be2b966d38a48365f40c6f` (roadmap updated after activation-storage design).
-- Latest completed verifier-hardening Windows workflow: CI #1674 / run `50382474290`, exact test SHA `c4862201ab459f33be8d9347ee4551612e3136a2`; conclusion **success**, all 22 applicable steps passed, including tests, signed fixture, encrypted SQLite/WAL/backup, installer build/upgrade/reinstall/uninstall, Owner recovery, Electron native SQLite and Windows DPAPI safeStorage. Installer upload was skipped because repository is public.
-- CI #1673 / run `50382454462` targets production hardening SHA `744c9d2d2c8a71b9f4e707e767941a3b5b6d4180`; still **in progress** at latest poll, with Windows installer build running. Do not mark the production code change DONE + CI until this run completes.
-- Latest verifier/test SHA: `c4862201ab459f33be8d9347ee4551612e3136a2`; latest production code SHA: `744c9d2d2c8a71b9f4e707e767941a3b5b6d4180`.
-- Added design-only document `docs/LICENCE-ACTIVATION-STORAGE-DESIGN.md`, commit `c45d9a85dba86612d3c4eba2cbea926795cf1da8`. It specifies DPAPI-protected random host identity, signed activation persistence, atomic replacement, Owner-only local UI/IPC, safe status handling, and a separate rehost process.
-- No production activation code, database migration, commercial terms, production private key, seat enforcement or feature gating was added. Verifier remains standalone.
-- `main` remains unchanged at `5cc743afb1964fdd3efe341bc2e280465e3f3816`; Dashboard remains untouched.
-- Physical W01–W12 remain NOT TESTED. Installer remains unsigned. Repository remains public and commercial release-blocked.
+- Current `desktop-foundation` HEAD before this handoff update: `0498fb8d651d79a4fc17b09be5475e6ddaecb01f` (roadmap checkpoint).
+- Latest verifier hardening CI #1673 / run `50382454462` and #1674 / run `50382474290`: both **success**, all 22 applicable Windows steps passed.
+- Added isolated activation storage module `electron/security/licence-activation-store.cjs`; final test suite is `tests/licence-activation-store.test.cjs` with 10 focused cases. Latest clean test commit is `21259a79667cd68d916a191ef0812d0aaf8673a1`.
+- CI #1683 / run `50384424883` targets that exact clean test commit. At latest poll: dependency security audit passed; automated tests are still running. Do not mark activation storage DONE + CI until #1683 and all applicable Windows gates pass.
+- Intermediate CI #1676–#1682 failed on earlier test-file commits containing assertion mistakes / literal escaped newline syntax; the test file was rewritten cleanly in #1683's target commit. These interim failures are superseded, not hidden.
+- The storage module uses DPAPI/safeStorage-protected random identity, domain-separated HMAC binding, bounded signed-envelope storage, read-back verification, safe status summary, duplicate-key rejection, and previous-activation rollback on failed persisted verification.
+- Module is not yet wired to Electron main/preload/UI. No production public key/private key, licence import UI, database migration, LAN exposure, commercial terms, seat enforcement or feature enforcement has been introduced.
+- Main remains unchanged at `5cc743afb1964fdd3efe341bc2e280465e3f3816`; Dashboard remains untouched. Physical W01–W12 remain NOT TESTED. Repository remains public and installer unsigned.
 
 ## Recently completed work
 
@@ -50,12 +50,12 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 
 ## Next exact task
 
-1. Poll CI #1673 (`50382454462`) to completion; inspect only any failing step. #1674 exact test-SHA run is already green.
-2. Review `docs/LICENCE-ACTIVATION-STORAGE-DESIGN.md` before coding. Implement only the isolated host-local installation identity/activation persistence and Owner-only import/status UI; keep enforcement disabled.
-3. Do not create a production signing key, real customer licence, commercial policy, seat limit or grace-period assumption. Obtain Owner decisions before any enforcement.
-4. Never expose activation import/status or raw identity through shop-client/LAN APIs. Preserve Owner backup, restore and export under every licence state.
-5. Physical W01–W12, installer signing, private repository, old artifact cleanup and commercial decisions remain release blockers.
-6. Keep `main` and approved Dashboard unchanged; update roadmap and handoff after each meaningful checkpoint.
+1. Poll CI #1683 / run `50384424883` on exact clean test commit `21259a79667cd68d916a191ef0812d0aaf8673a1`; require the focused activation-store tests and all applicable Windows gates to pass.
+2. If it passes, mark the isolated host-local storage module DONE + CI. If it fails, inspect exact log, fix the confirmed issue and add a regression test.
+3. Before wiring main/preload/UI, obtain Owner commercial policy and create the trusted production public key from an offline, owner-controlled signing-key ceremony. Never commit or upload the private key.
+4. Then add host-only Owner IPC/UI and offline activation-request/export flow. Do not expose licence status/import to staff or LAN clients.
+5. Keep seat/feature enforcement disabled until Owner policy is approved; Owner data backup, restore and export must always work.
+6. Keep `main` and approved Dashboard unchanged; physical W01–W12 and release blockers remain pending.
 
 ## Remaining release blockers (not current coding tasks)
 
@@ -418,3 +418,11 @@ User asked to work across all remaining areas together and finish as much as pos
 - CI #1674 / run `50382474290` completed success on exact test SHA `c4862201ab459f33be8d9347ee4551612e3136a2`; all 22 applicable Windows steps passed.
 - CI #1673 / run `50382454462` for production code SHA `744c9d2d2c8a71b9f4e707e767941a3b5b6d4180` remained in progress at the latest poll.
 - Next: finish polling #1673; then implement the design's safe host-local storage and Owner-only UI without activation enforcement. Owner commercial decisions remain mandatory before production enforcement.
+
+
+## Checkpoint — host-local activation store implementation (19 December 2026)
+
+- Added isolated activation store and 10 focused tests. The clean test suite is commit `21259a79667cd68d916a191ef0812d0aaf8673a1`.
+- CI #1683 / `50384424883` is the exact verification for the clean test file; at last poll it was still running automated tests after passing dependency audit.
+- Interim test CI failures #1676–#1682 were caused by errors in intermediate test-file edits; final test file was rewritten without escaped source newlines and includes corrected assertions.
+- Next action: wait for #1683 full Windows CI. No main/preload/UI integration or production signing keys until Owner policy is confirmed.
