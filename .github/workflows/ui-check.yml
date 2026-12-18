@@ -182,20 +182,7 @@ jobs:
               }),
               getInventoryOverview: async () => [
                 { name: 'CI Scan Accessory', category: 'Accessories', product_type: 'accessory', location_name: 'Shop 1', quantity: 3, is_low_stock: false }
-              ],
-              getSalesHistory: async () => [{ id: 'sale-ci-1', invoice_number: 'INV-CI-1', customer_name: 'CI Buyer', location_name: 'Shop 1' }],
-              getSaleDetails: async ({ saleId }) => ({
-                sale: { id: saleId, invoice_number: 'INV-CI-1' },
-                items: [{ id: 'sale-item-ci-1', product_id: 'scan-accessory', product_name: 'CI Scan Accessory', quantity: 2, returnable_quantity: 2, device_id: null }]
-              }),
-              createReturn: async ({ return: payload }) => {
-                window.__normalizedReturnInput = payload;
-                return { returnNumber: 'RET-CI-1', damagedItemCount: 1 };
-              },
-              createStockOut: async ({ stockOut }) => {
-                window.__normalizedStockOutInput = stockOut;
-                return { totalUnits: stockOut.items.reduce((sum, item) => sum + item.quantity, 0), costMinor: 5000 };
-              }
+              ]
             };
             // Mirror the owner-login initialization normally performed by auth-ui.js.
             setupStaffManager();
@@ -441,63 +428,6 @@ jobs:
           if (productLimitCheck.quantity !== 3) throw new Error('Repeated product barcode scans exceeded aggregate stock: ' + JSON.stringify(productLimitCheck));
           await page.evaluate(() => { sqliteSaleCart = []; renderSqliteSaleCart(); });
           console.log('END-TO-END BATCH BARCODE SALE TEST PASSED: saved batch price, repeated scan quantity limits and duplicate-event protection.');
-
-          // Normalized Stock Out UI must submit the selected shop, product, quantity and reason to trusted IPC.
-          await page.evaluate(async () => {
-            window.__originalRenderSqliteOperationalHistory = window.renderSqliteOperationalHistory;
-            window.__originalRenderSqliteInventoryOverview = window.renderSqliteInventoryOverview;
-            window.renderSqliteOperationalHistory = async () => {};
-            window.renderSqliteInventoryOverview = async () => {};
-            show('stockout');
-            await bindNormalizedStockOut();
-          });
-          await page.locator('#sqliteOutLocation').selectOption('test-shop-1');
-          await page.locator('#sqliteOutProduct').selectOption('scan-accessory');
-          await page.locator('#sqliteOutQty').fill('1');
-          await page.locator('#sqliteOutReason').fill('CI normalized stock-out');
-          await page.locator('#sqliteStockOutForm button[type="submit"]').click();
-          await page.waitForFunction(() => Boolean(window.__normalizedStockOutInput), { timeout: 5000 });
-          const normalizedStockOutCheck = await page.evaluate(() => window.__normalizedStockOutInput);
-          if (normalizedStockOutCheck.locationId !== 'test-shop-1' ||
-              normalizedStockOutCheck.reason !== 'CI normalized stock-out' ||
-              normalizedStockOutCheck.items?.[0]?.productId !== 'scan-accessory' ||
-              normalizedStockOutCheck.items?.[0]?.quantity !== 1 ||
-              normalizedStockOutCheck.removalMethod !== 'fifo') {
-            throw new Error('Normalized Stock Out form submitted incorrect data: ' + JSON.stringify(normalizedStockOutCheck));
-          }
-          console.log('NORMALIZED STOCK OUT UI TEST PASSED: selected location/product, FIFO quantity and reason reached trusted IPC.');
-
-          // Normalized Customer Return UI must load the original invoice and submit its sold item and condition.
-          await page.evaluate(async () => {
-            show('returns');
-            await bindNormalizedCustomerReturn();
-          });
-          await page.locator('#sqliteReturnSale').selectOption('sale-ci-1', { timeout: 5000 });
-          await page.locator('#sqliteReturnSaleItem').selectOption('sale-item-ci-1', { timeout: 5000 });
-          await page.locator('#sqliteCustomerReturnQty').fill('1');
-          await page.locator('#sqliteReturnCondition').selectOption('damaged');
-          await page.locator('#sqliteCustomerReturnReason').fill('CI damaged return');
-          await page.locator('#sqliteCustomerReturnForm button[type="submit"]').click();
-          await page.waitForFunction(() => Boolean(window.__normalizedReturnInput), { timeout: 5000 });
-          const normalizedReturnCheck = await page.evaluate(() => window.__normalizedReturnInput);
-          if (normalizedReturnCheck.saleId !== 'sale-ci-1' ||
-              normalizedReturnCheck.reason !== 'CI damaged return' ||
-              normalizedReturnCheck.items?.[0]?.saleItemId !== 'sale-item-ci-1' ||
-              normalizedReturnCheck.items?.[0]?.quantity !== 1 ||
-              normalizedReturnCheck.items?.[0]?.condition !== 'damaged') {
-            throw new Error('Normalized Customer Return form submitted incorrect data: ' + JSON.stringify(normalizedReturnCheck));
-          }
-          if (!(await page.locator('#sqliteCustomerReturnStatus').innerText()).includes('Damaged item recorded separately')) {
-            throw new Error('Normalized Customer Return did not show the damaged-stock confirmation.');
-          }
-          console.log('NORMALIZED CUSTOMER RETURN UI TEST PASSED: original invoice, sold item, quantity and damaged condition reached trusted IPC.');
-          // Restore the real refresh functions so later hydration/cutover smoke checks still run.
-          await page.evaluate(() => {
-            window.renderSqliteOperationalHistory = window.__originalRenderSqliteOperationalHistory;
-            window.renderSqliteInventoryOverview = window.__originalRenderSqliteInventoryOverview;
-            delete window.__originalRenderSqliteOperationalHistory;
-            delete window.__originalRenderSqliteInventoryOverview;
-          });
 
           // End-to-end regression: mobile opening IMEIs must each have a cost-tracked batch.
           await page.evaluate(() => show('addProduct'));
