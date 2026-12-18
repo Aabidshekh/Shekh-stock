@@ -1889,3 +1889,32 @@ test("Stock Out and Customer Return roll back every write when a later item fail
   assert.deepEqual(commerce.getSaleDetails(owner,sale.saleId).items.map(item=>item.returnable_quantity),[1,1]);
   db.close();
 });
+
+
+test("shop staff can return only their own shop invoice without exposing purchase cost", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case','Phone Case','accessory')").run();
+  const commerce=createCommerceService(db,auth);
+  for(const locationId of ["shop-a","shop-b"]){
+    commerce.createPurchase(owner,{locationId,idempotencyKey:"staff-return-purchase-"+locationId,items:[{productId:"case",quantity:2,unitCostMinor:500,unitSellingPriceMinor:900}]});
+    commerce.createSale(owner,{locationId,idempotencyKey:"staff-return-sale-"+locationId,items:[{productId:"case",quantity:1,unitPriceMinor:900}]});
+  }
+  await auth.createStaff(owner,{username:"staff-a",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
+  const staff=await loginStaff(auth,"staff-a","Staff-Password-42!");
+  const history=commerce.getSalesHistory(staff);
+  assert.equal(history.length,1);
+  assert.equal(history[0].location_id,"shop-a");
+  const sale=history[0],details=commerce.getSaleDetails(staff,sale.id);
+  assert.equal(details.items.length,1);
+  assert.equal("unit_cost_minor" in details.items[0],false);
+  const result=commerce.createReturn(staff,{saleId:sale.id,idempotencyKey:"staff-own-shop-return",reason:"Customer return",items:[{saleItemId:details.items[0].id,quantity:1,condition:"good"}]});
+  assert.equal(result.goodItemCount,1);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,2);
+  const otherSale=db.prepare("SELECT id FROM sales WHERE location_id='shop-b'").get();
+  assert.throws(()=>commerce.createReturn(staff,{saleId:otherSale.id,items:[{saleItemId:"not-owned",quantity:1}]}),/Completed sale not found/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_returns").get().n,1);
+  db.close();
+});
