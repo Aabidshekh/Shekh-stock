@@ -1033,11 +1033,11 @@ async function bindNormalizedSaleEntry(){
    const p=sqliteSaleProducts.find(x=>x.id===$("sqliteSaleProduct").value),mobile=p?.product_type==="mobile",device=mobile?sqliteSaleDevices.find(x=>x.id===$("sqliteSaleImei").value):null,quantity=mobile?1:Number($("sqliteSaleQty").value),price=Math.round(Number($("sqliteSalePrice").value)*100),gst=Number($("sqliteSaleGst").value),batchId=mobile?null:($("sqliteSaleBatch").value||null),batch=sqliteSaleBatches.find(x=>x.id===batchId);
    if(!p||!Number.isInteger(quantity)||quantity<1||!Number.isSafeInteger(price)||price<0||!Number.isFinite(gst)||gst<0||gst>100||(mobile&&!device)){ $("sqliteSaleEntryStatus").textContent="Check product, available stock/IMEI, quantity, price and GST.";return;}
    if(mobile&&sqliteSaleCart.some(item=>item.deviceId===device.id)){$("sqliteSaleEntryStatus").textContent="This mobile IMEI is already added to the invoice.";return;}
+   const batchAlreadyInCart=batch?sqliteSaleCart.filter(item=>item.batchId===batch.id).reduce((total,item)=>total+Number(item.quantity||0),0):0;
+   if(batch&&batchAlreadyInCart+quantity>Number(batch.quantityRemaining||0)){$("sqliteSaleEntryStatus").textContent="Invoice quantity would exceed the selected batch's available stock.";return;}
    const alreadyInCart=sqliteSaleCart.filter(item=>item.productId===p.id).reduce((total,item)=>total+Number(item.quantity||0),0);
    const available=sqliteSaleBatches.reduce((n,x)=>n+Number(x.quantityRemaining||0),0);
    if(!mobile&&alreadyInCart+quantity>available){$("sqliteSaleEntryStatus").textContent="Invoice quantity would exceed total available stock for this product.";return;}
-   const batchAlreadyInCart=batch?sqliteSaleCart.filter(item=>item.batchId===batch.id).reduce((total,item)=>total+Number(item.quantity||0),0):0;
-   if(batch&&batchAlreadyInCart+quantity>Number(batch.quantityRemaining||0)){$("sqliteSaleEntryStatus").textContent="Invoice quantity would exceed the selected batch's available stock.";return;}
    sqliteSaleCart.push({productId:p.id,productName:p.name,quantity,unitPriceMinor:price,gstPercent:gst,priceIncludesGst:p.sale_tax_type==="inclusive",...(device?{deviceId:device.id,imei:device.imei}:{}),...(batch?{batchId:batch.id}:{})});delete form.dataset.requestKey;renderSqliteSaleCart();$("sqliteSaleQty").value="1";$("sqliteSaleEntryStatus").textContent="Item added to the normalized invoice cart.";
   });
   form.addEventListener("submit",async e=>{
