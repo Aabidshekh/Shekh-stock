@@ -31,7 +31,7 @@ test("owner pairs a shop device once, stores only credential verifiers and can r
   try {
     const { database, auth, owner } = context;
     const pairing = createDevicePairingService(database.db, auth);
-    assert.equal(database.schemaVersion,33);
+    assert.equal(database.schemaVersion,34);
     assert.throws(() => pairing.createPairingCode(owner, "godown-1"), /active shop/);
 
     const issued = pairing.createPairingCode(owner, "shop-1");
