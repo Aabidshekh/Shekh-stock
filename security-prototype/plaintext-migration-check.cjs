@@ -13,7 +13,15 @@ const { openDatabase, SCHEMA_VERSION } = require("../electron/database/database.
 async function withTempDirectory(fn) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-migration-"));
   try { return await fn(directory); }
-  finally { await fs.rm(directory, { recursive:true, force:true }); }
+  finally {
+    for (let attempt=0; ; attempt++) {
+      try { await fs.rm(directory, { recursive:true, force:true, maxRetries:10, retryDelay:100 }); break; }
+      catch (error) {
+        if (!["EBUSY","EPERM","ENOTEMPTY"].includes(error.code) || attempt >= 5) throw error;
+        await new Promise(resolve => setTimeout(resolve, 200 * (attempt + 1)));
+      }
+    }
+  }
 }
 
 function createPlainDatabase(filePath) {
@@ -71,14 +79,14 @@ test("plaintext v29 database is copied, encrypted and retains schema/data withou
 });
 
 
-test("full production schema v32 survives encrypted migration with every table row count", async () => {
+test("full production schema v33 survives encrypted migration with every table row count", async () => {
   await withTempDirectory(async directory => {
     const userData = path.join(directory, "profile");
     const opened = openDatabase(userData);
     const sourcePath = opened.databasePath;
     const source = opened.db;
     assert.equal(opened.schemaVersion, SCHEMA_VERSION);
-    assert.equal(SCHEMA_VERSION, 32);
+    assert.equal(SCHEMA_VERSION, 33);
 
     const schemaSnapshot = source.prepare(
       "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name"
@@ -106,7 +114,7 @@ test("full production schema v32 survives encrypted migration with every table r
       return [name, encrypted.prepare("SELECT COUNT(*) AS count FROM " + safeName).get().count];
     });
     assert.deepEqual(migratedCounts, rowCounts);
-    assert.equal(encrypted.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version, 32);
+    assert.equal(encrypted.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version, 33);
     encrypted.close();
     key.fill(0);
   });
