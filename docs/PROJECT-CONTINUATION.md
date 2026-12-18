@@ -69,7 +69,7 @@ Known release caveats:
 
 ## Next exact work
 
-1. Verify Windows run #1579 (`50332176931`) through previous-version/current installer, upgrade/reinstall/uninstall, first-run/recovery, native SQLite and DPAPI checks. Its full app test and isolated encryption suites already passed. Browser run #392 (`50332439244`) passed with no runtime/deprecation warnings; app runtime remains Node 22.
+1. Verify Windows run #1579 (`50332176931`) through previous-version/current installer, upgrade/reinstall/uninstall, first-run/recovery, native SQLite and DPAPI checks. Its full app test, isolated encryption suite and previous-version installer build already passed. Current installer build is still running. Browser run #392 (`50332439244`) passed with no runtime/deprecation warnings; app runtime remains Node 22.
 2. If #1579 passes, refresh the owner acceptance record with the new installer artifact ID and run evidence. Keep the installer labelled unsigned until the owner supplies a trusted code-signing certificate and signature verification passes.
 3. Review any remaining `punycode` / `url.parse` warnings in #1579/#391. Do not change transitive dependencies merely to silence warnings unless the exact dependency path and safe fix are established.
 4. Software-side targeted audits and current browser UI smoke coverage are complete for the reviewed paths. Remaining W01–W12 checks require owner hardware/actions: install, backup to a second physical disk, restore/recovery, multi-PC LAN, scanner/printer, shop permissions and GST/accounting acceptance.
