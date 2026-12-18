@@ -49,7 +49,7 @@ Baseline HEAD before this register: ade414f66d8d51c5420797293f371b0de9df06f2
 ## Module audit queue
 | Module | Status | Audit focus |
 |---|---|---|
-| Authentication, owner recovery, staff roles | NOT STARTED | Password lifecycle, session expiry, lockout, owner-only actions, shop scoping and UI/backend consistency. |
+| Authentication, owner recovery, staff roles | IN PROGRESS | Source review started: scrypt password hashing (12–256 chars), 8-hour in-memory sessions, persistent 5-failure/60-second lockout, dummy hash for unknown usernames, temporary-password gate, owner-only staff operations, session revocation after reset/reassignment/deactivation, transactional audit logging. auth.test.cjs has 7 tests including audit rollback, password-reset atomicity, staff deactivation, session revocation and persistent lockout. IPC-surface tests assert all 84 invoke channels map to trusted handlers. No confirmed defect from this partial review; finish edge-case/renderer/shop-scope review before marking complete. |
 | Dashboard, date filters, KPIs and profit | NOT STARTED | Today/week/month/year/manual date calculations, India timezone boundaries, normalized DB source, profit confidence and damage separation. Preserve design. |
 | Product catalog/categories | NOT STARTED | Zero-stock categories, category CRUD, product icons, product visibility/location scope, duplicate codes and deletion safeguards. |
 | Purchases/Stock In/suppliers | NOT STARTED | Supplier ledger, GST arithmetic, batch cost/price layers, IMEI and accessory quantity, barcode generation and duplicate prevention. |
