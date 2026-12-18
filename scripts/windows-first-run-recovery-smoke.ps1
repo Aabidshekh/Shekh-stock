@@ -78,15 +78,39 @@ try {
 
   $recoveryDialog = Find-Window "Save your Shekh Stock recovery code"
   $code = $null
+  $visibleText = [System.Collections.Generic.List[string]]::new()
   foreach ($element in (Get-Descendants $recoveryDialog)) {
     try {
-      if ($element.Current.Name -match '(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])') {
-        $code = $Matches[0]
-        break
-      }
+      $name = [string]$element.Current.Name
+      if ($name) { $visibleText.Add($name) }
+    } catch {}
+    try {
+      $help = [string]$element.Current.HelpText
+      if ($help) { $visibleText.Add($help) }
+    } catch {}
+    try {
+      $value = [string]$element.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
+      if ($value) { $visibleText.Add($value) }
+    } catch {}
+    try {
+      $range = $element.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern).DocumentRange
+      $text = [string]$range.GetText(-1)
+      if ($text) { $visibleText.Add($text) }
     } catch {}
   }
-  if (-not $code) { throw "First-run recovery code was not exposed in the native confirmation dialog." }
+  $combinedText = $visibleText -join "`n"
+  if ($combinedText -match '(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])') {
+    $code = $Matches[0]
+  }
+  if (-not $code) {
+    $diagnostic = @(
+      "Recovery dialog was found and its confirmation button was available, but UI Automation did not expose the recovery code text.",
+      "Descendant controls: " + ((Get-Descendants $recoveryDialog | ForEach-Object {
+        try { "$($_.Current.ControlType.ProgrammaticName):nameLength=$([string]$_.Current.Name).Length" } catch { "unavailable" }
+      }) -join "; ")
+    ) -join " "
+    throw $diagnostic
+  }
   Set-Content -LiteralPath $recoveryFile -Value $code -NoNewline
   $code = $null
   Invoke-DialogButton $recoveryDialog "I have saved the recovery code"
