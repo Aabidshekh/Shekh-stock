@@ -8,6 +8,10 @@ test("database, security, backup, IPC and startup changes select the full suite"
     "electron/security/auth.cjs",
     "electron/backup/restore.cjs",
     "electron/ipc/inventory.cjs",
+    "electron/inventory/service.cjs",
+    "electron/commerce/service.cjs",
+    "electron/import/external-import.cjs",
+    "electron/host/server.cjs",
     "electron/main.cjs",
     "package-lock.json"
   ]) {
