@@ -1,10 +1,13 @@
 param(
   [Parameter(Mandatory = $true)]
-  [string]$InstallerPath
+  [string]$InstallerPath,
+  [Parameter(Mandatory = $true)]
+  [string]$PreviousInstallerPath
 )
 
 $ErrorActionPreference = "Stop"
 $installer = (Resolve-Path $InstallerPath).Path
+$previousInstaller = (Resolve-Path $PreviousInstallerPath).Path
 $root = Join-Path $env:RUNNER_TEMP ("shekh-stock-installer-smoke-" + [guid]::NewGuid().ToString("N"))
 $installDir = Join-Path $root "installed"
 $originalAppData = $env:APPDATA
@@ -13,8 +16,6 @@ $userDataDirectory = Join-Path $isolatedAppData "Shekh Stock"
 $userDataMarker = Join-Path $userDataDirectory "user-data-preservation.marker"
 
 New-Item -ItemType Directory -Force -Path $root | Out-Null
-New-Item -ItemType Directory -Force -Path $userDataDirectory | Out-Null
-Set-Content -LiteralPath $userDataMarker -Value "installer smoke user data must survive uninstall" -NoNewline
 $env:APPDATA = $isolatedAppData
 
 function Assert-InstalledPayload {
@@ -40,19 +41,35 @@ function Assert-InstalledPayload {
 }
 
 try {
-  $install = Start-Process -FilePath $installer -ArgumentList @("/S", "/D=$installDir") -Wait -PassThru
-  if ($install.ExitCode -ne 0) {
-    throw "NSIS silent installation failed with exit code $($install.ExitCode)."
+  # Install a lower-version build first, then upgrade it in place to the
+  # current build. The marker represents existing app.getPath("userData").
+  $previousInstall = Start-Process -FilePath $previousInstaller -ArgumentList @("/S", "/D=$installDir") -Wait -PassThru
+  if ($previousInstall.ExitCode -ne 0) {
+    throw "NSIS previous-version installation failed with exit code $($previousInstall.ExitCode)."
   }
   Assert-InstalledPayload -Directory $installDir
 
-  # Re-run the same packaged installer over the existing installation. This
-  # checks repeat-install mechanics, not a cross-version migration.
+  New-Item -ItemType Directory -Force -Path $userDataDirectory | Out-Null
+  Set-Content -LiteralPath $userDataMarker -Value "existing business data must survive upgrade and uninstall" -NoNewline
+
+  $install = Start-Process -FilePath $installer -ArgumentList @("/S", "/D=$installDir") -Wait -PassThru
+  if ($install.ExitCode -ne 0) {
+    throw "NSIS upgrade installation failed with exit code $($install.ExitCode)."
+  }
+  Assert-InstalledPayload -Directory $installDir
+  if (-not (Test-Path -LiteralPath $userDataMarker -PathType Leaf)) {
+    throw "User data was removed during version upgrade; existing business data must be preserved."
+  }
+
+  # Re-run the new installer over the upgraded installation.
   $reinstall = Start-Process -FilePath $installer -ArgumentList @("/S", "/D=$installDir") -Wait -PassThru
   if ($reinstall.ExitCode -ne 0) {
     throw "NSIS repeat installation failed with exit code $($reinstall.ExitCode)."
   }
   Assert-InstalledPayload -Directory $installDir
+  if (-not (Test-Path -LiteralPath $userDataMarker -PathType Leaf)) {
+    throw "User data was removed during repeat installation."
+  }
 
   $uninstaller = Join-Path $installDir "Uninstall Shekh Stock.exe"
   if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) {
@@ -70,7 +87,7 @@ try {
     throw "User data was removed during uninstall; existing business data must be preserved."
   }
 
-  Write-Host "WINDOWS INSTALLER SMOKE PASSED: silent install, payload/native-module checks, same-version repeat-install, uninstall, and user-data preservation."
+  Write-Host "WINDOWS INSTALLER SMOKE PASSED: lower-version install, in-place version upgrade, same-version reinstall, native-module checks, uninstall, and user-data preservation."
 }
 finally {
   $env:APPDATA = $originalAppData
