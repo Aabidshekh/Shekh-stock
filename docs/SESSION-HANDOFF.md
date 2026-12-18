@@ -127,3 +127,14 @@ Purpose: Continue implementation quickly across ChatGPT chats. This file is the 
 - Transfer regression tests from `tests/transfer-workflow.test.cjs` are included in the latest code SHA and therefore covered by CI #1652.
 - Keep financial acceptance pending until real shop scenarios reconcile invoice totals, FIFO purchase costs, partial/good/damaged returns, separate damage loss, replacement receipts, and location filters against actual records.
 - Next exact task: continue targeted cross-ledger checks for supplier purchase returns/payments and stock adjustment/replacement operational history; add tests only for confirmed discrepancies. Then prepare the real-PC/shop acceptance checklist. Main and Dashboard remain untouched.
+
+
+## Supplier account summary count reconciliation — 19 December 2026
+
+- Found a confirmed mismatch in `getSupplierAccountSummary`: purchase amounts included records by stable `supplier_id` (or legacy name fallback), but `purchase_count` used only the mutable supplier-name snapshot. After supplier rename, purchase amount stayed correct while purchase count could fall to zero.
+- Fixed `purchase_count` to use the same stable-ID-first predicate as the amount total; legacy name matching is used only when `supplier_id IS NULL`.
+- Added regression assertions to the existing supplier rename ledger test for purchase, return, and payment counts all remaining 1 after rename.
+- Production fix commit: `82cc7c77159fb0f9dc383326207b21cff0189b89`; test commit / latest code SHA: `6b89e954b7fa8eb011707a4d143b740b41c67fbc`.
+- No Windows workflow run was returned for this exact new SHA at checkpoint. Treat the fix as committed but NOT CI-verified until a workflow run on this SHA (or a newer code SHA) completes green.
+- Previous exact-code SHA `a21ee6735fe8342cbed0540f69804e5356fcd26b` remains fully green in Windows CI #1652 / run `50361677635`.
+- Next: obtain exact-SHA CI verification for `6b89e954b7fa8eb011707a4d143b740b41c67fbc`; then continue stock adjustment/replacement history reconciliation. Main and Dashboard remain unchanged.
