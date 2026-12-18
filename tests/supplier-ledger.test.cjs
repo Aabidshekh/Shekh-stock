@@ -119,6 +119,25 @@ test("partial supplier returns allocate original purchase GST cumulatively witho
   db.close();
 });
 
+
+test("supplier ledger includes legacy payments matched by supplier-name snapshot", async () => {
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner-legacy-supplier-payment",displayName:"Owner",password:TEST_PASSWORD});
+  const ownerToken=(await auth.login({username:"owner-legacy-supplier-payment",password:TEST_PASSWORD})).token;
+  const owner=auth.requireSession(ownerToken);
+  db.prepare("INSERT INTO suppliers(id,name) VALUES ('legacy-supplier','Legacy Supplier')").run();
+  db.prepare("INSERT INTO supplier_payments(id,supplier_id,supplier_name_snapshot,amount_minor,payment_mode,reference,note,created_by) VALUES ('legacy-payment',NULL,'Legacy Supplier',725,'Cash','OLD-REF','Imported payment',?)").run(owner.id);
+  const commerce=createCommerceService(db,auth);
+  const ledger=createSupplierLedgerService(db,auth);
+  const summary=commerce.getSupplierAccountSummary(ownerToken).find(row=>row.id==="legacy-supplier");
+  const rows=ledger.getSupplierLedger(ownerToken,"legacy-supplier");
+  assert.equal(summary.payments_minor,725);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].type,"Payment");
+  assert.equal(rows[0].credit_minor,725);
+  db.close();
+});
+
 test("supplier directory and ledger are normalized, audited and owner-only", async () => {
   const {db,auth}=setup();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:TEST_PASSWORD});
