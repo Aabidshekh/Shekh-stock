@@ -295,3 +295,14 @@ After every meaningful milestone, update both files with the branch/commit, chan
 - Audit Register checkpoint commit: `e9bbc32c58368d053940315b0a5262d9c1f444d8`.
 - **Next exact action:** trace purchase/sale cost allocation and return/damage/replacement cost credits; check consistency among stock_movements, inventory_balances, batch quantities, device states and accounting ledgers. Then add focused regression tests for any confirmed gap, run focused tests/Windows CI, and checkpoint both docs again.
 - Continue on `desktop-foundation` only; leave `main` untouched.
+
+
+## Mixed batch pricing fix checkpoint — 18 December 2026
+
+- Confirmed a real pricing risk in accessory sale: a single FIFO line could be priced using the first batch while consuming quantity from later batches with a different saved selling price.
+- Service fix: `f8b99ae7547c13c7c5981d668671d443059bf3e7`; it rejects a single FIFO line that crosses to a different selling-price layer.
+- Regression test: `b6f2295613b301d43f183997801911e089f46530`; verifies rejection is transaction-safe and explicit batch-split lines preserve each layer's price and cost.
+- Windows CI #1586 (run ID `50344516597`) was in progress at checkpoint; it was triggered on service fix SHA before the test commit. Re-check latest workflow and ensure the test commit is included in a successful run.
+- UI support for entering separate batch-priced invoice lines is not yet verified; do not mark full barcode/price workflow complete until renderer/IPC path is reviewed.
+- Audit Register checkpoint commit: `853272f798a81f514983d080ab6be8b6ebaebec6`.
+- **Next exact action:** review renderer sale cart + IPC mapping for `batchId`, barcode scan auto-add and duplicate product lines; then verify CI. Continue cross-ledger reconciliation and LAN/Multi-PC security audit. Keep Dashboard design and `main` branch unchanged.
