@@ -570,6 +570,50 @@ test("automatic backup surfaces unexpected directory-sync failures without delet
 });
 
 
+test("quarantine flush becoming unsupported preserves older encrypted snapshots", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-quarantine-sync-fallback-"));
+  let directorySyncCalls = 0;
+  const fileSystem = {
+    ...fs,
+    async open(filePath, flags, ...args) {
+      if (filePath === directory && flags === "r") {
+        directorySyncCalls += 1;
+        if (directorySyncCalls === 2) {
+          const error = new Error("directory handles became unsupported");
+          error.code = "EINVAL";
+          throw error;
+        }
+        return { async sync() {}, async close() {} };
+      }
+      return fs.open(filePath, flags, ...args);
+    }
+  };
+  const service = createAutomaticBackupService({
+    database: { backup: async target => fs.writeFile(target, "verified-new-snapshot") },
+    backupDirectory: directory,
+    retentionDays: 1,
+    fileSystem,
+    verifyBackup: async target => (await fs.readFile(target, "utf8")) === "verified-new-snapshot" ||
+      (await fs.readFile(target, "utf8")) === "verified-old-snapshot",
+    clock: () => new Date("2026-12-18T12:00:00.000Z")
+  });
+  try {
+    await fs.writeFile(path.join(directory, "automatic-2026-12-16.sqlite"), "verified-old-snapshot");
+    await fs.writeFile(path.join(directory, "automatic-2026-12-15.sqlite"), Buffer.from("SQLite format 3\\0", "binary"));
+    const result = await service.runIfDue();
+    assert.equal(result.skipped, false);
+    const names = await fs.readdir(directory);
+    assert.ok(names.includes("automatic-2026-12-16.sqlite"), "older encrypted snapshot must be retained when quarantine metadata cannot be flushed");
+    assert.ok(names.includes("automatic-2026-12-18.sqlite"), "new verified snapshot must remain available");
+    assert.ok(names.some(name => name.startsWith("automatic-2026-12-15.legacy-plaintext-")), "plaintext snapshot must be quarantined before retention stops");
+    assert.equal(directorySyncCalls, 2);
+    assert.equal((await service.getStatus()).directorySyncSupported, false);
+    assert.match((await service.getStatus()).durabilityWarning, /power-loss durability/i);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
 test("unsupported directory flush reports a durability warning and preserves older snapshots", async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-backup-directory-sync-unsupported-"));
   const fileSystem = {
