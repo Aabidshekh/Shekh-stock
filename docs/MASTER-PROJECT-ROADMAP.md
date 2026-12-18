@@ -319,3 +319,12 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - CI #1671 / run `50378540099` targets the test commit; CI #1672 / run `50378544713` targets the workflow commit. Both were in progress at the latest check; do not mark fixture CI verified until #1672 completes all applicable Windows steps.
 - #1669 / run `50377212153` has now completed successfully, all 37 steps. #1668 and #1670 are also successful. #1667 retry job `155423514904` remains active; earlier failure was only GitHub network refusal during previous-version packaging.
 - Next: poll #1671/#1672 and #1667 retry. If the fixture step fails, inspect its exact log and correct the test; if green, mark the signed fixture workflow DONE + CI. Production licence activation remains separate and blocked on owner policy choices.
+
+
+## CI follow-up — signed fixture run blocked at checkout network (19 December 2026)
+
+- CI #1672 / run `50378544713`, job `155424275113`, failed during `actions/checkout`: runner could not connect to `github.com:443` after repeated attempts. The dedicated signed-fixture step was skipped because checkout never completed; this is not a fixture test failure.
+- Retried the failed checkout job; verify its new attempt before claiming #1672 green.
+- CI #1671 / run `50378540099`, job `155424255815`, still in progress at last poll; checkout was pending/running. This run targets the fixture test commit.
+- Older #1667 retry job `155423514904` reached previous-version installer build after passing tests and dependency audit; poll its final result. Earlier #1667 failure was GitHub network refusal.
+- Do not weaken the Windows build gate or alter application code for a confirmed external GitHub outage. Next: poll #1671, #1672 retry and #1667 retry; once #1672 completes, mark fixture verification only if its named step and remaining Windows gates pass.
