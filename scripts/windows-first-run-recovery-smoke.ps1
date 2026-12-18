@@ -54,7 +54,11 @@ function Invoke-DialogButton {
 }
 
 function Start-ShekhStock {
-  $script:process = Start-Process -FilePath $exe -PassThru
+  # Electron reads its Chromium profile directory from this switch; overriding
+  # APPDATA alone is not reliable on Windows runners because the OS known-folder
+  # API can still return the real runner profile.
+  New-Item -ItemType Directory -Force -Path $appData | Out-Null
+  $script:process = Start-Process -FilePath $exe -ArgumentList @("--user-data-dir=$appData") -PassThru
   if (-not $script:process) { throw "Shekh Stock process did not start." }
 }
 
