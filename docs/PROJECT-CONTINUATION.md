@@ -339,3 +339,13 @@ After every meaningful milestone, update both files with the branch/commit, chan
 - LAN edge review extended to transfer details, receiving-shop authorization, request-envelope validation, bounded rate-limit state and encrypted pending-request lifecycle. No confirmed defect; details are in `CURRENT-AUDIT-REGISTER.md`.
 - **Next exact action:** continue stock/accounting cross-ledger invariant review for supplier-return tax/cost, customer damaged returns and replacement caps, duplicate item lines and movement/batch/balance reconciliation. Fix only reproducible defects; run focused tests and Windows CI for any code change.
 - Checkpoint document update follows Audit Register commit `ade28f420130b745969e1f3d1a6595e44e83e7cd`. Work remains on `desktop-foundation`; `main` and approved Dashboard remain unchanged. Physical owner acceptance W01–W12 is still separate and outstanding.
+
+
+## Latest continuation checkpoint — exact damage-cost fix
+
+- Reproduced a real FIFO accounting rounding issue: mixed-cost accessory batches damaged together could report a rounded-average cost instead of exact batch-layer cost.
+- Implemented migration 033 and exact damage cost snapshots for stock damage and damaged customer returns. Profit and operational history now consume the exact total. Historical rows are backfilled using their prior stored cost values.
+- Regression test expects exact cost 201 from FIFO layers 100 + 101 minor units (old rounded-average calculation would show 202).
+- Latest code/test commit: 8e093e3ff60121ec279b447be531ac2be8c93c56. Windows CI run 50347990382 is queued; earlier sequential commit runs are also processing. Wait for latest SHA run to finish before marking verified.
+- Next exact action: inspect run 50347990382 and any preceding run failures; fix confirmed CI/test issues only. Then audit supplier-return GST allocation and duplicate product lines within purchase/sale/return transactions.
+- Continue only on desktop-foundation; keep main untouched and preserve approved Dashboard design. Physical acceptance W01–W12 remains separate.
