@@ -325,3 +325,8 @@ After every meaningful milestone, update both files with the branch/commit, chan
 - Regression test CI follow-up: Windows #1587/#1588 failed because the new test queried nonexistent `sale_items.batch_id`; the schema stores line price/cost but no batch foreign key. Corrected test now checks persisted line price/cost/quantity and stock balance. Commit `b59bf80d548d74f89adc58eeca4718d77274616f`; Windows CI #1590 (`50345528514`) pending.
 - Application FIFO guard passed Windows CI #1586. Staff UI restriction browser smoke #398 passed; Windows CI #1589 pending.
 - Audit Register checkpoint commit: `107becfcc92baa36e2b1caf3a97f32e84a2ba3ef`.
+
+
+- LAN security review source pass 1 completed: private IPv4-only host, TLS fingerprint pin before sending credentials, paired-device credentials, one-time pairing/rate limits, bounded requests, command allowlist, paired-shop authorization and server-side scope, persistent replay guard, encrypted pending request IDs. Focused tests cover pairing, shop scoping, replay and revocation. No confirmed source defect found; live W10 physical acceptance/penetration test remains outstanding.
+- Audit Register checkpoint commit: `56faa2662a36b8fe8ea8114c9a8e4c3dd1ea7233`.
+- Windows #1589 failed on the previous test version; #1590 tests corrected test commit `b59bf80d548d74f89adc58eeca4718d77274616f` and was still running at this checkpoint.
