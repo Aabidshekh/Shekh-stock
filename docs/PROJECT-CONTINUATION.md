@@ -216,14 +216,14 @@ Status: **Requirements already approved; implementation NOT STARTED / NOT FOUND 
 ---
 ## Current release audit handoff — 18 December 2026
 
-- Durable detailed register: `docs/CURRENT-AUDIT-REGISTER.md` (created in commit `08ba84229fc04ac95bc7724484ee864a73d037ec`). This is the source of truth for module audit statuses, concrete findings, and next exact action.
+- Durable detailed register: `docs/CURRENT-AUDIT-REGISTER.md` (created in commit `08ba84229fc04ac95bc7724484ee864a73d037ec`, initial auth audit findings added in `967cb981a6f1c17005716aa7b9ada1e7e96d2113`). This is the source of truth for module audit statuses, concrete findings, and next exact action.
 - Roadmap status cleanup: `docs/ROADMAP.md` updated in commit `8ee1b1f6eacfcd648adfd3730de62c6ea1682560`; Windows CI #1579 is marked passed, public demo publishing is explicitly not intended, private LAN is identified as implemented software awaiting W10 hardware acceptance, and future Android/iPhone/Repairing Workspace/Multi-Business items are labelled future phase.
-- Live branch at handoff: `desktop-foundation` HEAD `8ee1b1f6eacfcd648adfd3730de62c6ea1682560`; `main` observed unchanged at `b056b4bbe3698c52d307ffaa99c03b58cede0cdc`.
+- Live branch at handoff before this checkpoint refresh: `desktop-foundation` HEAD `967cb981a6f1c17005716aa7b9ada1e7e96d2113`; `main` observed unchanged at `b056b4bbe3698c52d307ffaa99c03b58cede0cdc`.
 - Latest relevant CI remains browser #393 success (`50336319569`), browser #392 success (`50332439244`), and Windows #1579 success (`50332176931`).
 - Initial repository inventory: 188 paths, 43 test files, 23 UI sections. This is the audit inventory, not a claim that all functionality is complete.
 - Demo review: `demo-mode.js` loads before renderer storage/app scripts; it isolates browser demo storage under `shekh-stock-demo-v1:` and does not activate in Electron. Four unit tests cover storage isolation/reset/banner and non-activation in Electron/normal browser. Full release/demo delivery verification remains open.
 - Commercial license implementation remains absent in the source tree despite approved requirements. See AUD-012–AUD-015 in the audit register.
-- **Next exact action:** verify/run the demo-mode test suite against current branch CI evidence, then audit Authentication/Owner recovery/Staff roles source and tests. Record concrete findings in `docs/CURRENT-AUDIT-REGISTER.md` before code changes. Do not ask the owner to repeat commercial requirements.
+- **Next exact action:** finish Authentication/Owner recovery/Staff roles audit by inspecting all remaining auth.test.cjs cases, renderer auth flows and backend shop-scoped service checks; then run focused/full tests and record verified result in `docs/CURRENT-AUDIT-REGISTER.md`. After that, audit Dashboard/date filters and normalized KPI calculations. Demo mode has 4 isolation tests in the suite; full private demo delivery verification remains open.
 
 ---
 ## 18 December 2026 — fresh visual audit and screenshot harness correction
