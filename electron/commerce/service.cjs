@@ -370,8 +370,8 @@ function createCommerceService(db, auth) {
       if(damaged){
         const damageId=randomUUID(),damageNumber="DMG-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
         const damageReason="Customer return damaged: "+String(input.reason||"Item received damaged");
-        db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,reason,created_by,sale_return_id,sale_return_item_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
-          .run(damageId,damageNumber,sale.location_id,sold.product_id,sold.device_id,entry.quantity,sold.unit_cost_minor??0,damageReason,user.id,returnId,returnItemId);
+        db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,total_cost_minor,reason,created_by,sale_return_id,sale_return_item_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+          .run(damageId,damageNumber,sale.location_id,sold.product_id,sold.device_id,entry.quantity,sold.unit_cost_minor??0,entry.quantity*(sold.unit_cost_minor??0),damageReason,user.id,returnId,returnItemId);
         damagedItemCount++;
       }else{
         const current=balance.get(sold.product_id,sale.location_id)?.quantity||0;
@@ -410,8 +410,8 @@ function createCommerceService(db, auth) {
     }
     setBalance.run(p.id,locationId,current-input.quantity);
     const damageId=randomUUID(),damageNumber="DMG-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
-    db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,reason,created_by) VALUES (?,?,?,?,?,?,?,?,?)")
-      .run(damageId,damageNumber,locationId,p.id,input.deviceId||null,input.quantity,unitCost,String(input.reason||""),user.id);
+    db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,total_cost_minor,reason,created_by) VALUES (?,?,?,?,?,?,?,?,?,?)")
+      .run(damageId,damageNumber,locationId,p.id,input.deviceId||null,input.quantity,unitCost,unitCost*input.quantity,String(input.reason||""),user.id);
     movement.run(randomUUID(),p.id,locationId,null,input.quantity,"damage","damage",damageId,user.id,String(input.reason||"Damaged stock"));
     audit.run(randomUUID(),user.id,"stock_damaged","damage",damageId,JSON.stringify({productId:p.id,quantity:input.quantity,unitCostMinor:unitCost}));
     return {damageId,damageNumber,quantity:input.quantity};
@@ -800,7 +800,7 @@ function createCommerceService(db, auth) {
         AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR ${businessDate("s.created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("s.created_at")}<=date(?))`)
       .get(locationId,locationId,from,from,to,to);
     const damage=db.prepare(`SELECT COUNT(*) AS record_count,
-      COALESCE(SUM(d.quantity*d.unit_cost_minor),0) AS loss_minor
+      COALESCE(SUM(d.total_cost_minor),0) AS loss_minor
       FROM damage_records d WHERE (? IS NULL OR d.location_id=?) AND (? IS NULL OR ${businessDate("d.created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("d.created_at")}<=date(?))`)
       .get(locationId,locationId,from,from,to,to);
     const unverifiedItems=unknown.item_count+returns.unverified_item_count;
@@ -1060,7 +1060,7 @@ function createCommerceService(db, auth) {
       GROUP BY r.id ORDER BY r.created_at DESC LIMIT 500`).all(...args(true));
     const damages=db.prepare(`SELECT d.id,d.damage_number,d.location_id,l.name AS location_name,d.product_id,p.name AS product_name,
       d.device_id,dev.imei,d.quantity,d.unit_cost_minor,d.reason,d.created_at,
-      CAST(ROUND(d.quantity*d.unit_cost_minor) AS INTEGER) AS loss_minor
+      d.total_cost_minor AS loss_minor
       FROM damage_records d JOIN locations l ON l.id=d.location_id JOIN products p ON p.id=d.product_id
       LEFT JOIN devices dev ON dev.id=d.device_id
       WHERE (? IS NULL OR d.location_id=?) AND ${dateWhere("d")}
