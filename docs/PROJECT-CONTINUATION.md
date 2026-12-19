@@ -597,3 +597,17 @@ Get a fresh Windows workflow run for current branch and inspect all release-gate
 - Windows CI #1729 / run 50486482192 passed 22/22 steps on this exact commit; automated suite 399/399 passed. Windows installer, upgrade/reinstall/uninstall, first-run owner recovery, encrypted SQLite/WAL/wrong-key, native module and DPAPI checks passed.
 - Previous code checkpoint 897d741... also passed Windows CI #1728 (22/22; 399/399). The current c31e435 commit is the newest fully verified code checkpoint.
 - Permissions, Stock & Accounting remains IN PROGRESS; continue reconciliation of balance/batch/device/IMEI/movement and commerce/supplier ledger records before closure. Physical Backup & Restore W04–W06/W12 and LAN Security & Multi-PC remain outstanding.
+
+
+## Continuation checkpoint — 19 December 2026 (returned mobile resale verified)
+
+- Latest code commit: 138ef353c91a4c15573b3674327c24b4d6b42500 on desktop-foundation.
+- Found and fixed a functional gap: good customer-returned mobile devices use status returned, but the sale price lookup and final sale validation accepted only in_stock. Both now accept in_stock or returned.
+- Regression verifies the full purchase → sale → good return → same-IMEI resale lifecycle and reconciles device status, original batch quantity and location balance.
+- Windows CI #1730 / run 50487329573 passed all 22 steps on this exact commit; automated suite 400/400 passed. Windows installer, upgrade/reinstall/uninstall, first-run owner recovery, encrypted SQLite/WAL/wrong-key, native module and DPAPI checks passed.
+- Previous verified checkpoint c31e435... passed CI #1729 (22/22; 399/399); latest 138ef... supersedes it with the returned-mobile resale fix.
+
+### Current module — Permissions, Stock & Accounting (IN PROGRESS)
+- Arithmetic protections now cover stock-out/adjustment extended and aggregate money totals, aggregate quantity totals, resulting stock-adjustment quantity, transfer FIFO cost and damaged customer-return cost.
+- Continue full reconciliation of inventory_balances, batch layers, devices/IMEIs, movements, sale/return/damage/replacement and supplier ledgers. Do not close until all paths and tests are reviewed.
+- Backup & Restore software audit remains DONE — VERIFIED; physical W04–W06/W12 acceptance remains open. LAN Security & Multi-PC audit remains pending.

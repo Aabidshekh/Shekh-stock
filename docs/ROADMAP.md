@@ -407,3 +407,11 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - [x] Positive stock adjustment now checks the resulting per-location quantity with Number.isSafeInteger before any writes. Regression seeds a MAX_SAFE_INTEGER batch/balance and verifies +1 is rejected with balances and batch layers unchanged. Commit c31e435e4a910edf5fd132557711d161644695db.
 - [x] Windows CI #1729 / run 50486482192 passed all 22 steps on c31e435e4a910edf5fd132557711d161644695db; automated suite 399/399 passed, including aggregate cost and quantity boundary regressions, encrypted SQLite/WAL/wrong-key, installer, upgrade/reinstall/uninstall, first-run recovery, native module and DPAPI checks.
 - Permissions, Stock & Accounting remains IN PROGRESS pending remaining ledger reconciliation and full source-path audit.
+
+
+## 19 December 2026 — Returned mobile resale workflow verified
+
+- [x] Good-condition customer-returned mobile IMEIs (status returned) are now accepted by both sale price lookup and sale consumption. Successful resale changes the device to sold and decrements the original batch and shop balance. Code commit 80bdbef6bc463406a6b9a5a8fce122fa5fd16c93 plus follow-up 138ef353c91a4c15573b3674327c24b4d6b42500.
+- [x] Regression covers purchase → sale → good return → resale of the same IMEI and checks device, batch and inventory balances.
+- [x] Windows CI #1730 / run 50487329573 passed all 22 steps on 138ef353c91a4c15573b3674327c24b4d6b42500; automated suite 400/400 passed, including the new returned-IMEI resale regression. Installer, upgrade/reinstall/uninstall, first-run recovery, encrypted SQLite/WAL/wrong-key, native module and DPAPI checks passed.
+- Permissions, Stock & Accounting remains IN PROGRESS pending remaining source and ledger reconciliation; do not close the module yet.

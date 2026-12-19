@@ -390,3 +390,13 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Code commit c31e435e4a910edf5fd132557711d161644695db.
 - Windows CI #1729 / run 50486482192 passed all 22 steps on this exact commit. Automated suite: 399 passed, 0 failed; installer, upgrade/reinstall/uninstall, first-run owner recovery, encrypted SQLite/WAL/wrong-key, native SQLite and Windows DPAPI checks passed.
 - Module remains IN PROGRESS; continue remaining stock/device/financial ledger reconciliation.
+
+
+## Returned mobile resale defect — 19 December 2026
+
+- Found that a good customer return restores a mobile device with status returned, and inventory/transfer/stock-out workflows treat returned as usable, but sale price lookup and sale consumption only accepted status in_stock. This prevented a good returned phone from being resold.
+- Fixed both sale queries to accept status IN ('in_stock','returned'); sold state and batch/balance decrement remain unchanged.
+- Regression: a purchased IMEI is sold, returned in good condition, and resold using the same IMEI; verifies returned → sold, batch quantity 1 → 0 and shop balance 1 → 0.
+- Code commits: 80bdbef6bc463406a6b9a5a8fce122fa5fd16c93 and follow-up 138ef353c91a4c15573b3674327c24b4d6b42500 (both sale lookup and sale-consumption paths).
+- Windows CI #1730 / run 50487329573 passed all 22 steps on 138ef353c91a4c15573b3674327c24b4d6b42500; automated suite 400 passed, 0 failed.
+- Permissions, Stock & Accounting remains IN PROGRESS; continue remaining balance/batch/device/ledger reconciliation.
