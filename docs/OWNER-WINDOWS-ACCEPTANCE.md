@@ -6,11 +6,13 @@
 
 ## CI baseline already passed
 
-Windows workflow run #1579 (run ID `50332176931`) on branch `desktop-foundation` completed successfully:
-- 335/335 application tests.
-- 29/29 isolated encryption tests.
-- Dependency audit: 0 known vulnerabilities.
-- Windows installer build, upgrade/reinstall/uninstall, first-run/owner recovery smoke, encrypted SQLite native-module, DPAPI safeStorage and artifact upload.
+Windows workflow run #1740 (run ID `50492998872`) on application code SHA `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` completed successfully:
+- 401/401 application tests.
+- 29/29 encrypted migration prototype tests.
+- 22/22 workflow steps.
+- Signed offline licence fixture round-trip.
+- Encrypted SQLite, WAL, wrong-key rejection and backup checks.
+- Previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage checks.
 
 This automated baseline does not replace the real-PC checks below.
 
