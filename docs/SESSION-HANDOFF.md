@@ -648,3 +648,10 @@ Both previously-running Windows workflows are now fully completed successfully:
 - Added a regression test verifying concurrent callers receive the same fingerprint and that the persisted certificate matches.
 - Implementation: `2ad1dc706d7976b464eecf1c00206135ee93d651`; test: `3caee703223e7344a266bfaeb396eec9a539959a`. CI is pending.
 - Installer artifact from CI #1706 is verified separately. Physical W01–W12 remain NOT RUN; no full penetration test claim. `main` remains unchanged.
+
+
+## Resume checkpoint — LAN TLS fix verified and installer artifact confirmed (19 December 2026)
+
+- CI #1707 (`50467632884`) and #1708 (`50467636158`) both completed **SUCCESS** for the TLS initialization fix and concurrent-start regression test.
+- Latest Windows installer artifact ID `17301668879` is confirmed and downloaded. ZIP SHA-256: `11ebee32f99fde8bb14beac4b102aea13130086862c741844dfb495e8ef978ed`; contained EXE SHA-256: `3cc6050d520d6468bdbec58c4668b1de446bb53c92a9219df34976f8fcb078a8`. Artifact expires 2 January 2027 and is publicly downloadable.
+- This is a test build, not a production-signed release. Physical two-PC LAN acceptance W01–W12 remains NOT RUN. `main` remains unchanged.
