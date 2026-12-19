@@ -1,9 +1,10 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs/promises");
 const path = require("node:path");
-const { rejectDuplicateJsonKeys } = require("./licence-verifier.cjs");
+const { PRODUCT_ID, LICENCE_SCHEMA_VERSION, rejectDuplicateJsonKeys } = require("./licence-verifier.cjs");
 
 const RECORD_VERSION = 1;
+const ACTIVATION_REQUEST_VERSION = 1;
 const INSTALLATION_SECRET_BYTES = 32;
 const MAX_IDENTITY_RECORD_BYTES = 16 * 1024;
 const MAX_ACTIVATION_RECORD_BYTES = 96 * 1024;
@@ -57,7 +58,8 @@ function createLicenceActivationStore({
   activationFilePath,
   verifier,
   fileSystem = fs,
-  randomBytes = crypto.randomBytes
+  randomBytes = crypto.randomBytes,
+  now = () => Date.now()
 } = {}) {
   if (!safeStorage ||
       typeof safeStorage.isAsyncEncryptionAvailable !== "function" ||
@@ -248,6 +250,29 @@ function createLicenceActivationStore({
     }
   }
 
+  async function createActivationRequest() {
+    const createdAtMs = now();
+    if (!Number.isSafeInteger(createdAtMs) || createdAtMs < 0) {
+      throw new Error("System clock is invalid. Activation request was not created.");
+    }
+    const secret = await loadIdentity({ createIfMissing: true });
+    try {
+      // The opaque host binding is intentionally exported only inside this
+      // owner-mediated offline request file. Never return it through renderer
+      // IPC or any LAN/client response.
+      return Object.freeze({
+        requestVersion: ACTIVATION_REQUEST_VERSION,
+        productId: PRODUCT_ID,
+        licenceSchemaVersion: LICENCE_SCHEMA_VERSION,
+        requestId: crypto.randomUUID(),
+        createdAtMs,
+        hostBinding: deriveHostBinding(secret)
+      });
+    } finally {
+      secret.fill(0);
+    }
+  }
+
   async function importEnvelope(serializedEnvelope) {
     if (typeof serializedEnvelope !== "string" ||
         Buffer.byteLength(serializedEnvelope, "utf8") < 2 ||
@@ -288,6 +313,7 @@ function createLicenceActivationStore({
 
   return Object.freeze({
     getStatus: verifyStoredActivation,
+    createActivationRequest,
     importEnvelope
   });
 }
@@ -296,6 +322,7 @@ module.exports = {
   createLicenceActivationStore,
   deriveHostBinding,
   RECORD_VERSION,
+  ACTIVATION_REQUEST_VERSION,
   INSTALLATION_SECRET_BYTES,
   MAX_IDENTITY_RECORD_BYTES,
   MAX_ACTIVATION_RECORD_BYTES
