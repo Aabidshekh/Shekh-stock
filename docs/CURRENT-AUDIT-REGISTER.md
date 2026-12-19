@@ -3,7 +3,6 @@
 Last reviewed: 19 December 2026  
 Work branch: `desktop-foundation`  
 Latest application code verified: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` — Windows CI #1740 / run `50492998872` SUCCESS; 401/401 application tests, 29/29 encrypted migration prototype tests, 22/22 workflow steps.  
-Current branch HEAD: `70b848aef9dda0313e88187a3f7160d1c3ffdba7` (documentation checkpoint).  
 `main`: `5cc743afb1964fdd3efe341bc2e280465e3f3816` — unchanged.
 
 ## Release scope and guardrails
