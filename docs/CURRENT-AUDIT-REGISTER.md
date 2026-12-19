@@ -322,3 +322,12 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 
 
 - **Live verification update:** Windows workflow #1719 / run ID `50475801858` has now started for regression-test commit `3292855dd4a163fa015532f4e6f1dde73955fa83`. Dependency advisory step completed successfully; automated test step is currently running. No pass/fail conclusion yet. Installer and downstream Windows checks remain pending.
+
+
+## Automatic backup error reporting — 19 December 2026
+
+- Windows CI #1719 / run 50475801858 on recovery-record regression SHA 3292855dd4a163fa015532f4e6f1dde73955fa83 completed SUCCESS. All 19 workflow steps passed, including automated tests, encrypted SQLite/WAL/wrong-key/backup checks, installer build, upgrade/reinstall/uninstall, first-run owner recovery, Electron native encrypted SQLite and Windows DPAPI safeStorage.
+- Continued automatic-backup audit found a real status-reporting defect: failures in backup-directory preflight and orphan-temp cleanup occurred before the service's error-recording catch, so the backup operation rejected while getStatus().lastError could remain empty.
+- Fixed in 40a055a472280901ff97878d88bd4875ed9243f7: preflight failures now populate lastError before propagating. Added regression test in a625a2c719a388bef56b8c2f63d2449d95a5eda8 for an EACCES orphan-temp cleanup failure, asserting the status retains the error.
+- Verification for the new fix/test is pending: Windows CI #1720 / run 50477468819 (source commit) and #1721 / run 50477471616 (test commit) were in progress at checkpoint. Do not mark this defect VERIFIED until the latest workflow completes successfully.
+- Continue review of backup/restore owner UI and IPC status mapping after CI; physical second-drive and replacement-profile checks remain owner acceptance items.
