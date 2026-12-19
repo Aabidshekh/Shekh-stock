@@ -27,6 +27,8 @@ permissions:
 
 jobs:
   windows-installer:
+    # Manual dispatch must not build or push dependency-lockfile commits on main or any other branch.
+    if: github.ref == 'refs/heads/desktop-foundation'
     runs-on: windows-latest
     steps:
       - name: Checkout source
