@@ -114,3 +114,15 @@ Do not implement production enforcement, issue real licences or generate the pro
 **Approved engineering direction for future implementation:** host-local, Owner-only, DPAPI-protected installation identity; signed-file verification on every startup; atomic activation replacement; no hardware fingerprint; no LAN exposure; no business-data lockout.
 
 **Not approved / not implemented:** commercial terms, production key generation, activation enforcement, seat enforcement, subscription grace, automatic rehost, or feature gating.
+
+
+
+## Offline activation request/export (implemented as an isolated store capability)
+
+- The host-local store can create an offline activation request object after ensuring a protected installation identity exists.
+- Request fields are limited to: request format version, product ID, licence schema version, random request ID, creation timestamp, and opaque host-binding value.
+- The request contains no customer name/reference, machine serial, MAC address, disk/CPU identifier, plaintext installation secret, or private key.
+- The opaque binding is included only in an owner-mediated request file intended to be saved locally and sent manually to the licence issuer. It must never be returned in ordinary renderer IPC, logs, shop-client bootstrap, or LAN responses.
+- The future main-process flow must require a fresh Owner authorization, open a Save dialog, write the request file with restrictive local permissions, and return only a success/failure result plus the chosen file path to the Owner UI. The binding itself must not be exposed as an IPC result.
+- Creating a request does not activate a licence, choose commercial terms, contact a server, or enforce seats/features. It may create the protected installation identity; it must not touch the business database.
+- The request format is a technical exchange contract only. Issuer-side validation, customer/order association, signing policy, key custody, and production public-key embedding remain separate Owner-controlled work.
