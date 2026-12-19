@@ -143,13 +143,20 @@ test("invalid request fields and unexpected extra data are rejected before writi
   }
 });
 
-test("non-JSON destination and invalid system clock are rejected", async () => {
-  const f = await fixture({ dialogResult: {
-    canceled: false,
-    filePath: path.join(f.outputDirectory, "activation-request.txt")
-  } });
+test("non-JSON destination is rejected", async () => {
+  const f = await fixture();
   try {
-    await assert.rejects(f.service.exportRequest("owner-token"), /ending in .json/);
+    const service = createActivationRequestExportService({
+      auth: { requireOwner: () => ({ role: "owner" }) },
+      requestStore: { createActivationRequest: async () => validRequest() },
+      dialog: { showSaveDialog: async () => ({
+        canceled: false,
+        filePath: path.join(f.outputDirectory, "activation-request.txt")
+      }) },
+      documentsPath: f.outputDirectory,
+      now: () => Date.UTC(2026, 11, 19, 12)
+    });
+    await assert.rejects(service.exportRequest("owner-token"), /ending in .json/);
   } finally {
     await f.cleanup();
   }
