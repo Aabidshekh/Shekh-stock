@@ -13,7 +13,7 @@
 - Third-party historic purchase/sales import remains deferred until a representative redacted export file is supplied. Android, Repairing Workspace, iPhone and multi-business profiles are future modules, not current Windows release requirements.
 
 
-## Latest verified software status — 18 December 2026
+## Historical verified software snapshot — 18 December 2026 (superseded by Current software status above)
 
 - [x] Windows CI run #1578 passed on application commit `af6cf42544a53bf9ba66a970d4a24437309f4271`: **335/335 application tests**, **29/29 isolated encryption tests**, and **0 known dependency vulnerabilities**. Windows installer, upgrade/reinstall/uninstall, first-run/owner-recovery, encrypted SQLite native module, Windows DPAPI safeStorage and artifact upload all passed.
 - [x] Final restored browser smoke #390 and final Node 24-compatible browser smoke #392 passed every step. #392 covered demo isolation, page navigation, Stock In barcode/IMEI scan, accessory add/stock-in/valuation, product edit, sale batch barcode, direct label layouts, Dashboard date filters, SQLite hydration, zero-stock categories, Stock Out FIFO/manual/mobile IMEI, Customer Return good/damaged, normalized dashboard/report source-of-truth, and screenshot artifact upload. Artifact #392: `17242666568`.
