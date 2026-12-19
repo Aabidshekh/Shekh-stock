@@ -1,6 +1,6 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 19 December 2026 — Owner deferred physical PC testing; release decision checklist added; software-only work may continue
+Last updated: 20 December 2026 — application/workflow checkpoints reconciled; IPC, schema migration, backup/restore and licensing boundaries re-audited; Owner gates remain
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
@@ -61,6 +61,20 @@ A module is fully complete for release only when implementation, automated regre
 - No photos/images stored in the business database.
 - Preserve business data, backup and restore access even if licensing expires or hardware changes.
 - Separate staff authentication, LAN device pairing, database encryption and commercial licensing; they are not interchangeable.
+
+## Current continuation checkpoint — 20 December 2026
+
+- Latest application/test SHA: `fa767b82e9a91ff93fb6a894525d8d479142bc1f`; Windows CI #1759 / run `50519725498` passed 407/407 application tests, 1/1 signed-fixture round-trip, 29/29 isolated encryption tests and dependency audit (0 known vulnerabilities). Windows installer, upgrade/reinstall/uninstall, Owner recovery, native SQLite and DPAPI steps passed.
+- Windows CI #1761 / run `50522514859` passed the workflow branch-guard-only commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552` and re-ran the same application test baseline (407/407; 29/29 encryption tests). This is not a newer application feature/fix.
+- Audit source review: IPC storage boundary, schema migrations v1–v36, automatic backup/restore and activation-request integration were checked. No confirmed new defect found; no application code/schema changed in this review.
+- Owner-only activation-request export is integrated in Settings and trusted IPC. Production activation import/status/startup verification is not integrated; no production public key or enforcement exists.
+- Repository remains public; installer upload is gated to private repositories. Current installer is unsigned. Do not distribute it.
+- Physical W01–W12 remain deferred by Owner. No CI result counts as physical acceptance.
+- Current docs/audit checkpoint before this roadmap update: `21b6fa2d7055ae172cd66b2ddd07a4b7d63b4f3b`; latest application/test SHA is distinct from documentation commits. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
+
+### Exact next task
+
+Continue safe software-only release-readiness work: reconcile the handoff/licensing docs and audit history with the verified current state; only add code/tests if a reproducible defect or concrete uncovered gap is found. Do not activate production licensing, change repository settings, delete artifacts, sign installers, or start physical W01–W12 without the required Owner actions. Repairing Workspace, Android, iPhone and multi-business profiles remain future phases.
 
 ## Ordered roadmap
 
