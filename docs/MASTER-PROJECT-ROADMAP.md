@@ -426,3 +426,13 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - This is an isolated capability, not yet a user-facing export flow. No IPC/UI, save dialog, issuer integration, production key, activation/seat/feature enforcement or business DB changes.
 - Status: IMPLEMENTED / CI PENDING until the exact Windows workflow for the code and tests completes.
 - Next: add owner-mediated file export only after the Owner licensing policy is selected; in parallel, continue static IPC/LAN isolation review and existing data-safety regression audit. Keep main and Dashboard unchanged.
+
+
+
+## Checkpoint — shop-client licensing isolation review (19 December 2026)
+
+- Reviewed main-process trusted-frame IPC, LAN allowlist, shop-client authorizer, pairing authentication, and role/location checks in the inventory/commerce services.
+- No confirmed licence exposure or shop-client authorization defect found in this focused static pass. The licence store remains isolated from Electron IPC and LAN commands.
+- Added regression test commit 4df54c13165989dfd2cc90a08542c47ee32cb59b to keep licence status/request/import/reset/rehost commands out of the shop-client LAN allowlist.
+- This is a focused static review, not formal penetration testing or physical two-PC acceptance. Exact Windows CI for the latest request/test changes is pending.
+- Main and Dashboard unchanged; no production activation or enforcement.
