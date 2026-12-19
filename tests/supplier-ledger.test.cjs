@@ -468,3 +468,35 @@ test("commerce rejects unsafe integer quantities before writing purchases or inv
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sales").get().n,0);
   db.close();
 });
+
+
+test("legacy purchase return cannot be reassigned to a different supplier", async () => {
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner-legacy-return-supplier",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner-legacy-return-supplier",password:TEST_PASSWORD})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('legacy-return-shop','Legacy Return Shop','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('legacy-return-item','Legacy Return Item','accessory')").run();
+  db.prepare("INSERT INTO suppliers(id,name) VALUES ('legacy-return-supplier-a','Supplier A'),('legacy-return-supplier-b','Supplier B')").run();
+  const commerce=createCommerceService(db,auth);
+  const ledger=createSupplierLedgerService(db,auth);
+  const purchase=commerce.createPurchase(owner,{locationId:"legacy-return-shop",supplierName:"Supplier A",items:[
+    {productId:"legacy-return-item",quantity:2,unitCostMinor:100}
+  ]});
+  db.prepare("UPDATE purchases SET supplier_id=NULL WHERE id=?").run(purchase.purchaseId);
+  const purchaseItem=db.prepare("SELECT id FROM purchase_items WHERE purchase_id=?").get(purchase.purchaseId);
+  assert.throws(()=>ledger.createPurchaseReturn(owner,{
+    purchaseId:purchase.purchaseId,supplierId:"legacy-return-supplier-b",
+    items:[{purchaseItemId:purchaseItem.id,quantity:1}]
+  }),/must match the supplier name on the original purchase/);
+  const returned=ledger.createPurchaseReturn(owner,{
+    purchaseId:purchase.purchaseId,supplierId:"legacy-return-supplier-a",
+    items:[{purchaseItemId:purchaseItem.id,quantity:1}]
+  });
+  assert.equal(returned.creditMinor,100);
+  assert.equal(db.prepare("SELECT supplier_id FROM purchase_returns WHERE id=?").get(returned.returnId).supplier_id,"legacy-return-supplier-a");
+  const summaryA=commerce.getSupplierAccountSummary(owner).find(row=>row.id==="legacy-return-supplier-a");
+  const summaryB=commerce.getSupplierAccountSummary(owner).find(row=>row.id==="legacy-return-supplier-b");
+  assert.equal(summaryA.returns_minor,100);
+  assert.equal(summaryB.returns_minor,0);
+  db.close();
+});
