@@ -54,6 +54,21 @@ test("LAN TLS identity is generated once, encrypted at rest and reloads with the
   } finally { await env.cleanup(); }
 });
 
+test("concurrent LAN host starts share one TLS identity initialization", async () => {
+  const env = await setup();
+  try {
+    const [first, second, third] = await Promise.all([
+      env.store.getOrCreate(),
+      env.store.getOrCreate(),
+      env.store.loadOrCreate()
+    ]);
+    assert.equal(first.fingerprint, second.fingerprint);
+    assert.equal(second.fingerprint, third.fingerprint);
+    const persisted = await env.store.load();
+    assert.equal(persisted.fingerprint, first.fingerprint);
+  } finally { await env.cleanup(); }
+});
+
 test("LAN TLS identity fails closed when Windows secure storage is unavailable", async () => {
   const env = await setup();
   try {
