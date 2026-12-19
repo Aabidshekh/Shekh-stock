@@ -316,3 +316,12 @@ This CI success does not remove the production-key configuration blocker or mean
 - This fix does not change TLS certificate format, pinning policy, Owner confirmation, database data, production licence policy, Dashboard, or `main` branch.
 - CI is pending for implementation and test commits; do not call this fix CI-verified until the Windows workflow passes.
 - Physical W01–W12 LAN acceptance remains NOT RUN; this is a focused source/test review, not a full penetration test.
+
+
+## CI verification update — concurrent LAN TLS initialization (19 December 2026)
+
+- Windows CI #1707 / run `50467632884` for implementation commit `2ad1dc706d7976b464eecf1c00206135ee93d651`: **SUCCESS**.
+- Windows CI #1708 / run `50467636158` for regression-test commit `3caee703223e7344a266bfaeb396eec9a539959a`: **SUCCESS**. Both runs passed automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, Owner recovery, Electron native SQLite, Windows DPAPI safeStorage, and installer artifact upload.
+- Confirmed latest test artifact: `Shekh-Stock-Windows-Installer`, artifact ID `17301668879`, 132,631,388 bytes, expires 2 January 2027. ZIP SHA-256: `11ebee32f99fde8bb14beac4b102aea13130086862c741844dfb495e8ef978ed`. It contains `Shekh Stock Setup 1.0.0.exe`; extracted installer SHA-256: `3cc6050d520d6468bdbec58c4668b1de446bb53c92a9219df34976f8fcb078a8`.
+- Artifact is publicly downloadable because the repository is Public. This is a test build, not a signed production release. No production signing key or customer data is included by the explicit packaging allowlist.
+- Physical W01–W12 two-PC acceptance remains NOT RUN; CI does not replace it.
