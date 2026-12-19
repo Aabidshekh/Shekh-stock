@@ -521,3 +521,16 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - No production signing key, activation enforcement, subscription expiry enforcement, seat enforcement, database schema/data, Dashboard layout, or `main` branch changes.
 - Commercial decisions still open: Lifetime major-upgrade entitlement, exact tier feature matrix/prices, shop/device seat rules, rehost allowance, offline subscription grace/clock rollback, and production signing-key custody.
 - Next: verify this batch in CI, finish all Windows installer/SQLite/DPAPI/recovery gates, then refresh all three project records with the resulting commit and exact CI status.
+
+
+## Verified checkpoint — Owner offline activation request UI and Windows CI #1701 (19 December 2026)
+
+- Owner-only Database Security panel now exposes **Export Activation Request** through the trusted preload API. Renderer handles only cancel/saved-path outcomes; it never reads or displays the opaque host binding.
+- The request export remains central-host-only, Owner-authenticated, bounded, and excluded from the shop-client LAN command allowlist. Save cancellation and invalid destinations do not create an installation identity.
+- UI regression test initially had an assertion mismatch: it expected a positive filePath type-check while production code correctly uses a fail-closed negative guard. Only the test assertion was corrected in `db472b9a39d7edfe025dbee35896a088b06a0336`; no production behavior was changed by that correction.
+- Windows workflow **#1701 / run `50464043997`**, exact head `db472b9a39d7edfe025dbee35896a088b06a0336`: **SUCCESS**. Automated tests, signed offline fixture, isolated encryption dependency, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, Owner recovery, Electron native SQLite, and Windows DPAPI safeStorage all passed.
+- Installer upload was skipped by the public-repository safeguard. CI built and smoke-tested the installer; no installer was published.
+- Browser smoke workflow #400 / run `50463655380` on the preceding UI commit `526394597d5ac3634e47ad2d7797666e81ebfd56` also passed, including the Chromium page checks. The subsequent commit only corrected a static test assertion.
+- Current verified branch: `desktop-foundation` at `db472b9a39d7edfe025dbee35896a088b06a0336`. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
+- No production signing key, production activation/seat/feature enforcement, subscription expiry enforcement, database schema/data change, or Dashboard redesign was introduced. Lifetime/Subscription matrix and pricing, seats, rehost, grace/clock policy, Lifetime upgrade policy, and signing-key custody remain open Owner decisions.
+- Next: continue policy-neutral security/acceptance work and complete the remaining physical multi-PC/recovery and release-readiness checks. Do not enable production enforcement or generate the production signing key until policy and key custody are approved.
