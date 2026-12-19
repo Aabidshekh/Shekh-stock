@@ -122,7 +122,7 @@ A module is fully complete for release only when implementation, automated regre
 - [ ] Configure and test automatic backup to the user's second HDD.
 - [ ] Test restore from backup after simulated primary-drive failure using a safe test database.
 - [ ] Test replacement-PC/Owner recovery without losing access to business data (W11).
-- [ ] Write concise owner-facing backup/recovery instructions.
+- [x] Owner-facing backup/recovery instructions documented in `docs/OWNER-BACKUP-RECOVERY.md`; physical second-HDD and restore acceptance remain pending.
 
 ### Phase 9 — Commercial offline licensing and release security
 - [x] Offline licensing design documented in `docs/OFFLINE-LICENSING-DESIGN.md`.
@@ -639,3 +639,9 @@ Owner requested that remaining work be completed in consolidated batches rather 
 2. Review backup destination behavior with removable/secondary drives and write owner-facing setup/recovery instructions. Physical second-HDD tests require the user's actual Windows PC and drive.
 3. Keep commercial licensing enforcement blocked on the Owner's policy decisions and trusted production public-key custody.
 4. Keep Dashboard, `main`, and the agreed Windows desktop direction unchanged. Record every new CI run and artifact before claiming verification.
+
+
+## Owner recovery guide checkpoint — 19 December 2026
+
+- Added `docs/OWNER-BACKUP-RECOVERY.md` covering Owner-only automatic backup setup to a second drive, manual verified backup, database restore, replacement-PC precautions and physical acceptance steps.
+- Guide distinguishes software workflow from physical acceptance: second-HDD failure/reconnect and W11 restore tests have not been run. Do not treat the guide as proof of successful hardware recovery.
