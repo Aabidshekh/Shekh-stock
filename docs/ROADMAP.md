@@ -2,10 +2,10 @@
 
 ## Current software status — live checkpoint (19 December 2026)
 
-- Working branch: `desktop-foundation`; latest supplier ledger received-status filter `693e1c1...`; regression commits `1ea9bc0...` / `5bc73a7...`. LAN real-sale and no-write regression commits `82e7a9a...` / `8c8dc7a...`; CI #1751–#1755 pending full workflow completion.
+- Working branch: `desktop-foundation`; latest supplier ledger received-status filter `693e1c1...`; regression commits `1ea9bc0...` / `5bc73a7...`. LAN real-sale/no-write tests passed full CI #1751; supplier ledger CI #1753–#1755 pending.
 - Previous verified baseline: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`; Windows CI #1740 passed 401/401 app tests, 29/29 encryption prototype tests and 22/22 workflow steps. Supplier code and regression CI #1742/#1743 both passed.
-- Godown Dashboard selected-location scope fix passed Windows CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951` (all workflow steps succeeded).\n- Supplier Ledger legacy purchase-return supplier identity fix + regression passed CI #1742/#1743. Paired LAN E2E `27e052ad031c39a01b86f3b2da68de6c7327819b` passed FULL Windows CI #1745 / run `50504832486`. Supplier GST-inclusive label and regression tests passed full Windows CI #1746/#1748. Real LAN sale tests passed automated/encryption phases in #1751; installer steps running. Additional no-invoice-persisted regression in #1752 is running.
-- Next software work: verify CI #1751–#1755 full workflows; finish remaining supplier ledger reconciliation and IPC/staff read/write boundary audit; then consolidated final CI.
+- Godown Dashboard selected-location scope fix passed Windows CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951` (all workflow steps succeeded).\n- Supplier Ledger legacy purchase-return supplier identity fix + regression passed CI #1742/#1743. Paired LAN E2E #1745 and supplier GST UI #1746/#1748 passed full Windows CI. Real LAN sale/no-write tests passed full Windows CI #1751; additional no-write run #1752 is running. Supplier ledger status filter and draft/cancelled regression CI #1753–#1755 are running.
+- Next software work: verify CI #1752–#1755 full workflows; finish remaining supplier ledger reconciliation and IPC/staff read/write boundary audit; then consolidated final CI.
 - Backup/restore software and exact FIFO cost layer implementation remain verified. Physical W01–W12 acceptance is still an Owner hardware/shop task.
 - Preserve approved Dashboard design, `main`, all business data and installer-delivery policy. No installer delivered.
 - Commercial blockers: repository privacy decision, Authenticode signing, production licence policy/key custody. Future: Android, Repairing Workspace, iPhone and multi-business profiles.
