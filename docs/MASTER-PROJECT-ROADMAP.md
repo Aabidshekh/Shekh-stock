@@ -445,3 +445,13 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Request regression tests: 269f838d5261ba4a2eb09931fad548815728543b; CI #1685 / run 50461172140 was at automated tests after dependency audit passed.
 - LAN licensing-deny regression test: 4df54c13165989dfd2cc90a08542c47ee32cb59b; CI #1686 / run 50461261452 was at Node setup.
 - #1686 is the exact latest verification and includes the request code plus both test changes. Keep status IMPLEMENTED / CI PENDING until it completes.
+
+
+## Owner decision — dual Lifetime + Subscription offer (19 December 2026)
+
+- Owner confirmed both models will be offered at separate prices; each customer chooses Lifetime or Subscription.
+- Feature differentiation is intended: Lifetime keeps a useful perpetual core inventory workflow; Subscription may include premium modules/services, higher limits, advanced reports, ongoing updates and priority support. Exact matrix/prices are not yet approved.
+- Licence claims can represent Lifetime with null expiry and Subscription with finite expiry; signed feature identifiers will represent entitlements. No production issuance/enforcement has been enabled.
+- Business data safety is mandatory: subscription expiry/cancellation must never delete or block access to business data, backup, restore or export.
+- Remaining Owner policy: exact tier/feature matrix and prices, shop-client seats/host seat, replacement-PC allowance, subscription grace/renewal and clock-rollback policy, module allocation and stable feature IDs.
+- Next engineering work: finish CI #1686 for the activation request/LAN isolation batch; then prepare a policy-driven licence claim matrix and Owner-only activation request file export design without exposing licence data to shop clients. Keep main and Dashboard unchanged.
