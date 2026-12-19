@@ -122,3 +122,12 @@ These are genuine product/commercial decisions; implementation must not guess th
 - The shop-client command policy remains an explicit allowlist; licensing status, activation request/import/reset, and rehost command names are now covered by a regression test that asserts they remain denied and that no licence-prefixed command enters the allowlist.
 - Existing client authorization continues to require a paired-device context and a staff session assigned to that paired shop; owner login on a shop client is rejected and the issued owner token is revoked. Location-scoped reads are bound by the authorizer or service-level role checks.
 - This was a focused static review, not a complete penetration test or physical two-PC acceptance. No confirmed defect was found in the reviewed boundary.
+
+
+
+## Verification status for activation-request and LAN-isolation batch — 19 December 2026
+
+- Code commit: 5862173a0c736418fd7fae313d891631025eba61.
+- Activation-request tests commit: 269f838d5261ba4a2eb09931fad548815728543b; Windows CI #1685 / run 50461172140 is running. At latest poll, dependency audit passed and automated tests were in progress.
+- LAN-isolation regression test commit: 4df54c13165989dfd2cc90a08542c47ee32cb59b; Windows CI #1686 / run 50461261452 is running. At latest poll, Node setup was in progress.
+- Neither batch is DONE + CI until the exact #1686 run completes all applicable Windows checks. #1686 includes the request implementation and both new test additions.
