@@ -542,3 +542,12 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Existing automated coverage reviewed: tests/device-pairing.test.cjs, tests/lan-client-end-to-end.test.cjs, tests/lan-https-transport.test.cjs, tests/lan-rate-limit.test.cjs, and tests/lan-request-replay.test.cjs. These do not count as real hardware acceptance.
 - Physical W01–W12 are explicitly **NOT RUN**; require two actual Windows PCs on the same trusted private LAN. Use disposable test data and never restore over the live database.
 - Next: run and record each physical case when both PCs are available; fix any reproducible defect before release sign-off. Preserve Owner backup/restore access and keep main unchanged.
+
+
+## Shop-client scope audit checkpoint — 19 December 2026
+
+- Reviewed LAN allowlist and host registrations against service authorization for shop locations, inventory, batches, dashboard, sales, transfers, staff roles, and device pairing.
+- No confirmed cross-shop inventory disclosure or authorization bypass found in the reviewed code paths. Inventory overview is shop-scoped for staff and hides cost valuation; product reads omit purchase cost; transfers enforce Owner approval plus sender/receiver role checks.
+- Active location names/types are intentionally visible to staff for stock-request routing; GSTIN and stock valuations are not included in staff location listing.
+- Existing security-inventory, transfer-workflow, shop-client-authorizer, LAN end-to-end and command-policy tests cover these boundaries. Physical W01–W12 still NOT RUN and require two Windows PCs.
+- No source/database changes in this documentation-only checkpoint; main branch remains untouched.

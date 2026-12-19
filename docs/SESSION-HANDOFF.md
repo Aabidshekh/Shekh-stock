@@ -572,3 +572,14 @@ Both previously-running Windows workflows are now fully completed successfully:
 - No application source, DB schema/data, production signing key, licence enforcement, Dashboard layout, or main branch was changed in this documentation checkpoint.
 - Latest application CI checkpoint remains #1701 / run 50464043997 success on db472b9a39d7edfe025dbee35896a088b06a0336; documentation-only commit will follow separately.
 - Next: run physical W01–W12 when hardware is available; record evidence per case and fix only confirmed failures.
+
+
+## Resume checkpoint — shop-client scope audit (19 December 2026)
+
+- Reviewed LAN allowlist, Electron host command registrations, shop-client authorizer, inventory service transfer methods, and commerce service read scopes.
+- Confirmed staff inventory overview is restricted to their assigned shop and does not expose cost/selling valuation; product listing omits purchase cost; staff locations list intentionally exposes only active location names/types, not GSTIN or stock values.
+- Transfer requests require Owner approval; dispatch is restricted to Owner/sending shop and receipt to Owner/receiving shop. Dashboard, sales history, batch reads and device reads are scoped through authorizer/service checks.
+- No confirmed authorization bypass or cross-shop inventory disclosure found in this focused review. This is not a penetration test.
+- Existing regression suites: security-inventory, transfer-workflow, shop-client-authorizer, lan-client-end-to-end, lan-command-policy. Physical W01–W12 still NOT RUN.
+- No application source or database changes made. Latest branch checkpoint before this docs-only update: f32916807a31e4a71ad309376be19766aae0cdd3; main remains unchanged.
+- Next: continue security audit and then perform two-PC W01–W12 acceptance when hardware is available.

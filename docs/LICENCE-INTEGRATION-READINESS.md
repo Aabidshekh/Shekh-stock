@@ -239,3 +239,13 @@ This CI success does not remove the production-key configuration blocker or mean
 | W12 | Backup and isolated restore | Create a fresh backup, restore only into an isolated test location/database, verify record counts and sample stock/sales, and confirm Owner can still export/backup. Never overwrite the live database during this test. |
 
 **Current evidence boundary:** the repository already has automated pairing, TLS pinning, one-time redemption, replay protection, per-IP rate-limit, shop-role/location authorization, and device revocation coverage, including tests/lan-client-end-to-end.test.cjs and tests/lan-https-transport.test.cjs. W01–W12 above remain **NOT RUN physically** until two actual Windows PCs and a real private LAN are tested. CI success must not be reported as physical acceptance.
+
+
+## Shop-client data-scope review — 19 December 2026
+
+- Reviewed the current LAN command allowlist and main-process registrations for locations, products, inventory overview, dashboard summary, batch lookup, sales history, transfer details/create/receive, and staff session handling.
+- Confirmed the LAN command adapter authenticates the paired device and authorizes the staff session before consuming the replay ID. The authorizer binds location filters for devices, batches, batch-by-barcode, sales history, and dashboard summary to the paired shop; service-level authorization additionally scopes inventory overview, sales, sale details, returns, transfer details, dispatch, and receipt.
+- Confirmed staff inventory overview returns only the staff member's assigned shop and omits purchase/selling valuation. Staff product listing omits purchase cost. Staff location listing intentionally exposes active location names/types (not GSTIN or stock valuation) so a shop can request stock from a source location; this behavior is explicitly documented in the commerce service.
+- Transfer workflow requires Owner approval for staff requests; dispatch is limited to Owner or the sending shop, and receipt is limited to Owner or the receiving shop. No cross-shop inventory read or confirmed authorization bypass was found in the reviewed paths.
+- Automated regression coverage already exists in tests/security-inventory.test.cjs, tests/transfer-workflow.test.cjs, tests/shop-client-authorizer.test.cjs, tests/lan-client-end-to-end.test.cjs, and tests/lan-command-policy.test.cjs.
+- This is a focused source/test review, not a penetration test. Physical two-PC acceptance W01–W12 remains NOT RUN. No application source, database, production licence enforcement, or Dashboard UI was changed in this checkpoint.
