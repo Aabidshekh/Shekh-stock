@@ -49,12 +49,13 @@ A licence mismatch, corruption, expiry, clock issue, or host replacement must ne
 
 These are genuine product/commercial decisions; implementation must not guess them:
 
-- Perpetual core licence or subscription?
+- **Confirmed:** offer both Lifetime and Subscription at separate prices; the customer chooses.
+- **Confirmed direction:** signed entitlements may differ. Lifetime keeps a useful perpetual core stock workflow; Subscription may add premium modules/services, higher limits, advanced reporting, ongoing updates and priority support. Exact matrix/prices remain open.
 - How many shop-client PCs are included, and does the host PC count as a seat?
 - How many replacement-PC/reactivation events are allowed, and who approves them?
-- If subscription is selected, what offline grace period and clock-rollback response apply?
-- Which future modules (Repairing Workspace, Android companion, iPhone support, multi-business) are separately licensed?
-- Which exact edition names and feature identifiers should be issued?
+- What offline grace period, renewal behavior and clock-rollback response apply to Subscription?
+- Which future modules (Repairing Workspace, Android companion, iPhone support, multi-business) are included in each plan?
+- Which exact edition names and stable feature identifiers should be issued?
 
 ## Acceptance tests before enforcement
 
@@ -131,3 +132,11 @@ These are genuine product/commercial decisions; implementation must not guess th
 - Activation-request tests commit: 269f838d5261ba4a2eb09931fad548815728543b; Windows CI #1685 / run 50461172140 is running. At latest poll, dependency audit passed and automated tests were in progress.
 - LAN-isolation regression test commit: 4df54c13165989dfd2cc90a08542c47ee32cb59b; Windows CI #1686 / run 50461261452 is running. At latest poll, Node setup was in progress.
 - Neither batch is DONE + CI until the exact #1686 run completes all applicable Windows checks. #1686 includes the request implementation and both new test additions.
+
+
+## Confirmed commercial direction — 19 December 2026
+
+- Owner selected a dual offer: Lifetime and Subscription, with separate prices and customer choice.
+- The signed licence schema already supports nullable expiry and a signed feature list. Design mapping: Lifetime = `expiresAtMs: null`; Subscription = finite `expiresAtMs`. This is a policy mapping only; no issuance/enforcement is enabled.
+- Feature differences will be represented by signed feature entitlements, not hard-coded renderer-only checks. Lifetime must retain the core inventory workflow. Subscription can include premium modules/services, higher limits, advanced reports, ongoing updates and priority support, subject to the final approved matrix.
+- Non-negotiable: licence expiry/cancellation must not lock or delete business data or block Owner backup, restore and export. Exact grace, seats, rehost, feature IDs and prices remain undecided.
