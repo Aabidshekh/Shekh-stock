@@ -91,3 +91,37 @@ test("concurrent shop business requests preserve every pending idempotency recei
   assert.equal(afterComplete.some(record=>record.requestId===requests[2].requestId),true);
  });
 });
+
+test("shop client pending-request queue recovers after a failed file write",async()=>{
+ await withDirectory(async userDataPath=>{
+  const pendingPath=path.join(userDataPath,"shop-client-pending-requests.json");
+  let failNextPendingWrite=true;
+  const fileSystem={
+   async mkdir(...args){return fs.mkdir(...args);},
+   async open(file,...args){
+    if(file===pendingPath&&failNextPendingWrite){failNextPendingWrite=false;throw new Error("simulated pending-file write failure");}
+    return fs.open(file,...args);
+   },
+   async rename(...args){return fs.rename(...args);},
+   async unlink(...args){return fs.unlink(...args);},
+   async lstat(...args){return fs.lstat(...args);},
+   async readFile(...args){return fs.readFile(...args);}
+  };
+  const bootstrap=createShopClientBootstrap({
+   userDataPath,safeStorage:fakeSafeStorage(),fileSystem,
+   redeem:async input=>({deviceCredential:"d".repeat(43),deviceId:"device-1",locationId:"shop-1",label:input.label})
+  });
+  await bootstrap.pair({baseUrl:"https://192.168.1.10:47652",fingerprint:"a".repeat(64),pairingCode:"p".repeat(43),label:"Shop PC"});
+  const sale={items:[{productId:"p1",quantity:1}],totalMinor:100};
+  await assert.rejects(bootstrap.createRequest("sale:create",{token:"staff-session",sale}),/simulated pending-file write failure/);
+  const recovered=await bootstrap.createRequest("sale:create",{token:"staff-session",sale});
+  assert.match(recovered.requestId,/^[a-f0-9-]{36}$/i);
+  const retry=await bootstrap.createRequest("sale:create",{token:"another-session",sale});
+  assert.equal(retry.requestId,recovered.requestId);
+  const outer=JSON.parse(await fs.readFile(pendingPath,"utf8"));
+  const decrypted=await fakeSafeStorage().decryptStringAsync(Buffer.from(outer.encrypted,"base64"));
+  const records=JSON.parse(decrypted.result);
+  assert.equal(records.length,1);
+  assert.equal(records[0].requestId,recovered.requestId);
+ });
+});
