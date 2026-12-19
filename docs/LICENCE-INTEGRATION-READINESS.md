@@ -151,3 +151,10 @@ Desktop integration review confirms that the activation store and request builde
 CI #1685 (run `50461172140`, tested commit `269f838d5261ba4a2eb09931fad548815728543b`) and CI #1686 (run `50461261452`, tested commit `4df54c13165989dfd2cc90a08542c47ee32cb59b`) both completed successfully. The latest run includes the activation-request shape/clock tests and LAN licence-command denial regression. Windows installer build, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite, Windows DPAPI safeStorage, encrypted database/WAL/backup checks and automated tests passed. Installer upload was skipped because the repository is public; no release artifact was published.
 
 This CI success does not remove the production-key configuration blocker or mean activation export is integrated into Electron.
+## Request-store decoupling checkpoint — 19 December 2026
+
+- Code commit `aa33e4fbe98c486b442d520be13e7e723141b206`: `createLicenceActivationRequestStore()` now exposes only `createActivationRequest()` and can initialize/read the DPAPI-protected installation identity without a verifier, production public key, or activation-file path.
+- The existing `createLicenceActivationStore()` remains backward-compatible for verifier-enabled status/import behavior; verifier-dependent methods are only exposed when a verifier and activation path are configured.
+- Test commit `e7d7288c7ad26bdc19b4de5dd533cb391846437a`: added tests for verifier-independent request generation and refusal to overwrite a corrupt existing identity.
+- CI #1688, run `50462298729`, was triggered on test commit `e7d7288c7ad26bdc19b4de5dd533cb391846437a`; it was in progress at this record. Do not mark this change CI-verified until the run completes successfully.
+- This is still a standalone security-store capability. No Electron IPC, preload, UI, production key, licence enforcement, DB change, or LAN command was added.
