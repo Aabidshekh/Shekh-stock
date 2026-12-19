@@ -1,13 +1,13 @@
 # Shekh Stock — Project Continuation Checkpoint
 
-Last updated: 2026-12-19 (paired-LAN full Windows CI #1745 passed; follow-up UI/LAN assertion fixes CI #1748/#1751 pending)
+Last updated: 2026-12-19 (supplier GST UI CI #1746/#1748 passed; LAN sale automated tests passed in #1751; #1752 running)
 
 ## Live checkpoint — 19 December 2026
 
-- Latest application/test commit: `27e052ad031c39a01b86f3b2da68de6c7327819b` (paired LAN shop-scope E2E regression). Supplier code/test commits: `7ad39a724b71093d3cab8f7a45e5abb518b7855b` / `bbb97aaee953c14995ee4209fac4bc03c86a5275`.
+- Latest application/test commit: `8c8dc7a975218e5e4efa334ef800883dff49c460` (LAN E2E no-write assertion). Real sale service test `82e7a9a...`, HTTPS assertion correction `d0d0ba3...`. Supplier code/test commits `7ad39a7...` / `bbb97aa...` passed.
 - Fixed Godown Dashboard location scope; selected Godown no longer queries all shop/godown locations. Regression added in `tests/security-inventory.test.cjs`.
-- Windows CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951` passed on the Godown scope fix. Supplier fix/regression passed CI #1742/#1743. Paired LAN E2E `27e052ad031c39a01b86f3b2da68de6c7327819b` passed FULL Windows CI #1745 / run `50504832486`. Supplier GST-inclusive label and real LAN sale regression tests had assertion-only failures in earlier runs; corrected assertions are in CI #1748/#1751 (pending).
-- Next: verify follow-up CI #1748/#1751, then complete supplier ledger reconciliation and IPC/staff read/write scope audit. Do not repeat completed module reviews.
+- Windows CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951` passed on the Godown scope fix. Supplier fix/regression passed CI #1742/#1743. Paired LAN E2E `27e052ad031c39a01b86f3b2da68de6c7327819b` passed FULL Windows CI #1745 / run `50504832486`. Supplier GST-inclusive label and regression tests passed full Windows CI #1746/#1748. Real LAN sale tests passed automated/encryption phases in #1751; installer/upgrade steps still running. Additional no-invoice-persisted assertion in #1752 is running.
+- Next: verify full Windows CI #1751/#1752, then complete supplier ledger reconciliation and IPC/staff read/write scope audit. Do not repeat completed module reviews.
 - Keep `main`, Dashboard design/theme, customer data and installer policy unchanged. Physical W01–W12 remain Owner acceptance tasks.
 
 ## How to resume in a new ChatGPT chat
