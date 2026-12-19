@@ -127,6 +127,7 @@ test("existing destination is never overwritten", async () => {
     await fs.writeFile(destination, "keep existing file");
     await assert.rejects(f.service.exportRequest("owner-token"), /Choose a new filename/);
     assert.equal(await fs.readFile(destination, "utf8"), "keep existing file");
+    assert.equal(f.requestCalls, 0, "existing destinations must not create a new host identity");
   } finally {
     await f.cleanup();
   }
