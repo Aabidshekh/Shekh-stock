@@ -2,7 +2,7 @@
 
 > Full ordered plan: `docs/MASTER-PROJECT-ROADMAP.md`. Current verified release status: `docs/CURRENT-AUDIT-REGISTER.md`.
 
-Last updated: 19 December 2026 — supplier GST UI passed #1746/#1748; LAN E2E passed full Windows CI #1751; supplier ledger status fix CI #1753–#1755 running
+Last updated: 19 December 2026 — supplier GST UI passed #1746/#1748; LAN E2E passed full Windows CI #1751; supplier ledger regression #1754 passed, code #1753 and cancelled-state test #1755 running
 
 ## Mandatory continuation
 
@@ -27,7 +27,7 @@ Last updated: 19 December 2026 — supplier GST UI passed #1746/#1748; LAN E2E p
 ## Current branch and verification
 
 - Latest code/test commits: supplier ledger status filter `693e1c110f6cdc29b61c5c8619f71216612e6f08`; draft/cancelled regression tests `1ea9bc01266a24d764a1fa77ee344a539a05df0b` / `5bc73a7a69bbfb42c00487fa247b1050748da0fa`; LAN no-write regression `8c8dc7a975218e5e4efa334ef800883dff49c460`.
-- Broad baseline #1740, Godown #1741/Browser Smoke #404, supplier legacy #1742/#1743, paired LAN #1745 and supplier GST UI #1746/#1748 passed full Windows CI. LAN real-sale tests, no-write assertion and complete Windows installer/upgrade workflow passed #1751. Extra no-write assertion run #1752 and supplier ledger status fix runs #1753–#1755 are still running. Supplier ledger received-status filter and draft/cancelled regressions are in #1753–#1755.
+- Broad baseline #1740, Godown #1741/Browser Smoke #404, supplier legacy #1742/#1743, paired LAN #1745 and supplier GST UI #1746/#1748 passed full Windows CI. LAN real-sale tests, no-write assertion and complete Windows installer/upgrade workflow passed #1751. Extra no-write assertion run #1752 and supplier ledger code run #1753 are still building; regression #1754 passed full Windows CI; extra cancelled-purchase coverage #1755 is running.
 - Windows CI #1740 / run `50492998872`: SUCCESS, 22/22 workflow steps.
 - Application tests: 401/401 passed; encrypted migration prototype: 29/29 passed.
 - Schema v36 exact FIFO cost-layer migration and partial-return allocation regression are included.
