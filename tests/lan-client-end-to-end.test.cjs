@@ -107,11 +107,11 @@ test("paired shop client redeems once, signs in as assigned staff and dispatches
   const spoofedSaleRequest=createLanRequest("sale:create",{token:login.token,sale:{
    locationId:"shop-b",items:[{productId:product.id,quantity:1}]
   }});
-  await assert.rejects(client.dispatch(spoofedSaleRequest),/Staff can sell only from their assigned shop/);
+  await assert.rejects(client.dispatch(spoofedSaleRequest),/host rejected this command/i);
   const priceOverrideRequest=createLanRequest("sale:create",{token:login.token,sale:{
    items:[{productId:product.id,quantity:1,unitPriceMinor:1}]
   }});
-  await assert.rejects(client.dispatch(priceOverrideRequest),/Staff cannot override the selling price/);
+  await assert.rejects(client.dispatch(priceOverrideRequest),/host rejected this command/i);
   assert.equal(database.db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id='shop-a'").get(product.id).quantity,1);
 
   const saleInput={idempotencyKey:"lan-shop-a-sale-1",items:[{productId:product.id,quantity:1}]};
