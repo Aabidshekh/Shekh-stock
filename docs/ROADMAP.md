@@ -2,7 +2,7 @@
 
 ## Current software status — live checkpoint (19 December 2026)
 
-- Working branch: `desktop-foundation`; latest application/security regression commit: `196c818650b7980846166cb209aa51694fe3e12c` (paired LAN shop-scope E2E); supplier fix/test commits: `7ad39a724b71093d3cab8f7a45e5abb518b7855b` / `bbb97aaee953c14995ee4209fac4bc03c86a5275`.
+- Working branch: `desktop-foundation`; latest application/security regression commit: `27e052ad031c39a01b86f3b2da68de6c7327819b` (paired LAN shop-scope E2E); supplier fix/test commits: `7ad39a724b71093d3cab8f7a45e5abb518b7855b` / `bbb97aaee953c14995ee4209fac4bc03c86a5275`.
 - Previous verified baseline: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`; Windows CI #1740 passed 401/401 app tests, 29/29 encryption prototype tests and 22/22 workflow steps.
 - Godown Dashboard selected-location scope fix passed Windows CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951` (all workflow steps succeeded).\n- Supplier Ledger legacy purchase-return supplier identity fix + regression are committed (`7ad39a7...` / `bbb97aa...`). Paired LAN E2E regression now exercises real commerce services and spoofed Shop B filters from a Shop A client (`196c818...`). CI run not yet available for these newer commits; keep IMPLEMENTED / CI PENDING.
 - Next software work: obtain Windows CI for supplier + LAN regressions; finish remaining supplier ledger balance/tax/return reconciliation and full IPC/staff read/write boundary audit; then consolidated final CI.
