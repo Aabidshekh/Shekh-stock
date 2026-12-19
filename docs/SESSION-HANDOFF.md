@@ -664,3 +664,8 @@ Both previously-running Windows workflows are now fully completed successfully:
 - Reviewed automatic backup/restore recovery, pending shop-client persistence, LAN TLS identity and TLS-pinned client transport. No confirmed new defect in this bounded pass. Do not describe this as full penetration testing.
 - Next: continue LAN request lifecycle/body-limit review, then backup destination/removable-drive handling and concise owner recovery instructions. Actual second-HDD restore and two-PC W01–W12 acceptance require physical Windows hardware.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; Dashboard unchanged. Production licence enforcement remains blocked pending Owner policy and production-key custody decisions.
+
+## Owner backup guide added — 19 December 2026
+
+- Added `docs/OWNER-BACKUP-RECOVERY.md`. It documents Owner-only automatic backup configuration to a second drive, manual verified backup, database restore and replacement-PC precautions.
+- Physical second-HDD tests remain pending. Next source work is LAN request lifecycle/body-limit review; do not make speculative changes without a confirmed defect and regression test.
