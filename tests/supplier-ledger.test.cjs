@@ -521,7 +521,9 @@ test("supplier ledger excludes draft and cancelled purchases to match account su
   const ledger=createSupplierLedgerService(db,auth);
   const received=commerce.createPurchase(owner,{locationId:"shop-purchase-status",supplierName:"Purchase Status Supplier",items:[{productId:"purchase-status-item",quantity:1,unitCostMinor:500}]});
   const draft=commerce.createPurchase(owner,{locationId:"shop-purchase-status",supplierName:"Purchase Status Supplier",items:[{productId:"purchase-status-item",quantity:1,unitCostMinor:700}]});
+  const cancelled=commerce.createPurchase(owner,{locationId:"shop-purchase-status",supplierName:"Purchase Status Supplier",items:[{productId:"purchase-status-item",quantity:1,unitCostMinor:900}]});
   db.prepare("UPDATE purchases SET status='draft' WHERE id=?").run(draft.purchaseId);
+  db.prepare("UPDATE purchases SET status='cancelled' WHERE id=?").run(cancelled.purchaseId);
   const summary=commerce.getSupplierAccountSummary(owner).find(row=>row.id==="purchase-status-supplier");
   const rows=ledger.getSupplierLedger(owner,"purchase-status-supplier");
   assert.equal(summary.purchases_minor,500);
