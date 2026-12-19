@@ -1,0 +1,74 @@
+{
+  "name": "shekh-stock",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shekh Stock inventory management desktop application",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "start": "npm run rebuild:electron && electron .",
+    "rebuild:electron": "node scripts/patch-node-gyp-tar8.cjs && npm rebuild better-sqlite3-multiple-ciphers electron && electron-builder install-app-deps",
+    "dist:win": "npm run rebuild:electron && electron-builder --win nsis --publish never",
+    "test": "node scripts/patch-node-gyp-tar8.cjs && npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers && node --test"
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.1",
+    "better-sqlite3": "^13.2.0"
+  },
+  "dependencies": {
+    "better-sqlite3-multiple-ciphers": "^13.2.0",
+    "selfsigned": "5.5.0"
+  },
+  "build": {
+    "appId": "com.shekhstock.desktop",
+    "productName": "Shekh Stock",
+    "asar": true,
+    "npmRebuild": true,
+    "files": [
+      "index.html",
+      "client-setup.js",
+      "client-setup.html",
+      "demo-mode.js",
+      "manifest.webmanifest",
+      "icon-192.png",
+      "icon-512.png",
+      "electron/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
+  "overrides": {
+    "minimatch@>=7.0.0 <11.0.1": "^11.0.8",
+    "tar@>=7.0.0 <8.0.2": "^8.0.5",
+    "@electron/universal": {
+      "minimatch": "^11.0.10"
+    },
+    "app-builder-lib": {
+      "minimatch": "^11.0.10"
+    },
+    "@electron/asar": "^4.3.4",
+    "temp": {
+      "rimraf": "^6.1.4"
+    },
+    "semver": "^7.8.6"
+  }
+}

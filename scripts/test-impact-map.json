@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "policy": "Focused tests run only for clearly isolated low-risk changes. Database, security, backup/restore, IPC, startup, stock, financial, import, LAN-host and dependency changes, plus unknown files, fall back to the full suite. Release checkpoints always run the full suite.",
+  "fullRunOn": [
+    "electron/database/**",
+    "electron/security/**",
+    "electron/backup/**",
+    "electron/ipc/**",
+    "electron/main.cjs",
+    "electron/preload.cjs",
+    "package.json",
+    "package-lock.json",
+    "electron/inventory/**",
+    "electron/commerce/**",
+    "electron/import/**",
+    "electron/host/**"
+  ],
+  "rules": [
+    {
+      "name": "notifications",
+      "paths": [
+        "electron/notifications/**"
+      ],
+      "tests": [
+        "tests/notifications.test.cjs"
+      ]
+    },
+    {
+      "name": "renderer-and-ui",
+      "paths": [
+        "renderer/**",
+        "index.html"
+      ],
+      "tests": [
+        "tests/pairing-ui.test.cjs",
+        "tests/catalog-categories.test.cjs",
+        "tests/notifications.test.cjs",
+        "tests/demo-mode.test.cjs",
+        "tests/csp-hardening.test.cjs",
+        "tests/dashboard-chart.test.cjs"
+      ],
+      "workflows": [
+        ".github/workflows/ui-check.yml"
+      ]
+    },
+    {
+      "name": "demo-and-static-assets",
+      "paths": [
+        "demo-mode.js",
+        "demo.html",
+        "sw.js"
+      ],
+      "tests": [
+        "tests/demo-mode.test.cjs",
+        "tests/csp-hardening.test.cjs"
+      ],
+      "workflows": [
+        ".github/workflows/ui-check.yml"
+      ]
+    }
+  ],
+  "unknownChangeFallback": "full"
+}
