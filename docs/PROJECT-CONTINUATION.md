@@ -1,13 +1,13 @@
 # Shekh Stock — Project Continuation Checkpoint
 
-Last updated: 2026-12-19 (supplier GST UI CI #1746/#1748 passed; LAN sale automated tests passed in #1751; #1752 running)
+Last updated: 2026-12-19 (supplier GST UI passed #1746/#1748; LAN automated/encryption tests passed #1751; supplier ledger status fix CI #1753–#1755 running)
 
 ## Live checkpoint — 19 December 2026
 
-- Latest application/test commit: `8c8dc7a975218e5e4efa334ef800883dff49c460` (LAN E2E no-write assertion). Real sale service test `82e7a9a...`, HTTPS assertion correction `d0d0ba3...`. Supplier code/test commits `7ad39a7...` / `bbb97aa...` passed.
+- Latest application/test commits: supplier ledger received-status filter `693e1c110f6cdc29b61c5c8619f71216612e6f08`; regression tests `1ea9bc01266a24d764a1fa77ee344a539a05df0b` / `5bc73a7a69bbfb42c00487fa247b1050748da0fa`; LAN no-write test `8c8dc7a...`.
 - Fixed Godown Dashboard location scope; selected Godown no longer queries all shop/godown locations. Regression added in `tests/security-inventory.test.cjs`.
-- Windows CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951` passed on the Godown scope fix. Supplier fix/regression passed CI #1742/#1743. Paired LAN E2E `27e052ad031c39a01b86f3b2da68de6c7327819b` passed FULL Windows CI #1745 / run `50504832486`. Supplier GST-inclusive label and regression tests passed full Windows CI #1746/#1748. Real LAN sale tests passed automated/encryption phases in #1751; installer/upgrade steps still running. Additional no-invoice-persisted assertion in #1752 is running.
-- Next: verify full Windows CI #1751/#1752, then complete supplier ledger reconciliation and IPC/staff read/write scope audit. Do not repeat completed module reviews.
+- Windows CI #1741/Browser Smoke #404, supplier legacy #1742/#1743, paired LAN #1745 and supplier GST UI #1746/#1748 passed full CI. LAN real-sale tests passed automated/encryption phases in #1751; installer/upgrade steps still running. No-write assertion #1752 running. Supplier ledger status filter and draft/cancelled regressions `693e1c1...` / `1ea9bc0...` / `5bc73a7...`; CI #1753–#1755 running.
+- Next: verify full Windows CI #1751–#1755, then complete supplier ledger reconciliation and IPC/staff read/write scope audit. Do not repeat completed module reviews.
 - Keep `main`, Dashboard design/theme, customer data and installer policy unchanged. Physical W01–W12 remain Owner acceptance tasks.
 
 ## How to resume in a new ChatGPT chat
