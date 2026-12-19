@@ -508,3 +508,25 @@ test("SQLite supplier account summary labels invoice totals as GST-inclusive", (
   assert.ok(html.includes("Purchases (Incl. GST)"));
   assert.ok(!html.includes("Purchases (Excl. GST)"));
 });
+
+
+test("supplier ledger excludes draft and cancelled purchases to match account summary", async () => {
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner-purchase-status",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner-purchase-status",password:TEST_PASSWORD})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-purchase-status','Shop Purchase Status','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('purchase-status-item','Purchase Status Item','accessory')").run();
+  db.prepare("INSERT INTO suppliers(id,name) VALUES ('purchase-status-supplier','Purchase Status Supplier')").run();
+  const commerce=createCommerceService(db,auth);
+  const ledger=createSupplierLedgerService(db,auth);
+  const received=commerce.createPurchase(owner,{locationId:"shop-purchase-status",supplierName:"Purchase Status Supplier",items:[{productId:"purchase-status-item",quantity:1,unitCostMinor:500}]});
+  const draft=commerce.createPurchase(owner,{locationId:"shop-purchase-status",supplierName:"Purchase Status Supplier",items:[{productId:"purchase-status-item",quantity:1,unitCostMinor:700}]});
+  db.prepare("UPDATE purchases SET status='draft' WHERE id=?").run(draft.purchaseId);
+  const summary=commerce.getSupplierAccountSummary(owner).find(row=>row.id==="purchase-status-supplier");
+  const rows=ledger.getSupplierLedger(owner,"purchase-status-supplier");
+  assert.equal(summary.purchases_minor,500);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].reference,db.prepare("SELECT purchase_number FROM purchases WHERE id=?").get(received.purchaseId).purchase_number);
+  assert.equal(rows.reduce((total,row)=>total+row.debit_minor-row.credit_minor,0),summary.purchases_minor-summary.returns_minor-summary.payments_minor);
+  db.close();
+});
