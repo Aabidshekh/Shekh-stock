@@ -1,6 +1,14 @@
 # Shekh Stock — Project Continuation Checkpoint
 
-Last updated: 2026-12-18 (audit register and roadmap handoff refreshed)
+Last updated: 2026-12-19 (live Godown Dashboard scope checkpoint; CI pending)
+
+## Live checkpoint — 19 December 2026
+
+- Current engineering branch HEAD before this documentation update: `12e9610448750067ee2330ceff64dc6971ec463b`.
+- Fixed Godown Dashboard location scope; selected Godown no longer queries all shop/godown locations. Regression added in `tests/security-inventory.test.cjs`.
+- Windows CI #1741 / run `50502792865` and browser smoke #404 / run `50502792951` are pending. Previous verified application baseline is `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` (CI #1740).
+- Next: verify both runs, then finish supplier ledger reconciliation and staff read/write scope audit. Do not repeat completed module reviews.
+- Keep `main`, Dashboard design/theme, customer data and installer policy unchanged. Physical W01–W12 remain Owner acceptance tasks.
 
 ## How to resume in a new ChatGPT chat
 

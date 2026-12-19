@@ -173,34 +173,23 @@ A module is fully complete for release only when implementation, automated regre
 - [ ] Implement supported companion features and secure sync.
 - [ ] Device testing and release acceptance.
 
-## Current verified checkpoints — 19 December 2026
+## Current verified checkpoints — 19 December 2026 (live checkpoint)
 
-- Latest application-code SHA: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`; Windows CI #1740 / run `50492998872` completed SUCCESS.
-- CI #1740 passed all 22 workflow steps: 401/401 application tests, 29/29 encrypted migration prototype tests, signed offline licence fixture round-trip, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, native SQLite and Windows DPAPI safeStorage.
-- Schema v36 stores exact sale-line FIFO cost totals and original cost layers; partial good/damaged returns allocate cost from those layers. Regression coverage is included in the verified code SHA.
-- `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
-- Approved Dashboard design remains unchanged. Dashboard chart negative-profit scale regression is covered; final software-side date/location and report aggregation review remains the next code-review task.
-- Backup/restore software workflow is CI verified; physical second-HDD, restore drill, replacement-PC and retention/failure acceptance remain Owner hardware tests.
-- Owner-only offline activation-request export is implemented. Production licence import/status/enforcement, seat limits and entitlement gating remain blocked on Owner policy choices and production signing-key custody.
-- Repository visibility is PUBLIC. Do not change visibility, branch protections or delete public artifacts without explicit Owner authorization.
-- Installer is an unsigned test build; production Authenticode signing requires a legitimate certificate and secure CI configuration.
-- Physical W01–W12 shop acceptance remains NOT RUN. Automated CI does not replace actual Windows PCs, second HDD, LAN, barcode scanner/printer or accountant approval.
-- Android, Repairing Workspace, iPhone and multi-business profiles remain FUTURE phases, not blockers for the current Windows release.
+- Current `desktop-foundation` application-code commit: `12e9610448750067ee2330ceff64dc6971ec463b`.
+- This batch fixes the Main Godown Dashboard scope: the selected Godown's own location ID is now passed to the normalized Dashboard query, rather than null (which previously aggregated every shop and godown). The inventory rows, sales, profit and stock-by-location widgets now use the selected location scope. The approved Dashboard layout/theme is unchanged.
+- Added a regression in `tests/security-inventory.test.cjs` to guard against restoring the all-location Godown query.
+- Verification is PENDING: Windows CI #1741 / run `50502792865` and browser smoke #404 / run `50502792951` are running against this exact code commit. Do not call this fix verified until both finish successfully.
+- Previous verified application-code baseline remains `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`, Windows CI #1740 / run `50492998872` SUCCESS (401/401 app tests; 29/29 encryption prototype tests; 22/22 workflow steps).
+- `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched. Dashboard design/theme unchanged.
+- No installer was delivered. Physical W01–W12, commercial signing/licensing decisions and repository privacy remain separate owner/release gates.
 
 ## Next task — exact resume point
 
-1. Continue the remaining software-side review of Dashboard date/location aggregation, supplier ledger balance/tax/return aggregation, and staff read/write scope at every exposed boundary.
-2. Fix only confirmed defects. Add focused regression tests and require full Windows CI on the resulting application-code SHA; do not change the approved Dashboard appearance.
-3. Once software-side review is closed, stop adding speculative features and move to Owner physical acceptance W01–W12 using disposable test data.
-4. Keep external release dependencies separate: repository privacy decision, Authenticode certificate/signing, production licence policy/key custody, actual hardware and accountant approval.
-5. Preserve `main`, approved Dashboard design and all business data. Defer installer delivery unless a major milestone is complete or Owner explicitly asks to test.
-
-
-1. Complete software-side movement-to-ledger reconciliation across purchase receipt/returns, sales/returns, stock-out/adjustment, damage/replacement and transfer dispatch/partial receipt. Reconcile batch layers, IMEIs, location balances, stock movements and audit records.
-2. Fix only confirmed discrepancies with atomic regression tests; verify focused tests and full Windows CI. The supplier-ledger/GST/profit/damage policy source review pass found no new defect and is recorded in `docs/CURRENT-AUDIT-REGISTER.md`.
-3. After software-side reconciliation closes, run the combined final software audit. Physical W01–W12 and Owner/commercial release dependencies remain separate and cannot be completed by CI.
-4. Do not enable production licence enforcement without remaining Owner policy and production key custody; do not change repository visibility, `main`, or the approved Dashboard design.
-5. Keep installer delivery deferred unless a major module is complete or the Owner asks to test.
+1. Wait for CI #1741 and browser smoke #404 on `12e9610448750067ee2330ceff64dc6971ec463b`; fix only any confirmed failure.
+2. Continue the remaining supplier ledger balance/tax/return reconciliation and staff read/write boundary audit. Reuse the existing movement-to-ledger and supplier-ID regression coverage; do not repeat completed audits.
+3. Run one final consolidated Windows CI/browser smoke after the software-side audit closes.
+4. Then stop adding speculative features and move to Owner physical acceptance W01–W12 with disposable data. Physical tests cannot be marked complete by CI.
+5. Keep `main`, approved Dashboard design, customer/business data and installer-delivery policy unchanged.
 
 ## New-chat starter message
 
@@ -641,12 +630,9 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Focused source review of automatic backup, restore, pending shop-client request persistence, TLS identity and pinned client transport found no confirmed new defect in this pass. Existing safeguards include verified encrypted snapshots, safe directory checks, symlink refusal, failed-write cleanup, restore rollback and host-fingerprint verification before sending device credentials. This is not a full penetration test or physical drive-failure acceptance.
 - Physical second-HDD backup/restore and two-PC LAN acceptance W01–W12 remain **PHYSICAL TEST PENDING**. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
 
-## Current resume point — supersedes earlier Next task entries
+## Historical resume point — superseded by the live checkpoint above
 
-1. Continue bounded LAN request lifecycle/body-limit and shop-client persistence review; change code only for a confirmed defect and add a regression test.
-2. Review backup destination behavior with removable/secondary drives and write owner-facing setup/recovery instructions. Physical second-HDD tests require the user's actual Windows PC and drive.
-3. Keep commercial licensing enforcement blocked on the Owner's policy decisions and trusted production public-key custody.
-4. Keep Dashboard, `main`, and the agreed Windows desktop direction unchanged. Record every new CI run and artifact before claiming verification.
+Use the current **Next task — exact resume point** near the top of this file. The following dated entries are append-only history; do not resume from them when a newer checkpoint exists.
 
 
 ## Owner recovery guide checkpoint — 19 December 2026

@@ -1,8 +1,8 @@
 # Shekh Stock — Current Release Audit Register
 
-Last reviewed: 19 December 2026  
+Last reviewed: 19 December 2026 — live checkpoint updated
 Work branch: `desktop-foundation`  
-Latest application code verified: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` — Windows CI #1740 / run `50492998872` SUCCESS; 401/401 application tests, 29/29 encrypted migration prototype tests, 22/22 workflow steps.  
+Latest application code verified: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` — CI #1740 / run `50492998872` SUCCESS. New code `12e9610448750067ee2330ceff64dc6971ec463b` is pending CI #1741 and browser smoke #404.
 `main`: `5cc743afb1964fdd3efe341bc2e280465e3f3816` — unchanged.
 
 ## Release scope and guardrails
@@ -38,6 +38,13 @@ Latest application code verified: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` —
 | Physical shop acceptance | NOT RUN | W01–W12 require Owner hardware/actions; no CI run can mark them PASS. |
 | Future modules | FUTURE | Repairing Workspace, Android, iPhone and multi-business profiles. |
 
+## Newest change — verification pending
+
+- Fixed the Godown Dashboard location filter so the selected Godown does not aggregate all shop/godown stock, sales and profit. Dashboard appearance was not changed.
+- Added a source regression in `tests/security-inventory.test.cjs`.
+- Code commit: `12e9610448750067ee2330ceff64dc6971ec463b`.
+- Windows CI #1741 / run `50502792865` and browser smoke #404 / run `50502792951` are running. The change remains IMPLEMENTED / CI PENDING until both pass.
+
 ## Verified latest technical checkpoint
 
 - Application code SHA: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`.
@@ -68,7 +75,7 @@ Never let licence expiry/mismatch block Owner access to business data, inventory
 
 ## Next exact task
 
-1. Continue software-side final review only for unclosed paths: Dashboard date/location aggregation, supplier ledger balances/return tax aggregation, and staff scope at every exposed read/write boundary.
+1. Verify the Godown Dashboard scope fix on code SHA `12e9610448750067ee2330ceff64dc6971ec463b` through CI #1741 and browser smoke #404. Then continue the remaining supplier ledger and staff read/write boundary audit.
 2. For each confirmed defect, add a focused regression test, fix the smallest safe code path, and require full Windows CI on the resulting code SHA.
 3. Once software-side review is closed, stop adding speculative features and move to the Owner W01–W12 acceptance checklist.
 4. Keep installer delivery deferred unless a major module is complete or the Owner explicitly asks to test.

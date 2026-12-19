@@ -1,17 +1,14 @@
 # Shekh Stock — implementation roadmap
 
-## Current software status — supersedes older dated snapshots (19 December 2026)
+## Current software status — live checkpoint (19 December 2026)
 
-- Latest tested application code: `138ef353c91a4c15573b3674327c24b4d6b42500`; Windows CI #1731 / run `50487329573` completed SUCCESS, all 22 workflow steps passed and automated suite reported 400 passed, 0 failed. The later branch commit `4029e9df6bad4c1949e9afd38d14a5aeebfc4b2a` changes documentation only.
-- Branch: `desktop-foundation`. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged. Approved Dashboard design remains unchanged.
-- Software implementation substantially complete for the current Windows stock-management scope: desktop shell, encrypted SQLite, migrations/import engine, catalogue/locations, purchases, sales/invoices, returns/damage/replacements, transfers, owner/staff scoping, dashboard/reports, barcode workflows, backup/restore and LAN host/client.
-- Current software verification: Backup & Restore software audit DONE — VERIFIED; Windows CI #1731 verifies the latest returned-mobile resale correction and full Windows build. Permissions/Stock/Accounting reconciliation audit remains IN PROGRESS; do not call it closed until remaining ledger and report paths are reviewed.
-- Barcode software flow and both label layouts are implemented; physical scanner/printer tests remain open.
-- Owner-only offline activation-request export is implemented. Production activation import/status, licence enforcement, seat enforcement and paid feature gating are not enabled; production public-key custody and remaining commercial policies are blockers.
-- Repository is currently PUBLIC. Installer is an unsigned test build; production Authenticode signing is not configured.
-- Physical W01–W12 acceptance remains NOT RUN. These require the actual Windows PCs, second HDD, LAN, scanner/printer and owner/accountant checks; CI cannot perform them.
-- Third-party historic purchase/sales import remains deferred until a representative redacted export file is supplied. Android, Repairing Workspace, iPhone and multi-business profiles are future modules, not current Windows release requirements.
-
+- Working branch: `desktop-foundation`; current application-code commit: `12e9610448750067ee2330ceff64dc6971ec463b`.
+- Previous verified baseline: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`; Windows CI #1740 passed 401/401 app tests, 29/29 encryption prototype tests and 22/22 workflow steps.
+- New Godown Dashboard scope fix: the selected Godown location is now used instead of an all-location query. Regression added. Windows CI #1741 and browser smoke #404 are pending on the exact code SHA; do not mark verified until both pass.
+- Next software work: finish supplier ledger balance/tax/return reconciliation and staff read/write boundary audit, then consolidated final CI.
+- Backup/restore software and exact FIFO cost layer implementation remain verified. Physical W01–W12 acceptance is still an Owner hardware/shop task.
+- Preserve approved Dashboard design, `main`, all business data and installer-delivery policy. No installer delivered.
+- Commercial blockers: repository privacy decision, Authenticode signing, production licence policy/key custody. Future: Android, Repairing Workspace, iPhone and multi-business profiles.
 
 ## Historical verified software snapshot — 18 December 2026 (superseded by Current software status above)
 
