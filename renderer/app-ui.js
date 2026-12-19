@@ -399,7 +399,7 @@ async function refreshNormalizedDashboardSummary(){
   const from=dashboardRange==="today"?day:dashboardRange==="week"?weekStart:dashboardRange==="month"?day.slice(0,7)+"-01":year+"-01-01";
   const locations=await window.shekhDesktop.getLocations({token});
   const selected=locations.find(location=>location.name===activeLocation);
-  const locationId=isGodownView()?null:(selected?.id||null);
+  const locationId=selected?.id||null;
   const [summary,inventoryRows]=await Promise.all([
    window.shekhDesktop.getDashboardSummary({token,filters:{from,to:day,locationId}}),
    window.shekhDesktop.getInventoryOverview({token})
@@ -482,7 +482,7 @@ async function refreshNormalizedDashboardSummary(){
    const type=product.type==="mobile"?"Mobile":product.type==="accessory"?"Accessory":"Other";
    return "<tr><td>"+esc(product.name)+"</td><td>"+esc(product.category)+"</td><td>"+type+"</td>"+quantities.map(qty=>"<td><strong>"+qty+"</strong></td>").join("")+"<td><strong>"+total+"</strong></td></tr>";
   }).join("")||"<tr><td colspan='"+(locationNames.length+4)+"'>No products found</td></tr>";
-  if($("dashboardStockHint"))$("dashboardStockHint").textContent=isGodownView()?"Main Godown view: stock from all shops and godowns is displayed together.":"Shop view: only "+activeLocation+" stock is displayed.";
+  if($("dashboardStockHint"))$("dashboardStockHint").textContent=isGodownView()?"Main Godown view: only "+activeLocation+" stock is displayed.":"Shop view: only "+activeLocation+" stock is displayed.";
 
   const low=rows.filter(row=>Number(row.is_low_stock)===1);
   if($("lowStockRows"))$("lowStockRows").innerHTML=low.length?'<div class="tablewrap"><table><thead><tr><th>Product</th><th>Location</th><th>Available</th><th>Minimum</th></tr></thead><tbody>'+low.map(row=>"<tr><td>"+esc(row.name)+"</td><td>"+esc(row.location_name)+"</td><td>"+Number(row.quantity||0)+"</td><td>"+Number(row.low_stock_limit||0)+"</td></tr>").join("")+"</tbody></table></div>":"<p class='muted'>No low-stock alerts. Set a minimum quantity on products to enable alerts.</p>";

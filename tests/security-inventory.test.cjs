@@ -2309,3 +2309,11 @@ test("staff reassignment, password reset and deactivation revoke old sessions an
   await assert.rejects(auth.login({username:"staff-access",password:"Permanent-Staff-43!"}),/Username or password is incorrect/);
   db.close();
 });
+
+
+test("owner Dashboard keeps Main Godown inventory and sales scoped to the selected godown",()=>{
+  const renderer=fs.readFileSync(path.join(__dirname,"../renderer/app-ui.js"),"utf8");
+  assert.match(renderer,/const locationId=selected\?\.id\|\|null;/);
+  assert.match(renderer,/Main Godown view: only "\+activeLocation\+" stock is displayed\./);
+  assert.doesNotMatch(renderer,/const locationId=isGodownView\(\)\?null/);
+});
