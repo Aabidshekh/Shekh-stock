@@ -71,7 +71,8 @@ async function fixture(options = {}) {
     identityFilePath,
     activationFilePath,
     randomBytes: options.randomBytes,
-    fileSystem: options.fileSystem
+    fileSystem: options.fileSystem,
+    now: options.now
   });
   return {
     directory, safeStorage, store, verifier, identityFilePath, activationFilePath,
@@ -105,6 +106,46 @@ test("installation identity is DPAPI-protected and stable across store instances
       activationFilePath: f.activationFilePath
     });
     assert.equal((await reopened.getStatus()).state, "valid");
+  } finally {
+    await f.cleanup();
+  }
+});
+
+test("offline activation requests keep a stable opaque host binding without exposing the installation secret", async () => {
+  const f = await fixture({ now: () => NOW });
+  try {
+    const first = await f.store.createActivationRequest();
+    const second = await f.store.createActivationRequest();
+    assert.deepEqual(Object.keys(first).sort(), [
+      "createdAtMs",
+      "hostBinding",
+      "licenceSchemaVersion",
+      "productId",
+      "requestId",
+      "requestVersion"
+    ]);
+    assert.equal(first.requestVersion, 1);
+    assert.equal(first.productId, PRODUCT_ID);
+    assert.equal(first.licenceSchemaVersion, LICENCE_SCHEMA_VERSION);
+    assert.equal(first.createdAtMs, NOW);
+    assert.match(first.requestId, /^[0-9a-f-]{36}$/);
+    assert.notEqual(first.requestId, second.requestId);
+    assert.equal(first.hostBinding, second.hostBinding);
+    assert.match(first.hostBinding, /^ss1:[a-f0-9]{64}$/);
+    assert.equal(JSON.stringify(first).includes("encryptedSecret"), false);
+    assert.equal(JSON.stringify(first).includes("installationSecret"), false);
+    const identity = JSON.parse(await fs.readFile(f.identityFilePath, "utf8"));
+    assert.equal(typeof identity.encryptedSecret, "string");
+  } finally {
+    await f.cleanup();
+  }
+});
+
+test("invalid system clock prevents activation request and identity creation", async () => {
+  const f = await fixture({ now: () => -1 });
+  try {
+    await assert.rejects(f.store.createActivationRequest(), /System clock is invalid/);
+    await assert.rejects(fs.access(f.identityFilePath));
   } finally {
     await f.cleanup();
   }
