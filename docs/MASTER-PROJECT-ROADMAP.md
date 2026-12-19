@@ -1,6 +1,6 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 19 December 2026 — supplier GST UI CI #1746/#1748 passed; LAN sale automated tests passed in #1751; #1752 running
+Last updated: 19 December 2026 — supplier GST UI passed #1746/#1748; LAN tests passed automated/encryption phases in #1751; supplier ledger status fix CI #1753–#1755 running
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
@@ -10,6 +10,7 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 - Paired LAN shop-scope E2E regression `27e052ad031c39a01b86f3b2da68de6c7327819b` exercises real commerce services through a paired Shop A device, including spoofed Shop B filters, staff cost/profit hiding, owner login rejection, replay rejection and device revocation.
 - Windows CI #1745 / run `50504832486`: FULL SUCCESS, including installer, upgrade/reinstall and Windows-specific steps. Supplier GST label correction and regression tests passed full Windows CI #1746/#1748. LAN sale E2E tests passed automated and encryption phases in #1751; installer/upgrade steps remain in progress. Added explicit no-invoice-persisted assertion in `8c8dc7a...`; CI #1752 is running.
 - Replaced the LAN E2E `sale:create` stub with the real commerce service; tests now cover cross-shop location spoofing, staff price override rejection, persisted sale location and idempotent retry. Commits `82e7a9a...` / `6110c1d...`; first E2E assertions expected detailed service errors, but HTTPS intentionally returns a generic security rejection. Corrected in `d0d0ba3...`; CI #1751 automated tests passed. Supplier summary now labels totals GST-inclusive to match backend gross invoice totals; full Windows CI #1746/#1748 passed.
+- Supplier ledger detail now filters to received purchases, matching account summary; code `693e1c1...`, tests `1ea9bc0...` and `5bc73a7...`, CI #1753–#1755 pending.
 - Reviewed LAN authorizer, explicit command allowlist, HTTPS server, pairing/revocation and replay guard; no confirmed bypass found in reviewed paths. Full IPC and physical network acceptance remain open.
 - Godown Dashboard fix remains CI verified by Windows CI #1741 and Browser Smoke #404. `main` remains unchanged.
 
