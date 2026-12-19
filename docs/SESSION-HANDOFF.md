@@ -2,7 +2,7 @@
 
 > Full ordered plan: `docs/MASTER-PROJECT-ROADMAP.md`. Current verified release status: `docs/CURRENT-AUDIT-REGISTER.md`.
 
-Last updated: 19 December 2026 — supplier, payment, staff/IPC and LAN software audits closed; full Windows CI #1751–#1759 verified
+Last updated: 19 December 2026 — Windows CI #1761 verified release workflow guard; backup/restore source review reconfirmed; W01–W12 await Owner hardware
 
 ## Mandatory continuation
 
@@ -23,6 +23,15 @@ Last updated: 19 December 2026 — supplier, payment, staff/IPC and LAN software
 - Do not change repository visibility, branch protections or delete public artifacts without Owner approval.
 - Do not deliver installers repeatedly; only after a major milestone or when Owner asks to test.
 - Never call CI checks physical shop acceptance.
+
+## Latest release-gate checkpoint — CI #1761
+
+- Run ID `50522514859`, workflow guard commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552`: SUCCESS. All 19 primary steps completed.
+- Dependency advisory review, automated tests, licence fixture, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, Owner first-run recovery, Electron native SQLite and Windows DPAPI safeStorage passed.
+- Installer upload was correctly skipped because the repository is public. No installer was delivered.
+- The manual-dispatch branch guard is verified; job only runs on `desktop-foundation`.
+- Backup/restore source review reconfirmed coverage for safety backup, rollback, interrupted recovery, wrong-key/invalid backup, symlink/sidecar rejection and retention/durability behavior. No confirmed code defect found.
+- Physical W01–W12 cannot be performed remotely; wait for the Owner's Windows PC(s), second HDD, LAN, scanner and printer. Never mark CI as physical acceptance.
 
 ## Current branch and verification
 
@@ -59,7 +68,7 @@ Last updated: 19 December 2026 — supplier, payment, staff/IPC and LAN software
 
 ## Exact next task
 
-Software-side current Windows release audit is closed and full Windows CI #1759 passed 22/22 steps on `fa767b82e9a91ff93fb6a894525d8d479142bc1f`. Next, execute Owner physical acceptance W01–W12 on actual hardware with disposable data. Record each PASS/FAIL/BLOCKED and preserve backups before any repair. Do not mark physical tests complete from CI alone.
+Windows CI #1761 / run `50522514859` passed and verified the release workflow branch guard on commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552`; all 19 primary steps completed. Backup/restore source audit reconfirmed existing safety tests; no confirmed defect was found. The next release task remains Owner physical acceptance W01–W12 on actual hardware with disposable data. This is BLOCKED until the Owner has the Windows PC(s), second HDD, LAN, scanner and printer available. Record each PASS/FAIL/BLOCKED and preserve backups before any repair. Do not mark physical tests complete from CI alone.
 
 Never enable production licence enforcement without the Owner's policy choices and production key custody. Licence state must never block access to business data, inventory, invoices, backup, restore or export.
 
