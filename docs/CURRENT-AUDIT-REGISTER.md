@@ -121,3 +121,11 @@ Read the **Current module status** section first, then `docs/MASTER-PROJECT-ROAD
 - Extended `tests/transfer-workflow.test.cjs` to assert dispatch/partial/final receipt stock movement quantities, source/destination locations, audit entries and transfer-device item states, alongside existing batch-layer and IMEI assertions.
 - Test-only commit: `17a1ec21f294d9f26ee7246033abac56c3292c85`. The branch file was re-read and its blob SHA matches the committed content. No CI run/status is available for this commit yet; these new assertions are NOT VERIFIED until the full Windows workflow passes.
 - No production code changed in this checkpoint. Transfers remain IMPLEMENTED; movement reconciliation remains IN PROGRESS. Continue with purchase/return, stock-out/adjustment and damage/replacement movement-to-ledger coverage. Preserve `main` and the approved Dashboard.
+
+
+## Expanded stock movement-to-ledger regression coverage — 19 December 2026
+
+- Extended the existing full accessory lifecycle test in `tests/security-inventory.test.cjs` to reconcile, per location, the signed net of stock movement rows against `inventory_balances` and remaining batch quantities/valuation.
+- The lifecycle now includes purchase receipt, transfer dispatch/receipt, sale, good customer return, damage write-off, company replacement, positive stock adjustment, manual stock-out and supplier purchase return. It asserts each source reference has exactly the expected movement row and each operational action has exactly one corresponding audit record.
+- Related test-only commits: transfer movement/audit checks `17a1ec21f294d9f26ee7246033abac56c3292c85`; purchase receipt/return movement checks `32fe233cd88db5b4da02f1e5fce93814b842f711`; full accessory lifecycle reconciliation and replacement inclusion `bda4183ee58349b9cae49177a5bdb5c6ecb02a02` / `2eef625e140d620e50c27b0689161b4fc2fd7394`.
+- Branch file re-read confirms the latest regression content is present. GitHub returned no CI run/status for the new test commit; all new assertions remain NOT VERIFIED pending a full Windows CI run. No production code changed and no accounting policy was altered.
