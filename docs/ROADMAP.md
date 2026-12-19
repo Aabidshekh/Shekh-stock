@@ -400,3 +400,10 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - [ ] Permissions, Stock & Accounting remains IN PROGRESS: continue reconciliation across inventory balances, batches, devices/IMEIs, stock movements, sales/returns/damage/replacements and supplier ledger; do not close until all reviewed paths and regressions are verified.
 - [ ] Physical Backup & Restore owner acceptance W04–W06/W12 remains open (second physical drive, restore drill, replacement PC/profile).
 - Next after module closure: LAN Security & Multi-PC audit. Keep main and approved Dashboard/theme unchanged; no installer delivery unless requested or a major module is ready for owner testing.
+
+
+## 19 December 2026 — Stock adjustment quantity boundary verified
+
+- [x] Positive stock adjustment now checks the resulting per-location quantity with Number.isSafeInteger before any writes. Regression seeds a MAX_SAFE_INTEGER batch/balance and verifies +1 is rejected with balances and batch layers unchanged. Commit c31e435e4a910edf5fd132557711d161644695db.
+- [x] Windows CI #1729 / run 50486482192 passed all 22 steps on c31e435e4a910edf5fd132557711d161644695db; automated suite 399/399 passed, including aggregate cost and quantity boundary regressions, encrypted SQLite/WAL/wrong-key, installer, upgrade/reinstall/uninstall, first-run recovery, native module and DPAPI checks.
+- Permissions, Stock & Accounting remains IN PROGRESS pending remaining ledger reconciliation and full source-path audit.

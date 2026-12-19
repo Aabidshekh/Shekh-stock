@@ -588,3 +588,12 @@ Get a fresh Windows workflow run for current branch and inspect all release-gate
 - Backup & Restore software audit is DONE — VERIFIED, but physical owner acceptance W04–W06/W12 remains open: real second drive, restore drill, replacement PC/profile recovery.
 - LAN Security & Multi-PC audit remains pending after the current module.
 - Keep approved Dashboard/theme unchanged; keep main untouched; do not deliver an installer unless the user asks or a major module is ready for testing.
+
+
+## Continuation update — 19 December 2026 (quantity overflow verified)
+
+- Latest code commit: c31e435e4a910edf5fd132557711d161644695db on desktop-foundation.
+- Found and fixed unsafe resulting quantity in positive normalized stock adjustment. Regression verifies MAX_SAFE_INTEGER existing balance + one is rejected atomically without changing batch or inventory balance.
+- Windows CI #1729 / run 50486482192 passed 22/22 steps on this exact commit; automated suite 399/399 passed. Windows installer, upgrade/reinstall/uninstall, first-run owner recovery, encrypted SQLite/WAL/wrong-key, native module and DPAPI checks passed.
+- Previous code checkpoint 897d741... also passed Windows CI #1728 (22/22; 399/399). The current c31e435 commit is the newest fully verified code checkpoint.
+- Permissions, Stock & Accounting remains IN PROGRESS; continue reconciliation of balance/batch/device/IMEI/movement and commerce/supplier ledger records before closure. Physical Backup & Restore W04–W06/W12 and LAN Security & Multi-PC remain outstanding.

@@ -381,3 +381,12 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Windows CI #1728 / run 50485788209 passed all 22 steps on 897d741529751b642d9b0bddabc9b12803d7c3ee; automated suite: 399 passed, 0 failed. Installer, upgrade/reinstall/uninstall, first-run recovery, encrypted SQLite/WAL/wrong-key, native module and Windows DPAPI checks passed.
 - The earlier CI #1726 failed only because its test fixture attempted to update an immutable completed sale item. The fixture was corrected; #1728 passed. Do not classify this as a production immutability failure.
 - Module status: IN PROGRESS — NOT CLOSED. Continue full ledger reconciliation and authorization/transaction review. Physical Backup & Restore owner acceptance W04–W06/W12 remains separate and open.
+
+
+## Stock adjustment quantity boundary — 19 December 2026
+
+- Confirmed positive normalized stock adjustment computed before + quantityDelta without checking whether the result remained a JavaScript safe integer. Fixed by rejecting unsafe resulting quantity before writes in electron/inventory/service.cjs.
+- Added regression to the multi-product stock transaction safety test: an existing MAX_SAFE_INTEGER balance/batch plus one unit must reject and preserve balance, batch quantity and empty adjustment ledger.
+- Code commit c31e435e4a910edf5fd132557711d161644695db.
+- Windows CI #1729 / run 50486482192 passed all 22 steps on this exact commit. Automated suite: 399 passed, 0 failed; installer, upgrade/reinstall/uninstall, first-run owner recovery, encrypted SQLite/WAL/wrong-key, native SQLite and Windows DPAPI checks passed.
+- Module remains IN PROGRESS; continue remaining stock/device/financial ledger reconciliation.
