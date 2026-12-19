@@ -140,3 +140,10 @@ These are genuine product/commercial decisions; implementation must not guess th
 - The signed licence schema already supports nullable expiry and a signed feature list. Design mapping: Lifetime = `expiresAtMs: null`; Subscription = finite `expiresAtMs`. This is a policy mapping only; no issuance/enforcement is enabled.
 - Feature differences will be represented by signed feature entitlements, not hard-coded renderer-only checks. Lifetime must retain the core inventory workflow. Subscription can include premium modules/services, higher limits, advanced reports, ongoing updates and priority support, subject to the final approved matrix.
 - Non-negotiable: licence expiry/cancellation must not lock or delete business data or block Owner backup, restore and export. Exact grace, seats, rehost, feature IDs and prices remain undecided.
+
+## Integration audit checkpoint — 19 December 2026
+
+Desktop integration review confirms that the activation store and request builder are still isolated from Electron startup/IPC. Existing main-process controls provide trusted-frame validation and `auth.requireOwner(token)`; shop-client commands are separately restricted by `LAN_CLIENT_COMMANDS`. The licence verifier deliberately requires an Ed25519 public key, but no production public-key configuration/custody has been approved or wired into startup. Do not use a fixture key or generate a production key as a shortcut.
+
+**Status:** Owner-only activation request export IPC/UI remains pending. First split request/host-identity creation from verifier-dependent activation import/verification, then add main-process-only Save-dialog export with Owner-session checks, bounded atomic file output, renderer payload minimization, and LAN-denial regression tests. Existing standalone request/store tests do not constitute desktop integration.
+
