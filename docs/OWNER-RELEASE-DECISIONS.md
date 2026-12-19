@@ -1,6 +1,7 @@
 # Shekh Stock — Owner Release Decisions
 
-**Status:** Preparation only. No commercial policy, repository setting, signing identity, or production key has been changed.
+**Review date:** 20 December 2026
+**Status:** Preparation only. No repository setting, signing identity, production key, or enforcement has been changed.
 **Branch:** `desktop-foundation`
 **Purpose:** Collect the Owner decisions and external items that cannot safely be guessed by engineering.
 
