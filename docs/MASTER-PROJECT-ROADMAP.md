@@ -125,19 +125,16 @@ A module is fully complete for release only when implementation, automated regre
 - [x] Owner-facing backup/recovery instructions documented in `docs/OWNER-BACKUP-RECOVERY.md`; physical second-HDD and restore acceptance remain pending.
 
 ### Phase 9 — Commercial offline licensing and release security
-- [x] Offline licensing design documented in `docs/OFFLINE-LICENSING-DESIGN.md`.
-- [x] Standalone Ed25519 verifier prototype and test-only key negative/positive tests added.
-- [x] Standalone licence verifier strict-JSON parser revision passed full Windows CI #1666 / run `50375343347` on code SHA `8cbe3160c773f02d8eef23a78582c09c05c32f76`; production activation remains prototype-only.
-- [x] Add signed licence test-fixture round-trip and explicit Windows CI step; CI #1672 / run `50378544713` passed on workflow commit `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9`.
-- [x] Complete integration-boundary review: verifier is not yet wired into Electron startup, Owner IPC/UI or LAN pairing; see `docs/LICENCE-INTEGRATION-READINESS.md`.
-- [ ] Verify sparse-array canonicalization hardening and regression tests in Windows CI #1673 / #1674 (code `744c9d2`, test `c486220`).
-- [ ] Add host-local licence persistence and Owner activation/status UI (policy and recovery design must be approved first).
-- [ ] Add Owner activation/status UI.
-- [ ] Implement privacy-minimized host identity binding and Owner rehost/replacement-PC recovery.
-- [ ] Enforce client-seat limits transactionally in host pairing only after owner confirms policy.
-- [ ] Owner decisions required: perpetual vs subscription; client seats and whether host counts; replacement-PC allowance; offline grace/expiry; future paid module entitlements.
-- [ ] Never block Owner access to inventory, invoices, backup, restore or data export due to licence mismatch/expiry.
-- [ ] Obtain legitimate Windows code-signing certificate; configure CI signing secrets securely; verify Authenticode signature. Installer is currently unsigned.
+- [x] Offline licence design, Ed25519 verifier prototype, strict JSON/duplicate-key parsing, sparse-array canonicalization and signed test-fixture round-trip are implemented and have passed the relevant Windows CI checkpoints.
+- [x] Host-local DPAPI/safeStorage-protected installation identity and opaque host binding are implemented with bounded, atomic storage and regression tests.
+- [x] Owner-only offline activation-request export is integrated through trusted main-process IPC and Settings UI; the opaque host binding is written only to the owner-selected request file and is not exposed to staff or LAN clients.
+- [ ] Production activation-file import/status UI and startup verification: implement only after the production public key is provisioned and key custody/recovery is approved. No test key may be shipped.
+- [ ] Owner rehost/replacement-PC issuance and recovery procedure; must preserve business-data access and backup/restore/export in all licence states.
+- [ ] Client-seat enforcement in host pairing only after exact seat policy is approved; no seat limit is currently enforced.
+- [ ] Final Owner policy: client-seat count and whether host counts; replacement-PC allowance/approval; subscription offline grace, renewal and clock-rollback policy; exact feature entitlements/IDs. Lifetime + Subscription offer is confirmed; prices and entitlement matrix are not.
+- [x] Safety invariant documented: licence expiry/mismatch must never delete, encrypt away, or block access to business data, inventory, invoices, backup, restore or export. Production enforcement still requires implementation and tests.
+- [ ] Obtain legitimate Windows code-signing certificate, configure secrets securely and verify Authenticode signature; current installer is unsigned.
+- [ ] Owner decision/action: repository privacy and any old public installer artifact cleanup. Do not change visibility or delete artifacts without explicit approval.
 
 ### Phase 10 — Pre-release physical shop acceptance
 - [ ] Complete and record all W01–W12 checks in `docs/SHOP-ACCEPTANCE-W01-W12.md`.

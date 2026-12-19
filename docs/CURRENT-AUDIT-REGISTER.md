@@ -12,6 +12,31 @@ Baseline HEAD before this register: ade414f66d8d51c5420797293f371b0de9df06f2
 - Mark DONE — VERIFIED only with commit/file + test or workflow evidence + stated limits.
 - Commercial licensing requirements below were already approved by the owner; do not ask the owner to decide them again.
 
+## Current module status — supersedes older queue snapshots (19 December 2026)
+
+| Module | Current status | Remaining work / limit |
+|---|---|---|
+| Windows desktop foundation | IMPLEMENTED + WINDOWS CI VERIFIED | Physical install, offline restart, upgrade/reinstall and data-preservation acceptance W01/W02/W12. |
+| Database, migrations and source of truth | IMPLEMENTED + AUTOMATED TESTS | Owner-controlled real business-data staging/reconciliation and acceptance; no live data migration has been performed here. |
+| Generic import engine | IMPLEMENTED + AUTOMATED TESTS | Third-party historic purchase/sales adapters wait for a representative redacted export. |
+| Product catalogue, categories and locations | IMPLEMENTED | Physical location stock, zero-stock category and role-scope acceptance. |
+| Purchases, batches and supplier ledger | IMPLEMENTED; ACCOUNTING RECONCILIATION AUDIT OPEN | Review full ledger balance/tax/return aggregation and reconcile representative purchase/payment/return records. |
+| Sales, invoices, discounts and GST | IMPLEMENTED; ACCOUNTING RECONCILIATION AUDIT OPEN | Reconcile real test invoices, inclusive/exclusive GST, discount allocation, invoice print/read-only history and daily reports. |
+| Returns, damage and replacements | IMPLEMENTED; REGRESSION FIXES CI VERIFIED | Full movement/cost/IMEI ledger reconciliation and physical return/replacement acceptance. |
+| Transfers and partial receipt | IMPLEMENTED; REGRESSION FIXES CI VERIFIED | Reconcile transfer ledger against batches, IMEIs, location balances and movement history; physical two-shop acceptance. |
+| Owner/staff permissions | AUTHENTICATION AUDIT VERIFIED | Combined stock/finance scope audit and real staff isolation test W07 remain open. |
+| Dashboard, inventory and reports | IMPLEMENTED; VISUAL AUDIT COMPLETED | Final date-range, revenue/profit/returns/damage and location-total reconciliation remains part of the open accounting audit. Do not change approved Dashboard appearance. |
+| Barcode and labels | SOFTWARE FLOW IMPLEMENTED | Actual scanner, direct printer and both label-size tests W05/W06/W11. |
+| Backup and restore | SOFTWARE AUDIT DONE — VERIFIED | Second physical disk, restore drill, replacement-PC/profile and retention/failure tests W04–W06/W12. |
+| LAN host/client | SOFTWARE ARCHITECTURE IMPLEMENTED + CI | Real two-PC pairing, simultaneous writes, offline/reconnect/revoke and shop isolation W10. |
+| Browser demo | BASIC SAMPLE-ONLY MODE IMPLEMENTED | Optional phone/browser review and controlled private demo delivery; never use real business data. |
+| Commercial licensing | VERIFIER + HOST IDENTITY + OWNER REQUEST EXPORT IMPLEMENTED | Production import/status, production signing-key custody, rehost and enforcement policy remain blocked; no licence enforcement or seat limit is active. |
+| Installer and commercial release | WINDOWS TEST BUILDS VERIFIED; PRODUCTION SIGNING BLOCKED | Legitimate Authenticode certificate/secrets, repository privacy decision and owner release approval. |
+| Physical shop acceptance | NOT RUN | All W01–W12 require actual owner hardware/actions; no CI result can mark these PASS. |
+| Future modules | NOT STARTED — FUTURE SCOPE | Repairing Workspace, Android, iPhone and multi-business profiles begin after current Windows release acceptance. |
+
+**Important distinction:** CI-green means automated/code/build verification only. It does not prove actual shop hardware, accounting approval, real data migration, production licence issuance, private distribution or production signing.
+
 ## Confirmed complete gates
 | ID | Work | Status | Evidence / limit |
 |---|---|---|---|
