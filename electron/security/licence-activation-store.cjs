@@ -67,16 +67,21 @@ function createLicenceActivationStore({
       typeof safeStorage.decryptStringAsync !== "function") {
     throw new TypeError("Electron asynchronous safeStorage is required for licence activation.");
   }
-  for (const value of [identityFilePath, activationFilePath]) {
-    if (typeof value !== "string" || !path.isAbsolute(value)) {
-      throw new TypeError("Absolute licence storage paths are required.");
-    }
+  if (typeof identityFilePath !== "string" || !path.isAbsolute(identityFilePath)) {
+    throw new TypeError("An absolute licence installation identity path is required.");
   }
-  if (identityFilePath === activationFilePath) {
+  if (activationFilePath !== undefined &&
+      (typeof activationFilePath !== "string" || !path.isAbsolute(activationFilePath))) {
+    throw new TypeError("An absolute licence activation path is required when configured.");
+  }
+  if (activationFilePath && identityFilePath === activationFilePath) {
     throw new TypeError("Installation identity and activation must use separate files.");
   }
-  if (!verifier || typeof verifier.verify !== "function") {
-    throw new TypeError("A trusted licence verifier is required.");
+  if (verifier !== undefined && (!verifier || typeof verifier.verify !== "function")) {
+    throw new TypeError("The configured licence verifier is invalid.");
+  }
+  if (verifier && !activationFilePath) {
+    throw new TypeError("Activation storage path is required when licence verification is enabled.");
   }
 
   async function assertProtectionAvailable() {
@@ -141,6 +146,7 @@ function createLicenceActivationStore({
   }
 
   async function activationExists() {
+    if (!activationFilePath) return false;
     return Boolean(await inspectFile(
       activationFilePath, MAX_ACTIVATION_RECORD_BYTES, "Licence activation record"
     ));
@@ -311,15 +317,28 @@ function createLicenceActivationStore({
     return safeStatus("valid", summary);
   }
 
-  return Object.freeze({
-    getStatus: verifyStoredActivation,
-    createActivationRequest,
-    importEnvelope
+  const api = { createActivationRequest };
+  if (verifier) {
+    api.getStatus = verifyStoredActivation;
+    api.importEnvelope = importEnvelope;
+  }
+  return Object.freeze(api);
+}
+
+// Request generation is deliberately usable without a signing-key verifier.
+// This keeps host identity creation independent from production key provisioning
+// and prevents a test/fixture key from becoming an accidental startup dependency.
+function createLicenceActivationRequestStore(options = {}) {
+  return createLicenceActivationStore({
+    ...options,
+    activationFilePath: undefined,
+    verifier: undefined
   });
 }
 
 module.exports = {
   createLicenceActivationStore,
+  createLicenceActivationRequestStore,
   deriveHostBinding,
   RECORD_VERSION,
   ACTIVATION_REQUEST_VERSION,
