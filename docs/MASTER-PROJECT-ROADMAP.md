@@ -1,10 +1,18 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 19 December 2026 — Godown CI #1741 verified; supplier legacy-return identity regression added
+Last updated: 19 December 2026 — supplier CI #1742/#1743 passed; paired-LAN automated tests passed in CI #1745, Windows workflow running
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
-## Latest security/audit batch — 19 December 2026\n\n- Supplier legacy purchase-return identity validation fix: `7ad39a724b71093d3cab8f7a45e5abb518b7855b`; regression: `bbb97aaee953c14995ee4209fac4bc03c86a5275`. Prevents a legacy purchase with no supplier ID from crediting a different supplier than the original supplier-name snapshot.\n- Paired LAN E2E regression: `27e052ad031c39a01b86f3b2da68de6c7327819b`. Exercises actual commerce services over paired LAN adapter, attempts to spoof Shop B filters from Shop A device, and checks inventory, sales-history and dashboard scoping plus staff cost/profit hiding.\n- No CI run has been returned for these new commits. They are IMPLEMENTED / CI PENDING; do not claim test pass.\n- Reviewed LAN authorizer, explicit command allowlist, HTTPS server, pairing/revocation and replay guard; no confirmed bypass found in reviewed code. Full IPC and physical network acceptance remain open.\n- Godown Dashboard fix remains CI verified by Windows CI #1741 and Browser Smoke #404. `main` remains unchanged.\n\n## How every new chat must continue
+## Latest security/audit batch — 19 December 2026
+
+- Supplier legacy purchase-return identity fix `7ad39a724b71093d3cab8f7a45e5abb518b7855b` and regression `bbb97aaee953c14995ee4209fac4bc03c86a5275` both passed Windows CI: #1742 / run `50504392496` and #1743 / run `50504398079`.
+- Paired LAN shop-scope E2E regression `27e052ad031c39a01b86f3b2da68de6c7327819b` exercises real commerce services through a paired Shop A device, including spoofed Shop B filters, staff cost/profit hiding, owner login rejection, replay rejection and device revocation.
+- Windows CI #1745 / run `50504832486`: automated test step and encryption checks passed; previous-version installer build is still running. Do not mark the full Windows workflow complete until all steps finish.
+- Reviewed LAN authorizer, explicit command allowlist, HTTPS server, pairing/revocation and replay guard; no confirmed bypass found in reviewed paths. Full IPC and physical network acceptance remain open.
+- Godown Dashboard fix remains CI verified by Windows CI #1741 and Browser Smoke #404. `main` remains unchanged.
+
+## How every new chat must continue
 
 1. Read `docs/MASTER-PROJECT-ROADMAP.md` first, then `docs/SESSION-HANDOFF.md`.
 2. Check the current `desktop-foundation` HEAD and latest relevant Windows CI run. Do not assume an old CI pass covers newer code.
