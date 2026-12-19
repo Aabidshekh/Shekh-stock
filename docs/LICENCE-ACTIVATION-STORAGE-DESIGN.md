@@ -102,12 +102,13 @@ No seat enforcement is part of this design-only checkpoint.
 ## Owner decisions still required
 
 Do not implement production enforcement, issue real licences or generate the production signing key until the Owner confirms:
-- Perpetual core licence or subscription.
+- Offer BOTH commercial models: Lifetime (perpetual) and Subscription. Customers choose; prices differ.
+- The two plans may have different feature entitlements. Keep the everyday/core stock workflow in Lifetime; Subscription may include premium modules/services, larger limits, advanced reports, ongoing updates and priority support. Exact entitlements and prices are not approved yet.
+- Lifetime claims use no expiry (`expiresAtMs: null`); Subscription claims use an explicit finite expiry. Both are signed and host-bound according to the same verifier contract.
 - Number of shop-client seats and whether the host PC counts.
 - Replacement-PC/reactivation allowance and approval process.
-- If subscription: offline grace period and clock-rollback response.
-- Future module entitlements (Repairing Workspace, Android, iPhone, multi-business).
-- Edition names and stable feature identifiers.
+- Subscription offline grace period, renewal behavior and clock-rollback response.
+- Exact module entitlements (Repairing Workspace, Android, iPhone, multi-business), edition names and stable feature identifiers.
 
 ## Decision
 
@@ -126,3 +127,11 @@ Do not implement production enforcement, issue real licences or generate the pro
 - The future main-process flow must require a fresh Owner authorization, open a Save dialog, write the request file with restrictive local permissions, and return only a success/failure result plus the chosen file path to the Owner UI. The binding itself must not be exposed as an IPC result.
 - Creating a request does not activate a licence, choose commercial terms, contact a server, or enforce seats/features. It may create the protected installation identity; it must not touch the business database.
 - The request format is a technical exchange contract only. Issuer-side validation, customer/order association, signing policy, key custody, and production public-key embedding remain separate Owner-controlled work.
+
+
+## Owner commercial decision — 19 December 2026
+
+- **Confirmed:** offer both Lifetime and Subscription licences at separate prices; the customer chooses the model.
+- **Confirmed direction:** differentiate the plans through signed feature entitlements. Lifetime should retain a useful perpetual core stock workflow; Subscription can include premium capabilities/services and larger limits. The final feature matrix and prices remain to be approved.
+- **Data safety invariant:** expiry/cancellation may disable subscription-only capabilities after the approved grace/renewal policy, but must never delete, encrypt away, or block export/backup/restore of business data. Preserve safe access to existing business records.
+- No commercial prices, exact seat limits, grace period, edition identifiers or feature IDs are set by this decision. No enforcement or production key generation is authorized yet.
