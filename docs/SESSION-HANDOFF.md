@@ -51,7 +51,7 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 ## Next exact task
 
 - The latest verified application code is `138ef353c91a4c15573b3674327c24b4d6b42500`; Windows CI #1731 / run `50487329573` passed all 22 workflow steps and 400 automated tests.
-- Branch HEAD before this handoff update is `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` on `desktop-foundation`; it includes schema v36 exact FIFO cost layers and the corrected encrypted migration fixture. Windows CI #1740 / run `50492998872` is in progress. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
+- Branch HEAD before this handoff update is `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` on `desktop-foundation`; it includes schema v36 exact FIFO cost layers and the corrected encrypted migration fixture. Windows CI #1740 / run `50492998872` PASSED all 22 workflow steps. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
 - Continue non-audit development only where it does not require unresolved Owner policy, production key custody, code-signing certificate, or physical hardware. Do not make speculative licence enforcement changes.
 - Owner-only offline activation-request export is implemented. Production activation/import/status, client-seat enforcement and entitlement enforcement remain blocked pending: exact client seats/host-seat rule, replacement-PC allowance, subscription offline grace/renewal/clock rollback, exact feature matrix/IDs, and offline production Ed25519 key custody.
 - Other external release dependencies: legitimate Authenticode certificate and secure CI signing setup; Owner decision on repository privacy and any public artifact cleanup; actual Windows PCs, second HDD, LAN, scanner/printer and accountant approval for W01–W12.
@@ -728,5 +728,14 @@ Both previously-running Windows workflows are now fully completed successfully:
 - Added `sale_items.cost_total_minor` and `sale_items.cost_layers_json`, plus `sale_return_items.cost_total_minor` via migration 036. New sales store exact extended FIFO cost and original layer sequence; new returns store exact allocated cost. Historical rows remain NULL and use the legacy quantity × unit-cost fallback.
 - Profit summary, dashboard daily profit and operational return history use exact totals. Good accessory returns restore original FIFO cost layers; damaged returns record exact cost and remain separate from usable stock.
 - App-code commit `c962141e4191e37a8c34077adc0dfb7048362267`; follow-up commits `41410eaa03be3817bbd4c9de80edc49a81a06d39` and `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` fix regression fixtures and schema-v36 encrypted migration check.
-- CI #1736/#1737 passed; #1738/#1739 found test-fixture mismatches which were corrected. CI #1740 remains pending; do not claim full Windows verification until it succeeds.
+- CI #1736/#1737 passed; #1738/#1739 found test-fixture mismatches which were corrected. CI #1740 / run `50492998872` PASSED: 401/401 app tests, 29/29 encrypted migration prototype tests, encryption/backup, Windows installer build, upgrade/reinstall/uninstall, first-run Owner recovery, native SQLite and DPAPI.
 - Preserve `main`, approved Dashboard and business data. No installer delivered in this checkpoint.
+
+
+## Final Windows verification — CI #1740 SUCCESS (19 December 2026)
+
+- Verified app/test commit: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`; run `50492998872`; all 22 workflow steps succeeded.
+- 401/401 application tests and 29/29 encrypted migration prototype tests passed. Encrypted SQLite, WAL, wrong-key, backup, previous/current installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI all passed.
+- Schema v36 exact FIFO cost and partial-return allocation is verified. Software-side purchase/sale/return/damage/replacement/stock-out/adjustment/transfer movement reconciliation and audit assertions are verified.
+- Remaining release acceptance is external: physical W01–W12, real scanner/printer, second-HDD backup/restore, two-PC LAN and two-shop transfer drills, production Authenticode certificate, commercial licence policy/key custody, repository privacy decision and representative third-party export data.
+- `main` SHA remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; working branch `desktop-foundation`. No installer delivered in this checkpoint, per user preference.

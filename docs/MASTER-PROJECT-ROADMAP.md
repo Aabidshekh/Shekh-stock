@@ -174,7 +174,7 @@ A module is fully complete for release only when implementation, automated regre
 ## Current verified checkpoints — 19 December 2026
 
 - Latest application-code commit: `138ef353c91a4c15573b3674327c24b4d6b42500`; Windows CI #1731 / run `50487329573` completed SUCCESS. The verified application suite reports 400 passed, 0 failed; all 22 Windows workflow steps passed, including encrypted SQLite/WAL/wrong-key/backup, installer build, upgrade/reinstall/uninstall, first-run Owner recovery, native SQLite and Windows DPAPI checks.
-- Latest branch HEAD before this documentation update: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` (schema v36 exact FIFO cost + migration fixture correction; Windows CI #1740 / run `50492998872` in progress). Working branch: `desktop-foundation`.
+- Latest branch HEAD before this documentation update: `77e725a8b4f080efed5493f0b81145c20f16574e` (documentation checkpoint after verified schema v36). Working branch: `desktop-foundation`.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; it has not been changed.
 - The good-returned-mobile resale correction is included in the verified code commit: purchase → sale → good return → resale using the same IMEI now transitions `returned` → `sold` and decrements batch/location quantities.
 - Backup/restore software-side review is DONE + CI; physical second-HDD, restore drill, replacement-PC and retention/failure acceptance remain owner hardware tests.
@@ -699,3 +699,11 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Migration `036_exact_sale_cost_layers.sql`; app code commit `c962141e4191e37a8c34077adc0dfb7048362267`; regression/migration fixes `41410eaa03be3817bbd4c9de80edc49a81a06d39` and `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`.
 - CI #1736/#1737 passed. CI #1738/#1739 found and exposed stale v35 fixture expectations; fixed. CI #1740 is in progress, so the schema v36 release checkpoint remains PENDING until full Windows CI passes.
 - `main` remains unchanged. Physical W01–W12, production licence policy/key custody, legitimate Authenticode signing and owner hardware acceptance remain separate external blockers.
+
+
+## 2026-12-19 verification closeout — CI #1740
+
+- CI #1740 / run `50492998872` SUCCESS on `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`.
+- 401/401 application tests and 29/29 encrypted migration prototype tests passed. All 22 workflow steps succeeded, including signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup, previous/current Windows installer builds, upgrade/reinstall/uninstall, Owner first-run recovery, Electron native SQLite, Windows DPAPI and artifact upload.
+- Schema v36 exact FIFO cost/return allocation and software movement-to-ledger reconciliation are CI-VERIFIED. This does not replace physical owner acceptance W01–W12 or production code signing/licence-key decisions.
+- `main` remains unchanged; working branch remains `desktop-foundation`. No installer has been sent to the user.

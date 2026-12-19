@@ -153,3 +153,11 @@ Read the **Current module status** section first, then `docs/MASTER-PROJECT-ROAD
 - Added mixed-cost FIFO + sequential partial-return regression coverage, migration compatibility checks and overflow/corrupt-layer fallback checks.
 - App-code commit: `c962141e4191e37a8c34077adc0dfb7048362267`; follow-up regression fixes: `41410eaa03be3817bbd4c9de80edc49a81a06d39` and encrypted migration fixture update `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`.
 - Windows CI #1736 and #1737 passed. CI #1738/#1739 exposed schema-version fixture mismatches; those were corrected. CI #1740 is currently running; do not mark schema v36 or the new accounting regression suite fully verified until its complete Windows workflow passes.
+
+
+## Schema v36 and movement-to-ledger verification closed — 19 December 2026
+
+- Windows CI #1740 / run `50492998872` completed SUCCESS on app/test commit `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`: 401/401 application tests and 29/29 encrypted migration prototype tests passed; all 22 workflow steps succeeded.
+- Windows verification included licence fixture round-trip, encrypted SQLite/WAL/wrong-key/backup, previous-version and current installer builds, upgrade/reinstall/uninstall, Owner first-run recovery, Electron encrypted SQLite native module, Windows DPAPI and installer artifact upload.
+- Schema v36 exact FIFO cost/partial-return accounting and software-side stock movement/audit reconciliation are now CI-VERIFIED. The full project is NOT yet release-accepted: physical W01–W12, production Authenticode signing, commercial licence policy/key custody, repo privacy decision and real-world hardware/data acceptance remain open.
+- Current branch: `desktop-foundation`; `main` remains unchanged. No installer delivered to the user in this checkpoint.
