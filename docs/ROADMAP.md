@@ -2,10 +2,10 @@
 
 ## Current software status — live checkpoint (19 December 2026)
 
-- Working branch: `desktop-foundation`; current application-code commit: `12e9610448750067ee2330ceff64dc6971ec463b`.
+- Working branch: `desktop-foundation`; latest application-code fix: `7ad39a724b71093d3cab8f7a45e5abb518b7855b`; supplier regression test commit: `bbb97aaee953c14995ee4209fac4bc03c86a5275`.
 - Previous verified baseline: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`; Windows CI #1740 passed 401/401 app tests, 29/29 encryption prototype tests and 22/22 workflow steps.
-- New Godown Dashboard scope fix: the selected Godown location is now used instead of an all-location query. Regression added. Windows CI #1741 and browser smoke #404 are pending on the exact code SHA; do not mark verified until both pass.
-- Next software work: finish supplier ledger balance/tax/return reconciliation and staff read/write boundary audit, then consolidated final CI.
+- Godown Dashboard selected-location scope fix passed Windows CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951` (all workflow steps succeeded).\n- Supplier Ledger legacy purchase-return supplier identity fix + regression are committed (`7ad39a7...` / `bbb97aa...`); CI run not yet available, so keep this batch IMPLEMENTED / CI PENDING.
+- Next software work: obtain Windows CI for the supplier fix; finish remaining supplier ledger balance/tax/return reconciliation and staff read/write boundary audit; then consolidated final CI.
 - Backup/restore software and exact FIFO cost layer implementation remain verified. Physical W01–W12 acceptance is still an Owner hardware/shop task.
 - Preserve approved Dashboard design, `main`, all business data and installer-delivery policy. No installer delivered.
 - Commercial blockers: repository privacy decision, Authenticode signing, production licence policy/key custody. Future: Android, Repairing Workspace, iPhone and multi-business profiles.
