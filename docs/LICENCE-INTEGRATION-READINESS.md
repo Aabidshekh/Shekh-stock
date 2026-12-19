@@ -249,3 +249,12 @@ This CI success does not remove the production-key configuration blocker or mean
 - Transfer workflow requires Owner approval for staff requests; dispatch is limited to Owner or the sending shop, and receipt is limited to Owner or the receiving shop. No cross-shop inventory read or confirmed authorization bypass was found in the reviewed paths.
 - Automated regression coverage already exists in tests/security-inventory.test.cjs, tests/transfer-workflow.test.cjs, tests/shop-client-authorizer.test.cjs, tests/lan-client-end-to-end.test.cjs, and tests/lan-command-policy.test.cjs.
 - This is a focused source/test review, not a penetration test. Physical two-PC acceptance W01–W12 remains NOT RUN. No application source, database, production licence enforcement, or Dashboard UI was changed in this checkpoint.
+
+## 2026-12-19 checkpoint — pairing shop-state race closure
+
+- Reviewed LAN HTTPS request handling, pairing redemption, paired-device credential persistence, replay protection, TLS identity, and rate-limit behavior.
+- Closed a narrow pairing race: the assigned shop's active/shop status is now re-checked inside the same database transaction that consumes the one-time pairing code and inserts the paired device. This prevents a shop deactivated between the initial lookup and redemption transaction from receiving a new paired device.
+- Added a regression test that deactivates the shop immediately before the redemption transaction begins and verifies that redemption fails, no device is inserted, and the pairing code remains unconsumed.
+- Code/test commit: `80599925e35125bdf22089498af8e9de8de8b270` (`fix: recheck shop activation during device pairing`).
+- Windows CI run #1702 (`50465383660`) was triggered for this commit and is pending at this checkpoint; do not treat the change as CI-verified until it completes.
+- Existing caveats remain: W01–W12 two-PC LAN acceptance has not been physically run; this is a focused source/test audit, not a full penetration test. A command already authorized and in flight may finish around the time its device is revoked; revocation blocks subsequent authentications.

@@ -551,3 +551,12 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Active location names/types are intentionally visible to staff for stock-request routing; GSTIN and stock valuations are not included in staff location listing.
 - Existing security-inventory, transfer-workflow, shop-client-authorizer, LAN end-to-end and command-policy tests cover these boundaries. Physical W01–W12 still NOT RUN and require two Windows PCs.
 - No source/database changes in this documentation-only checkpoint; main branch remains untouched.
+
+## 2026-12-19 checkpoint — pairing shop-state race closure
+
+- Reviewed LAN HTTPS request handling, pairing redemption, paired-device credential persistence, replay protection, TLS identity, and rate-limit behavior.
+- Closed a narrow pairing race: the assigned shop's active/shop status is now re-checked inside the same database transaction that consumes the one-time pairing code and inserts the paired device. This prevents a shop deactivated between the initial lookup and redemption transaction from receiving a new paired device.
+- Added a regression test that deactivates the shop immediately before the redemption transaction begins and verifies that redemption fails, no device is inserted, and the pairing code remains unconsumed.
+- Code/test commit: `80599925e35125bdf22089498af8e9de8de8b270` (`fix: recheck shop activation during device pairing`).
+- Windows CI run #1702 (`50465383660`) was triggered for this commit and is pending at this checkpoint; do not treat the change as CI-verified until it completes.
+- Existing caveats remain: W01–W12 two-PC LAN acceptance has not been physically run; this is a focused source/test audit, not a full penetration test. A command already authorized and in flight may finish around the time its device is revoked; revocation blocks subsequent authentications.
