@@ -455,3 +455,17 @@ After every meaningful milestone, update both files with the branch/commit, chan
   - Supplier return ledger only uses snapshot fallback when supplier_id is NULL, preventing name snapshots from overriding stable ownership.
 - These latest supplier ledger changes and regression tests are awaiting the newer Windows CI runs #1634–#1640. Latest known run #1640 targets test SHA 5fd87c843b1d119eedebd1a9578b94ba35133cc6; recheck before proceeding.
 - Main remains untouched (5cc743afb1964fdd3efe341bc2e280465e3f3816); work remains on desktop-foundation. Dashboard unchanged. Release blockers: public repository visibility, licensing/private delivery, Authenticode signing and physical W01–W12 acceptance.
+
+
+## Fresh-chat continuation — 19 December 2026 (LAN queue CI failure and Backup/Restore)
+
+- Resume branch: `desktop-foundation` only. Keep `main` untouched and preserve the approved Dashboard/theme.
+- Last durable checkpoint commit from prior handoff: `eb0ac42daac64586e0b7a074c3f36a9c3d70dfd9`. Windows CI #1709 / run ID `50469753094` completed FAILURE: 388/389 app tests passed; test 355 (`shop client pending-request queue recovers after a failed file write`) failed with `Missing expected rejection`. The failure occurred because the test revision intercepted the final pending JSON path, but production writes to a UUID-suffixed temporary path before rename. Installer and downstream Windows smoke steps were skipped.
+- Current `desktop-foundation` test source now intercepts `file.startsWith(pendingPath + ".")`, which matches the temporary file. This is a code inspection finding, not proof of a passing workflow. First exact action is to identify/verify the fresh CI run for the corrected branch content and inspect every Windows job step through installer and recovery checks.
+- Backup/Restore source review continued across `electron/backup/automatic.cjs`, `electron/backup/restore.cjs`, `electron/security/database-key-store.cjs`, `electron/security/restore-recovery.cjs`, backup IPC in `electron/main.cjs`, preload bridge and `tests/backup-restore.test.cjs`. Existing tests cover backup verification, SQLite quick/foreign-key integrity, wrong key/corruption, pre-restore safety backup, staged restore, rollback, interrupted restore, symlink defenses, destination changes, retention and Windows directory-flush limitations. No new production defect was confirmed; no application code changed.
+- Backup/Restore status remains IN PROGRESS. Next source pass: backup status/configure and error reporting, startup key recovery/key-loss behavior, retention edge cases and test coverage mapping. Physical second-disk/replacement-profile checks remain W04–W06/W12 and require owner hardware.
+- Keep independent release blockers: commercial licensing/activation and private customer delivery; public GitHub repository visibility (do not change visibility without explicit approval); Authenticode signing certificate; owner W01–W12 acceptance. Android, Repairing Workspace and iPhone remain future phases.
+- After each meaningful milestone, update this file, `docs/CURRENT-AUDIT-REGISTER.md` and `docs/ROADMAP.md` with status, exact SHA, tests/CI, limitations and one next action. Never mark code/test work DONE — VERIFIED until CI evidence exists.
+
+### Exact next action
+Verify the fresh Windows CI run for the corrected pending-request test source; then finish the remaining Backup/Restore status/configuration/error and startup key-recovery source/test audit. Do not touch `main` or change Dashboard design.
