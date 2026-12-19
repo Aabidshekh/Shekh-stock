@@ -457,3 +457,11 @@ User asked to work across all remaining areas together and finish as much as pos
 - No confirmed issue in the reviewed scope. Licence activation store is not wired into IPC or LAN; the LAN allowlist now has regression coverage explicitly denying licence status/request/import/reset/rehost commands.
 - Test commit: 4df54c13165989dfd2cc90a08542c47ee32cb59b. Exact Windows CI for the latest batch must be checked before marking DONE + CI.
 - Review scope is focused static inspection only; physical LAN and adversarial penetration tests remain pending.
+
+
+
+## Exact CI resume point — activation request/LAN isolation batch
+
+- Poll CI #1686 / run 50461261452 for commit 4df54c13165989dfd2cc90a08542c47ee32cb59b. This is the latest exact run and includes the activation-request code and both regression-test additions.
+- Earlier CI #1685 / run 50461172140 targets commit 269f838d5261ba4a2eb09931fad548815728543b; dependency audit passed and automated tests were in progress at last poll.
+- Do not mark the batch DONE + CI until #1686 has passed all applicable Windows steps. If it fails, inspect the exact failed step/log and fix only a confirmed issue.
