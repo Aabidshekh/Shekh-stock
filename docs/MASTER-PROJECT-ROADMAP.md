@@ -1,8 +1,17 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 19 December 2026 — supplier reconciliation, payment validation, staff/IPC and LAN deny-list audits closed; full Windows CI #1756/#1758/#1759 passed
+Last updated: 19 December 2026 — Windows CI #1761 passed; release workflow branch guard verified; backup/restore source audit reviewed; W01–W12 remain physical Owner acceptance
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
+
+## Latest Windows release-gate checkpoint — 19 December 2026
+
+- Windows CI #1761 / run `50522514859` completed SUCCESS for workflow guard commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552`.
+- All 19 primary steps completed: dependency advisory review, automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage.
+- Installer artifact upload was correctly skipped because the repository is public; only the lockfile review artifact was uploaded. No installer was distributed.
+- Job-level `github.ref == 'refs/heads/desktop-foundation'` guard is now CI-verified. The workflow cannot run its lockfile-writing job on `main` or another branch through manual dispatch.
+- Backup/restore source review reconfirmed automated coverage for invalid/wrong-key backups, safety backup verification, rollback, interrupted-restore recovery, symlink/sidecar rejection, temporary cleanup and retention durability warnings. No confirmed defect found in this review; do not alter code without a reproducible failure and regression.
+- Physical W01–W12 remain untested until the Owner has the intended Windows PC(s), second drive, LAN and barcode hardware. Commercial signing/licensing/privacy decisions remain separate release gates.
 
 ## Latest security/audit batch — 19 December 2026
 
@@ -186,7 +195,7 @@ A module is fully complete for release only when implementation, automated regre
 
 ## Current verified checkpoints — 19 December 2026 (live checkpoint)
 
-- Current `desktop-foundation` application-code commit: `12e9610448750067ee2330ceff64dc6971ec463b`.
+- Current application/test baseline: `fa767b82e9a91ff93fb6a894525d8d479142bc1f` (supplier/IPC/LAN regression batch). Workflow guard commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552` passed Windows CI #1761 / run `50522514859`; documentation-only checkpoint commits followed. The latest branch HEAD is checked separately from the latest application-code SHA.
 - This batch fixes the Main Godown Dashboard scope: the selected Godown's own location ID is now passed to the normalized Dashboard query, rather than null (which previously aggregated every shop and godown). The inventory rows, sales, profit and stock-by-location widgets now use the selected location scope. The approved Dashboard layout/theme is unchanged.
 - Added a regression in `tests/security-inventory.test.cjs` to guard against restoring the all-location Godown query.
 - Verification is PENDING: Windows CI #1741 / run `50502792865` and browser smoke #404 / run `50502792951` are running against this exact code commit. Do not call this fix verified until both finish successfully.
@@ -198,7 +207,7 @@ A module is fully complete for release only when implementation, automated regre
 
 1. Software-side current Windows release audit is CLOSED: supplier purchase/return/payment reconciliation, GST totals, staff Owner-only boundaries, IPC registration/trusted-frame enforcement, shop-scoped reads/writes and paired-LAN sale scope all have regression coverage.
 2. Latest application/test commit: `fa767b82e9a91ff93fb6a894525d8d479142bc1f`. Full Windows CI #1759 / run `50519725498`: SUCCESS, 22/22 steps. Supporting full CI #1751–#1756 and #1758 also passed. Browser Smoke #405 passed. `main` remains unchanged.
-3. Next work is Owner physical acceptance W01–W12 in `docs/OWNER-WINDOWS-ACCEPTANCE.md`, using disposable data and actual Windows PC(s), LAN, scanner, printer and second backup drive. Record PASS/FAIL/BLOCKED; CI cannot mark hardware tests PASS.
+3. Immediate next task is Owner physical acceptance W01–W12 in `docs/OWNER-WINDOWS-ACCEPTANCE.md`, using disposable data and actual Windows PC(s), LAN, scanner, printer and second backup drive. This is BLOCKED until the Owner has the hardware available; meanwhile do not invent physical PASS results or repeat completed software audits. Record PASS/FAIL/BLOCKED; CI cannot mark hardware tests PASS.
 4. Fix only confirmed physical-test defects, add regression coverage, and require full Windows CI before repeating failed acceptance steps.
 5. Commercial distribution remains blocked pending repository privacy decision, Authenticode signing and Owner licence policy/key custody. Keep Dashboard design, `main`, business data and installer-delivery policy unchanged; Android, Repairing Workspace and iPhone remain future scope.
 
