@@ -88,7 +88,9 @@ function createSupplierLedgerService(db, auth) {
     const supplier = db.prepare("SELECT id,name FROM suppliers WHERE id=? AND is_active=1").get(input.supplierId);
     if (!supplier) throw new Error("Select a valid active supplier.");
     if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) throw new Error("Supplier payment amount must be greater than zero.");
-    const paymentMode=String(input.paymentMode||""),reference=String(input.reference||""),note=String(input.note||"");
+    const paymentMode=String(input.paymentMode||"").trim(),reference=String(input.reference||"").trim(),note=String(input.note||"").trim();
+    if(!["Cash","UPI","Bank Transfer","Cheque","Other"].includes(paymentMode))throw new Error("Choose a valid supplier payment mode.");
+    if(reference.length>100||note.length>200)throw new Error("Supplier payment reference or note exceeds the allowed length.");
     const idempotencyKey=String(input.idempotencyKey||"").trim();
     if(idempotencyKey.length>160)throw new Error("Supplier payment request key is too long.");
     if(idempotencyKey){
