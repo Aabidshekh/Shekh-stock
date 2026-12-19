@@ -331,3 +331,12 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - The current `desktop-foundation` test file now intercepts the temporary path prefix (`pendingPath + "."`). This correction is source-inspected but awaits a fresh successful Windows workflow; do not mark LAN queue/Windows CI verified yet.
 - Backup/Restore source audit continued across automatic backup, restore, encrypted key storage, interrupted restore recovery, IPC/preload and backup tests. Existing coverage was found for integrity/foreign-key checks, wrong-key/corrupt backups, safety backups, staged restore/rollback, interrupted recovery, symlink defense, retention, changed destination and unsupported Windows directory flush. No new reproducible production defect confirmed; physical W04–W06/W12 acceptance remains outstanding.
 - Next: verify the fresh Windows CI for the corrected queue test, then finish Backup/Restore status/configure/error reporting and startup key-recovery coverage. Work only on `desktop-foundation`; `main` and the approved Dashboard remain untouched.
+
+
+## 19 December 2026 — Recovery-record validation checkpoint
+
+- **Implemented (CI pending):** Startup now validates the complete structural shape of the owner recovery record before treating the existing confirmation marker as proof that recovery is configured. Required canonical base64 lengths: salt 16 bytes, nonce 12 bytes, ciphertext 32 bytes, tag 16 bytes. Malformed records re-enter the owner confirmation flow; cancellation preserves the old record.
+- **Regression added (CI pending):** malformed confirmed recovery record test covers cancellation/preservation and successful replacement.
+- **Commits:** source `21c5e4daf77cfd1441526ade61637b3ffc2be1c0`; test `3292855dd4a163fa015532f4e6f1dde73955fa83`.
+- **Release gate:** no Windows workflow run is currently returned for the test commit. Previous run #1709 failed 388/389 at pending-request queue test and skipped installer/Windows smoke checks. Do not mark LAN or Backup/Restore complete until fresh CI passes.
+- **Next:** obtain fresh Windows workflow run; if push did not trigger, trigger the existing workflow on `desktop-foundation`. Inspect installer, upgrade/reinstall/uninstall, owner recovery, encrypted SQLite and DPAPI steps. Continue automatic backup status/configuration/error audit and owner hardware acceptance. Keep `main` and Dashboard untouched.
