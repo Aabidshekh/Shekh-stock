@@ -185,3 +185,10 @@ This CI success does not remove the production-key configuration blocker or mean
 **CI history:** overlapping push workflows #1687–#1698 were triggered by the individual code/test commits. Latest run #1698 (`50462579489`) targets the combined integration/test commit `163178b3e3b874216d8528afc3c8c028fe83be76`; it was still in progress at this checkpoint. Runs #1688 (`50462298729`) and #1689–#1697 also remained in progress when last polled. Do not label this integration CI-verified until #1698 finishes successfully. To avoid repeated builds, batch future code/test changes into one commit before waiting for CI.
 
 **Current branch HEAD when recorded:** `163178b3e3b874216d8528afc3c8c028fe83be76`. **main:** `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
+## Test correction and latest verification — 19 December 2026
+
+- CI #1690 / run `50462396459` failed at `npm test` with one test-only error: `tests/licence-request-export.test.cjs` referenced fixture variable `f` inside the options passed to initialize `f` (temporal-dead-zone ReferenceError). The other 381 of 382 tests passed. No production-code failure was reported by that run.
+- Fixed the test by creating the fixture first, then constructing the service using its output directory: commit `e1d5dc75060fc19bbd9ee9173113059925d9ce4d`.
+- CI #1699 / run `50462710448` targets the corrected latest commit and was queued/in progress when last checked. CI #1698 / run `50462579489` tests the prior combined integration commit and is expected to contain the same pre-fix test issue; do not count it as final verification.
+- Latest branch HEAD: `e1d5dc75060fc19bbd9ee9173113059925d9ce4d`; `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
+- Next handoff: poll CI #1699; if tests pass, allow all Windows installer/DPAPI/SQLite gates to finish. Then add an Owner Settings UI entry for the already-wired preload method only after CI is green. Do not add production licence verification/enforcement or seat limits.
