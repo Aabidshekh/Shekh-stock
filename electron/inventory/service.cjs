@@ -322,7 +322,8 @@ function createInventoryService(db, auth) {
           if(!device) throw new Error("One or more selected IMEIs are not available at this location.");
           return device;
         });
-        return {product,quantity:entry.quantity,current,devices,costMinor:devices.reduce((sum,d)=>sum+d.purchase_price_minor,0),layers:devices.map(d=>({batchId:d.batch_id,deviceId:d.id,imei:d.imei,quantity:1,unitCostMinor:d.purchase_price_minor}))};
+        const costMinor=devices.reduce((sum,d)=>sum+d.purchase_price_minor,0);if(!Number.isSafeInteger(costMinor))throw new Error("Stock-out cost total exceeds the supported money limit.");
+        return {product,quantity:entry.quantity,current,devices,costMinor,layers:devices.map(d=>({batchId:d.batch_id,deviceId:d.id,imei:d.imei,quantity:1,unitCostMinor:d.purchase_price_minor}))};
       }
       if(deviceIds.length) throw new Error("IMEI selection is only valid for mobile products.");
       const current=getBalance.get(product.id,locationId)?.quantity||0;
@@ -338,6 +339,7 @@ function createInventoryService(db, auth) {
         if(remaining<=0) break;
         const take=Math.min(remaining,batch.quantity_remaining);
         costMinor+=take*batch.unit_cost_minor;
+        if(!Number.isSafeInteger(costMinor))throw new Error("Stock-out cost total exceeds the supported money limit.");
         layers.push({batchId:batch.id,quantity:take,unitCostMinor:batch.unit_cost_minor});
         remaining-=take;
       }
@@ -400,12 +402,13 @@ function createInventoryService(db, auth) {
         const method=entry.batchId?"manual":"fifo";
         const batches=method==="manual"?db.prepare("SELECT * FROM batches WHERE id=? AND product_id=? AND location_id=? AND quantity_remaining>0").all(entry.batchId,product.id,locationId):db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(product.id,locationId);
         let remaining=-entry.quantityDelta;
-        for(const batch of batches){if(remaining<=0)break;const take=Math.min(remaining,batch.quantity_remaining);layers.push({batchId:batch.id,quantity:take,unitCostMinor:batch.unit_cost_minor});costMinor+=take*batch.unit_cost_minor;remaining-=take;}
+        for(const batch of batches){if(remaining<=0)break;const take=Math.min(remaining,batch.quantity_remaining);layers.push({batchId:batch.id,quantity:take,unitCostMinor:batch.unit_cost_minor});costMinor+=take*batch.unit_cost_minor;if(!Number.isSafeInteger(costMinor))throw new Error("Stock adjustment cost total exceeds the supported money limit.");remaining-=take;}
         if(remaining>0)throw new Error(method==="manual"?"Selected batch does not contain enough stock.":"Stock batches are missing; reconcile before reducing stock.");
       }else{
         const unitCostMinor=entry.unitCostMinor??product.purchase_price_minor??0;
         if(!Number.isSafeInteger(unitCostMinor)||unitCostMinor<0)throw new Error("Opening adjustment cost must be a valid non-negative amount.");
-        layers.push({batchId:null,quantity:entry.quantityDelta,unitCostMinor});costMinor=entry.quantityDelta*unitCostMinor;
+        costMinor=entry.quantityDelta*unitCostMinor;if(!Number.isSafeInteger(costMinor))throw new Error("Stock adjustment cost total exceeds the supported money limit.");
+        layers.push({batchId:null,quantity:entry.quantityDelta,unitCostMinor});
       }
       return {product,before,after,delta:entry.quantityDelta,layers,costMinor};
     });

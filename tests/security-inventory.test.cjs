@@ -1104,6 +1104,27 @@ test("normalized stock out is owner-only, consumes FIFO or selected batch, and i
 });
 
 
+test("stock out and positive stock adjustment reject unsafe extended cost totals without changing inventory", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=await loginStaff(auth,"owner","Correct-Horse-42!");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('case','Phone Case','accessory',1,500),('case-adjust','Adjustment Case','accessory',1,500)").run();
+  const maximum=Number.MAX_SAFE_INTEGER;
+  db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor) VALUES ('large-batch','case','shop-a','LARGE',2,2,?,500)").run(maximum);
+  db.prepare("INSERT INTO inventory_balances(product_id,location_id,quantity) VALUES ('case','shop-a',2)").run();
+
+  assert.throws(()=>inventory.createStockOut(owner,{locationId:"shop-a",reason:"Cost overflow regression",items:[{productId:"case",quantity:2}]}),/cost total exceeds the supported money limit/i);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,2);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id='large-batch'").get().quantity_remaining,2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_outs").get().n,0);
+
+  assert.throws(()=>inventory.createStockAdjustment(owner,{locationId:"shop-a",reason:"Cost overflow regression",items:[{productId:"case-adjust",quantityDelta:2,unitCostMinor:maximum}]}),/cost total exceeds the supported money limit/i);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustments").get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM inventory_balances WHERE product_id='case-adjust'").get().n,0);
+  db.close();
+});
+
 test("normalized stock adjustment records before/after quantities, cost layers and replay protection", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
