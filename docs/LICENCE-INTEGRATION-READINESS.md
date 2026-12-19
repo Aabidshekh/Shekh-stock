@@ -296,3 +296,13 @@ This CI success does not remove the production-key configuration blocker or mean
 - Workflow delivery change commit: `bd84c9bad679487e1bb620dbf3a380dae7083f88`. The Private-only condition has been removed; future Windows runs upload `Shekh-Stock-Windows-Installer` with the existing 14-day retention, including on this Public repository. Public visibility means the artifact is publicly downloadable; no confidentiality is implied.
 - Fresh Windows CI #1704 / run `50466520566` is running against the workflow change and will verify the restored artifact upload. Do not mark delivery complete until #1704 succeeds and the installer artifact is present.
 - `desktop-foundation` includes the workflow change; `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
+
+
+## 2026-12-19 checkpoint — shop-client pending-request concurrency fix
+
+- Focused LAN/client review found a real read-modify-write race in `electron/host/shop-client-bootstrap.cjs`: two simultaneous business requests could both read the same pending-request list and then overwrite one another's encrypted file update. If the lost record belonged to a sale whose host response was lost, a later retry could receive a fresh request ID, weakening duplicate-sale protection.
+- Fix commit: `dc41fcdb08bda99043ff1703fabe96970e4a1f24`. Pending request creation, completion, pairing cleanup and reset now use a serialized in-process queue, so each read/modify/write sees the previous completed update.
+- Regression coverage: `13be001cfdaea7d89026085a34d06e4166aa5468` adds concurrent sale/return request coverage and verifies all three encrypted receipts remain present, then checks that completing one preserves the other two. Test source was corrected and independently committed after the implementation commit; CI #1706 / run `50466849862` is the run for the corrected regression test and is pending.
+- Earlier implementation-only CI #1705 / run `50466815886` was triggered before the test-source correction; do not treat it as the authoritative final test result. CI #1704 / run `50466520566` is separately verifying public installer artifact delivery.
+- This is a focused concurrency fix, not proof of full LAN penetration testing. Physical two-PC acceptance W01–W12 remains NOT RUN.
+- Current `desktop-foundation` includes this code/test fix. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816` and has not been changed.
