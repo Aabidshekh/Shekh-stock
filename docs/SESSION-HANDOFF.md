@@ -51,7 +51,7 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 ## Next exact task
 
 - The latest verified application code is `138ef353c91a4c15573b3674327c24b4d6b42500`; Windows CI #1731 / run `50487329573` passed all 22 workflow steps and 400 automated tests.
-- Branch HEAD before this handoff update is `2eef625e140d620e50c27b0689161b4fc2fd7394` on `desktop-foundation`; it adds test-only full movement-to-ledger reconciliation. No CI run/status is available yet. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
+- Branch HEAD before this handoff update is `246c49dc449de843d19aac3d784629e712b9d2dc` on `desktop-foundation`; it adds test-only mobile IMEI movement reconciliation. No CI run/status is available yet. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
 - Continue non-audit development only where it does not require unresolved Owner policy, production key custody, code-signing certificate, or physical hardware. Do not make speculative licence enforcement changes.
 - Owner-only offline activation-request export is implemented. Production activation/import/status, client-seat enforcement and entitlement enforcement remain blocked pending: exact client seats/host-seat rule, replacement-PC allowance, subscription offline grace/renewal/clock rollback, exact feature matrix/IDs, and offline production Ed25519 key custody.
 - Other external release dependencies: legitimate Authenticode certificate and secure CI signing setup; Owner decision on repository privacy and any public artifact cleanup; actual Windows PCs, second HDD, LAN, scanner/printer and accountant approval for W01–W12.
@@ -706,3 +706,12 @@ Both previously-running Windows workflows are now fully completed successfully:
 - `tests/transfer-workflow.test.cjs` separately asserts accessory FIFO layers, partial receipts, mobile IMEI state transitions, movement totals and audit rows.
 - No CI run/status is available for the latest test commit. Treat the added tests as pending until full Windows CI passes; no production code was changed.
 - Next: obtain full Windows CI verification, fix only reproducible failures, then extend reconciliation to mobile-specific stock-out/returns/replacements and report totals.
+
+
+## Checkpoint — mobile IMEI movement reconciliation added (19 December 2026)
+
+- Mobile stock-out now has test assertions for movement direction/quantity and audit linkage.
+- Good customer return → same-IMEI resale tests now assert return and sale movement/audit records.
+- Damaged mobile return tests assert no usable-stock return movement; the replacement receipt must create exactly one inbound movement and audit record.
+- Test commit `246c49dc449de843d19aac3d784629e712b9d2dc`; no CI run/status is available yet. Do not mark tests green until full Windows CI passes.
+- Next: obtain CI for the latest test commit, then resolve only actual failures and finish the remaining cross-location/IMEI audit.
