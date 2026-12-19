@@ -27,6 +27,8 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 
 A module is fully complete for release only when implementation, automated regression tests, CI, physical acceptance where applicable, and documentation are all complete.
 
+**Historical checkpoint note:** The dated checkpoint log below is append-only history. Any earlier “pending”, “running” or “not verified” status is superseded by the latest **Current verified checkpoints** and **Next task** sections above. Do not resume from an older checkpoint when a newer closeout exists.
+
 ## Non-negotiable project guardrails
 
 - Repository: `Aabidshekh/Shekh-stock`.
@@ -74,7 +76,7 @@ A module is fully complete for release only when implementation, automated regre
 - [x] FIFO batch cost/selling-price layers and manual batch selection support.
 - [x] Supplier rename legacy association and immutable ledger history safeguards.
 - [x] Supplier account purchase-count stable-ID mismatch fixed; regression test added.
-- [x] Schema v35 migration and supplier immutable-history test fixtures corrected.
+- [x] Historical schema v35 supplier immutable-history migration and fixtures; superseded by current schema v36.
 - [x] Latest recorded Windows CI #1654 / run `50363285246` passed all 37 steps on SHA `6b89e954b7fa8eb011707a4d143b740b41c67fbc`; later Windows CI #1657 also passed its workflow mitigation SHA.
 - [ ] Physical purchase, supplier rename, payment, purchase return, GST allocation and batch valuation reconciliation (W04).
 
