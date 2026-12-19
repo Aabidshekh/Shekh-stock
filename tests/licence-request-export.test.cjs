@@ -154,7 +154,26 @@ test("non-JSON destination and invalid system clock are rejected", async () => {
   }
 });
 
-test("request validation rejects malformed host binding and oversized payload", () => {
+test("out-of-range system clock is rejected before opening Save dialog", async () => {
+  const f = await fixture();
+  try {
+    const service = createActivationRequestExportService({
+      auth: { requireOwner: () => ({ role: "owner" }) },
+      requestStore: { createActivationRequest: async () => validRequest() },
+      dialog: { showSaveDialog: async () => {
+        throw new Error("Save dialog must not open for an invalid clock.");
+      } },
+      documentsPath: f.outputDirectory,
+      now: () => Number.MAX_SAFE_INTEGER
+    });
+    await assert.rejects(service.exportRequest("owner-token"), /outside the supported date range/);
+    assert.equal(await fs.readdir(f.outputDirectory).then(items => items.length), 0);
+  } finally {
+    await f.cleanup();
+  }
+});
+
+test("request validation rejects malformed host binding and unexpected oversized fields", () => {
   assert.throws(() => validateActivationRequest(validRequest({ hostBinding: "secret" })), /invalid fields/);
   const huge = validRequest({ hostBinding: "ss1:" + "a".repeat(64) });
   huge.requestId = "x".repeat(MAX_REQUEST_BYTES + 1);
