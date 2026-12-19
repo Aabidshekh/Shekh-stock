@@ -1,8 +1,8 @@
 # Shekh Stock — Current Release Audit Register
 
-Last reviewed: 19 December 2026 — supplier and paired-LAN scope regressions added
+Last reviewed: 19 December 2026 — supplier CI passed; paired-LAN E2E automated tests passed, Windows workflow still running
 Work branch: `desktop-foundation`  
-Latest broad baseline verified: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` — CI #1740 SUCCESS. Godown scope fix `12e9610448750067ee2330ceff64dc6971ec463b` passed CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951`. Supplier legacy-return identity fix code `7ad39a724b71093d3cab8f7a45e5abb518b7855b` and test `bbb97aaee953c14995ee4209fac4bc03c86a5275` are implemented; CI run not yet available.
+Latest broad baseline: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` — CI #1740 SUCCESS. Godown scope fix `12e9610448750067ee2330ceff64dc6971ec463b` passed CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951`. Supplier fix `7ad39a724b71093d3cab8f7a45e5abb518b7855b` passed Windows CI #1742 / run `50504392496`; regression test `bbb97aaee953c14995ee4209fac4bc03c86a5275` passed Windows CI #1743 / run `50504398079`. Paired LAN E2E commit `27e052ad031c39a01b86f3b2da68de6c7327819b`: automated test step passed in Windows CI #1745 / run `50504832486`; installer/upgrade/Windows-specific steps still in progress.
 `main`: `5cc743afb1964fdd3efe341bc2e280465e3f3816` — unchanged.
 
 ## Release scope and guardrails
@@ -45,7 +45,22 @@ Latest broad baseline verified: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` — C
 - Code commit: `12e9610448750067ee2330ceff64dc6971ec463b`.
 - Windows CI #1741 / run `50502792865` and browser smoke #404 / run `50502792951` are running. The change remains IMPLEMENTED / CI PENDING until both pass.
 
-## Latest supplier-ledger integrity fix — IMPLEMENTED / CI PENDING\n\n- Legacy purchase rows with a NULL supplier ID previously allowed a caller-supplied active supplier ID to receive the return credit without matching the original purchase supplier name.\n- Added validation requiring the selected supplier name to match the legacy purchase snapshot, plus regression proving a different supplier cannot receive the credit and the matching supplier can.\n- Code commit `7ad39a724b71093d3cab8f7a45e5abb518b7855b`; test commit `bbb97aaee953c14995ee4209fac4bc03c86a5275`. Workflow lookup returned no CI run for this checkpoint; do not mark verified.\n\n## LAN paired-shop scope — regression added / CI pending\n\n- New E2E test seeds two shops with distinct stock and calls the actual commerce service through the paired LAN adapter. A Shop A device spoofs Shop B in inventory/dashboard/history inputs. Expected: only Shop A quantities and sales, no staff profit or inventory valuation.\n- Code/test commit `27e052ad031c39a01b86f3b2da68de6c7327819b`; no CI run returned. Do not mark verified.\n- Reviewed `shop-client-authorizer.cjs`, `lan-command-policy.cjs`, `lan-https-server.cjs`, `device-pairing.cjs`, and `lan-request-replay.cjs`; no confirmed bypass found in inspected paths. Full audit remains IN PROGRESS.\n\n## Verified latest technical checkpoint
+## Supplier Ledger integrity — CODE + CI VERIFIED
+
+- Legacy purchase rows with a NULL supplier ID cannot credit a different supplier than the original purchase-name snapshot.
+- Added regression coverage for the mismatch and valid legacy supplier match.
+- Code commit: `7ad39a724b71093d3cab8f7a45e5abb518b7855b`; Windows CI #1742 / run `50504392496`: SUCCESS.
+- Regression commit: `bbb97aaee953c14995ee4209fac4bc03c86a5275`; Windows CI #1743 / run `50504398079`: SUCCESS.
+
+## Paired LAN shop-scope regression — AUTOMATED TESTS PASSED / WINDOWS WORKFLOW IN PROGRESS
+
+- E2E seeds two shops with distinct stock and sales, pairs a Shop A device, and attempts to spoof Shop B filters through the real LAN adapter and commerce services.
+- Assertions cover Shop A-only inventory, Dashboard and sales history, hidden staff profit/purchase valuation, owner login rejection, replay rejection and device revocation.
+- Commit: `27e052ad031c39a01b86f3b2da68de6c7327819b`.
+- Windows CI #1745 / run `50504832486`: automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup tests all passed; previous-version installer build is still in progress. Do not mark full Windows workflow complete yet.
+- Reviewed LAN authorizer, explicit command allowlist, HTTPS transport, pairing/revocation and replay guard; no confirmed bypass found in inspected paths. Full IPC and physical network acceptance remain open.
+
+## Verified latest technical checkpoint
 
 - Application code SHA: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`.
 - Windows CI #1740 / run `50492998872`: SUCCESS, 22/22 workflow steps.
