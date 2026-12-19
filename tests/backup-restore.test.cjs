@@ -8,7 +8,7 @@ const {openDatabase,openEncryptedDatabase}=require("../electron/database/databas
 const {verifyEncryptedDatabase}=require("../electron/security/encrypted-sqlite.cjs");
 const crypto=require("node:crypto");
 const {restoreDatabaseFromBackup,inspectBackup}=require("../electron/backup/restore.cjs");
-const {verifySQLiteBackup,createAutomaticBackupService,cleanupOrphanedBackupTemporaries}=require("../electron/backup/automatic.cjs");
+const {verifySQLiteBackup,createAutomaticBackupService,cleanupOrphanedBackupTemporaries,quarantineLegacyPlaintextBackups}=require("../electron/backup/automatic.cjs");
 async function temp(){return fs.mkdtemp(path.join(os.tmpdir(),"shekh-stock-restore-"))}
 test("restore verifies, backs up and atomically replaces the active database",async()=>{
  const root=await temp(),activeDir=path.join(root,"active"),backupDir=path.join(root,"backups"),sourceDir=path.join(root,"source");
@@ -316,5 +316,26 @@ test("automatic backup cleanup never revisits the constructor folder after the O
  assert.equal(result.skipped,false);
  assert.equal(readsOfFormerDirectory,0,"only the currently selected backup directory may be scanned or cleaned");
  assert.equal(await fs.readFile(result.filePath,"utf8"),"verified backup fixture");
+ await fs.rm(root,{recursive:true,force:true});
+});
+
+test("legacy plaintext quarantine refuses a symlinked backup directory without touching its target",async()=>{
+ const root=await temp(),targetDir=path.join(root,"unrelated"),linkedDir=path.join(root,"backup-link");
+ await fs.mkdir(targetDir,{recursive:true});
+ const targetFile=path.join(targetDir,"customer.sqlite");
+ await fs.writeFile(targetFile,"SQLite format 3\\0"+ "unrelated backup data");
+ const linkedInfo={isSymbolicLink:()=>true,isDirectory:()=>false,isFile:()=>false};
+ const injectedFs={
+  ...fs,
+  async lstat(filePath){
+   if(path.resolve(filePath)===path.resolve(linkedDir))return linkedInfo;
+   return fs.lstat(filePath);
+  }
+ };
+ await assert.rejects(
+  quarantineLegacyPlaintextBackups([linkedDir],{fileSystem:injectedFs}),
+  /symbolic link or non-directory/i
+ );
+ assert.equal(await fs.readFile(targetFile,"utf8"),"SQLite format 3\\0unrelated backup data");
  await fs.rm(root,{recursive:true,force:true});
 });
