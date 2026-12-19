@@ -93,3 +93,14 @@ These are genuine product/commercial decisions; implementation must not guess th
 - Intermediate CI runs #1676–#1682 failed because interim test-file commits had two assertion mistakes and literal escaped newline characters. Those test fixtures were corrected and rewritten as a clean 10-test suite in commit `21259a79667cd68d916a191ef0812d0aaf8673a1`.
 - Latest exact CI #1683 / run `50384424883` targets that clean test commit. At the latest poll, dependency audit had passed and automated tests were still running. Do not mark the module DONE + CI until #1683 and all applicable Windows gates complete successfully.
 - Prior verifier hardening CI #1673 / run `50382454462` and #1674 / run `50382474290` both completed successfully.
+
+
+## Verified host-local activation store — 19 December 2026
+
+- Final clean test suite commit: `21259a79667cd68d916a191ef0812d0aaf8673a1`.
+- Windows CI #1683 / run `50384424883`, job `155445578926`: **success**. All applicable steps completed successfully: dependency advisory review, automated tests, signed offline fixture, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage.
+- Installer upload was **skipped** by the public-repository gate; no installer was published by this run.
+- The isolated `electron/security/licence-activation-store.cjs` module and its 10 focused regression tests are now **DONE + CI** for automated/Windows CI verification. This does not constitute physical shop-PC acceptance.
+- The module remains deliberately unwired to Electron main/preload/UI. No production public/private key, activation enforcement, seat enforcement, feature gating, database migration or LAN exposure was added. Owner commercial policy is still required before production activation integration.
+- Previous interim test commits #1676–#1682 had test-file errors and were superseded by the clean test rewrite above; #1683 is the successful exact verification.
+- Physical W01–W12 acceptance, installer signing, repository privacy/release preparation and old artifact cleanup remain pending.
