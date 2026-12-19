@@ -477,3 +477,11 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - CI #1688 / run `50462298729` was running when recorded. CI verification is pending.
 - Still pending: Owner-only Electron export flow, file Save dialog and atomic output, strict IPC response minimization, LAN denial, tests and Windows CI. Production key approval/custody and all enforcement remain unapproved.
 - No UI, Dashboard, DB schema, business data, or `main` branch modifications in this slice.
+## Owner request export service checkpoint — 19 December 2026
+
+- Completed isolated request-only store, independent of production verifier key: `aa33e4fbe98c486b442d520be13e7e723141b206`.
+- Completed isolated Owner-gated JSON export service: `6a3e56404f82b37ee48d73f7e0fbb07be0c3d425`. It validates exact request fields, opens Save dialog only after Owner auth, does not create identity on cancel, refuses overwrite/symlinks/non-regular destinations, writes atomically and verifies read-back; renderer-safe result omits request contents.
+- Added tests for request store and export service; latest test commit: `3457159fb683e3b34bb4f4818951b06931fd9439`.
+- CI #1688 (run `50462298729`) and #1692 (run `50462437609`) were still running when recorded; #1692 includes export service tests. Await completion.
+- Next: connect one host-only trusted IPC + preload method, add explicit LAN denial regression and static IPC-surface coverage, then Windows CI. UI comes only after IPC contract is tested.
+- No database, Dashboard, main branch, production key or enforcement changes.
