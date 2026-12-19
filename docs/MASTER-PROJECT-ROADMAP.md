@@ -463,4 +463,10 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Found that the activation store is not yet initialized by Electron startup and the verifier has no approved production Ed25519 public-key configuration. Activation request export IPC/UI therefore remains blocked; test keys must not be promoted or used as production configuration.
 - Next safe slice: decouple opaque host identity/request creation from verifier-dependent activation import, then add Owner-only main-process Save-dialog export, bounded atomic file writing, preload exposure limited to a completion result, LAN-denial regression coverage, and Windows CI.
 - No business data, database schema, Dashboard, or `main` branch changes in this checkpoint.
+## CI result update — 19 December 2026
 
+- CI #1685 run `50461172140` (tested commit `269f838d5261ba4a2eb09931fad548815728543b`) completed successfully.
+- CI #1686 run `50461261452` (tested commit `4df54c13165989dfd2cc90a08542c47ee32cb59b`) completed successfully and contains the latest activation-request/LAN-isolation regression coverage.
+- All Windows build and smoke-test gates passed, including current/previous installer builds, upgrade/reinstall/uninstall, Owner recovery, Electron SQLite and DPAPI safeStorage. Installer artifact upload was skipped by the public-repository safeguard.
+- Current documentation branch head after these records: `83a989ada36ed951670b9b35786a9ca3486055cb`; `main` remains unchanged.
+- Activation export integration is still pending and blocked on approved production public-key configuration; do not confuse successful prototype CI with production licensing readiness.
