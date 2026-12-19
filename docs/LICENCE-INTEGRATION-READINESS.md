@@ -306,3 +306,13 @@ This CI success does not remove the production-key configuration blocker or mean
 - Earlier implementation-only CI #1705 / run `50466815886` was triggered before the test-source correction; do not treat it as the authoritative final test result. CI #1704 / run `50466520566` is separately verifying public installer artifact delivery.
 - This is a focused concurrency fix, not proof of full LAN penetration testing. Physical two-PC acceptance W01–W12 remains NOT RUN.
 - Current `desktop-foundation` includes this code/test fix. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816` and has not been changed.
+
+
+## 2026-12-19 checkpoint — concurrent LAN TLS identity initialization
+
+- Focused review of Owner LAN start IPC found that two simultaneous start requests could both observe a missing TLS identity and generate separate certificates before either server began listening. One request could start with certificate A while certificate B overwrote the persisted identity, causing a pin mismatch after host restart.
+- `createLanTlsIdentityStore()` now shares one in-flight `getOrCreate()` initialization promise. Concurrent callers receive the same identity; a failed initialization clears the promise so a later explicit retry remains possible.
+- Added a regression test that calls `getOrCreate()` and `loadOrCreate()` concurrently, checks all returned fingerprints match, and confirms the persisted identity matches.
+- This fix does not change TLS certificate format, pinning policy, Owner confirmation, database data, production licence policy, Dashboard, or `main` branch.
+- CI is pending for implementation and test commits; do not call this fix CI-verified until the Windows workflow passes.
+- Physical W01–W12 LAN acceptance remains NOT RUN; this is a focused source/test review, not a full penetration test.
