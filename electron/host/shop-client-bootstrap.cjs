@@ -21,6 +21,14 @@ function createShopClientBootstrap({userDataPath,safeStorage,fileSystem,redeem=r
  const pendingFs=fileSystem||fs;
  const pendingCommands=new Set(["sale:create","return:create","damage:create","transfer:create","transfer:receive"]);
  const MAX_PENDING_AGE_MS=6*24*60*60*1000;
+ // Serialize pending-request read/modify/write operations. Concurrent sale requests
+ // must not overwrite one another's idempotency receipts on disk.
+ let pendingQueue=Promise.resolve();
+ function serializePending(operation){
+  const result=pendingQueue.then(operation,operation);
+  pendingQueue=result.then(()=>undefined,()=>undefined);
+  return result;
+ }
 
  async function pair(input={}){
   const baseUrl=input.baseUrl;
@@ -39,7 +47,7 @@ function createShopClientBootstrap({userDataPath,safeStorage,fileSystem,redeem=r
   try{
    await credentialStore.save(result.deviceCredential);
    await configStore.save(config);
-   try{await pendingFs.unlink(pendingFilePath);}catch(error){if(error.code!=="ENOENT")throw error;}
+   await serializePending(async()=>{try{await pendingFs.unlink(pendingFilePath);}catch(error){if(error.code!=="ENOENT")throw error;}});
   }catch(error){
    await credentialStore.clear().catch(()=>{});
    await configStore.clear().catch(()=>{});
@@ -113,33 +121,39 @@ function createShopClientBootstrap({userDataPath,safeStorage,fileSystem,redeem=r
   const safeInput={...(input&&typeof input==="object"?input:{})};
   delete safeInput.token;
   const requestHash=crypto.createHash("sha256").update(JSON.stringify({command,input:safeInput}),"utf8").digest("hex");
-  const records=await readPending();
-  const existing=records.find(record=>record.requestHash===requestHash);
-  if(existing){
-   if(Date.now()-Date.parse(existing.createdAt)>MAX_PENDING_AGE_MS){
-    throw new Error("This shop request has been unresolved for more than six days. Check the host records before creating a new request.");
+  return serializePending(async()=>{
+   const records=await readPending();
+   const existing=records.find(record=>record.requestHash===requestHash);
+   if(existing){
+    if(Date.now()-Date.parse(existing.createdAt)>MAX_PENDING_AGE_MS){
+     throw new Error("This shop request has been unresolved for more than six days. Check the host records before creating a new request.");
+    }
+    return createLanRequest(command,input,existing.requestId);
    }
-   return createLanRequest(command,input,existing.requestId);
-  }
-  if(records.length>=500)throw new Error("There are too many unresolved shop requests. Check the host records before continuing.");
-  const requestId=crypto.randomUUID();
-  records.push({requestHash,requestId,createdAt:new Date().toISOString()});
-  await writePending(records);
-  return createLanRequest(command,input,requestId);
+   if(records.length>=500)throw new Error("There are too many unresolved shop requests. Check the host records before continuing.");
+   const requestId=crypto.randomUUID();
+   records.push({requestHash,requestId,createdAt:new Date().toISOString()});
+   await writePending(records);
+   return createLanRequest(command,input,requestId);
+  });
  }
 
  async function completeRequest(requestId){
-  const records=await readPending();
-  const next=records.filter(record=>record.requestId!==requestId);
-  if(next.length!==records.length)await writePending(next);
-  return {success:true};
+  return serializePending(async()=>{
+   const records=await readPending();
+   const next=records.filter(record=>record.requestId!==requestId);
+   if(next.length!==records.length)await writePending(next);
+   return {success:true};
+  });
  }
 
  async function reset(){
-  await credentialStore.clear();
-  await configStore.clear();
-  try{await pendingFs.unlink(pendingFilePath);}catch(error){if(error.code!=="ENOENT")throw error;}
-  return {success:true};
+  return serializePending(async()=>{
+   await credentialStore.clear();
+   await configStore.clear();
+   try{await pendingFs.unlink(pendingFilePath);}catch(error){if(error.code!=="ENOENT")throw error;}
+   return {success:true};
+  });
  }
 
  return Object.freeze({pair,load,createRequest,completeRequest,reset});
