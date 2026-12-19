@@ -482,3 +482,6 @@ Verify the fresh Windows CI run for the corrected pending-request test source; t
 
 ### Exact next action
 Get a fresh Windows workflow run for current branch and inspect all release-gate steps. If the push did not trigger the workflow, trigger the existing Windows workflow on `desktop-foundation`. Fix only reproduced failures, then continue Backup/Restore audit and update this checkpoint, audit register and roadmap.
+
+
+- **Live CI update:** Windows workflow #1719 (run ID `50475801858`) is running against the recovery-record regression commit. Dependency audit step completed successfully; automated tests are in progress. No test or installer success is claimed until the run completes.
