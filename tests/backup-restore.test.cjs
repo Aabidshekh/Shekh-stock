@@ -293,3 +293,28 @@ test("automatic backup refuses a pre-existing temporary symlink before invoking 
  assert.equal(writes,0);
  await fs.rm(root,{recursive:true,force:true});
 });
+
+test("automatic backup cleanup never revisits the constructor folder after the Owner changes destination",async()=>{
+ const root=await temp(),initialDir=path.join(root,"initial-backups"),activeDir=path.join(root,"active-backups");
+ await fs.mkdir(initialDir,{recursive:true});
+ let readsOfFormerDirectory=0;
+ const fileSystem={
+  ...fs,
+  async readdir(directory,...args){
+   if(path.resolve(directory)===path.resolve(initialDir))readsOfFormerDirectory++;
+   return fs.readdir(directory,...args);
+  }
+ };
+ const service=createAutomaticBackupService({
+  database:{backup:async filePath=>fs.writeFile(filePath,"verified backup fixture")},
+  backupDirectory:initialDir,
+  fileSystem,
+  verifyBackup:async()=>true
+ });
+ await service.configure({directory:activeDir,retentionDays:30});
+ const result=await service.runIfDue();
+ assert.equal(result.skipped,false);
+ assert.equal(readsOfFormerDirectory,0,"only the currently selected backup directory may be scanned or cleaned");
+ assert.equal(await fs.readFile(result.filePath,"utf8"),"verified backup fixture");
+ await fs.rm(root,{recursive:true,force:true});
+});
