@@ -1,6 +1,6 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 19 December 2026 — supplier CI #1742/#1743 passed; paired-LAN automated tests passed in CI #1745, Windows workflow running
+Last updated: 19 December 2026 — full paired-LAN Windows CI #1745 passed; follow-up UI and real sale regression CI pending
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
@@ -8,7 +8,8 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 
 - Supplier legacy purchase-return identity fix `7ad39a724b71093d3cab8f7a45e5abb518b7855b` and regression `bbb97aaee953c14995ee4209fac4bc03c86a5275` both passed Windows CI: #1742 / run `50504392496` and #1743 / run `50504398079`.
 - Paired LAN shop-scope E2E regression `27e052ad031c39a01b86f3b2da68de6c7327819b` exercises real commerce services through a paired Shop A device, including spoofed Shop B filters, staff cost/profit hiding, owner login rejection, replay rejection and device revocation.
-- Windows CI #1745 / run `50504832486`: automated test step and encryption checks passed; previous-version installer build is still running. Do not mark the full Windows workflow complete until all steps finish.
+- Windows CI #1745 / run `50504832486`: FULL SUCCESS, including installer, upgrade/reinstall and Windows-specific steps. Follow-up supplier GST summary label and real LAN sale/price-override regression commits are in CI #1746–#1750 (pending).
+- Replaced the LAN E2E `sale:create` stub with the real commerce service; tests now cover cross-shop location spoofing, staff price override rejection, persisted sale location and idempotent retry. Commits `82e7a9a...` / `6110c1d...`; CI #1749/#1750 pending. Supplier summary now labels totals GST-inclusive to match backend gross invoice totals; CI #1746–#1748 pending.
 - Reviewed LAN authorizer, explicit command allowlist, HTTPS server, pairing/revocation and replay guard; no confirmed bypass found in reviewed paths. Full IPC and physical network acceptance remain open.
 - Godown Dashboard fix remains CI verified by Windows CI #1741 and Browser Smoke #404. `main` remains unchanged.
 
