@@ -67,7 +67,13 @@ Never share passwords, recovery codes, device credentials, database keys, custom
 - Code signing.
 
 
-## Final Windows CI verification — 18 December 2026
+## Latest Windows CI verification — 19 December 2026
+
+- Windows run #1740 (run ID `50492998872`) completed successfully on code SHA `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`.
+- 401/401 application tests and 29/29 encrypted migration prototype tests passed; all 22 workflow steps passed.
+- Schema v36 exact FIFO cost-layer migration and partial-return allocation regression are included in this code checkpoint.
+- Automated success does not mark W01–W12 physically accepted. Continue with the checklist above on disposable test data.
+
 
 - Windows run #1579 (run ID `50332176931`) completed successfully; all 18 primary steps passed.
 - Full app tests: **335/335 passed**; isolated encryption suite: **29/29 passed**; npm audit: **0 vulnerabilities**.
