@@ -448,3 +448,12 @@ User asked to work across all remaining areas together and finish as much as pos
 - No Electron IPC/UI or file export yet. Future Owner-only main-process flow must save the opaque binding inside a local request file and must not return the binding to renderer or LAN clients.
 - Next: poll exact CI, then continue independent security audit and documentation. Owner must still choose perpetual vs subscription before production licence integration, key generation or enforcement.
 - Preserve main branch and approved Dashboard.
+
+
+
+## Security review checkpoint — shop-client licensing isolation (19 December 2026)
+
+- Reviewed main-process trusted-frame IPC, shop-client LAN authorizer, explicit LAN command allowlist, pairing authentication, and role/location service checks.
+- No confirmed issue in the reviewed scope. Licence activation store is not wired into IPC or LAN; the LAN allowlist now has regression coverage explicitly denying licence status/request/import/reset/rehost commands.
+- Test commit: 4df54c13165989dfd2cc90a08542c47ee32cb59b. Exact Windows CI for the latest batch must be checked before marking DONE + CI.
+- Review scope is focused static inspection only; physical LAN and adversarial penetration tests remain pending.
