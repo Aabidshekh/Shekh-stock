@@ -38,7 +38,11 @@ test("shop-client LAN policy denies host administration and local file operation
     "purchase:create", "purchase:history", "purchase:details",
     "inventory:adjust", "stock-adjustment:create", "stock-out:create",
     "inventory:batch-overview", "replacement:create",
-    "suppliers:list", "suppliers:ledger", "suppliers:account-summary",
+    "suppliers:list", "suppliers:create", "suppliers:update", "suppliers:ledger", "suppliers:account-summary",
+    "supplier-payment:create", "purchase-return:create",
+    "location:create", "location:deactivate", "location:update-gstin",
+    "catalog-categories:sync", "catalog-categories:create", "catalog-categories:rename", "catalog-categories:delete",
+    "inventory:set-batch-barcode", "transfer:reject", "transfer:dispatch",
     "operations:history", "notifications:list", "notifications:read", "notifications:read-all"
   ];
   for (const command of denied) {
