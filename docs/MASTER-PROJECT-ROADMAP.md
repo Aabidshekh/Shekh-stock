@@ -1,6 +1,6 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 19 December 2026
+Last updated: 19 December 2026 — refreshed after Windows CI #1740
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
@@ -52,7 +52,7 @@ A module is fully complete for release only when implementation, automated regre
 
 ### Phase 1 — Windows desktop foundation and data safety
 - [x] Electron Windows desktop foundation and installer workflow.
-- [x] SQLite schema/migrations; current schema recorded as v35.
+- [x] SQLite schema/migrations; current schema v36 with exact sale FIFO cost-layer capture and partial-return cost allocation.
 - [x] Encrypted database prototype/integration, WAL and wrong-key checks.
 - [x] Windows DPAPI-backed Electron safeStorage path.
 - [x] Owner first-run/recovery path and installer upgrade/reinstall/uninstall CI coverage.
@@ -173,18 +173,27 @@ A module is fully complete for release only when implementation, automated regre
 
 ## Current verified checkpoints — 19 December 2026
 
-- Latest application-code commit: `138ef353c91a4c15573b3674327c24b4d6b42500`; Windows CI #1731 / run `50487329573` completed SUCCESS. The verified application suite reports 400 passed, 0 failed; all 22 Windows workflow steps passed, including encrypted SQLite/WAL/wrong-key/backup, installer build, upgrade/reinstall/uninstall, first-run Owner recovery, native SQLite and Windows DPAPI checks.
-- Latest branch HEAD before this documentation update: `77e725a8b4f080efed5493f0b81145c20f16574e` (documentation checkpoint after verified schema v36). Working branch: `desktop-foundation`.
-- `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; it has not been changed.
-- The good-returned-mobile resale correction is included in the verified code commit: purchase → sale → good return → resale using the same IMEI now transitions `returned` → `sold` and decrements batch/location quantities.
-- Backup/restore software-side review is DONE + CI; physical second-HDD, restore drill, replacement-PC and retention/failure acceptance remain owner hardware tests.
-- Owner-only offline activation-request export is implemented. Production licence import/status/enforcement, seat limits and entitlement gating remain blocked on the final Owner policy choices and production signing-key custody. Do not substitute test keys.
-- Repository visibility is currently PUBLIC. Do not change visibility, branch protections, or delete public artifacts without explicit Owner authorization.
+- Latest application-code SHA: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`; Windows CI #1740 / run `50492998872` completed SUCCESS.
+- CI #1740 passed all 22 workflow steps: 401/401 application tests, 29/29 encrypted migration prototype tests, signed offline licence fixture round-trip, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, native SQLite and Windows DPAPI safeStorage.
+- Schema v36 stores exact sale-line FIFO cost totals and original cost layers; partial good/damaged returns allocate cost from those layers. Regression coverage is included in the verified code SHA.
+- Current `desktop-foundation` branch HEAD before this roadmap update: `9f98f574b6a448681827a86b194f81143f9570b0` (Owner acceptance documentation checkpoint; branch may advance as docs are committed).
+- `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
+- Approved Dashboard design remains unchanged. Dashboard chart negative-profit scale regression is covered; final software-side date/location and report aggregation review remains the next code-review task.
+- Backup/restore software workflow is CI verified; physical second-HDD, restore drill, replacement-PC and retention/failure acceptance remain Owner hardware tests.
+- Owner-only offline activation-request export is implemented. Production licence import/status/enforcement, seat limits and entitlement gating remain blocked on Owner policy choices and production signing-key custody.
+- Repository visibility is PUBLIC. Do not change visibility, branch protections or delete public artifacts without explicit Owner authorization.
 - Installer is an unsigned test build; production Authenticode signing requires a legitimate certificate and secure CI configuration.
 - Physical W01–W12 shop acceptance remains NOT RUN. Automated CI does not replace actual Windows PCs, second HDD, LAN, barcode scanner/printer or accountant approval.
-- Android, Repairing Workspace, iPhone and multi-business profiles remain FUTURE phases, not blockers for completing the current Windows desktop foundation.
+- Android, Repairing Workspace, iPhone and multi-business profiles remain FUTURE phases, not blockers for the current Windows release.
 
 ## Next task — exact resume point
+
+1. Continue the remaining software-side review of Dashboard date/location aggregation, supplier ledger balance/tax/return aggregation, and staff read/write scope at every exposed boundary.
+2. Fix only confirmed defects. Add focused regression tests and require full Windows CI on the resulting application-code SHA; do not change the approved Dashboard appearance.
+3. Once software-side review is closed, stop adding speculative features and move to Owner physical acceptance W01–W12 using disposable test data.
+4. Keep external release dependencies separate: repository privacy decision, Authenticode certificate/signing, production licence policy/key custody, actual hardware and accountant approval.
+5. Preserve `main`, approved Dashboard design and all business data. Defer installer delivery unless a major milestone is complete or Owner explicitly asks to test.
+
 
 1. Complete software-side movement-to-ledger reconciliation across purchase receipt/returns, sales/returns, stock-out/adjustment, damage/replacement and transfer dispatch/partial receipt. Reconcile batch layers, IMEIs, location balances, stock movements and audit records.
 2. Fix only confirmed discrepancies with atomic regression tests; verify focused tests and full Windows CI. The supplier-ledger/GST/profit/damage policy source review pass found no new defect and is recorded in `docs/CURRENT-AUDIT-REGISTER.md`.
