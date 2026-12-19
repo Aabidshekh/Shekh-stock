@@ -47,6 +47,22 @@ test("shop-client LAN policy denies host administration and local file operation
   }
 });
 
+test("shop-client LAN policy never exposes licensing or activation administration", () => {
+  for (const command of [
+    "licence:status",
+    "licence:activation:request",
+    "licence:activation:import",
+    "licence:activation:reset",
+    "licence:rehost"
+  ]) {
+    assert.equal(isLanClientCommandAllowed(command), false, command);
+  }
+  assert.equal(
+    [...LAN_CLIENT_COMMANDS].some(command => command.startsWith("licence:")),
+    false
+  );
+});
+
 test("shop-client LAN policy fails closed for non-string, empty and unknown commands", () => {
   for (const command of [undefined, null, "", 12, {}, "sale:delete"]) {
     assert.equal(isLanClientCommandAllowed(command), false);
