@@ -493,3 +493,12 @@ Both previously-running Windows workflows are now fully completed successfully:
 - In both runs: automated tests, signed offline fixture, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite, and Windows DPAPI safeStorage all passed.
 - Installer upload was skipped by the workflow's public-repository safeguard. The installer was built and smoke-tested in CI, but no public installer release/artifact was published.
 - After the documentation checkpoint commits, current `desktop-foundation` HEAD is `83a989ada36ed951670b9b35786a9ca3486055cb`; `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816` and unchanged.
+## Latest work — request-store decoupling (19 December 2026)
+
+**Current code changes**
+- `aa33e4fbe98c486b442d520be13e7e723141b206`: added verifier-independent `createLicenceActivationRequestStore()`. It needs only async safeStorage and the absolute identity path; no verifier, production public key, or activation-file path. Its public API contains only `createActivationRequest()`.
+- `e7d7288c7ad26bdc19b4de5dd533cb391846437a`: added regression tests for request-only operation and corrupt-identity preservation.
+- CI #1688 / run `50462298729` was in progress when recorded; poll its final result before proceeding to mark CI pass.
+- Branch before documentation append: `desktop-foundation`; main branch is not modified.
+
+**Important boundaries remain:** no Electron integration/IPC/preload/UI yet; no production public key or private signing key; no activation enforcement or seat checks; no business DB changes; no licence commands on LAN. Next task after CI: design a main-process-only Owner request export helper that writes the allowlisted request JSON via Save dialog without returning hostBinding to renderer. Test Owner denial, trusted frame, shop-client denial, cancel path, bounded output, atomic write and no LAN exposure before UI work.
