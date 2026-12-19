@@ -2,6 +2,8 @@
 
 ## Current software status — live checkpoint (19 December 2026)
 
+- Security hardening — 19 December 2026: installer artifact upload is now conditional on the repository being private. Public-repository builds still run installer smoke tests but do not publish the installer artifact. Workflow commit 9d4fe5d4e60369829cfebd4d6cb02f6b96f90bfe; Windows CI #1760 is running. Previous public artifacts are unaffected and require Owner decision for cleanup.
+
 - Working branch: `desktop-foundation`; latest application/test commit `fa767b82e9a91ff93fb6a894525d8d479142bc1f`. Supplier ledger status/filter #1753–#1755, payment validation and staff Owner-only tests #1756/#1758, and LAN Owner-command deny-list #1759 all passed full Windows CI. Latest #1759 passed 22/22 steps; LAN real-sale/no-write #1751/#1752 and Browser Smoke #405 also passed. Software audits are closed.
 - Previous verified baseline: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`; Windows CI #1740 passed 401/401 app tests, 29/29 encryption prototype tests and 22/22 workflow steps. Supplier code and regression CI #1742/#1743 both passed.
 - Godown Dashboard selected-location scope fix passed Windows CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951`. Supplier legacy #1742/#1743, paired LAN #1745, supplier GST UI #1746/#1748, LAN sale/no-write #1751/#1752, supplier status reconciliation #1753–#1755, payment validation/Owner-only tests #1756/#1758, and LAN deny-list #1759 all passed full Windows CI. Latest #1759 / run `50519725498`: SUCCESS, 22/22 steps.
