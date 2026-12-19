@@ -51,7 +51,7 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 ## Next exact task
 
 - The latest verified application code is `138ef353c91a4c15573b3674327c24b4d6b42500`; Windows CI #1731 / run `50487329573` passed all 22 workflow steps and 400 automated tests.
-- Branch HEAD is `53abf2a66c1f2b4735f19ff8104276b549780a15` on `desktop-foundation`; the latest commit after the tested code is documentation-only. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
+- Branch HEAD before this handoff update is `17a1ec21f294d9f26ee7246033abac56c3292c85` on `desktop-foundation`; it adds transfer movement/audit assertions only. No CI run/status is available yet. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
 - Continue non-audit development only where it does not require unresolved Owner policy, production key custody, code-signing certificate, or physical hardware. Do not make speculative licence enforcement changes.
 - Owner-only offline activation-request export is implemented. Production activation/import/status, client-seat enforcement and entitlement enforcement remain blocked pending: exact client seats/host-seat rule, replacement-PC allowance, subscription offline grace/renewal/clock rollback, exact feature matrix/IDs, and offline production Ed25519 key custody.
 - Other external release dependencies: legitimate Authenticode certificate and secure CI signing setup; Owner decision on repository privacy and any public artifact cleanup; actual Windows PCs, second HDD, LAN, scanner/printer and accountant approval for W01–W12.
@@ -689,3 +689,11 @@ Both previously-running Windows workflows are now fully completed successfully:
 - Follow-up backup hardening: commit `d9e37ae9e1b3b384f6664067c01690a07acc92b4` limits orphan-temp cleanup to the currently selected backup directory; commit `fc9f31a3588418f1267a0682e0e00cbf7f6df67c` makes legacy plaintext quarantine reject symlinked/non-directory backup paths. Regression tests are in `65e6c3ab91e3ba928914fcce563113d81394ff48` and `a09efc926770e80f36fc993a98ff7740dff76a7a`.
 - CI #1714–#1717 are running for these backup changes. At this checkpoint, #1717 has passed automated tests and is building the Windows installer; upgrade/recovery/DPAPI/artifact-upload gates are still pending. Do not call this latest backup hardening fully verified until #1717 completes successfully.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; physical second-HDD and W01–W12 tests remain pending.
+
+
+## Checkpoint — transfer movement/audit assertions added (19 December 2026)
+
+- Reviewed `electron/inventory/service.cjs` accessory FIFO and mobile IMEI transfer dispatch/partial receipt paths.
+- Extended `tests/transfer-workflow.test.cjs` to assert transfer stock movement direction/quantities, audit records and transfer-device status transitions in addition to existing batch-layer and IMEI checks.
+- Test-only commit `17a1ec21f294d9f26ee7246033abac56c3292c85`; branch file re-read confirmed the expected content SHA. No CI run/status is available for this commit; do not claim new assertions passed.
+- Continue purchase/return, stock-out/adjustment and damage/replacement reconciliation. Preserve `main`, Dashboard and business data; no installer unless requested or a major module is complete.
