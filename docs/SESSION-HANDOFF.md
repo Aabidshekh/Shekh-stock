@@ -62,3 +62,11 @@ Last updated: 19 December 2026 — supplier, payment, staff/IPC and LAN software
 Software-side current Windows release audit is closed and full Windows CI #1759 passed 22/22 steps on `fa767b82e9a91ff93fb6a894525d8d479142bc1f`. Next, execute Owner physical acceptance W01–W12 on actual hardware with disposable data. Record each PASS/FAIL/BLOCKED and preserve backups before any repair. Do not mark physical tests complete from CI alone.
 
 Never enable production licence enforcement without the Owner's policy choices and production key custody. Licence state must never block access to business data, inventory, invoices, backup, restore or export.
+
+
+## Public installer artifact safeguard — 19 December 2026
+
+- Updated .github/workflows/windows-build.yml so the installer artifact uploads only when github.event.repository.private == true.
+- Public-repository Windows builds continue building and smoke-testing the installer, but skip publishing the installer artifact.
+- Commit: 9d4fe5d4e60369829cfebd4d6cb02f6b96f90bfe. Windows CI #1760 / run 50521565075 is in progress; do not mark verified until it passes.
+- This prevents future public artifact uploads only. Existing public artifacts remain and must not be deleted without Owner approval.
