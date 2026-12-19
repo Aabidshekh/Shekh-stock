@@ -325,3 +325,12 @@ This CI success does not remove the production-key configuration blocker or mean
 - Confirmed latest test artifact: `Shekh-Stock-Windows-Installer`, artifact ID `17301668879`, 132,631,388 bytes, expires 2 January 2027. ZIP SHA-256: `11ebee32f99fde8bb14beac4b102aea13130086862c741844dfb495e8ef978ed`. It contains `Shekh Stock Setup 1.0.0.exe`; extracted installer SHA-256: `3cc6050d520d6468bdbec58c4668b1de446bb53c92a9219df34976f8fcb078a8`.
 - Artifact is publicly downloadable because the repository is Public. This is a test build, not a signed production release. No production signing key or customer data is included by the explicit packaging allowlist.
 - Physical W01–W12 two-PC acceptance remains NOT RUN; CI does not replace it.
+
+## CI verification update — CI #1710 and backup/LAN source review (19 December 2026)
+
+- Windows CI #1710 / run `50470137168`, head `cc6d4195cc69c9d3d985816f8f4d8f44c8ca842a`: **SUCCESS**. All workflow steps passed, including automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup, previous/current Windows installer, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite, Windows DPAPI safeStorage, dependency lockfile review and installer upload.
+- The pending-request failure-injection regression test was corrected to intercept the randomized temporary file opened with exclusive-create semantics. This was a test fixture correction; the serialized pending-request implementation was unchanged.
+- Artifact ID `17303255680`, `Shekh-Stock-Windows-Installer`, 132,631,411 bytes, expiry 2 January 2027. ZIP SHA-256 `0438b464ee08fa78ee16d0932a9ee44be9989663c54868f31af0b48afe348b5f`. Extracted EXE SHA-256 `4cdada0340a7ca0aa28458e25494bfbc5d821a86390d8e3b3465fe4fcbeecd42`, PE header verified.
+- Artifact is publicly downloadable because repository visibility is Public. It is an unsigned test build, not a production-signed release. The packaging allowlist excludes customer data and production signing keys.
+- Source review of automatic backup, restore recovery, encrypted pending shop-client receipts, LAN TLS identity and TLS-pinned client transport found no confirmed new defect in this pass. Existing body-size, timeout and connection limits remain in place; physical LAN and removable-drive behavior have not been accepted on actual hardware.
+- Physical W01–W12 and second-HDD restore acceptance remain NOT RUN. This does not constitute a full penetration test.
