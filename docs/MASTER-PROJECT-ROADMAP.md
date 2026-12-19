@@ -608,3 +608,11 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Earlier implementation-only CI #1705 / run `50466815886` was triggered before the test-source correction; do not treat it as the authoritative final test result. CI #1704 / run `50466520566` is separately verifying public installer artifact delivery.
 - This is a focused concurrency fix, not proof of full LAN penetration testing. Physical two-PC acceptance W01–W12 remains NOT RUN.
 - Current `desktop-foundation` includes this code/test fix. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816` and has not been changed.
+
+
+## 2026-12-19 checkpoint — LAN TLS startup race
+
+- Fixed a concurrency race where simultaneous Owner LAN-start requests could create two TLS identities and persist a different certificate from the one used by the first server instance.
+- `getOrCreate()` now shares one in-flight identity initialization; added a regression test for concurrent callers and persisted fingerprint consistency.
+- Code commit: `2ad1dc706d7976b464eecf1c00206135ee93d651`; test commit: `3caee703223e7344a266bfaeb396eec9a539959a`.
+- CI is pending. Physical two-PC LAN acceptance W01–W12 remains NOT RUN. No production licence enforcement or main-branch changes.
