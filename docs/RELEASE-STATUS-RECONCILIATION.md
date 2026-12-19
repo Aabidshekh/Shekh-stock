@@ -5,6 +5,15 @@
 **Reviewed branch head:** `74c2bb37415a63dd12032610bff0859c8f0c1a38`  
 **Main branch observed:** `5cc743afb1964fdd3efe341bc2e280465e3f3816` (unchanged by this review)
 
+## Superseding verification — Windows CI #1761 (19 December 2026)
+
+- The older run references below are retained as historical reconciliation evidence. The latest release-workflow verification is Windows CI #1761 / run `50522514859`, which completed SUCCESS on branch-guard commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552`.
+- All 19 primary workflow steps completed: dependency advisory review, automated tests, licence fixture, encrypted SQLite/WAL/wrong-key/backup, previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage.
+- The installer-upload step was skipped as intended because the repository remains public. No installer was distributed.
+- The job-level branch guard limits the lockfile-writing workflow to `desktop-foundation`; CI #1761 verified this workflow revision.
+- This remains CI evidence only. Physical Owner acceptance W01–W12, trusted Authenticode signing, repository privacy and commercial licence/key-custody decisions remain open.
+- Backup/restore source review reconfirmed regression coverage for wrong-key/invalid backup rejection, pre-restore safety backup, rollback, interrupted-restore recovery, symlink/sidecar rejection, backup temporary cleanup and durability-warning/retention behavior. No confirmed code defect was identified in this pass.
+
 ## Current verification
 
 - Windows workflow run **#1578** completed successfully on the reviewed branch head.
