@@ -348,6 +348,11 @@ function createInventoryService(db, auth) {
       return {product,quantity:entry.quantity,current,costMinor,layers,devices:[]};
     });
     if(new Set(prepared.map(item=>item.product.id)).size!==prepared.length) throw new Error("Add each product only once to a stock-out record.");
+    let totalCostMinor=0,totalUnits=0;
+    for(const item of prepared){
+      totalCostMinor+=item.costMinor;totalUnits+=item.quantity;
+      if(!Number.isSafeInteger(totalCostMinor)||!Number.isSafeInteger(totalUnits))throw new Error("Stock-out aggregate exceeds the supported money or quantity limit.");
+    }
     const stockOutId=randomUUID();
     db.prepare("INSERT INTO stock_outs(id,location_id,reason,note,removal_method,created_by,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?)")
       .run(stockOutId,locationId,reason,String(input.note||""),method,user.id,idempotencyKey||null,JSON.stringify({requestFingerprint}));
@@ -370,8 +375,8 @@ function createInventoryService(db, auth) {
       insertMovement.run(randomUUID(),item.product.id,locationId,null,item.quantity,"adjustment","stock_out",stockOutId,user.id,reason);
     }
     db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
-      .run(randomUUID(),user.id,"stock_out_recorded","stock_out",stockOutId,JSON.stringify({locationId,reason,method,itemCount:prepared.length,totalUnits:prepared.reduce((n,x)=>n+x.quantity,0),costMinor:prepared.reduce((n,x)=>n+x.costMinor,0)}));
-    return {stockOutId,replayed:false,totalUnits:prepared.reduce((n,x)=>n+x.quantity,0),costMinor:prepared.reduce((n,x)=>n+x.costMinor,0)};
+      .run(randomUUID(),user.id,"stock_out_recorded","stock_out",stockOutId,JSON.stringify({locationId,reason,method,itemCount:prepared.length,totalUnits,costMinor:totalCostMinor}));
+    return {stockOutId,replayed:false,totalUnits,costMinor:totalCostMinor};
   });
 
   function createStockOut(token,input){
@@ -413,6 +418,11 @@ function createInventoryService(db, auth) {
       }
       return {product,before,after,delta:entry.quantityDelta,layers,costMinor};
     });
+    let totalCostMinor=0,totalDelta=0;
+    for(const item of prepared){
+      totalCostMinor+=item.costMinor;totalDelta+=item.delta;
+      if(!Number.isSafeInteger(totalCostMinor)||!Number.isSafeInteger(totalDelta))throw new Error("Stock adjustment aggregate exceeds the supported money or quantity limit.");
+    }
     const adjustmentId=randomUUID();
     db.prepare("INSERT INTO stock_adjustments(id,location_id,reason,note,created_by,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?)").run(adjustmentId,locationId,reason,String(input.note||""),user.id,key||null,JSON.stringify({requestFingerprint}));
     for(const item of prepared){
@@ -433,8 +443,8 @@ function createInventoryService(db, auth) {
       insertMovement.run(randomUUID(),item.product.id,item.delta<0?locationId:null,item.delta>0?locationId:null,Math.abs(item.delta),"adjustment","stock_adjustment",adjustmentId,user.id,reason);
     }
     db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
-      .run(randomUUID(),user.id,"stock_adjustment_recorded","stock_adjustment",adjustmentId,JSON.stringify({locationId,reason,itemCount:prepared.length,netUnits:prepared.reduce((n,x)=>n+x.delta,0),costMinor:prepared.reduce((n,x)=>n+x.costMinor,0)}));
-    return {adjustmentId,replayed:false,itemCount:prepared.length,totalDelta:prepared.reduce((n,x)=>n+x.delta,0)};
+      .run(randomUUID(),user.id,"stock_adjustment_recorded","stock_adjustment",adjustmentId,JSON.stringify({locationId,reason,itemCount:prepared.length,netUnits:totalDelta,costMinor:totalCostMinor}));
+    return {adjustmentId,replayed:false,itemCount:prepared.length,totalDelta};
   });
   function createStockAdjustment(token,input){return createStockAdjustmentTx(auth.requireSession(token),input||{});}
 

@@ -1125,6 +1125,34 @@ test("stock out and positive stock adjustment reject unsafe extended cost totals
   db.close();
 });
 
+
+test("multi-product stock-out and stock-adjustment reject unsafe aggregate totals atomically", async () => {
+  const {db,auth,inventory}=fixture();
+  await auth.setupFirstOwner({username:"owner-aggregate-overflow",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=await loginStaff(auth,"owner-aggregate-overflow","Correct-Horse-42!");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('case-a','Case A','accessory'),('case-b','Case B','accessory'),('adjust-a','Adjust A','accessory'),('adjust-b','Adjust B','accessory')").run();
+  const maximum=Number.MAX_SAFE_INTEGER;
+  for(const [id,productId] of [["batch-a","case-a"],["batch-b","case-b"]]){
+    db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor) VALUES (?,?, 'shop-a','LARGE',1,1,?)").run(id,productId,maximum);
+    db.prepare("INSERT INTO inventory_balances(product_id,location_id,quantity) VALUES (?,'shop-a',1)").run(productId);
+  }
+  assert.throws(()=>inventory.createStockOut(owner,{locationId:"shop-a",reason:"Aggregate overflow",items:[
+    {productId:"case-a",quantity:1},{productId:"case-b",quantity:1}
+  ]}),/aggregate exceeds the supported money or quantity limit/i);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_outs").get().n,0);
+  assert.equal(db.prepare("SELECT SUM(quantity) AS n FROM inventory_balances WHERE location_id='shop-a' AND product_id IN ('case-a','case-b')").get().n,2);
+  assert.equal(db.prepare("SELECT SUM(quantity_remaining) AS n FROM batches WHERE id IN ('batch-a','batch-b')").get().n,2);
+
+  assert.throws(()=>inventory.createStockAdjustment(owner,{locationId:"shop-a",reason:"Aggregate overflow",items:[
+    {productId:"adjust-a",quantityDelta:1,unitCostMinor:maximum},
+    {productId:"adjust-b",quantityDelta:1,unitCostMinor:maximum}
+  ]}),/aggregate exceeds the supported money or quantity limit/i);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustments").get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM inventory_balances WHERE product_id IN ('adjust-a','adjust-b')").get().n,0);
+  db.close();
+});
+
 test("normalized stock adjustment records before/after quantities, cost layers and replay protection", async () => {
   const {db,auth,inventory}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});
