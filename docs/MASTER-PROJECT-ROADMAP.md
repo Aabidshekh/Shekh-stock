@@ -415,3 +415,14 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Interim CI #1676–#1682 test-file failures were superseded by the clean rewrite and successful #1683 run.
 - Main remains untouched. Preserve Dashboard design. Physical W01–W12, installer signing, repository privacy, and old artifact cleanup remain pending.
 - **Next task:** obtain the Owner's licence policy decision, beginning with whether the core licence is perpetual or subscription. Then design the offline activation-request/export path and Owner-only IPC/UI; do not generate a production private key or enable enforcement before the policy and key custody are approved.
+
+
+
+## Checkpoint — offline activation request capability (19 December 2026)
+
+- Added createActivationRequest() to the isolated store in commit 5862173a0c736418fd7fae313d891631025eba61.
+- Added two focused tests in commit 269f838d5261ba4a2eb09931fad548815728543b: stable opaque host binding/unique request IDs and invalid-clock rejection before identity creation.
+- The request object contains only request version, product/schema IDs, random request ID, timestamp and opaque host binding; no customer PII, hardware serials, plaintext identity secret or private key.
+- This is an isolated capability, not yet a user-facing export flow. No IPC/UI, save dialog, issuer integration, production key, activation/seat/feature enforcement or business DB changes.
+- Status: IMPLEMENTED / CI PENDING until the exact Windows workflow for the code and tests completes.
+- Next: add owner-mediated file export only after the Owner licensing policy is selected; in parallel, continue static IPC/LAN isolation review and existing data-safety regression audit. Keep main and Dashboard unchanged.
