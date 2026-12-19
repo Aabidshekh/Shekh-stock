@@ -128,3 +128,34 @@ test("pairing code cannot attach a device after its assigned shop is deactivated
     cleanup(context);
   }
 });
+
+test("shop deactivation immediately before redemption is re-checked inside the redemption transaction", async () => {
+  const context = await setup();
+  try {
+    const database = context.database.db;
+    const issued = createDevicePairingService(database, context.auth).createPairingCode(context.owner, "shop-1");
+    let deactivated = false;
+    const guardedDatabase = {
+      prepare: database.prepare.bind(database),
+      transaction(work) {
+        const transaction = database.transaction(work);
+        return (...args) => {
+          if (!deactivated) {
+            deactivated = true;
+            database.prepare("UPDATE locations SET is_active=0 WHERE id='shop-1'").run();
+          }
+          return transaction(...args);
+        };
+      }
+    };
+    const pairing = createDevicePairingService(guardedDatabase, context.auth);
+    assert.throws(
+      () => pairing.redeemPairingCode({ pairingCode: issued.pairingCode, label: "Race Shop PC" }),
+      /assigned shop is no longer active/
+    );
+    assert.equal(database.prepare("SELECT COUNT(*) AS count FROM paired_devices").get().count, 0);
+    assert.equal(database.prepare("SELECT consumed_at_ms FROM device_pairing_codes").get().consumed_at_ms, null);
+  } finally {
+    cleanup(context);
+  }
+});

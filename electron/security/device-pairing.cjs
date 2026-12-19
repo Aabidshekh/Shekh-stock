@@ -51,6 +51,11 @@ function createDevicePairingService(db, auth, { now = () => Date.now() } = {}) {
     const deviceId = crypto.randomUUID();
     const deviceCredential = crypto.randomBytes(32).toString("base64url");
     db.transaction(() => {
+      // Re-check the shop inside the same write transaction as redemption.
+      // This closes the gap between the initial lookup and consuming the code.
+      if (!findLocation.get(row.location_id)) {
+        throw new Error("The assigned shop is no longer active.");
+      }
       const consumed = db.prepare("UPDATE device_pairing_codes SET consumed_at_ms = ? WHERE id = ? AND consumed_at_ms IS NULL AND expires_at_ms > ?")
         .run(timestamp, row.id, timestamp);
       if (consumed.changes !== 1) throw new Error("Invalid or expired device pairing code.");
