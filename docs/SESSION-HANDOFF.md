@@ -2,7 +2,7 @@
 
 > Full ordered plan: `docs/MASTER-PROJECT-ROADMAP.md`. Current verified release status: `docs/CURRENT-AUDIT-REGISTER.md`.
 
-Last updated: 19 December 2026 — supplier fixes CI passed; paired-LAN E2E automated tests passed; Windows workflow in progress
+Last updated: 19 December 2026 — full paired-LAN Windows CI #1745 passed; follow-up supplier UI and real LAN sale regression CI pending
 
 ## Mandatory continuation
 
@@ -27,7 +27,7 @@ Last updated: 19 December 2026 — supplier fixes CI passed; paired-LAN E2E auto
 ## Current branch and verification
 
 - Latest code/test commits: supplier validation `7ad39a724b71093d3cab8f7a45e5abb518b7855b`; supplier regression `bbb97aaee953c14995ee4209fac4bc03c86a5275`; paired LAN shop-scope E2E regression `27e052ad031c39a01b86f3b2da68de6c7327819b`.
-- Broad baseline `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` passed CI #1740; Godown scope fix `12e9610448750067ee2330ceff64dc6971ec463b` passed CI #1741 and Browser Smoke #404. Supplier fix `7ad39a724b71093d3cab8f7a45e5abb518b7855b` passed CI #1742 / run `50504392496`; supplier regression `bbb97aaee953c14995ee4209fac4bc03c86a5275` passed CI #1743 / run `50504398079`. Paired LAN E2E `27e052ad031c39a01b86f3b2da68de6c7327819b`: automated tests and encryption checks passed in CI #1745 / run `50504832486`; Windows installer/upgrade steps remain in progress.
+- Broad baseline `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` passed CI #1740; Godown scope fix passed CI #1741 and Browser Smoke #404. Supplier fix/test passed CI #1742/#1743. Paired LAN E2E `27e052ad031c39a01b86f3b2da68de6c7327819b` passed FULL Windows CI #1745 / run `50504832486`. Supplier GST-inclusive label correction and real LAN sale/price-override test improvements are newer and CI #1746–#1750 pending.
 - Windows CI #1740 / run `50492998872`: SUCCESS, 22/22 workflow steps.
 - Application tests: 401/401 passed; encrypted migration prototype: 29/29 passed.
 - Schema v36 exact FIFO cost-layer migration and partial-return allocation regression are included.
