@@ -89,10 +89,10 @@ Do not use live customer data for acceptance. Record PASS/FAIL/BLOCKED with reda
 
 Never let licence expiry/mismatch block Owner access to business data, inventory, invoices, backup, restore or export. Do not ship a test key or enable speculative seat/feature enforcement.
 
-## Next exact task
+## Next exact task — Owner physical acceptance
 
-1. Obtain Windows CI for the latest supplier and paired-LAN scope regression commits through `27e052ad031c39a01b86f3b2da68de6c7327819b`; CI #1741 and Browser Smoke #404 verified the preceding Godown fix. Continue remaining supplier ledger and IPC/staff read/write boundary audit.
-2. For each confirmed defect, add a focused regression test, fix the smallest safe code path, and require full Windows CI on the resulting code SHA.
-3. Once software-side review is closed, stop adding speculative features and move to the Owner W01–W12 acceptance checklist.
-4. Keep installer delivery deferred unless a major module is complete or the Owner explicitly asks to test.
-5. Preserve `main`, the approved Dashboard design and all business data.
+1. Software-side supplier reconciliation, IPC/staff permission boundary, paired-LAN sale scope and full Windows CI are complete on `desktop-foundation`. Latest code/test commit `5bc73a7a69bbfb42c00487fa247b1050748da0fa`; Windows CI #1751–#1755 all SUCCESS. Browser Smoke #405 passed; `main` remains unchanged.
+2. Move to `docs/OWNER-WINDOWS-ACCEPTANCE.md` and execute W01–W12 on the intended Windows PC(s), with disposable test data, actual LAN, barcode scanner, label printer and second backup drive. Record PASS/FAIL/BLOCKED with redacted evidence. CI is not physical acceptance.
+3. If a physical test fails, preserve the database and backup, reproduce with disposable data, fix on `desktop-foundation`, add a regression test, and rerun full Windows CI before repeating the physical test.
+4. Commercial distribution remains blocked pending repository privacy decision, Authenticode certificate/signing, and Owner licence policy/key custody. Do not distribute an installer or change repository visibility without explicit approval.
+5. Keep Android, Repairing Workspace and iPhone in future scope; preserve `main`, the approved Dashboard design and all business data.
