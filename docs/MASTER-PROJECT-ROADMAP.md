@@ -534,3 +534,11 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Current verified branch: `desktop-foundation` at `db472b9a39d7edfe025dbee35896a088b06a0336`. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
 - No production signing key, production activation/seat/feature enforcement, subscription expiry enforcement, database schema/data change, or Dashboard redesign was introduced. Lifetime/Subscription matrix and pricing, seats, rehost, grace/clock policy, Lifetime upgrade policy, and signing-key custody remain open Owner decisions.
 - Next: continue policy-neutral security/acceptance work and complete the remaining physical multi-PC/recovery and release-readiness checks. Do not enable production enforcement or generate the production signing key until policy and key custody are approved.
+
+
+## Multi-PC physical acceptance checkpoint — 19 December 2026
+
+- Added a concrete W01–W12 two-Windows-PC acceptance protocol to docs/LICENCE-INTEGRATION-READINESS.md, including TLS identity persistence, Owner pairing, invalid/duplicate codes, staff/shop isolation, location tampering, replay, revocation, network recovery, and isolated backup/restore.
+- Existing automated coverage reviewed: tests/device-pairing.test.cjs, tests/lan-client-end-to-end.test.cjs, tests/lan-https-transport.test.cjs, tests/lan-rate-limit.test.cjs, and tests/lan-request-replay.test.cjs. These do not count as real hardware acceptance.
+- Physical W01–W12 are explicitly **NOT RUN**; require two actual Windows PCs on the same trusted private LAN. Use disposable test data and never restore over the live database.
+- Next: run and record each physical case when both PCs are available; fix any reproducible defect before release sign-off. Preserve Owner backup/restore access and keep main unchanged.

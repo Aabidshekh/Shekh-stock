@@ -215,3 +215,27 @@ This CI success does not remove the production-key configuration blocker or mean
 - Current verified branch: `desktop-foundation` at `db472b9a39d7edfe025dbee35896a088b06a0336`. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
 - No production signing key, production activation/seat/feature enforcement, subscription expiry enforcement, database schema/data change, or Dashboard redesign was introduced. Lifetime/Subscription matrix and pricing, seats, rehost, grace/clock policy, Lifetime upgrade policy, and signing-key custody remain open Owner decisions.
 - Next: continue policy-neutral security/acceptance work and complete the remaining physical multi-PC/recovery and release-readiness checks. Do not enable production enforcement or generate the production signing key until policy and key custody are approved.
+
+
+## Physical LAN acceptance protocol W01–W12 — 19 December 2026
+
+**Purpose:** run this checklist on two real Windows PCs on the same trusted private LAN before calling multi-PC deployment accepted. Automated CI is not a substitute for these physical checks. Use a disposable/test database and test staff accounts; never test destructive restore steps against the only live business database.
+
+**Record before testing:** app commit/build; Windows versions on Host and Shop PC; host/shop labels; router/Wi-Fi or Ethernet; host LAN IP; test database backup identifier; operator; date. Record pass/fail, evidence, and any defect for each case. Do not record passwords, pairing codes, device credentials, activation requests, or private keys in screenshots/logs.
+
+| ID | Physical test | Pass condition |
+|---|---|---|
+| W01 | Fresh host install and first Owner setup | Host opens locally, Owner can sign in, database initializes, and recovery/backup options are available. |
+| W02 | Host LAN binding and Windows Firewall | Host listens only on its selected private IPv4 interface; no public/wildcard binding; only the intended private-LAN client can reach the service. |
+| W03 | TLS identity persistence | Record the host certificate fingerprint, restart the host app/PC, and confirm the fingerprint remains stable; a changed/untrusted fingerprint is rejected. |
+| W04 | Owner creates a pairing code | Only Owner can create it; it is for an active shop, expires within the configured 10-minute window, and is not stored as plaintext in the host database. |
+| W05 | First shop-PC pairing | Client pairs over the pinned host fingerprint, receives its device identity, and appears in Owner device management with the correct shop and label. |
+| W06 | Invalid, expired, and duplicate pairing | Wrong/expired code and second use of a consumed code fail; no extra paired-device row is created. |
+| W07 | Staff role and shop assignment | Staff assigned to the paired shop can sign in; Owner login and staff from another shop are rejected on that client. |
+| W08 | Cross-shop/location tampering | Attempt to alter shop/location filters from the client; host enforces the paired shop for scoped inventory, batch, sales-history and dashboard reads. No other shop's stock or records are returned. |
+| W09 | Duplicate/replayed command | Submit the same request twice (including a sale test); the second attempt is rejected and no duplicate business transaction is created. |
+| W10 | Owner revokes a paired device | Revoked client can no longer authenticate or dispatch commands; other paired devices remain usable. |
+| W11 | Network loss and host restart | Disconnect/reconnect the LAN and restart the host; client recovers after the host is available, and committed test data remains intact with no duplicate writes. |
+| W12 | Backup and isolated restore | Create a fresh backup, restore only into an isolated test location/database, verify record counts and sample stock/sales, and confirm Owner can still export/backup. Never overwrite the live database during this test. |
+
+**Current evidence boundary:** the repository already has automated pairing, TLS pinning, one-time redemption, replay protection, per-IP rate-limit, shop-role/location authorization, and device revocation coverage, including tests/lan-client-end-to-end.test.cjs and tests/lan-https-transport.test.cjs. W01–W12 above remain **NOT RUN physically** until two actual Windows PCs and a real private LAN are tested. CI success must not be reported as physical acceptance.

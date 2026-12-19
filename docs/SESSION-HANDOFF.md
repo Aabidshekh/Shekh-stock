@@ -561,3 +561,14 @@ Both previously-running Windows workflows are now fully completed successfully:
 - Current verified branch: `desktop-foundation` at `db472b9a39d7edfe025dbee35896a088b06a0336`. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
 - No production signing key, production activation/seat/feature enforcement, subscription expiry enforcement, database schema/data change, or Dashboard redesign was introduced. Lifetime/Subscription matrix and pricing, seats, rehost, grace/clock policy, Lifetime upgrade policy, and signing-key custody remain open Owner decisions.
 - Next: continue policy-neutral security/acceptance work and complete the remaining physical multi-PC/recovery and release-readiness checks. Do not enable production enforcement or generate the production signing key until policy and key custody are approved.
+
+
+## Resume checkpoint — W01–W12 physical LAN test protocol (19 December 2026)
+
+- Reviewed device pairing, LAN HTTPS server, shop-client authorizer, LAN command allowlist, and existing LAN end-to-end/transport/rate-limit/replay tests.
+- Confirmed automated coverage for one-time pairing redemption, TLS fingerprint pinning, paired credential authentication, replay rejection, private IPv4 binding, rate limiting, shop staff authorization/location scoping, and Owner device revocation.
+- Added a W01–W12 real-hardware acceptance protocol to docs/LICENCE-INTEGRATION-READINESS.md. It covers host setup/firewall, TLS identity persistence, pairing, invalid/expired/duplicate codes, role isolation, location tampering, replay, revocation, network recovery, and isolated backup/restore.
+- Important: W01–W12 have **not** been run physically. CI and automated tests are not proof of two-PC acceptance. Need two Windows PCs on the same private LAN and a disposable test database. Never test restore over the only live business database.
+- No application source, DB schema/data, production signing key, licence enforcement, Dashboard layout, or main branch was changed in this documentation checkpoint.
+- Latest application CI checkpoint remains #1701 / run 50464043997 success on db472b9a39d7edfe025dbee35896a088b06a0336; documentation-only commit will follow separately.
+- Next: run physical W01–W12 when hardware is available; record evidence per case and fix only confirmed failures.
