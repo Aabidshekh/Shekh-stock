@@ -209,7 +209,7 @@
       if(status?.lastError)lines.push("Last error: "+status.lastError);
       if(status?.durabilityWarning)lines.push("Durability warning: "+status.durabilityWarning);
       if(Number(status?.legacyPlaintextBackupCount)>0)lines.push("Quarantined legacy plaintext backups: "+status.legacyPlaintextBackupCount);
-      return lines.join(multiline?"\\n":" · ");
+      return lines.join(multiline?"\n":" · ");
     }
 
     function bindSqliteBackupControls(ownerToken){
