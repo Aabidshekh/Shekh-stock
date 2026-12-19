@@ -616,3 +616,10 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - `getOrCreate()` now shares one in-flight identity initialization; added a regression test for concurrent callers and persisted fingerprint consistency.
 - Code commit: `2ad1dc706d7976b464eecf1c00206135ee93d651`; test commit: `3caee703223e7344a266bfaeb396eec9a539959a`.
 - CI is pending. Physical two-PC LAN acceptance W01–W12 remains NOT RUN. No production licence enforcement or main-branch changes.
+
+
+## 2026-12-19 checkpoint — LAN TLS race CI and installer verified
+
+- LAN TLS initialization concurrency fix and regression test passed Windows CI #1707 (`50467632884`) and #1708 (`50467636158`). Both full Windows workflows succeeded, including automated tests, encrypted SQLite/WAL/backup, installer build, upgrade/reinstall/uninstall, Owner recovery, Electron native SQLite and Windows DPAPI.
+- Latest installer artifact: `Shekh-Stock-Windows-Installer` ID `17301668879`, 132,631,388 bytes; expires 2 January 2027. ZIP SHA-256 `11ebee32f99fde8bb14beac4b102aea13130086862c741844dfb495e8ef978ed`; extracted EXE SHA-256 `3cc6050d520d6468bdbec58c4668b1de446bb53c92a9219df34976f8fcb078a8`.
+- Artifact is public due repository visibility. This is a test installer, not a production-signed release. Physical W01–W12 remain NOT RUN.
