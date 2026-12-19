@@ -1,6 +1,6 @@
 # Shekh Stock — Current Release Audit Register
 
-Last reviewed: 19 December 2026 — LAN #1751/#1752 and supplier ledger code/regressions #1753–#1755 all passed full Windows CI
+Last reviewed: 19 December 2026 — supplier reconciliation, payment validation, staff/IPC and LAN deny-list audits closed; Windows CI #1756/#1758/#1759 passed 22/22
 Work branch: `desktop-foundation`  
 Latest broad baseline: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` — CI #1740 SUCCESS. Godown scope fix `12e9610448750067ee2330ceff64dc6971ec463b` passed CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951`. Supplier fix `7ad39a724b71093d3cab8f7a45e5abb518b7855b` passed Windows CI #1742 / run `50504392496`; regression test `bbb97aaee953c14995ee4209fac4bc03c86a5275` passed Windows CI #1743 / run `50504398079`. Paired LAN E2E commit `27e052ad031c39a01b86f3b2da68de6c7327819b` passed full Windows CI #1745 / run `50504832486` (SUCCESS). Supplier summary UI label fix `f4c8d741af6f2ea2cf3e5458638c12e0743618e6` and label regression test `04df931b4eb9fafb92daf3ba5f63a9e1469131fc` passed full Windows CI #1746 and #1748 (SUCCESS). Real LAN sale service integration `82e7a9ad08dcf4c6c85454b0b6f6ea6b9be157ac` and shop-spoof/price-override checks `6110c1d023a7d4c2e631c418a45e33a619f551bd` initially failed because the HTTPS layer deliberately returns a generic rejection rather than internal service errors. Assertion corrected in `d0d0ba3674cd1409ae8cfa2b324d128ae93e60e9`; CI #1751 / run `50518518732` passed the FULL Windows workflow (SUCCESS), including installer, upgrade/reinstall, first-run Owner recovery, encrypted SQLite and Windows DPAPI checks. Added a no-invoice-persisted assertion in `8c8dc7a975218e5e4efa334ef800883dff49c460`; full Windows CI #1752 / run `50518758887` passed (SUCCESS). CI #1747 exposed a malformed regex in the first UI assertion; corrected and full CI #1748 passed. LAN assertion failures in #1749/#1750 were due to HTTPS intentionally hiding detailed service errors; generic safe-rejection assertions are corrected and full Windows CI #1751 passed. Supplier ledger received-status reconciliation fix `693e1c1...` passed full Windows CI #1753; regression test `1ea9bc0...` passed full CI #1754; added cancelled-purchase coverage `5bc73a7...` passed full CI #1755.
 `main`: `5cc743afb1964fdd3efe341bc2e280465e3f3816` — unchanged.
@@ -43,23 +43,23 @@ Latest broad baseline: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` — CI #1740 S
 - Fixed the Godown Dashboard location filter so the selected Godown does not aggregate all shop/godown stock, sales and profit. Dashboard appearance was not changed.
 - Added a source regression in `tests/security-inventory.test.cjs`.
 - Code commit: `12e9610448750067ee2330ceff64dc6971ec463b`.
-- Windows CI #1741 / run `50502792865` and browser smoke #404 / run `50502792951` are running. The change remains IMPLEMENTED / CI PENDING until both pass.
+- Windows CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951`: SUCCESS; Godown scope fix is CI-verified.
 
-## Supplier Ledger integrity — LEGACY FIX CI VERIFIED; STATUS RECONCILIATION FIX IN CI
+## Supplier Ledger integrity — SOFTWARE AUDIT + WINDOWS CI VERIFIED
 
-- Legacy purchase rows with a NULL supplier ID cannot credit a different supplier than the original purchase-name snapshot.
-- Added regression coverage for the mismatch and valid legacy supplier match.
-- Code commit: `7ad39a724b71093d3cab8f7a45e5abb518b7855b`; Windows CI #1742 / run `50504392496`: SUCCESS.
-- Regression commit: `bbb97aaee953c14995ee4209fac4bc03c86a5275`; Windows CI #1743 / run `50504398079`: SUCCESS.
-- New audit found draft/cancelled purchases appeared in detailed ledger while account summary counted only received purchases. Ledger now filters to `p.status='received'`; regression checks draft/cancelled exclusion and reconciles ledger net to summary. Code `693e1c110f6cdc29b61c5c8619f71216612e6f08`; tests `1ea9bc01266a24d764a1fa77ee344a539a05df0b` and `5bc73a7a69bbfb42c00487fa247b1050748da0fa`; CI #1753–#1755 running.
+- Legacy NULL-supplier purchase returns cannot credit a different supplier; immutable name-snapshot match is enforced. Code/test CI #1742/#1743 SUCCESS.
+- Supplier GST account summary is labelled GST-inclusive to match invoice totals; UI and regression tests passed full Windows CI #1746/#1748.
+- Detailed supplier ledger now includes only received purchases, matching account summary; draft/cancelled regressions reconcile ledger net balance to summary. Code `693e1c110f6cdc29b61c5c8619f71216612e6f08`; tests `1ea9bc01266a24d764a1fa77ee344a539a05df0b` / `5bc73a7a69bbfb42c00487fa247b1050748da0fa`; CI #1753–#1755 SUCCESS.
+- Supplier payments validate allowed modes, trim values and enforce 100-character reference / 200-character note limits before writing. Code `cbba7120cf57e3034d668f06831ea1d073dcb319`; tests `d54c0d746f8b3adebf141a04f73f21a791dd4f34` / corrected assertion `de7d81e1a4384b02805c0349956fbd66ded5befd`; CI #1756/#1758 SUCCESS.
+- Staff-denial tests cover supplier directory, ledger, payments, purchase returns and account summary. Rejected calls do not write supplier/payment/return rows or change stock.
 
-## Paired LAN shop-scope regression — AUTOMATED TESTS PASSED / WINDOWS WORKFLOW IN PROGRESS
+## Paired LAN shop-scope regression — FULL WINDOWS CI VERIFIED
 
-- E2E seeds two shops with distinct stock and sales, pairs a Shop A device, and attempts to spoof Shop B filters through the real LAN adapter and commerce services.
-- Assertions cover Shop A-only inventory, Dashboard and sales history, hidden staff profit/purchase valuation, owner login rejection, replay rejection and device revocation.
-- Commit: `27e052ad031c39a01b86f3b2da68de6c7327819b`.
-- Windows CI #1745 / run `50504832486`: automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup tests all passed; previous-version installer build is still in progress. Do not mark full Windows workflow complete yet.
-- Reviewed LAN authorizer, explicit command allowlist, HTTPS transport, pairing/revocation and replay guard; no confirmed bypass found in inspected paths. Full IPC and physical network acceptance remain open.
+- Base paired Shop A / Shop B scope E2E commit `27e052ad031c39a01b86f3b2da68de6c7327819b`; full Windows CI #1745 SUCCESS.
+- Real LAN sale service E2E rejects Shop B location spoofing and staff price overrides; verifies persisted Shop A location, idempotent retry and no invoice writes after rejected requests. Commits `82e7a9a...`, `6110c1d...`, `d0d0ba3...`, `8c8dc7a...`; full Windows CI #1751/#1752 SUCCESS.
+- Explicit LAN deny-list regression covers supplier CRUD, supplier payments, purchase returns, location/category administration, barcode administration, stock adjustment and transfer dispatch/reject. Test commit `fa767b82e9a91ff93fb6a894525d8d479142bc1f`; full Windows CI #1759 / run `50519725498` SUCCESS, 22/22 steps.
+- Reviewed 85 preload invoke channels and main handlers, trusted-frame checks, shop-client allowlist, staff shop scoping, hidden cost/profit fields, pairing/revocation and replay guard. No confirmed authorization bypass found in reviewed paths.
+- Software-side supplier, IPC/staff and paired-LAN audit is CLOSED. Physical two-PC acceptance remains Owner hardware work.
 
 ## Verified latest technical checkpoint
 
@@ -91,7 +91,7 @@ Never let licence expiry/mismatch block Owner access to business data, inventory
 
 ## Next exact task — Owner physical acceptance
 
-1. Software-side supplier reconciliation, IPC/staff permission boundary, paired-LAN sale scope and full Windows CI are complete on `desktop-foundation`. Latest code/test commit `5bc73a7a69bbfb42c00487fa247b1050748da0fa`; Windows CI #1751–#1755 all SUCCESS. Browser Smoke #405 passed; `main` remains unchanged.
+1. Software-side supplier reconciliation/payment validation, IPC/staff permission boundaries and paired-LAN sale/deny-list scope are complete on `desktop-foundation`. Latest code/test commit `fa767b82e9a91ff93fb6a894525d8d479142bc1f`; Windows CI #1751–#1759 all relevant runs SUCCESS (latest #1759, 22/22). Browser Smoke #405 passed; `main` remains unchanged.
 2. Move to `docs/OWNER-WINDOWS-ACCEPTANCE.md` and execute W01–W12 on the intended Windows PC(s), with disposable test data, actual LAN, barcode scanner, label printer and second backup drive. Record PASS/FAIL/BLOCKED with redacted evidence. CI is not physical acceptance.
 3. If a physical test fails, preserve the database and backup, reproduce with disposable data, fix on `desktop-foundation`, add a regression test, and rerun full Windows CI before repeating the physical test.
 4. Commercial distribution remains blocked pending repository privacy decision, Authenticode certificate/signing, and Owner licence policy/key custody. Do not distribute an installer or change repository visibility without explicit approval.
