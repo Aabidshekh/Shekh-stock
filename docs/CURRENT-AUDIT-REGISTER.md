@@ -362,3 +362,11 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Found a concrete arithmetic-safety gap: stock-out and normalized stock-adjustment cost aggregation could exceed JavaScript's safe-integer range even when each unit cost and quantity were individually valid. Such a transaction could write inventory while returning/logging an imprecise total cost.
 - Fixed in `electron/inventory/service.cjs` and added atomic no-write regression in `tests/security-inventory.test.cjs`: safe-integer checks now cover mobile/accessory stock-out totals and positive/negative normalized stock adjustment totals. Commit: `e1338cf8fdaaddff0c30e1257bbec286b9c9599c`.
 - Verification pending: focused inventory tests, Windows CI and browser smoke for this commit. Do not mark this module verified until CI passes.
+
+
+## Transfer FIFO cost safety — 19 December 2026 (verification pending)
+
+- Added a safe-integer guard around accumulated FIFO batch costs during transfer dispatch in `electron/inventory/service.cjs`.
+- Added regression `transfer dispatch rejects unsafe extended batch cost totals without changing stock` in `tests/transfer-workflow.test.cjs`; it asserts the transfer remains approved and both location balances and source batch quantity remain unchanged after rejection.
+- Commit `bab8e507226ccb992863e433b502aeefb2b9df8f`; full 209-entry project tree preserved in follow-up `2a81eb64183e0f120d991e73bf563834ae41db1f`.
+- [ ] Windows CI and browser smoke for this exact code commit. Existing CI #1724 targets earlier commit `e1338cf8...` and cannot verify this addition.

@@ -381,3 +381,10 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - Found and fixed unsafe extended-cost aggregation in stock-out and normalized stock adjustment paths; added a regression ensuring overflow rejects atomically without stock writes. Commit `e1338cf8fdaaddff0c30e1257bbec286b9c9599c`.
 - [ ] Verify focused inventory tests and full Windows/browser CI for the new fix.
 - Module remains IN PROGRESS. Next inspect transaction invariants and reconciliation across stock balance, batch layers, devices, movements, sales, returns and damage records.
+
+
+## 19 December 2026 — Transfer cost safety checkpoint
+
+- Added a safe-integer guard to FIFO batch-cost aggregation during transfer dispatch. A focused regression verifies overflow rejection leaves transfer status, source/destination balances and source batch quantities unchanged.
+- Code and regression are retained on `desktop-foundation` at commit `bab8e507226ccb992863e433b502aeefb2b9df8f`; full project tree restored and preserved at follow-up commit `2a81eb64183e0f120d991e73bf563834ae41db1f`.
+- Verification is pending: the currently running Windows CI #1724 is for earlier commit `e1338cf8fdaaddff0c30e1257bbec286b9c9599c`, not the transfer guard commit. Do not mark transfer guard verified until a workflow covers it.

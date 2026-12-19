@@ -561,3 +561,11 @@ Get a fresh Windows workflow run for current branch and inspect all release-gate
 2. Continue ledger reconciliation review: inventory_balances vs batches/devices vs stock_movements and sales/returns/damage/replacement/purchase returns.
 3. After each completed module, update this file, `CURRENT-AUDIT-REGISTER.md` and `ROADMAP.md` with exact commit and test evidence.
 4. Then audit LAN Security & Multi-PC. Keep `main` and approved Dashboard/theme unchanged; no installer unless asked or a major module is ready for owner testing.
+
+
+## Continuation checkpoint — 19 December 2026
+
+- Current branch: `desktop-foundation`; latest branch head `2a81eb64183e0f120d991e73bf563834ae41db1f`. Full project tree (209 entries) is intact.
+- Transfer FIFO cost overflow guard and atomic regression are in commit `bab8e507226ccb992863e433b502aeefb2b9df8f`; the follow-up head preserves that code and restores the complete project tree.
+- Verification remains pending for the transfer guard. Windows CI #1724 is still running against earlier code commit `e1338cf8...`; do not treat it as verification for the transfer change.
+- Next: obtain a Windows CI/browser-smoke run for the current head, then continue reconciliation of inventory balances, batches, IMEI/device state, stock movements and financial records. Keep `main` and approved Dashboard unchanged; no installer unless requested or a major module is ready for owner testing.
