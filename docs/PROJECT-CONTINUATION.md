@@ -1,6 +1,6 @@
 # Shekh Stock — Project Continuation Checkpoint
 
-Last updated: 2026-12-19 (supplier GST UI passed #1746/#1748; LAN real-sale/no-write tests passed full CI #1751; supplier ledger regression #1754 passed; code #1753 and cancelled-state test #1755 running)
+Last updated: 2026-12-19 (supplier GST UI passed #1746/#1748; LAN real-sale/no-write tests passed full CI #1751; supplier ledger code #1753 and regression tests #1754/#1755 all passed full Windows CI)
 
 ## Live checkpoint — 19 December 2026
 
