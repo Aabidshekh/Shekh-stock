@@ -569,3 +569,22 @@ Get a fresh Windows workflow run for current branch and inspect all release-gate
 - Transfer FIFO cost overflow guard and atomic regression are in commit `bab8e507226ccb992863e433b502aeefb2b9df8f`; the follow-up head preserves that code and restores the complete project tree.
 - Verification remains pending for the transfer guard. Windows CI #1724 is still running against earlier code commit `e1338cf8...`; do not treat it as verification for the transfer change.
 - Next: obtain a Windows CI/browser-smoke run for the current head, then continue reconciliation of inventory balances, batches, IMEI/device state, stock movements and financial records. Keep `main` and approved Dashboard unchanged; no installer unless requested or a major module is ready for owner testing.
+
+
+## Continuation checkpoint — 19 December 2026 (arithmetic safety verified)
+
+- Branch: desktop-foundation; main remains untouched.
+- Latest code commit: 897d741529751b642d9b0bddabc9b12803d7c3ee.
+- Windows CI #1728 / run 50485788209: PASS, 22/22 steps. Automated suite 399/399 passed; signed licence fixture, encrypted SQLite/WAL/wrong-key and backup, Windows installer, upgrade/reinstall/uninstall, first-run owner recovery, native SQLite module and Windows DPAPI safeStorage checks passed.
+- Transfer FIFO cost overflow guard was covered by CI #1725 / run 50484530133 (22/22) and browser smoke #403 / run 50484530075 (10/10) on tree 2a81eb64183e0f120d991e73bf563834ae41db1f.
+- Added and verified additional guards for damaged customer-return cost multiplication and combined multi-product stock-out/stock-adjustment totals. Regressions confirm unsafe totals reject atomically. Latest correction commit 897d741 keeps production completed-invoice immutability intact while seeding the synthetic edge case in test setup only.
+- An earlier run #1726 failed on the test fixture's attempt to update a completed invoice item; corrected fixture passed in #1728. Another intermediate run #1727 tested the aggregate guard before that fixture correction; final #1728 is the verified checkpoint.
+
+### Current module — Permissions, Stock & Accounting (IN PROGRESS)
+- Continue source-level reconciliation of inventory_balances, batch quantities/cost layers, mobile device/IMEI state, stock movements, transfer dispatch/partial receipt, sale/return/damage/replacement and supplier purchase-return/payment ledgers.
+- Recheck role/location boundaries and idempotency/rollback paths while reviewing the above. Do not mark module complete until the entire review and any confirmed fixes pass.
+
+### Other outstanding acceptance/release gates
+- Backup & Restore software audit is DONE — VERIFIED, but physical owner acceptance W04–W06/W12 remains open: real second drive, restore drill, replacement PC/profile recovery.
+- LAN Security & Multi-PC audit remains pending after the current module.
+- Keep approved Dashboard/theme unchanged; keep main untouched; do not deliver an installer unless the user asks or a major module is ready for testing.

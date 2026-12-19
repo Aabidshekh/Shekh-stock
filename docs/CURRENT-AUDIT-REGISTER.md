@@ -370,3 +370,14 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Added regression `transfer dispatch rejects unsafe extended batch cost totals without changing stock` in `tests/transfer-workflow.test.cjs`; it asserts the transfer remains approved and both location balances and source batch quantity remain unchanged after rejection.
 - Commit `bab8e507226ccb992863e433b502aeefb2b9df8f`; full 209-entry project tree preserved in follow-up `2a81eb64183e0f120d991e73bf563834ae41db1f`.
 - [ ] Windows CI and browser smoke for this exact code commit. Existing CI #1724 targets earlier commit `e1338cf8...` and cannot verify this addition.
+
+
+## Permissions, Stock & Accounting — arithmetic safety verification checkpoint (19 December 2026)
+
+- Transfer dispatch FIFO cost aggregation: safe-integer guard and atomic regression are verified by Windows CI #1725 / run 50484530133 (22/22) and browser smoke #403 / run 50484530075 (10/10), on code tree 2a81eb64183e0f120d991e73bf563834ae41db1f.
+- Customer-return damaged-item extended cost: added a safe-integer check before writing the damage record; transaction rollback regression included. Commit 63353455c8b658515e31f8e3ef08ced7f2c6433b.
+- Stock-out and normalized stock-adjustment aggregates: added safe-integer checks for combined cost and quantity totals before writes; regression verifies multi-product overflow leaves all stock/ledger rows unchanged. Commit 81bcc9a960bbe868cef532c72cda7035d37d3f7a.
+- Test fixture correction: the damaged-return overflow test now drops and recreates completed_sale_items_readonly_update only around its synthetic legacy-cost seed. Production immutability trigger remains active for the actual return test. Commit 897d741529751b642d9b0bddabc9b12803d7c3ee.
+- Windows CI #1728 / run 50485788209 passed all 22 steps on 897d741529751b642d9b0bddabc9b12803d7c3ee; automated suite: 399 passed, 0 failed. Installer, upgrade/reinstall/uninstall, first-run recovery, encrypted SQLite/WAL/wrong-key, native module and Windows DPAPI checks passed.
+- The earlier CI #1726 failed only because its test fixture attempted to update an immutable completed sale item. The fixture was corrected; #1728 passed. Do not classify this as a production immutability failure.
+- Module status: IN PROGRESS — NOT CLOSED. Continue full ledger reconciliation and authorization/transaction review. Physical Backup & Restore owner acceptance W04–W06/W12 remains separate and open.

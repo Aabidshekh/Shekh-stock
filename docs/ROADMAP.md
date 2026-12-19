@@ -388,3 +388,15 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - Added a safe-integer guard to FIFO batch-cost aggregation during transfer dispatch. A focused regression verifies overflow rejection leaves transfer status, source/destination balances and source batch quantities unchanged.
 - Code and regression are retained on `desktop-foundation` at commit `bab8e507226ccb992863e433b502aeefb2b9df8f`; full project tree restored and preserved at follow-up commit `2a81eb64183e0f120d991e73bf563834ae41db1f`.
 - Verification is pending: the currently running Windows CI #1724 is for earlier commit `e1338cf8fdaaddff0c30e1257bbec286b9c9599c`, not the transfer guard commit. Do not mark transfer guard verified until a workflow covers it.
+
+
+## 19 December 2026 — Stock & Accounting arithmetic hardening checkpoint
+
+- [x] Transfer FIFO extended-cost overflow guard and atomic regression are covered by Windows CI #1725 / run 50484530133 (22/22) on code tree 2a81eb64183e0f120d991e73bf563834ae41db1f; browser smoke #403 / run 50484530075 passed 10/10 on that same tree.
+- [x] Damaged customer-return extended-cost multiplication now rejects unsafe totals before writing damage records; transaction rollback is tested. Code commit 63353455c8b658515e31f8e3ef08ced7f2c6433b.
+- [x] Multi-product stock-out and stock-adjustment aggregate costs and quantities are checked before writes; aggregate-overflow regression added. Code commit 81bcc9a960bbe868cef532c72cda7035d37d3f7a.
+- [x] Corrected the damaged-return regression fixture to temporarily drop/recreate the completed-sale-item immutability trigger only inside test setup; production immutability remains enforced. Commit 897d741529751b642d9b0bddabc9b12803d7c3ee.
+- [x] Windows CI #1728 / run 50485788209 passed all 22 steps on 897d741529751b642d9b0bddabc9b12803d7c3ee; automated suite 399/399 passed, plus licence, encrypted SQLite/WAL/wrong-key, installer, upgrade/reinstall/uninstall, first-run recovery, native module and DPAPI checks.
+- [ ] Permissions, Stock & Accounting remains IN PROGRESS: continue reconciliation across inventory balances, batches, devices/IMEIs, stock movements, sales/returns/damage/replacements and supplier ledger; do not close until all reviewed paths and regressions are verified.
+- [ ] Physical Backup & Restore owner acceptance W04–W06/W12 remains open (second physical drive, restore drill, replacement PC/profile).
+- Next after module closure: LAN Security & Multi-PC audit. Keep main and approved Dashboard/theme unchanged; no installer delivery unless requested or a major module is ready for owner testing.
