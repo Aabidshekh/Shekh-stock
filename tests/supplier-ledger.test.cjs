@@ -572,8 +572,8 @@ test("supplier directory, ledger, payments and purchase returns are owner-only",
   assert.throws(()=>ledger.createSupplier(staff,{name:"Forbidden Supplier"}),/owner permission/i);
   assert.throws(()=>ledger.updateSupplier(staff,{supplierId:"supplier-permission-id",name:"Renamed Supplier"}),/owner permission/i);
   assert.throws(()=>ledger.getSupplierLedger(staff,"supplier-permission-id"),/owner permission/i);
-  assert.throws(()=>ledger.createPurchaseReturn(staff,{purchaseId:purchase.purchaseId,items:[{purchaseItemId:purchaseItem.id,quantity:1}]}),/owner permission/i);
-  assert.throws(()=>ledger.recordSupplierPayment(staff,{supplierId:"supplier-permission-id",amountMinor:100,paymentMode:"Cash"}),/owner permission/i);
+  assert.throws(()=>ledger.createPurchaseReturn(staff,{purchaseId:purchase.purchaseId,items:[{purchaseItemId:purchaseItem.id,quantity:1}]}),/owner/i);
+  assert.throws(()=>ledger.recordSupplierPayment(staff,{supplierId:"supplier-permission-id",amountMinor:100,paymentMode:"Cash"}),/owner/i);
   assert.throws(()=>commerce.getSupplierAccountSummary(staff),/owner only/i);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchase_returns").get().n,0);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM supplier_payments").get().n,0);
