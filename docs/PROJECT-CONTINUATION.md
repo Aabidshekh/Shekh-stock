@@ -4,10 +4,10 @@ Last updated: 2026-12-19 (Godown scope CI verified; supplier legacy-return valid
 
 ## Live checkpoint — 19 December 2026
 
-- Latest application code fix: `7ad39a724b71093d3cab8f7a45e5abb518b7855b`; supplier regression test commit: `bbb97aaee953c14995ee4209fac4bc03c86a5275`.
+- Latest branch HEAD: `196c818650b7980846166cb209aa51694fe3e12c` (paired LAN shop-scope E2E regression). Supplier code/test commits: `7ad39a724b71093d3cab8f7a45e5abb518b7855b` / `bbb97aaee953c14995ee4209fac4bc03c86a5275`.
 - Fixed Godown Dashboard location scope; selected Godown no longer queries all shop/godown locations. Regression added in `tests/security-inventory.test.cjs`.
-- Windows CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951` both SUCCESS on the Godown scope fix. Previous broad baseline `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` passed CI #1740. Supplier fix/test commits `7ad39a7...` / `bbb97aa...` are newer and still CI pending.
-- Next: obtain Windows CI for supplier identity validation, then finish supplier ledger reconciliation and staff read/write scope audit. Do not repeat completed module reviews.
+- Windows CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951` both SUCCESS on the Godown scope fix. Previous broad baseline `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` passed CI #1740. Supplier fix/test and LAN E2E regression commits through `196c818...` are newer and still CI pending.
+- Next: obtain Windows CI for supplier identity + paired-LAN scope regressions, then finish supplier ledger reconciliation and complete IPC/staff read/write scope audit. Do not repeat completed module reviews.
 - Keep `main`, Dashboard design/theme, customer data and installer policy unchanged. Physical W01–W12 remain Owner acceptance tasks.
 
 ## How to resume in a new ChatGPT chat
