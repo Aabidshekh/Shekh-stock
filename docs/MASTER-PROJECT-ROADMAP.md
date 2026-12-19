@@ -485,3 +485,22 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - CI #1688 (run `50462298729`) and #1692 (run `50462437609`) were still running when recorded; #1692 includes export service tests. Await completion.
 - Next: connect one host-only trusted IPC + preload method, add explicit LAN denial regression and static IPC-surface coverage, then Windows CI. UI comes only after IPC contract is tested.
 - No database, Dashboard, main branch, production key or enforcement changes.
+## Electron integration checkpoint — 19 December 2026
+
+**Completed implementation commits (all on `desktop-foundation`):**
+- `aa33e4fbe98c486b442d520be13e7e723141b206` — verifier-independent request-only store.
+- `e7d7288c7ad26bdc19b4de5dd533cb391846437a` — request-only store tests.
+- `6a3e56404f82b37ee48d73f7e0fbb07be0c3d425` — Owner-gated export service.
+- `3c71787ada1543b2a1cc9687dd6760d68996ae93` — export service tests.
+- `e84255dcfa3114d73a95fe380fcc81aa1458ee14` and `3457159fb683e3b34bb4f4818951b06931fd9439` — timestamp range validation and test.
+- `fd4f296dc1d1d1181c4ab73f4f029e5480a675ed` and `163178b3e3b874216d8528afc3c8c028fe83be76` — destination preflight before identity creation and regression test.
+- `43cd3a178c639c3d316f9c9347e040e96711939a` — host-only trusted IPC handler.
+- `7afb08d79dd88b4df2fe1e4a1e2dcdcf4ff4e04c` — narrow preload method.
+- `9f54421776e5d81325550ed2e77e290cc28da938` — IPC-surface test count update.
+- `d47018897354cf11d7d4ce50c0148d65397fdf2d` — explicit LAN denial regression.
+
+**Integration contract now in source:** request store is created only in the central host process after Owner auth/database startup; Save dialog and strict request validation are in the export service; IPC uses the trusted-frame wrapper; shop-client mode rejects the channel because it is not in the LAN allowlist; preload returns only cancel/filePath result, never the host binding. No renderer UI has been added yet.
+
+**CI history:** overlapping push workflows #1687–#1698 were triggered by the individual code/test commits. Latest run #1698 (`50462579489`) targets the combined integration/test commit `163178b3e3b874216d8528afc3c8c028fe83be76`; it was still in progress at this checkpoint. Runs #1688 (`50462298729`) and #1689–#1697 also remained in progress when last polled. Do not label this integration CI-verified until #1698 finishes successfully. To avoid repeated builds, batch future code/test changes into one commit before waiting for CI.
+
+**Current branch HEAD when recorded:** `163178b3e3b874216d8528afc3c8c028fe83be76`. **main:** `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
