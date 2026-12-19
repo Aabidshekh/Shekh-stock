@@ -108,3 +108,27 @@ test("mobile transfer moves only the exact dispatched IMEIs and supports partial
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM batches WHERE reference_id=? AND quantity_remaining=1 AND unit_cost_minor=50000 AND unit_selling_price_minor=70000").get(transfer.transferId).n, 2);
   db.close();
 });
+
+
+test("transfer dispatch rejects unsafe extended batch cost totals without changing stock", async () => {
+  const { db, auth } = setup();
+  const owner = await createOwner(auth);
+  seedLocations(db);
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('cable-overflow','USB Cable','accessory',1,2)").run();
+  const commerce = createCommerceService(db, auth);
+  const inventory = createInventoryService(db, auth);
+  commerce.createPurchase(owner, { locationId: "shop-a", supplierName: "Supplier A", items: [
+    { productId: "cable-overflow", quantity: 2, unitCostMinor: 1, unitSellingPriceMinor: 2 }
+  ] });
+  db.prepare("UPDATE batches SET unit_cost_minor=? WHERE product_id='cable-overflow'").run(Number.MAX_SAFE_INTEGER);
+  const transfer = inventory.createTransfer(owner, {
+    fromLocationId: "shop-a", toLocationId: "shop-b",
+    items: [{ productId: "cable-overflow", quantity: 2 }]
+  });
+  assert.throws(() => inventory.dispatchTransfer(owner, transfer.transferId), /transfer cost total exceeds the supported money limit/i);
+  assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(transfer.transferId).status, "approved");
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='cable-overflow' AND location_id='shop-a'").get().quantity, 2);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='cable-overflow' AND location_id='shop-b'").get()?.quantity ?? 0, 0);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE product_id='cable-overflow' AND location_id='shop-a'").get().quantity_remaining, 2);
+  db.close();
+});

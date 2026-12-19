@@ -197,6 +197,7 @@ function createInventoryService(db, auth) {
         const take=Math.min(remaining,batch.quantity_remaining);
         db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(take,batch.id);
         costTotal+=take*(batch.unit_cost_minor||0);
+        if(!Number.isSafeInteger(costTotal)) throw new Error("Transfer cost total exceeds the supported money limit.");
         layers.push({quantity:take,unitCostMinor:batch.unit_cost_minor,unitSellingPriceMinor:batch.unit_selling_price_minor});
         remaining-=take;
       }
