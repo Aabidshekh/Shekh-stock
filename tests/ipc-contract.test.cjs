@@ -169,6 +169,9 @@ test("automatic backup controls are exposed only through owner-authenticated des
   assert.match(renderer,/Configure Automatic Backups/);
   assert.match(renderer,/getAutomaticBackupStatus\(token\)/);
   assert.match(renderer,/configureAutomaticBackups\(\{token,retentionDays\}\)/);
+  assert.match(renderer,/status\\?\\.durabilityWarning/);
+  assert.match(renderer,/legacyPlaintextBackupCount/);
+  assert.match(renderer,/formatAutomaticBackupStatus\\(status/);
   assert.match(preload,/database:get-backup-status/);
   assert.match(preload,/database:configure-backups/);
   assert.match(main,/handleTrusted\("database:get-backup-status"/);

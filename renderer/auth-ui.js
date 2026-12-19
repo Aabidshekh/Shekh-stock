@@ -199,6 +199,19 @@
       loadSales();
     }
 
+    function formatAutomaticBackupStatus(status,{multiline=false}={}){
+      const latest=status?.latestBackup;
+      const lines=[
+        "Folder: "+(status?.backupDirectory||"Unavailable"),
+        "Retention: "+(status?.retentionDays??"—")+" days",
+        "Last verified backup: "+(latest?latest.modifiedAt+" ("+Math.round(latest.sizeBytes/1024/1024*10)/10+" MB)":"Not found")
+      ];
+      if(status?.lastError)lines.push("Last error: "+status.lastError);
+      if(status?.durabilityWarning)lines.push("Durability warning: "+status.durabilityWarning);
+      if(Number(status?.legacyPlaintextBackupCount)>0)lines.push("Quarantined legacy plaintext backups: "+status.legacyPlaintextBackupCount);
+      return lines.join(multiline?"\\n":" · ");
+    }
+
     function bindSqliteBackupControls(ownerToken){
       const panel=document.getElementById("sqliteBackupPanel");
       if(!panel||panel.dataset.bound==="true")return;
@@ -232,8 +245,7 @@
       document.getElementById("sqliteBackupStatus").addEventListener("click",()=>{
         void bindBusy(document.getElementById("sqliteBackupStatus"),async()=>{
           const status=await window.shekhDesktop.getAutomaticBackupStatus(ownerToken);
-          const latest=status.latestBackup;
-          setMessage("Folder: "+status.backupDirectory+" · Retention: "+status.retentionDays+" days · Last verified: "+(latest?latest.modifiedAt+" ("+Math.round(latest.sizeBytes/1024/1024*10)/10+" MB)":"Not found")+(status.lastError?" · Last error: "+status.lastError:""));
+          setMessage(formatAutomaticBackupStatus(status));
         });
       });
       document.getElementById("sqliteConfigureBackup").addEventListener("click",()=>{
@@ -244,8 +256,7 @@
           if(![7,14,30,60,90,180,365].includes(retentionDays))throw new Error("Choose 7, 14, 30, 60, 90, 180 or 365 days.");
           const result=await window.shekhDesktop.configureAutomaticBackups({token:ownerToken,retentionDays});
           if(result.canceled)return setMessage("Automatic backup configuration cancelled.");
-          const latest=result.status?.latestBackup;
-          setMessage("Automatic backups configured. Folder: "+result.status.backupDirectory+" · Retention: "+result.status.retentionDays+" days"+(result.backupError?" · Backup warning: "+result.backupError:latest?" · A verified backup is available.":""));
+          setMessage("Automatic backups configured. "+formatAutomaticBackupStatus(result.status)+(result.backupError?" · Backup warning: "+result.backupError:""));
         });
       });
     }
@@ -273,8 +284,7 @@
         backupStatus.addEventListener("click",async()=>{
           try{
             const status=await window.shekhDesktop.getAutomaticBackupStatus(token);
-            const latest=status.latestBackup;
-            alert("Automatic backup folder:\\n"+status.backupDirectory+"\\n\\nRetention: "+status.retentionDays+" days\\nLast verified backup: "+(latest?latest.modifiedAt+" ("+Math.round(latest.sizeBytes/1024/1024*10)/10+" MB)":"Not found")+(status.lastError?"\\n\\nLast error: "+status.lastError:""));
+            alert("Automatic backup status\\n\\n"+formatAutomaticBackupStatus(status,{multiline:true}));
           }catch(error){alert(error.message||"Backup status could not be loaded.");}
         });
         const configureBackups=document.createElement("button");configureBackups.textContent="Configure Automatic Backups";
@@ -287,8 +297,7 @@
           try{
             const result=await window.shekhDesktop.configureAutomaticBackups({token,retentionDays});
             if(result.canceled)return;
-            const latest=result.status?.latestBackup;
-            alert("Automatic backup settings saved.\\nFolder: "+result.status.backupDirectory+"\\nRetention: "+result.status.retentionDays+" days"+(result.backupError?"\\n\\nBackup warning: "+result.backupError:latest?"\\n\\nA verified backup is available.":""));
+            alert("Automatic backup settings saved.\\n\\n"+formatAutomaticBackupStatus(result.status,{multiline:true})+(result.backupError?"\\n\\nBackup warning: "+result.backupError:""));
           }catch(error){alert(error.message||"Automatic backup settings could not be saved.");}
           finally{configureBackups.disabled=false;}
         });
