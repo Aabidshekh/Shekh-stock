@@ -589,3 +589,12 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Packaging uses the explicit Electron Builder file allowlist. The installer is a test build of the public application source; it must not contain customer databases, private signing keys, or production secrets. No production licence signing key has been generated or added to the repository.
 - This change does not alter repository visibility, production licence enforcement, commercial entitlement policy, database data, Dashboard design, or the `main` branch. It restores installer artifact delivery only; it does not create a signed production release.
 - CI #1703 / run `50465969906` has passed automated tests, signed fixture, encryption prototype, SQLite/WAL/backup tests, previous-version installer build, and current installer build. Upgrade/reinstall/uninstall and remaining Windows recovery/native/DPAPI gates were still running when this checkpoint was prepared. The new workflow commit will trigger a fresh run with installer upload enabled; do not mark delivery complete until that run finishes and its artifact is confirmed.
+
+
+## CI completion update — device revocation race and installer-delivery workflow (19 December 2026)
+
+- Windows CI #1703 / run `50465969906`, exact application commit `6bf2c7cc4ff178463e2d347cac3004a8ce85e4eb`: **SUCCESS**. The device revocation/authentication race fix passed the full Windows workflow, including automated tests, signed offline fixture, encrypted SQLite/WAL/backup, previous/current installer build, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage.
+- The current #1703 installer upload step was still guarded by the old Private-only condition, so that run did not produce a Windows installer artifact. It did produce the package-lock review artifact only.
+- Workflow delivery change commit: `bd84c9bad679487e1bb620dbf3a380dae7083f88`. The Private-only condition has been removed; future Windows runs upload `Shekh-Stock-Windows-Installer` with the existing 14-day retention, including on this Public repository. Public visibility means the artifact is publicly downloadable; no confidentiality is implied.
+- Fresh Windows CI #1704 / run `50466520566` is running against the workflow change and will verify the restored artifact upload. Do not mark delivery complete until #1704 succeeds and the installer artifact is present.
+- `desktop-foundation` includes the workflow change; `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
