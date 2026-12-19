@@ -332,6 +332,46 @@ test("corrupted recovery record fails closed without being overwritten", async (
   });
 });
 
+test("startup does not treat a malformed confirmed recovery record as a valid owner recovery backup", async () => {
+  await withTempDirectory(async userDataPath => {
+    const key = crypto.randomBytes(32);
+    const securityPath = path.join(userDataPath, "security");
+    const recoveryRecordPath = path.join(securityPath, "database-key-recovery.json");
+    const confirmationPath = path.join(securityPath, "recovery-code-confirmed.json");
+    await fs.mkdir(securityPath, { recursive:true });
+    const malformed = {
+      version:1,
+      algorithm:"aes-256-gcm",
+      salt:"bad",
+      nonce:"bad",
+      ciphertext:"bad",
+      tag:"bad"
+    };
+    await fs.writeFile(recoveryRecordPath, JSON.stringify(malformed));
+    await fs.writeFile(confirmationPath, JSON.stringify({version:1,confirmedAt:"2026-01-01T00:00:00.000Z"}));
+    const before = await fs.readFile(recoveryRecordPath);
+
+    await assert.rejects(
+      ensureRecoveryCode({key,recoveryRecordPath,confirmationPath,dialog:fakeDialog({responses:[1]})}),
+      /was cancelled/i
+    );
+    assert.deepEqual(await fs.readFile(recoveryRecordPath), before);
+
+    const dialog = fakeDialog({responses:[0]});
+    const result = await ensureRecoveryCode({key,recoveryRecordPath,confirmationPath,dialog});
+    assert.equal(result.shown,true);
+    const repaired = JSON.parse(await fs.readFile(recoveryRecordPath,"utf8"));
+    assert.equal(repaired.version,1);
+    assert.equal(repaired.algorithm,"aes-256-gcm");
+    assert.equal(Buffer.from(repaired.salt,"base64").length,16);
+    assert.equal(Buffer.from(repaired.nonce,"base64").length,12);
+    assert.equal(Buffer.from(repaired.ciphertext,"base64").length,32);
+    assert.equal(Buffer.from(repaired.tag,"base64").length,16);
+    assert.equal(dialog.messages.length,1);
+    key.fill(0);
+  });
+});
+
 test("missing DPAPI key is recovered from the separate owner recovery code and re-protected", async () => {
   await withTempDirectory(async userDataPath => {
     const encryptedPath = path.join(userDataPath, "shekh-stock.encrypted.sqlite");
