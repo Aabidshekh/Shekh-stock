@@ -52,6 +52,10 @@ function createSupplierLedgerService(db, auth) {
     const supplierId = input.supplierId || purchase.supplier_id || null;
     const supplier = supplierId ? db.prepare("SELECT id,name FROM suppliers WHERE id=? AND is_active=1").get(supplierId) : null;
     if (supplierId && !supplier) throw new Error("Select a valid active supplier.");
+    if (input.supplierId && !purchase.supplier_id &&
+        String(supplier?.name || "").trim().toLowerCase() !== String(purchase.supplier_name || "").trim().toLowerCase()) {
+      throw new Error("Purchase return supplier must match the supplier name on the original purchase.");
+    }
     const supplierName = supplier?.name || purchase.supplier_name || "";
     db.prepare(`INSERT INTO purchase_returns(id,return_number,purchase_id,supplier_id,supplier_name_snapshot,location_id,reason,reference,created_by,legacy_source_id,legacy_metadata_json)
       VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(returnId, returnNumber, purchase.id, supplierId, supplierName, purchase.location_id,
