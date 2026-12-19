@@ -2024,6 +2024,30 @@ test("damage loss preserves exact FIFO batch cost when batch unit costs differ",
 });
 
 
+
+test("damaged customer return rejects unsafe extended cost without changing stock or return records", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner-return-overflow",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=await loginStaff(auth,"owner-return-overflow","Correct-Horse-42!");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('case','Phone Case','accessory',500)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"case",quantity:2,unitCostMinor:100,unitSellingPriceMinor:500}]});
+  const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"case",quantity:2,unitPriceMinor:500}]});
+  const line=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(sale.saleId);
+  db.prepare("UPDATE sale_items SET unit_cost_minor=? WHERE id=?").run(Number.MAX_SAFE_INTEGER,line.id);
+  assert.throws(()=>commerce.createReturn(owner,{
+    saleId:sale.saleId,idempotencyKey:"return-damage-overflow",reason:"Overflow regression",
+    items:[{saleItemId:line.id,quantity:2,condition:"damaged"}]
+  }),/Customer return damage cost exceeds the supported money limit/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_returns").get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_return_items").get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM damage_records").get().n,0);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,0);
+  assert.equal(db.prepare("SELECT SUM(quantity_remaining) AS n FROM batches WHERE product_id='case' AND location_id='shop-a'").get().n,0);
+  db.close();
+});
+
 test("customer return rejects duplicate invoice lines before returning excess quantity", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner-duplicate-return",displayName:"Owner",password:"Correct-Horse-42!"});

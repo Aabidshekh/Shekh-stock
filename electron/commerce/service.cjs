@@ -371,8 +371,10 @@ function createCommerceService(db, auth) {
       if(damaged){
         const damageId=randomUUID(),damageNumber="DMG-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
         const damageReason="Customer return damaged: "+String(input.reason||"Item received damaged");
+        const damageTotalCost=entry.quantity*(sold.unit_cost_minor??0);
+        if(!Number.isSafeInteger(damageTotalCost))throw new Error("Customer return damage cost exceeds the supported money limit.");
         db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,total_cost_minor,reason,created_by,sale_return_id,sale_return_item_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
-          .run(damageId,damageNumber,sale.location_id,sold.product_id,sold.device_id,entry.quantity,sold.unit_cost_minor??0,entry.quantity*(sold.unit_cost_minor??0),damageReason,user.id,returnId,returnItemId);
+          .run(damageId,damageNumber,sale.location_id,sold.product_id,sold.device_id,entry.quantity,sold.unit_cost_minor??0,damageTotalCost,damageReason,user.id,returnId,returnItemId);
         damagedItemCount++;
       }else{
         const current=balance.get(sold.product_id,sale.location_id)?.quantity||0;
