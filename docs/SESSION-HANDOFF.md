@@ -2,7 +2,7 @@
 
 > Full ordered plan: `docs/MASTER-PROJECT-ROADMAP.md`. Current verified release status: `docs/CURRENT-AUDIT-REGISTER.md`.
 
-Last updated: 19 December 2026 — Owner deferred PC acceptance; software-only work continues; release decision checklist added
+Last updated: 20 December 2026 — current CI/test totals and audit checkpoints reconciled; Owner-deferred PC acceptance remains pending
 
 ## Mandatory continuation
 
@@ -24,14 +24,13 @@ Last updated: 19 December 2026 — Owner deferred PC acceptance; software-only w
 - Do not deliver installers repeatedly; only after a major milestone or when Owner asks to test.
 - Never call CI checks physical shop acceptance.
 
-## Latest release-gate checkpoint — CI #1761
+## Latest release-gate checkpoint — CI #1759 / #1761
 
-- Run ID `50522514859`, workflow guard commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552`: SUCCESS. All 19 primary steps completed.
-- Dependency advisory review, automated tests, licence fixture, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, Owner first-run recovery, Electron native SQLite and Windows DPAPI safeStorage passed.
-- Installer upload was correctly skipped because the repository is public. No installer was delivered.
-- The manual-dispatch branch guard is verified; job only runs on `desktop-foundation`.
-- Backup/restore source review reconfirmed coverage for safety backup, rollback, interrupted recovery, wrong-key/invalid backup, symlink/sidecar rejection and retention/durability behavior. No confirmed code defect found.
-- Physical W01–W12 cannot be performed remotely; wait for the Owner's Windows PC(s), second HDD, LAN, scanner and printer. Never mark CI as physical acceptance.
+- Application-code CI #1759 / run `50519725498`, SHA `fa767b82e9a91ff93fb6a894525d8d479142bc1f`: SUCCESS; 407/407 application tests, 1/1 signed-fixture round-trip, 29/29 isolated encryption tests, 0 known dependency vulnerabilities. Installer build, upgrade/reinstall/uninstall, Owner recovery, native SQLite and DPAPI steps passed.
+- Workflow CI #1761 / run `50522514859`, guard-only commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552`: SUCCESS; it re-ran the same application baseline and verified branch protection logic. Installer artifact upload was skipped because repository is public.
+- Latest source audits reviewed IPC storage scope, schema migrations v1–v36, automatic backup/restore and licensing activation-request boundary; no confirmed new defect found.
+- Owner-only activation-request export is already integrated in Settings/trusted IPC. Production activation import/status/startup verification and all commercial enforcement remain unimplemented pending production key custody and Owner policy.
+- Physical W01–W12 remain deferred by Owner; no CI result counts as physical acceptance.
 
 
 ## Owner instruction — physical testing deferred (19 December 2026)
@@ -40,7 +39,7 @@ Last updated: 19 December 2026 — Owner deferred PC acceptance; software-only w
 - Continue safe software-only tasks: focused code review, automated regression coverage, confirmed-defect fixes and release documentation.
 - `docs/OWNER-RELEASE-DECISIONS.md` now consolidates the Owner-only items: repository privacy, trusted Authenticode certificate, licence seat/rehost/subscription/entitlement policy and production signing-key custody.
 - Do not activate production licence enforcement or change repository settings without explicit Owner approval. No installer distribution while repository remains public.
-- Latest tested application baseline remains `fa767b82e9a91ff93fb6a894525d8d479142bc1f`; Windows workflow branch guard commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552` passed CI #1761 / run `50522514859`. Current branch HEAD before these documentation updates: `5343bfd6a6bbbd6133fa949a93a22b9450e5f096`.
+- Latest tested application baseline remains `fa767b82e9a91ff93fb6a894525d8d479142bc1f`; Windows workflow branch guard commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552` passed CI #1761 / run `50522514859`. Documentation/audit reconciliation commits are later than the app-code test SHA; current branch HEAD must be checked live.
 - `main` remains untouched. Keep Dashboard theme/layout unchanged.
 
 ## Current branch and verification
