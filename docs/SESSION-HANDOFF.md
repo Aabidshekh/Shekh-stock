@@ -669,3 +669,12 @@ Both previously-running Windows workflows are now fully completed successfully:
 
 - Added `docs/OWNER-BACKUP-RECOVERY.md`. It documents Owner-only automatic backup configuration to a second drive, manual verified backup, database restore and replacement-PC precautions.
 - Physical second-HDD tests remain pending. Next source work is LAN request lifecycle/body-limit review; do not make speculative changes without a confirmed defect and regression test.
+
+## 2026-12-19 checkpoint — LAN command body cap, CI #1711 and shop-isolation review
+
+- Added a regression test for an oversized chunked `/v1/command` body with no Content-Length. The HTTPS host returns 413 and does not call the command adapter.
+- Windows CI #1711 / run `50471008622`, source head `be1d06840e3ac68b7cdbf4be9264a47d148dd4a5`: **SUCCESS**. Automated tests, encrypted database/backup checks, Windows installer build, upgrade/reinstall/uninstall, Owner recovery, Electron native SQLite, DPAPI safeStorage and artifact upload all passed.
+- Latest installer artifact ID `17303266958`, size 132,631,357 bytes, expires 2 January 2027. ZIP SHA-256 `780fc707e1f99890130c45c5918480c14ecd6f53f45a938e3c221c55b92308f9`. Extracted `Shekh Stock Setup 1.0.0.exe` size 132,624,743 bytes; SHA-256 `935078b9e26f8ad522ecd789d2a9eb342ca4408b6c9ff10e7f0c8302f73a135c`; MZ/PE signatures verified. This remains an unsigned test build; artifact is public because repository visibility is Public.
+- Reviewed LAN allowlist, shop-client authorizer, commerce queries, sales/returns/damage, inventory overview, and transfer lifecycle. Staff inventory and sales/history/dashboard queries are scoped to the assigned shop; purchase-cost fields are withheld from staff; sale/return/damage writes enforce shop assignment; transfer requests to a shop require Owner approval, dispatch is limited to the sending shop/Owner, and receipt to the receiving shop/Owner. `locations:list` intentionally exposes active location names/types for transfer requests, not GSTINs or other-shop stock. No confirmed new defect found in this bounded source/test review.
+- Existing regression coverage includes shop isolation, staff reassignment/session revocation, cross-shop return denial, owner-only stock adjustment and replacement receipt, and transfer approval/dispatch/receipt gates. This is not a full penetration test. Physical two-PC W01–W12 and second-HDD recovery remain pending.
+- `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged; Dashboard design unchanged.
