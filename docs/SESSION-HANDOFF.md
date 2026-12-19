@@ -465,3 +465,13 @@ User asked to work across all remaining areas together and finish as much as pos
 - Poll CI #1686 / run 50461261452 for commit 4df54c13165989dfd2cc90a08542c47ee32cb59b. This is the latest exact run and includes the activation-request code and both regression-test additions.
 - Earlier CI #1685 / run 50461172140 targets commit 269f838d5261ba4a2eb09931fad548815728543b; dependency audit passed and automated tests were in progress at last poll.
 - Do not mark the batch DONE + CI until #1686 has passed all applicable Windows steps. If it fails, inspect the exact failed step/log and fix only a confirmed issue.
+
+
+## Owner policy decision — Lifetime + Subscription (19 December 2026)
+
+- Owner confirmed both Lifetime and Subscription will be offered at separate prices; customers choose their model.
+- Intended differentiation: Lifetime keeps the core perpetual stock workflow; Subscription may include premium modules/services, higher limits, advanced reports, ongoing updates and priority support. Exact features/prices are not yet approved.
+- Schema mapping is supported by the current verifier: Lifetime can use `expiresAtMs: null`; Subscription uses finite expiry; feature list is signed. This is not production enforcement or issuance.
+- Business data must remain accessible and exportable regardless of subscription expiry/cancellation; never lock backup, restore or export.
+- Still required: tier/feature matrix, pricing, seats, host-seat rule, rehost policy, subscription grace/renewal/clock rollback, exact feature IDs.
+- Immediate resume: poll CI #1686 / run 50461261452 (latest exact batch) to full Windows completion. Then design Owner-only request-file export and plan claim policy. Do not generate production key or enforce until remaining terms and key custody are approved.
