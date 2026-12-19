@@ -1,8 +1,8 @@
 # Shekh Stock — Current Release Audit Register
 
-Last reviewed: 19 December 2026 — supplier GST UI CI #1746/#1748 passed; LAN sale automated tests passed in #1751; #1752 running
+Last reviewed: 19 December 2026 — supplier GST UI passed #1746/#1748; LAN tests passed automated/encryption phases in #1751; supplier ledger status fix CI #1753–#1755 running
 Work branch: `desktop-foundation`  
-Latest broad baseline: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` — CI #1740 SUCCESS. Godown scope fix `12e9610448750067ee2330ceff64dc6971ec463b` passed CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951`. Supplier fix `7ad39a724b71093d3cab8f7a45e5abb518b7855b` passed Windows CI #1742 / run `50504392496`; regression test `bbb97aaee953c14995ee4209fac4bc03c86a5275` passed Windows CI #1743 / run `50504398079`. Paired LAN E2E commit `27e052ad031c39a01b86f3b2da68de6c7327819b` passed full Windows CI #1745 / run `50504832486` (SUCCESS). Supplier summary UI label fix `f4c8d741af6f2ea2cf3e5458638c12e0743618e6` and label regression test `04df931b4eb9fafb92daf3ba5f63a9e1469131fc` passed full Windows CI #1746 and #1748 (SUCCESS). Real LAN sale service integration `82e7a9ad08dcf4c6c85454b0b6f6ea6b9be157ac` and shop-spoof/price-override checks `6110c1d023a7d4c2e631c418a45e33a619f551bd` initially failed because the HTTPS layer deliberately returns a generic rejection rather than internal service errors. Assertion corrected in `d0d0ba3674cd1409ae8cfa2b324d128ae93e60e9`; CI #1751 / run `50518518732` passed automated tests and encryption checks; installer/upgrade steps are still running. Added a no-invoice-persisted assertion in `8c8dc7a975218e5e4efa334ef800883dff49c460`; CI #1752 is running. CI #1747 exposed a malformed regex in the first UI assertion; corrected and full CI #1748 passed.
+Latest broad baseline: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` — CI #1740 SUCCESS. Godown scope fix `12e9610448750067ee2330ceff64dc6971ec463b` passed CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951`. Supplier fix `7ad39a724b71093d3cab8f7a45e5abb518b7855b` passed Windows CI #1742 / run `50504392496`; regression test `bbb97aaee953c14995ee4209fac4bc03c86a5275` passed Windows CI #1743 / run `50504398079`. Paired LAN E2E commit `27e052ad031c39a01b86f3b2da68de6c7327819b` passed full Windows CI #1745 / run `50504832486` (SUCCESS). Supplier summary UI label fix `f4c8d741af6f2ea2cf3e5458638c12e0743618e6` and label regression test `04df931b4eb9fafb92daf3ba5f63a9e1469131fc` passed full Windows CI #1746 and #1748 (SUCCESS). Real LAN sale service integration `82e7a9ad08dcf4c6c85454b0b6f6ea6b9be157ac` and shop-spoof/price-override checks `6110c1d023a7d4c2e631c418a45e33a619f551bd` initially failed because the HTTPS layer deliberately returns a generic rejection rather than internal service errors. Assertion corrected in `d0d0ba3674cd1409ae8cfa2b324d128ae93e60e9`; CI #1751 / run `50518518732` passed automated tests and encryption checks; installer/upgrade steps are still running. Added a no-invoice-persisted assertion in `8c8dc7a975218e5e4efa334ef800883dff49c460`; CI #1752 is running. CI #1747 exposed a malformed regex in the first UI assertion; corrected and full CI #1748 passed. LAN assertion failures in #1749/#1750 were due to HTTPS intentionally hiding detailed service errors; generic safe-rejection assertions are corrected in #1751, whose automated tests and encryption checks passed while installer/upgrade continues. Supplier ledger received-status reconciliation fix and draft/cancelled tests are in #1753–#1755.
 `main`: `5cc743afb1964fdd3efe341bc2e280465e3f3816` — unchanged.
 
 ## Release scope and guardrails
@@ -45,12 +45,13 @@ Latest broad baseline: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` — CI #1740 S
 - Code commit: `12e9610448750067ee2330ceff64dc6971ec463b`.
 - Windows CI #1741 / run `50502792865` and browser smoke #404 / run `50502792951` are running. The change remains IMPLEMENTED / CI PENDING until both pass.
 
-## Supplier Ledger integrity — CODE + CI VERIFIED
+## Supplier Ledger integrity — LEGACY FIX CI VERIFIED; STATUS RECONCILIATION FIX IN CI
 
 - Legacy purchase rows with a NULL supplier ID cannot credit a different supplier than the original purchase-name snapshot.
 - Added regression coverage for the mismatch and valid legacy supplier match.
 - Code commit: `7ad39a724b71093d3cab8f7a45e5abb518b7855b`; Windows CI #1742 / run `50504392496`: SUCCESS.
 - Regression commit: `bbb97aaee953c14995ee4209fac4bc03c86a5275`; Windows CI #1743 / run `50504398079`: SUCCESS.
+- New audit found draft/cancelled purchases appeared in detailed ledger while account summary counted only received purchases. Ledger now filters to `p.status='received'`; regression checks draft/cancelled exclusion and reconciles ledger net to summary. Code `693e1c110f6cdc29b61c5c8619f71216612e6f08`; tests `1ea9bc01266a24d764a1fa77ee344a539a05df0b` and `5bc73a7a69bbfb42c00487fa247b1050748da0fa`; CI #1753–#1755 running.
 
 ## Paired LAN shop-scope regression — AUTOMATED TESTS PASSED / WINDOWS WORKFLOW IN PROGRESS
 
