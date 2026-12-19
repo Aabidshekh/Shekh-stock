@@ -2,7 +2,7 @@
 
 > Full ordered plan: `docs/MASTER-PROJECT-ROADMAP.md`. Current verified release status: `docs/CURRENT-AUDIT-REGISTER.md`.
 
-Last updated: 19 December 2026 — Godown Dashboard scope fix committed; CI pending
+Last updated: 19 December 2026 — Godown Dashboard CI verified; supplier legacy-return identity fix implemented; CI pending
 
 ## Mandatory continuation
 
@@ -26,8 +26,8 @@ Last updated: 19 December 2026 — Godown Dashboard scope fix committed; CI pend
 
 ## Current branch and verification
 
-- Current `desktop-foundation` HEAD: `12e9610448750067ee2330ceff64dc6971ec463b` (application-code commit; documentation checkpoint will follow).
-- Latest fully CI-verified application code: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` (CI #1740). New code commit `12e9610448750067ee2330ceff64dc6971ec463b` is pending CI #1741 and browser smoke #404.
+- Latest application-code fix: `7ad39a724b71093d3cab8f7a45e5abb518b7855b` (legacy purchase-return supplier identity validation). Regression-test commit: `bbb97aaee953c14995ee4209fac4bc03c86a5275`. Documentation checkpoints follow these commits.
+- Latest broad fully CI-verified baseline before the supplier fix: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` (CI #1740). Godown scope fix `12e9610448750067ee2330ceff64dc6971ec463b` passed Windows CI #1741 and Browser Smoke #404. Supplier identity fix/test commits `7ad39a724b71093d3cab8f7a45e5abb518b7855b` / `bbb97aaee953c14995ee4209fac4bc03c86a5275` are implemented but have no CI run returned yet; do not mark CI-verified.
 - Windows CI #1740 / run `50492998872`: SUCCESS, 22/22 workflow steps.
 - Application tests: 401/401 passed; encrypted migration prototype: 29/29 passed.
 - Schema v36 exact FIFO cost-layer migration and partial-return allocation regression are included.
@@ -43,14 +43,14 @@ Last updated: 19 December 2026 — Godown Dashboard scope fix committed; CI pend
 - Dashboard chart zero-baseline handling preserves negative gross-profit values.
 - Windows CI #1740 verified the combined code checkpoint.
 
-## Current code batch — verification pending
+## Godown Dashboard fix — verified
 
 - Fixed Godown Dashboard scope: selected Godown location ID is now used for sales, profit and inventory instead of aggregating all shops and godowns.
 - Added a regression in `tests/security-inventory.test.cjs`.
 - Code commit: `12e9610448750067ee2330ceff64dc6971ec463b`.
-- Windows CI #1741 / run `50502792865` and browser smoke #404 / run `50502792951` are running. Do not mark verified until both pass.
+- Windows CI #1741 / run `50502792865`: SUCCESS, all 22 workflow steps including automated tests, licence fixture, encrypted SQLite/WAL/backup, installer build/upgrade/reinstall/uninstall, Owner recovery, native SQLite and Windows DPAPI. Browser Smoke #404 / run `50502792951`: SUCCESS, all 15 workflow steps including every app page in Chromium.
 
-## Pending for current Windows release
+## Latest supplier-ledger batch — CI pending\n\n- Closed a legacy-data integrity gap: when an old purchase has no supplier ID, a purchase return cannot be attributed to a different active supplier merely by submitting that supplier ID. The selected supplier name must match the original purchase supplier snapshot.\n- Code commit: `7ad39a724b71093d3cab8f7a45e5abb518b7855b`; regression test commit: `bbb97aaee953c14995ee4209fac4bc03c86a5275`.\n- GitHub workflow lookup returned no CI run for the test commit. Implementation and regression are present on `desktop-foundation`, but automated/Windows CI is still pending.\n- Staff boundary review has not found a confirmed bypass in the inspected service/IPC/LAN allowlist paths; audit remains open until remaining command paths and tests are reconciled.\n\n## Pending for current Windows release
 
 - Remaining supplier ledger balance/tax/return reconciliation and staff read/write scope audit.
 - Owner physical acceptance W01–W12: Windows install/offline restart, recovery, second HDD backup/restore, replacement profile/PC, staff isolation, stock/accounting, GST, two-PC LAN, scanner/printer and retention/failure.
@@ -60,6 +60,6 @@ Last updated: 19 December 2026 — Godown Dashboard scope fix committed; CI pend
 
 ## Exact next task
 
-Verify CI #1741 and browser smoke #404 for commit `12e9610448750067ee2330ceff64dc6971ec463b`, then continue the remaining supplier ledger and staff read/write boundary review. Fix only confirmed defects with focused regression tests and full Windows CI. When that is clean, move to W01–W12 physical acceptance; do not mark those checks complete until Owner hardware tests are actually performed.
+Run/obtain Windows CI for supplier code/test checkpoint `7ad39a724b71093d3cab8f7a45e5abb518b7855b` + `bbb97aaee953c14995ee4209fac4bc03c86a5275`; then finish remaining supplier ledger and staff read/write boundary review. Fix only confirmed defects with focused regression tests and full Windows CI. When that is clean, move to W01–W12 physical acceptance; do not mark those checks complete until Owner hardware tests are actually performed.
 
 Never enable production licence enforcement without the Owner's policy choices and production key custody. Licence state must never block access to business data, inventory, invoices, backup, restore or export.
