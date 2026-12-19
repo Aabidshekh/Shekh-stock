@@ -340,3 +340,6 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - **Commits:** source `21c5e4daf77cfd1441526ade61637b3ffc2be1c0`; test `3292855dd4a163fa015532f4e6f1dde73955fa83`.
 - **Release gate:** no Windows workflow run is currently returned for the test commit. Previous run #1709 failed 388/389 at pending-request queue test and skipped installer/Windows smoke checks. Do not mark LAN or Backup/Restore complete until fresh CI passes.
 - **Next:** obtain fresh Windows workflow run; if push did not trigger, trigger the existing workflow on `desktop-foundation`. Inspect installer, upgrade/reinstall/uninstall, owner recovery, encrypted SQLite and DPAPI steps. Continue automatic backup status/configuration/error audit and owner hardware acceptance. Keep `main` and Dashboard untouched.
+
+
+- **Live CI status:** Windows workflow #1719 / run ID `50475801858` started for the new recovery-record validation regression. Dependency advisory step passed; automated test suite is in progress. Installer, upgrade/reinstall/uninstall and Windows recovery smoke checks have not yet run. Keep this milestone CI-pending.
