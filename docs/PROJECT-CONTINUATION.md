@@ -6,7 +6,7 @@ Last updated: 2026-12-19 (supplier GST UI passed #1746/#1748; LAN real-sale/no-w
 
 - Latest application/test commits: supplier ledger received-status filter `693e1c110f6cdc29b61c5c8619f71216612e6f08`; regression tests `1ea9bc01266a24d764a1fa77ee344a539a05df0b` / `5bc73a7a69bbfb42c00487fa247b1050748da0fa`; LAN no-write test `8c8dc7a...`.
 - Fixed Godown Dashboard location scope; selected Godown no longer queries all shop/godown locations. Regression added in `tests/security-inventory.test.cjs`.
-- Windows CI #1741/Browser Smoke #404, supplier legacy #1742/#1743, paired LAN #1745, supplier GST UI #1746/#1748 and LAN real-sale/no-write #1751 passed full CI. Additional no-write assertion #1752 is running. Supplier ledger status filter code `693e1c1...` is building in #1753; regression `1ea9bc0...` passed full CI #1754; additional cancelled-state test `5bc73a7...` is running in #1755.
+- Windows CI #1741/Browser Smoke #404, supplier legacy #1742/#1743, paired LAN #1745, supplier GST UI #1746/#1748 and LAN real-sale/no-write #1751 passed full CI. Additional no-write assertion #1752 passed full Windows CI. Supplier ledger status filter code `693e1c1...` is building in #1753; regression `1ea9bc0...` passed full CI #1754; additional cancelled-state test `5bc73a7...` is running in #1755.
 - Next: verify full Windows CI #1752–#1755, then complete supplier ledger reconciliation and IPC/staff read/write scope audit. Do not repeat completed module reviews.
 - Keep `main`, Dashboard design/theme, customer data and installer policy unchanged. Physical W01–W12 remain Owner acceptance tasks.
 
