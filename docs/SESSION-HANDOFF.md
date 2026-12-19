@@ -602,3 +602,12 @@ Both previously-running Windows workflows are now fully completed successfully:
 - Windows CI for the preceding pairing shop-state fix (#1702, run `50465383660`) was still running at this checkpoint. The new commit requires its own CI verification; no pass is claimed yet.
 - Installer build in run #1702 had completed, but the installer upload step is deliberately disabled for the public repository. No downloadable installer artifact is available from that run. Keep release binaries out of public artifacts; arrange a private delivery route before sharing an installer.
 - Physical W01–W12 two-PC LAN acceptance remains NOT RUN.
+
+## 2026-12-19 checkpoint — Windows CI #1702 completed
+
+- Windows workflow run #1702 (`50465383660`), for pairing shop-state race commit `80599925e35125bdf22089498af8e9de8de8b270`, completed successfully.
+- Passed: dependency advisory gate, automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup tests, previous-version installer build, Windows installer build, upgrade/reinstall/uninstall smoke, first-run/Owner recovery, Electron native SQLite, and Windows DPAPI safeStorage.
+- Installer upload was skipped by the workflow's explicit guard because repository visibility is Public. No installer binary artifact exists from this run; only the package-lock review artifact was uploaded. Do not claim an installer download is available.
+- Newer run #1703 is validating device revocation/authentication race commit `6bf2c7cc4ff178463e2d347cac3004a8ce85e4eb`; automated tests were still running at this checkpoint.
+- Repository metadata currently reports `visibility=public`; this session did not change repository visibility. GitHub metadata alone does not establish who selected Public when the repository was created.
+- Safe installer delivery remains open. Do not upload a Windows installer to a public artifact/release location without an explicit security decision. Owner can build locally from source if needed; no claim of binary delivery is made.
