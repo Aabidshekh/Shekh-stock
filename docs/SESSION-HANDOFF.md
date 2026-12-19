@@ -77,5 +77,5 @@ Never enable production licence enforcement without the Owner's policy choices a
 
 - Updated .github/workflows/windows-build.yml so the installer artifact uploads only when github.event.repository.private == true.
 - Public-repository Windows builds continue building and smoke-testing the installer, but skip publishing the installer artifact.
-- Commit: 9d4fe5d4e60369829cfebd4d6cb02f6b96f90bfe. Windows CI #1760 / run 50521565075 is in progress; do not mark verified until it passes.
+- Commit: `9d4fe5d4e60369829cfebd4d6cb02f6b96f90bfe`. Windows CI #1760 / run `50521565075` completed SUCCESS; installer upload was skipped because the repository is public. The later workflow branch guard was separately verified by CI #1761 / run `50522514859`.
 - This prevents future public artifact uploads only. Existing public artifacts remain and must not be deleted without Owner approval.
