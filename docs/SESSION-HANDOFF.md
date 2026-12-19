@@ -485,4 +485,11 @@ User asked to work across all remaining areas together and finish as much as pos
 - Important integration gap: `licence-activation-store.cjs` currently remains isolated from `main.cjs` and preload. The verifier requires an Ed25519 public key, but no approved production public-key configuration/custody is currently wired into the desktop startup. Do not substitute a test fixture key or invent a production key.
 - Decision: do not add activation export IPC or UI until the identity/request service can be initialized with an explicitly approved production verification-key configuration. Next safe implementation slice is to separate host-identity/request-file generation from activation-envelope verification, then test its Owner-only main-process wrapper and prove no request payload can cross the LAN allowlist.
 - No source code, database, UI, Dashboard, or `main` branch was changed during this audit checkpoint.
+## CI completion update — 19 December 2026
 
+Both previously-running Windows workflows are now fully completed successfully:
+- CI #1685, run `50461172140`, tested commit `269f838d5261ba4a2eb09931fad548815728543b`: success.
+- CI #1686, run `50461261452`, tested commit `4df54c13165989dfd2cc90a08542c47ee32cb59b`: success; includes the activation-request and LAN-denial regression tests.
+- In both runs: automated tests, signed offline fixture, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite, and Windows DPAPI safeStorage all passed.
+- Installer upload was skipped by the workflow's public-repository safeguard. The installer was built and smoke-tested in CI, but no public installer release/artifact was published.
+- After the documentation checkpoint commits, current `desktop-foundation` HEAD is `83a989ada36ed951670b9b35786a9ca3486055cb`; `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816` and unchanged.
