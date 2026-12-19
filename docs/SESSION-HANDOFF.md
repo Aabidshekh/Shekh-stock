@@ -2,7 +2,7 @@
 
 > Full ordered plan: `docs/MASTER-PROJECT-ROADMAP.md`. Current verified release status: `docs/CURRENT-AUDIT-REGISTER.md`.
 
-Last updated: 19 December 2026 — full paired-LAN Windows CI #1745 passed; follow-up supplier UI and real LAN sale regression CI pending
+Last updated: 19 December 2026 — CI #1745 passed; follow-up UI/LAN assertion fixes in CI #1748/#1751
 
 ## Mandatory continuation
 
