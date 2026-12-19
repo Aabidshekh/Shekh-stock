@@ -2,6 +2,8 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { verifyEncryptedDatabase } = require("./encrypted-sqlite.cjs");
 
+const MAX_RESTORE_JOURNAL_BYTES = 16 * 1024;
+
 async function exists(filePath, fileSystem = fs) {
   try {
     const info = await fileSystem.lstat(filePath);
@@ -132,7 +134,31 @@ async function recoverInterruptedRestore({ activeDatabasePath, journalPath = pat
     if (journalInfo.isSymbolicLink() || !journalInfo.isFile()) {
       throw new Error("Restore journal is not a regular file.");
     }
-    record = JSON.parse(await fileSystem.readFile(journalPath, "utf8"));
+    if (journalInfo.size > MAX_RESTORE_JOURNAL_BYTES) {
+      throw new Error("Restore journal exceeds the safe size limit.");
+    }
+    const handle = await fileSystem.open(journalPath, "r");
+    try {
+      const openedInfo = await handle.stat();
+      if (!openedInfo.isFile() || openedInfo.size > MAX_RESTORE_JOURNAL_BYTES) {
+        throw new Error("Restore journal exceeds the safe size limit or is not a regular file.");
+      }
+      // Read at most one byte beyond the fixed limit. This also bounds memory
+      // if the file grows after lstat() while startup recovery is reading it.
+      const buffer = Buffer.alloc(MAX_RESTORE_JOURNAL_BYTES + 1);
+      let offset = 0;
+      while (offset < buffer.length) {
+        const result = await handle.read(buffer, offset, buffer.length - offset, offset);
+        if (!result.bytesRead) break;
+        offset += result.bytesRead;
+      }
+      if (offset > MAX_RESTORE_JOURNAL_BYTES) {
+        throw new Error("Restore journal exceeds the safe size limit.");
+      }
+      record = JSON.parse(buffer.subarray(0, offset).toString("utf8"));
+    } finally {
+      await handle.close();
+    }
   } catch (error) {
     if (error.code === "ENOENT") return { recovered:false };
     throw new Error("Interrupted restore journal is unreadable. Database files were left untouched: " + error.message);
@@ -275,5 +301,6 @@ module.exports = {
   recoverInterruptedRestore,
   validateRestoreJournal,
   syncDirectory,
-  renameAndSyncDirectory
+  renameAndSyncDirectory,
+  MAX_RESTORE_JOURNAL_BYTES
 };
