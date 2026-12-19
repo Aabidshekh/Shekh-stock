@@ -307,6 +307,10 @@ test("mobile stock out removes exact IMEIs from balances, batches and all availa
   assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(devices[0].batch_id).quantity_remaining,1);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_out_device_items WHERE device_id=?").get(devices[0].id).n,1);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_out_device_items").get().n,1);
+  assert.deepEqual(db.prepare("SELECT movement_type,quantity,from_location_id,to_location_id,reference_type FROM stock_movements WHERE reference_id=?").get(first.stockOutId), {
+    movement_type:"adjustment",quantity:1,from_location_id:"shop-a",to_location_id:null,reference_type:"stock_out"
+  });
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE action='stock_out_recorded' AND entity_id=?").get(first.stockOutId).n,1);
   const operational=commerce.getOperationalHistory(owner);
   assert.equal(operational.stockOuts.find(row=>row.id===first.stockOutId).imeis,devices[0].imei);
   assert.throws(()=>db.prepare("UPDATE stock_out_device_items SET imei_snapshot='000000000000000' WHERE device_id=?").run(devices[0].id),/immutable/);
@@ -1508,12 +1512,19 @@ test("a good returned mobile IMEI can be sold again from the same shop", async (
   assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(device.id).status,"returned");
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,1);
   assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(device.batch_id).quantity_remaining,1);
+  assert.deepEqual(db.prepare("SELECT movement_type,quantity,from_location_id,to_location_id,reference_type FROM stock_movements WHERE reference_id=?").get(returned.returnId), {
+    movement_type:"return",quantity:1,from_location_id:null,to_location_id:"shop-a",reference_type:"sale_return"
+  });
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE action='customer_return_received' AND entity_id=?").get(returned.returnId).n,1);
 
   const secondSale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"phone",deviceId:device.id,quantity:1,unitPriceMinor:115000}]});
   assert.ok(secondSale.saleId);
   assert.equal(db.prepare("SELECT status,location_id FROM devices WHERE id=?").get(device.id).status,"sold");
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
   assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(device.batch_id).quantity_remaining,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_type='sale' AND reference_id IN (?,?)").get(firstSale.saleId,secondSale.saleId).n,2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_type='sale_return' AND reference_id=?").get(returned.returnId).n,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE action='sale_completed' AND entity_type='sale' AND entity_id IN (?,?)").get(firstSale.saleId,secondSale.saleId).n,2);
   db.close();
 });
 
@@ -1534,10 +1545,13 @@ test("damaged mobile customer return retires the sold IMEI without restoring sto
   assert.equal(damagedDevice.location_id,null);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
   assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE product_id='phone'").get().quantity_remaining,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_type='sale_return' AND reference_id=?").get(returned.returnId).n,0,"damaged returns must not add usable stock");
   const damage=db.prepare("SELECT * FROM damage_records WHERE sale_return_id=?").get(returned.returnId);
   assert.equal(damage.device_id,device.id);
   const replacement=commerce.createReplacement(owner,{damageRecordId:damage.id,quantity:1,imei:"123456789012347",unitCostMinor:95000,unitSellingPriceMinor:120000,companyName:"Brand Warranty",idempotencyKey:"replacement-phone-return"});
   assert.ok(replacement.replacementId);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_type='replacement' AND reference_id=?").get(replacement.replacementId).n,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE action='replacement_received' AND entity_id=?").get(replacement.replacementId).n,1);
   assert.equal(db.prepare("SELECT status FROM devices WHERE imei='123456789012347'").get().status,"in_stock");
   assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(device.id).status,"damaged");
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,1);
