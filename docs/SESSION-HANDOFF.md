@@ -475,3 +475,14 @@ User asked to work across all remaining areas together and finish as much as pos
 - Business data must remain accessible and exportable regardless of subscription expiry/cancellation; never lock backup, restore or export.
 - Still required: tier/feature matrix, pricing, seats, host-seat rule, rehost policy, subscription grace/renewal/clock rollback, exact feature IDs.
 - Immediate resume: poll CI #1686 / run 50461261452 (latest exact batch) to full Windows completion. Then design Owner-only request-file export and plan claim policy. Do not generate production key or enforce until remaining terms and key custody are approved.
+
+## Checkpoint — 19 December 2026 (activation export integration audit)
+
+- Branch inspected: `desktop-foundation`; starting HEAD for this checkpoint: `15bbeb88caa05302466d21e5bf4ce63026a2443a`. `main` remains out of scope.
+- Re-polled Windows CI runs #1685 (`50461172140`) and #1686 (`50461261452`). #1685 has passed installer build, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite, and Windows DPAPI safeStorage; only final workflow upload/cleanup steps remained running at poll time. #1686 has passed installer build; upgrade/reinstall/uninstall was running, with later Windows checks pending. These runs are not yet marked fully complete.
+- Inspected `electron/main.cjs`, `electron/preload.cjs`, `electron/security/auth.cjs`, `electron/host/shop-client-authorizer.cjs`, `electron/security/licence-activation-store.cjs`, and `tests/ipc-surface.test.cjs`.
+- Confirmed existing controls: privileged IPC is wrapped by trusted-main-frame validation; `auth.requireOwner(token)` exists; shop-client requests are separately constrained by `LAN_CLIENT_COMMANDS`; activation request must remain host-local and must not be exposed to renderer or LAN.
+- Important integration gap: `licence-activation-store.cjs` currently remains isolated from `main.cjs` and preload. The verifier requires an Ed25519 public key, but no approved production public-key configuration/custody is currently wired into the desktop startup. Do not substitute a test fixture key or invent a production key.
+- Decision: do not add activation export IPC or UI until the identity/request service can be initialized with an explicitly approved production verification-key configuration. Next safe implementation slice is to separate host-identity/request-file generation from activation-envelope verification, then test its Owner-only main-process wrapper and prove no request payload can cross the LAN allowlist.
+- No source code, database, UI, Dashboard, or `main` branch was changed during this audit checkpoint.
+
