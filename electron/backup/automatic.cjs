@@ -96,8 +96,13 @@ async function quarantineLegacyPlaintextBackups(directoryPaths, {
   for (const directory of directories) {
     let directoryChanged = false;
     let entries;
-    try { entries = await fileSystem.readdir(directory, { withFileTypes:true }); }
-    catch (error) { if (error.code === "ENOENT") continue; throw error; }
+    try {
+      await requireRealBackupDirectory(directory, fileSystem);
+      entries = await fileSystem.readdir(directory, { withFileTypes:true });
+    } catch (error) {
+      if (error.code === "ENOENT") continue;
+      throw error;
+    }
     for (const entry of entries) {
       if (!entry.isFile() || !/\.(?:sqlite|db)$/i.test(entry.name) || entry.name.includes(".legacy-plaintext-")) continue;
       const sourcePath = path.join(directory, entry.name);
