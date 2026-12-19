@@ -120,7 +120,11 @@ function createActivationRequestExportService({
     if (!Number.isSafeInteger(timestamp) || timestamp < 0) {
       throw new Error("System clock is invalid. Activation request was not exported.");
     }
-    const stamp = new Date(timestamp).toISOString().replace(/[:.]/g, "-");
+    const date = new Date(timestamp);
+    if (!Number.isFinite(date.getTime())) {
+      throw new Error("System clock is outside the supported date range. Activation request was not exported.");
+    }
+    const stamp = date.toISOString().replace(/[:.]/g, "-");
     const result = await dialog.showSaveDialog({
       title: "Save Shekh Stock activation request",
       defaultPath: path.join(documentsPath, "Shekh-Stock-Activation-Request-" + stamp + ".json"),
