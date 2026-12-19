@@ -100,3 +100,11 @@ Never let licence expiry/mismatch block Owner access to business data, inventory
 3. If a physical test fails, preserve the database and backup, reproduce with disposable data, fix on `desktop-foundation`, add a regression test, and rerun full Windows CI before repeating the physical test.
 4. Commercial distribution remains blocked pending repository privacy decision, Authenticode certificate/signing, and Owner licence policy/key custody. Do not distribute an installer or change repository visibility without explicit approval.
 5. Keep Android, Repairing Workspace and iPhone in future scope; preserve `main`, the approved Dashboard design and all business data.
+
+## 20 December 2026 — source-audit batch: IPC storage boundary and schema migration chain
+
+- Rechecked the current `electron/main.cjs` synchronous renderer-storage handlers. All five channels explicitly validate the trusted main application frame; keys are restricted to the legacy allowlist, writes are capped at 25 MiB, and shop-client UI storage remains separate from the central encrypted database.
+- Rechecked `tests/ipc-surface.test.cjs`: the preload/main IPC surface is asserted one-to-one, all 85 invoke channels are required to use trusted handler registration, and the five synchronous storage channels are checked separately.
+- Rechecked `electron/database/database.cjs` and the migration directory: schema versions 1–36 are applied in individual database transactions; versions 2–36 have matching migration files, and opening a database newer than the application schema is rejected rather than downgraded.
+- No confirmed defect was found in this bounded source review. No application code or database schema was changed; no Dashboard changes and no `main` branch changes.
+- Latest full Windows CI recheck remains #1761 / run `50522514859`: 407/407 application tests, 1/1 signed fixture round-trip, 29/29 isolated encryption tests, 0 known dependency vulnerabilities; Windows installer/native SQLite/DPAPI/recovery steps succeeded. Installer upload was skipped because repository visibility is Public.
