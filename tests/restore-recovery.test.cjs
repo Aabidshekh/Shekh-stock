@@ -5,7 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 const { openEncryptedDatabase } = require("../electron/database/database.cjs");
-const { writeRestoreJournal, updateRestoreJournal, recoverInterruptedRestore, syncDirectory } = require("../electron/security/restore-recovery.cjs");
+const { writeRestoreJournal, updateRestoreJournal, recoverInterruptedRestore, syncDirectory, MAX_RESTORE_JOURNAL_BYTES } = require("../electron/security/restore-recovery.cjs");
 
 async function withTempDirectory(fn) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-stock-restore-recovery-"));
@@ -269,4 +269,22 @@ test("directory sync explicitly tolerates unsupported Windows directory handles 
     async open() { const error = new Error("disk I/O failure"); error.code = "EIO"; throw error; }
   };
   await assert.rejects(syncDirectory("/backups", failedFs), error => error.code === "EIO");
+});
+
+test("restore startup rejects an oversized recovery journal before parsing and leaves the database untouched", async () => {
+  await withTempDirectory(async directory => {
+    const key = crypto.randomBytes(32);
+    const activePath = path.join(directory, "shekh-stock.encrypted.sqlite");
+    const paths = journalPaths(directory, activePath);
+    createEncryptedDatabase(directory, activePath, key, "preserve-before-oversized-journal");
+    await fs.mkdir(path.dirname(paths.journalPath), { recursive:true });
+    await fs.writeFile(paths.journalPath, " ".repeat(MAX_RESTORE_JOURNAL_BYTES + 1), "utf8");
+
+    await assert.rejects(
+      recoverInterruptedRestore({ activeDatabasePath:activePath, journalPath:paths.journalPath, key }),
+      /restore journal exceeds the safe size limit/i
+    );
+    assert.equal(readValue(directory, activePath, key), "preserve-before-oversized-journal");
+    key.fill(0);
+  });
 });
