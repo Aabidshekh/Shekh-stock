@@ -6,6 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const {
   createLicenceActivationStore,
+  createLicenceActivationRequestStore,
   deriveHostBinding
 } = require("../electron/security/licence-activation-store.cjs");
 const {
@@ -138,6 +139,51 @@ test("offline activation requests keep a stable opaque host binding without expo
     assert.equal(typeof identity.encryptedSecret, "string");
   } finally {
     await f.cleanup();
+  }
+});
+
+test("request-only store works without any licence verifier or activation path", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-licence-request-only-"));
+  const safeStorage = fakeSafeStorage();
+  const store = createLicenceActivationRequestStore({
+    safeStorage,
+    identityFilePath: path.join(directory, "security", "installation-identity.json"),
+    now: () => NOW
+  });
+  try {
+    assert.deepEqual(Object.keys(store), ["createActivationRequest"]);
+    assert.equal(Object.hasOwn(store, "getStatus"), false);
+    assert.equal(Object.hasOwn(store, "importEnvelope"), false);
+    const request = await store.createActivationRequest();
+    assert.equal(request.productId, PRODUCT_ID);
+    assert.equal(request.licenceSchemaVersion, LICENCE_SCHEMA_VERSION);
+    assert.match(request.hostBinding, /^ss1:[a-f0-9]{64}$/);
+    const identity = JSON.parse(await fs.readFile(
+      path.join(directory, "security", "installation-identity.json"), "utf8"
+    ));
+    assert.equal(identity.version, 1);
+    assert.equal(typeof identity.encryptedSecret, "string");
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("request-only store refuses a corrupt pre-existing identity without replacing it", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shekh-licence-request-corrupt-"));
+  const identityFilePath = path.join(directory, "security", "installation-identity.json");
+  const safeStorage = fakeSafeStorage();
+  await fs.mkdir(path.dirname(identityFilePath), { recursive: true });
+  await fs.writeFile(identityFilePath, "{corrupt");
+  const store = createLicenceActivationRequestStore({
+    safeStorage,
+    identityFilePath,
+    now: () => NOW
+  });
+  try {
+    await assert.rejects(store.createActivationRequest(), /corrupt/);
+    assert.equal(await fs.readFile(identityFilePath, "utf8"), "{corrupt");
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
   }
 });
 
