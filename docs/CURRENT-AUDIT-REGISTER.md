@@ -304,3 +304,18 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 1. Verify the fresh Windows workflow for the corrected pending-request test (must include the current branch test content); inspect all steps through installer, upgrade/reinstall/uninstall, owner recovery, encrypted SQLite and DPAPI. Do not call it green based only on the test file.
 2. Finish Backup/Restore audit by reconciling the remaining automatic backup status/configure/error paths and startup recovery/key-loss coverage against tests; add a regression only for a confirmed gap.
 3. Run focused backup/restore tests and full Windows CI for any code change; then update this register, roadmap and continuation checkpoint with exact SHA and results.
+
+
+## Checkpoint update — 19 December 2026 (owner recovery-record validation)
+
+- Confirmed source defect in `electron/security/encrypted-startup.cjs`: `ensureRecoveryCode` treated any JSON recovery record with only `version=1` and `algorithm=aes-256-gcm` as valid once the owner-confirmation marker existed. A truncated/structurally malformed record with those two fields could therefore suppress the recovery-code prompt while DPAPI key storage still worked. This could leave the owner believing recovery was configured when the record could not be used after Windows-protected key loss.
+- Fixed by validating canonical base64 field lengths before accepting the confirmed record: salt 16 bytes, nonce 12 bytes, ciphertext 32 bytes, authentication tag 16 bytes. Invalid records now trigger the existing owner recovery-code confirmation flow; cancellation preserves the old file, confirmation atomically replaces it.
+- Added regression test `startup does not treat a malformed confirmed recovery record as a valid owner recovery backup`, covering cancel/preserve and confirm/repair behavior.
+- Commits on `desktop-foundation`: source fix `21c5e4daf77cfd1441526ade61637b3ffc2be1c0`; regression test `3292855dd4a163fa015532f4e6f1dde73955fa83`. Source blob `1ccf7ceef893012c31d8e19eabdaf7cd54931532`; test blob `57fb677d62f485feab485a025e76199f18477ce6`.
+- Verification status: commit and changed-file diff verified through GitHub. No workflow run is currently returned for the new test commit; the regression test and full Windows build are NOT yet CI-verified. Do not mark this item DONE — VERIFIED until Windows workflow passes.
+- Previous Windows CI #1709 / run ID `50469753094` remains failed (388/389 tests; pending-request queue failure); its downstream installer/smoke checks were skipped. The corrected temporary-file interception in the branch test source still needs a fresh workflow result.
+
+## Exact next action
+1. Obtain a fresh Windows workflow result for the current `desktop-foundation` code and inspect all jobs through installer, upgrade/reinstall/uninstall, first-run owner recovery, encrypted SQLite and DPAPI checks. If no workflow is triggered, safely trigger the existing `windows-build.yml` workflow on this branch.
+2. If the new recovery-record regression fails, fix the reproducible issue and rerun focused tests plus full Windows CI.
+3. Continue Backup/Restore automatic status/configure/error reporting and physical acceptance mapping; update all checkpoint documents with exact evidence.
