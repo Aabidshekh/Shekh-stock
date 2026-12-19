@@ -436,3 +436,12 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Added regression test commit 4df54c13165989dfd2cc90a08542c47ee32cb59b to keep licence status/request/import/reset/rehost commands out of the shop-client LAN allowlist.
 - This is a focused static review, not formal penetration testing or physical two-PC acceptance. Exact Windows CI for the latest request/test changes is pending.
 - Main and Dashboard unchanged; no production activation or enforcement.
+
+
+
+## CI checkpoint — activation request and LAN isolation tests (19 December 2026)
+
+- Activation request implementation: 5862173a0c736418fd7fae313d891631025eba61.
+- Request regression tests: 269f838d5261ba4a2eb09931fad548815728543b; CI #1685 / run 50461172140 was at automated tests after dependency audit passed.
+- LAN licensing-deny regression test: 4df54c13165989dfd2cc90a08542c47ee32cb59b; CI #1686 / run 50461261452 was at Node setup.
+- #1686 is the exact latest verification and includes the request code plus both test changes. Keep status IMPLEMENTED / CI PENDING until it completes.
