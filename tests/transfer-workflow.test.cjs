@@ -54,9 +54,17 @@ test("accessory transfer preserves FIFO batch cost and selling-price layers acro
   assert.equal(transfer.status, "approved");
   inventory.dispatchTransfer(owner, transfer.transferId);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='cable' AND location_id='shop-a'").get().quantity, 0);
+  assert.deepEqual(db.prepare("SELECT movement_type,quantity,from_location_id,to_location_id FROM stock_movements WHERE reference_type='transfer' AND reference_id=?").all(transfer.transferId), [
+    { movement_type: "transfer_dispatch", quantity: 4, from_location_id: "shop-a", to_location_id: null }
+  ]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE entity_type='product' AND action='transfer_dispatch' AND details_json LIKE ?").get("%"+transfer.transferId+"%").n, 1);
 
   inventory.receiveTransfer(owner, transfer.transferId, [{ itemId: item.id, quantity: 3 }]);
   assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(transfer.transferId).status, "partially_received");
+  assert.deepEqual(db.prepare("SELECT movement_type,quantity,from_location_id,to_location_id FROM stock_movements WHERE reference_type='transfer' AND reference_id=? ORDER BY rowid").all(transfer.transferId), [
+    { movement_type: "transfer_dispatch", quantity: 4, from_location_id: "shop-a", to_location_id: null },
+    { movement_type: "transfer_receive", quantity: 3, from_location_id: null, to_location_id: "shop-b" }
+  ]);
   let batches = db.prepare("SELECT quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor FROM batches WHERE reference_id=? ORDER BY unit_cost_minor,rowid").all(transfer.transferId);
   assert.deepEqual(batches, [
     { quantity_received: 2, quantity_remaining: 2, unit_cost_minor: 100, unit_selling_price_minor: 150 },
@@ -72,6 +80,12 @@ test("accessory transfer preserves FIFO batch cost and selling-price layers acro
     { quantity_received: 1, quantity_remaining: 1, unit_cost_minor: 200, unit_selling_price_minor: 250 },
     { quantity_received: 1, quantity_remaining: 1, unit_cost_minor: 200, unit_selling_price_minor: 250 }
   ]);
+  const movementTotals = db.prepare("SELECT movement_type,SUM(quantity) AS quantity FROM stock_movements WHERE reference_type='transfer' AND reference_id=? GROUP BY movement_type ORDER BY movement_type").all(transfer.transferId);
+  assert.deepEqual(movementTotals, [
+    { movement_type: "transfer_dispatch", quantity: 4 },
+    { movement_type: "transfer_receive", quantity: 4 }
+  ]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE entity_type='product' AND action='transfer_receive' AND details_json LIKE ?").get("%"+transfer.transferId+"%").n, 2);
   db.close();
 });
 
@@ -94,6 +108,8 @@ test("mobile transfer moves only the exact dispatched IMEIs and supports partial
   inventory.dispatchTransfer(owner, transfer.transferId);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity, 0);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices WHERE product_id='phone' AND status='transferred' AND location_id IS NULL").get().n, 2);
+  assert.equal(db.prepare("SELECT SUM(quantity) AS quantity FROM stock_movements WHERE reference_type='transfer' AND reference_id=? AND movement_type='transfer_dispatch'").get(transfer.transferId).quantity, 2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transfer_device_items WHERE status='dispatched' AND transfer_item_id=?").get(item.id).n, 2);
 
   inventory.receiveTransfer(owner, transfer.transferId, [{ itemId: item.id, quantity: 1, deviceIds: [devices[0].id] }]);
   assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(transfer.transferId).status, "partially_received");
@@ -106,6 +122,9 @@ test("mobile transfer moves only the exact dispatched IMEIs and supports partial
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-b'").get().quantity, 2);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM devices WHERE product_id='phone' AND location_id='shop-b' AND status='in_stock'").get().n, 2);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM batches WHERE reference_id=? AND quantity_remaining=1 AND unit_cost_minor=50000 AND unit_selling_price_minor=70000").get(transfer.transferId).n, 2);
+  assert.equal(db.prepare("SELECT SUM(quantity) AS quantity FROM stock_movements WHERE reference_type='transfer' AND reference_id=? AND movement_type='transfer_receive'").get(transfer.transferId).quantity, 2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transfer_device_items WHERE status='received' AND transfer_item_id=?").get(item.id).n, 2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE entity_type='product' AND action='transfer_receive' AND details_json LIKE ?").get("%"+transfer.transferId+"%").n, 2);
   db.close();
 });
 
