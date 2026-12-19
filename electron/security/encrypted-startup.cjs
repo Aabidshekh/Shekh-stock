@@ -104,10 +104,26 @@ async function inspectPlaintextDatabase(filePath, { fileSystem = fs } = {}) {
   }
 }
 
+function isStructurallyValidRecoveryRecord(record) {
+  if (!record || record.version !== 1 || record.algorithm !== "aes-256-gcm") return false;
+  const fields = [
+    ["salt",16],
+    ["nonce",12],
+    ["ciphertext",32],
+    ["tag",16]
+  ];
+  return fields.every(([name, expectedLength]) => {
+    const encoded = record[name];
+    if (typeof encoded !== "string" || !encoded) return false;
+    const decoded = Buffer.from(encoded, "base64");
+    return decoded.length === expectedLength && decoded.toString("base64") === encoded;
+  });
+}
+
 async function ensureRecoveryCode({ key, recoveryRecordPath, confirmationPath, dialog, fileSystem = fs, clock = () => new Date(), force = false }) {
   const confirmed = await fileExists(confirmationPath, fileSystem);
   const existingRecord = await readJson(recoveryRecordPath, fileSystem);
-  if (!force && confirmed && existingRecord?.version === 1 && existingRecord?.algorithm === "aes-256-gcm") {
+  if (!force && confirmed && isStructurallyValidRecoveryRecord(existingRecord)) {
     return { shown:false };
   }
 
