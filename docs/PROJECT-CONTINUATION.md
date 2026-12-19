@@ -469,3 +469,16 @@ After every meaningful milestone, update both files with the branch/commit, chan
 
 ### Exact next action
 Verify the fresh Windows CI run for the corrected pending-request test source; then finish the remaining Backup/Restore status/configuration/error and startup key-recovery source/test audit. Do not touch `main` or change Dashboard design.
+
+
+## Fresh-chat continuation — 19 December 2026 (recovery-record integrity fix)
+
+- Branch remains `desktop-foundation`; do not modify `main` or approved Dashboard design.
+- Found and fixed a concrete recovery-safety defect: confirmed owner recovery JSON was considered valid using only version/algorithm fields. A malformed/truncated record could silently suppress recovery-code setup. Startup now validates canonical base64 structure and exact decoded lengths (salt 16, nonce 12, ciphertext 32, tag 16) before trusting the confirmation marker.
+- Added regression coverage for malformed confirmed record: cancel keeps existing record unchanged; owner confirmation creates a valid replacement. Commits: source `21c5e4daf77cfd1441526ade61637b3ffc2be1c0`; test `3292855dd4a163fa015532f4e6f1dde73955fa83`.
+- GitHub commit/diff verified. No workflow run is currently returned for the new test commit; code and regression test remain CI-unverified. Do not claim tests passed.
+- Prior Windows CI #1709 / run ID `50469753094` failed 388/389 at pending-request queue failure; installer and downstream smoke checks were skipped. Branch test source contains the temp-file prefix interception correction, but it needs fresh CI proof.
+- Backup/Restore audit remains IN PROGRESS. Source reviewed for automatic backups, restore rollback/recovery, encrypted key storage, DPAPI recovery, backup IPC and regression tests. Existing test coverage found for integrity checks, pre-restore backup, rollback, symlink defenses, retention and interrupted restore. Remaining: fresh full Windows CI, automatic backup status/configure/error coverage, and owner physical W04–W06/W12 acceptance.
+
+### Exact next action
+Get a fresh Windows workflow run for current branch and inspect all release-gate steps. If the push did not trigger the workflow, trigger the existing Windows workflow on `desktop-foundation`. Fix only reproduced failures, then continue Backup/Restore audit and update this checkpoint, audit register and roadmap.
