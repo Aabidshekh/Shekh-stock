@@ -502,3 +502,13 @@ Both previously-running Windows workflows are now fully completed successfully:
 - Branch before documentation append: `desktop-foundation`; main branch is not modified.
 
 **Important boundaries remain:** no Electron integration/IPC/preload/UI yet; no production public key or private signing key; no activation enforcement or seat checks; no business DB changes; no licence commands on LAN. Next task after CI: design a main-process-only Owner request export helper that writes the allowlisted request JSON via Save dialog without returning hostBinding to renderer. Test Owner denial, trusted frame, shop-client denial, cancel path, bounded output, atomic write and no LAN exposure before UI work.
+## Latest work — Owner request export service (19 December 2026)
+
+- Request-store decoupling: `aa33e4fbe98c486b442d520be13e7e723141b206` (request-only store works without verifier/public key/activation path).
+- Request-store tests: `e7d7288c7ad26bdc19b4de5dd533cb391846437a`.
+- Export service: `6a3e56404f82b37ee48d73f7e0fbb07be0c3d425`; test: `3c71787ada1543b2a1cc9687dd6760d68996ae93`.
+- Date-range guard: `e84255dcfa3114d73a95fe380fcc81aa1458ee14`; boundary test: `3457159fb683e3b34bb4f4818951b06931fd9439`.
+- CI #1688 / run `50462298729` covers request-store factory/tests and was still in progress at checkpoint. CI #1692 / run `50462437609` targets the later export service and test files and was also in progress. Poll both; only #1692 can validate the export service.
+- Export service contract: owner authorization before Save dialog; cancellation before identity creation; strict request-field allowlist; bounded JSON; exclusive atomic creation; read-back; no overwrite; result contains only canceled/filePath, never request payload or hostBinding.
+- Not integrated into Electron main/preload/UI yet. Next step: register host-only trusted IPC, expose one narrow preload method, update exact IPC-surface count, explicitly deny the channel through LAN command policy, and add tests. Shop-client calls must fail locally and never be forwarded.
+- No main branch, Dashboard, business database, or production licence configuration changes.
