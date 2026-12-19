@@ -99,7 +99,7 @@ test("shop client pending-request queue recovers after a failed file write",asyn
   const fileSystem={
    async mkdir(...args){return fs.mkdir(...args);},
    async open(file,...args){
-    if(file===pendingPath&&failNextPendingWrite){failNextPendingWrite=false;throw new Error("simulated pending-file write failure");}
+    if(typeof file==="string"&&file.startsWith(pendingPath+".")&&failNextPendingWrite){failNextPendingWrite=false;throw new Error("simulated pending-file write failure");}
     return fs.open(file,...args);
    },
    async rename(...args){return fs.rename(...args);},
