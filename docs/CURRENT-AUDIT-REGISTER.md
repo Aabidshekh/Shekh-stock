@@ -137,3 +137,10 @@ Read the **Current module status** section first, then `docs/MASTER-PROJECT-ROAD
 - Extended good-return/resale tests to assert the return movement and both sale movements/audit entries while preserving the same IMEI and original batch lifecycle.
 - Extended damaged mobile return/replacement tests to assert that a damaged return creates no usable-stock return movement, while the company replacement creates exactly one inbound movement and audit record.
 - Test-only commit: `246c49dc449de843d19aac3d784629e712b9d2dc`. Latest code/test blob was written to `desktop-foundation`; no CI run/status is available for this commit yet. These assertions remain NOT VERIFIED until full Windows CI passes.
+
+
+## Mobile supplier-return movement reconciliation — 19 December 2026
+
+- Extended the mobile supplier-return lifecycle test: purchase → sale → good customer return → supplier return of the same original IMEI. It now checks sale, customer-return and purchase-return movement references, final original-batch/location quantities, and both customer-return and supplier-return audit records.
+- Test-only commit: `0440f29b276b85f34a89cfea877348b3bbcca453`.
+- Windows CI #1737 / run `50491188622` was observed in progress for this commit. Do not mark this regression verified until all 22 workflow steps and automated tests complete successfully.
