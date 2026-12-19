@@ -640,3 +640,11 @@ Both previously-running Windows workflows are now fully completed successfully:
 - Earlier implementation-only CI #1705 / run `50466815886` was triggered before the test-source correction; do not treat it as the authoritative final test result. CI #1704 / run `50466520566` is separately verifying public installer artifact delivery.
 - This is a focused concurrency fix, not proof of full LAN penetration testing. Physical two-PC acceptance W01–W12 remains NOT RUN.
 - Current `desktop-foundation` includes this code/test fix. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816` and has not been changed.
+
+
+## Resume checkpoint — LAN TLS initialization race (19 December 2026)
+
+- Fixed a race in concurrent Owner LAN-start requests: the TLS identity store now shares one in-flight `getOrCreate()` operation, preventing simultaneous certificate generation and persisted-pin mismatch.
+- Added a regression test verifying concurrent callers receive the same fingerprint and that the persisted certificate matches.
+- Implementation: `2ad1dc706d7976b464eecf1c00206135ee93d651`; test: `3caee703223e7344a266bfaeb396eec9a539959a`. CI is pending.
+- Installer artifact from CI #1706 is verified separately. Physical W01–W12 remain NOT RUN; no full penetration test claim. `main` remains unchanged.
