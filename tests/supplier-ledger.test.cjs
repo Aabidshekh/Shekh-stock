@@ -500,3 +500,11 @@ test("legacy purchase return cannot be reassigned to a different supplier", asyn
   assert.equal(summaryB.returns_minor,0);
   db.close();
 });
+
+
+test("SQLite supplier account summary labels invoice totals as GST-inclusive", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  assert.match(html, /Purchase balances include GST, matching the supplier invoice total/);
+  assert.match(html, /Purchases \(Incl\\. GST\)/);
+  assert.doesNotMatch(html, /Purchases \(Excl\\. GST\)/);
+});
