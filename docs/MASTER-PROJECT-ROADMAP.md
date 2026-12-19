@@ -623,3 +623,19 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - LAN TLS initialization concurrency fix and regression test passed Windows CI #1707 (`50467632884`) and #1708 (`50467636158`). Both full Windows workflows succeeded, including automated tests, encrypted SQLite/WAL/backup, installer build, upgrade/reinstall/uninstall, Owner recovery, Electron native SQLite and Windows DPAPI.
 - Latest installer artifact: `Shekh-Stock-Windows-Installer` ID `17301668879`, 132,631,388 bytes; expires 2 January 2027. ZIP SHA-256 `11ebee32f99fde8bb14beac4b102aea13130086862c741844dfb495e8ef978ed`; extracted EXE SHA-256 `3cc6050d520d6468bdbec58c4668b1de446bb53c92a9219df34976f8fcb078a8`.
 - Artifact is public due repository visibility. This is a test installer, not a production-signed release. Physical W01–W12 remain NOT RUN.
+
+## 2026-12-19 checkpoint — CI #1710 full Windows verification and installer
+
+- Corrected the pending-request write-failure regression fixture: the atomic writer uses a randomized sibling temporary filename, so the injected failure now targets the temporary path rather than the final destination. No production code change was needed for that test-fixture correction.
+- Windows CI #1710 / run `50470137168`, code/test head `cc6d4195cc69c9d3d985816f8f4d8f44c8ca842a`: **SUCCESS**. Automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup tests, previous/current installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite, Windows DPAPI safeStorage, lockfile review upload and installer upload all passed.
+- Installer artifact `Shekh-Stock-Windows-Installer`, ID `17303255680`, size 132,631,411 bytes, expires 2 January 2027. Downloaded ZIP SHA-256: `0438b464ee08fa78ee16d0932a9ee44be9989663c54868f31af0b48afe348b5f`. Extracted `Shekh Stock Setup 1.0.0.exe`: 132,624,745 bytes; SHA-256 `4cdada0340a7ca0aa28458e25494bfbc5d821a86390d8e3b3465fe4fcbeecd42`; MZ/PE signatures verified.
+- This is an unsigned test installer, not a production release. Repository is Public, so the artifact is publicly downloadable. No customer data or production signing key is included.
+- Focused source review of automatic backup, restore, pending shop-client request persistence, TLS identity and pinned client transport found no confirmed new defect in this pass. Existing safeguards include verified encrypted snapshots, safe directory checks, symlink refusal, failed-write cleanup, restore rollback and host-fingerprint verification before sending device credentials. This is not a full penetration test or physical drive-failure acceptance.
+- Physical second-HDD backup/restore and two-PC LAN acceptance W01–W12 remain **PHYSICAL TEST PENDING**. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
+
+## Current resume point — supersedes earlier Next task entries
+
+1. Continue bounded LAN request lifecycle/body-limit and shop-client persistence review; change code only for a confirmed defect and add a regression test.
+2. Review backup destination behavior with removable/secondary drives and write owner-facing setup/recovery instructions. Physical second-HDD tests require the user's actual Windows PC and drive.
+3. Keep commercial licensing enforcement blocked on the Owner's policy decisions and trusted production public-key custody.
+4. Keep Dashboard, `main`, and the agreed Windows desktop direction unchanged. Record every new CI run and artifact before claiming verification.
