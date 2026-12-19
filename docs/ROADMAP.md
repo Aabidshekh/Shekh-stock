@@ -343,3 +343,11 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 
 
 - **Live CI status:** Windows workflow #1719 / run ID `50475801858` started for the new recovery-record validation regression. Dependency advisory step passed; automated test suite is in progress. Installer, upgrade/reinstall/uninstall and Windows recovery smoke checks have not yet run. Keep this milestone CI-pending.
+
+
+### Backup & Restore — automatic error-state hardening (19 December 2026)
+
+- [x] Windows CI #1719 passed all 19 steps on recovery-record integrity regression commit 3292855dd4a163fa015532f4e6f1dde73955fa83.
+- [x] Fix automatic backup preflight failures not being reflected in status (40a055a472280901ff97878d88bd4875ed9243f7).
+- [ ] Verify regression test and fix through Windows CI #1721 / run 50477471616 (in progress at checkpoint).
+- [ ] Complete owner UI/IPC backup error mapping audit and physical W04–W06/W12 acceptance.
