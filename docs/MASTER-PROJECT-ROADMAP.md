@@ -174,25 +174,27 @@ A module is fully complete for release only when implementation, automated regre
 - [ ] Implement supported companion features and secure sync.
 - [ ] Device testing and release acceptance.
 
-## Current verified checkpoints
+## Current verified checkpoints — 19 December 2026
 
-- Latest successful Windows workflow: CI #1672 / run `50378544713`, retry job `155431525196`, workflow commit `b9e2e8f5f58abe5ac1cd1d36a8206278f13d62d9`. All 22 job steps completed; all applicable steps passed, including automated tests, signed licence fixture round-trip, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite, Windows DPAPI safeStorage and lockfile review artifact upload. Installer upload was correctly skipped because repository visibility is public.
-- The standalone verifier and signed fixture are **DONE + CI**. Production activation, licence persistence/UI, host binding/rehost, feature entitlement and commercial seat enforcement are **NOT IMPLEMENTED**. Integration review confirms no licence references in Electron main/preload or the LAN pairing endpoint.
-- `main` last recorded SHA: `5cc743afb1964fdd3efe341bc2e280465e3f3816`; do not change it.
-- Physical acceptance W01–W12: all NOT TESTED.
-- Installer signing: NOT CONFIGURED / unsigned.
-- Commercial activation and enforcement: NOT IMPLEMENTED; verifier prototype only.
-- Repository visibility: PUBLIC (commercial release blocker).
-- Old public-repository installer artifact ID `17258302471` from run `50366801692`: owner manual deletion required; expiry 1 Jan 2027.
+- Latest application-code commit: `138ef353c91a4c15573b3674327c24b4d6b42500`; Windows CI #1731 / run `50487329573` completed SUCCESS. The verified application suite reports 400 passed, 0 failed; all 22 Windows workflow steps passed, including encrypted SQLite/WAL/wrong-key/backup, installer build, upgrade/reinstall/uninstall, first-run Owner recovery, native SQLite and Windows DPAPI checks.
+- Latest branch HEAD: `53abf2a66c1f2b4735f19ff8104276b549780a15` (documentation-only checkpoint after the tested code commit). Working branch: `desktop-foundation`.
+- `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; it has not been changed.
+- The good-returned-mobile resale correction is included in the verified code commit: purchase → sale → good return → resale using the same IMEI now transitions `returned` → `sold` and decrements batch/location quantities.
+- Backup/restore software-side review is DONE + CI; physical second-HDD, restore drill, replacement-PC and retention/failure acceptance remain owner hardware tests.
+- Owner-only offline activation-request export is implemented. Production licence import/status/enforcement, seat limits and entitlement gating remain blocked on the final Owner policy choices and production signing-key custody. Do not substitute test keys.
+- Repository visibility is currently PUBLIC. Do not change visibility, branch protections, or delete public artifacts without explicit Owner authorization.
+- Installer is an unsigned test build; production Authenticode signing requires a legitimate certificate and secure CI configuration.
+- Physical W01–W12 shop acceptance remains NOT RUN. Automated CI does not replace actual Windows PCs, second HDD, LAN, barcode scanner/printer or accountant approval.
+- Android, Repairing Workspace, iPhone and multi-business profiles remain FUTURE phases, not blockers for completing the current Windows desktop foundation.
 
 ## Next task — exact resume point
 
-1. Poll CI #1683 / run `50384424883` on exact clean test commit `21259a79667cd68d916a191ef0812d0aaf8673a1`; require the activation-store test suite and every applicable Windows gate to pass. Intermediate failed runs #1676–#1682 are superseded; their test fixture errors were corrected in the latest test commit.
-2. If #1683 passes, mark the isolated host-local storage module DONE + CI. If it fails, inspect exact failing test/log, fix only the confirmed defect, add regression coverage and rerun.
-3. Do not yet wire activation into Electron main/preload or expose UI import until a trusted production public key and Owner commercial policy are approved. No production private key may enter GitHub, CI, app files or this repository.
-4. After Owner policy approval, implement host-only Owner IPC/UI and an offline activation-request/export flow. Never expose licence data or import commands through shop-client/LAN APIs.
-5. Preserve Owner access to business data, backup, restore and export in every licence state. Seat/feature enforcement remains disabled until policy is approved.
-6. Physical W01–W12, installer signing, private repository, old artifact cleanup and release prerequisites remain pending. Keep `main` and the approved Dashboard unchanged.
+1. Continue only non-audit development that can be completed safely without Owner-only decisions or physical hardware. Do not reopen already completed audits unless a new CI failure or concrete regression requires it.
+2. Current non-audit release blockers are external/Owner-dependent: production licence policy (client-seat count and host-seat rule; replacement-PC allowance; subscription offline grace/renewal/clock rollback; exact feature matrix/IDs), production Ed25519 key custody, Windows code-signing certificate, repository privacy decision, and real shop hardware for W01–W12.
+3. Do not enable licence enforcement, seat enforcement, expiry lockout or feature gating until those policy choices and production key custody are approved. Preserve Owner access to inventory, invoices, backup, restore and export in every licence state.
+4. Do not change repository visibility or remove old artifacts without explicit approval. Do not merge or modify `main`; keep the approved Dashboard design unchanged.
+5. When physical acceptance is possible, execute W01–W12 using disposable test data and record evidence. Then perform the combined full audit, fix findings, and rerun affected CI/physical checks.
+6. Update this roadmap and SESSION-HANDOFF after each meaningful implementation checkpoint. Report Complete / Current / Pending / Next briefly.
 
 ## New-chat starter message
 

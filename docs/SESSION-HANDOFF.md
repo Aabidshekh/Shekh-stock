@@ -50,12 +50,14 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 
 ## Next exact task
 
-1. Poll CI #1683 / run `50384424883` on exact clean test commit `21259a79667cd68d916a191ef0812d0aaf8673a1`; require the focused activation-store tests and all applicable Windows gates to pass.
-2. If it passes, mark the isolated host-local storage module DONE + CI. If it fails, inspect exact log, fix the confirmed issue and add a regression test.
-3. Before wiring main/preload/UI, obtain Owner commercial policy and create the trusted production public key from an offline, owner-controlled signing-key ceremony. Never commit or upload the private key.
-4. Then add host-only Owner IPC/UI and offline activation-request/export flow. Do not expose licence status/import to staff or LAN clients.
-5. Keep seat/feature enforcement disabled until Owner policy is approved; Owner data backup, restore and export must always work.
-6. Keep `main` and approved Dashboard unchanged; physical W01–W12 and release blockers remain pending.
+- The latest verified application code is `138ef353c91a4c15573b3674327c24b4d6b42500`; Windows CI #1731 / run `50487329573` passed all 22 workflow steps and 400 automated tests.
+- Branch HEAD is `53abf2a66c1f2b4735f19ff8104276b549780a15` on `desktop-foundation`; the latest commit after the tested code is documentation-only. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
+- Continue non-audit development only where it does not require unresolved Owner policy, production key custody, code-signing certificate, or physical hardware. Do not make speculative licence enforcement changes.
+- Owner-only offline activation-request export is implemented. Production activation/import/status, client-seat enforcement and entitlement enforcement remain blocked pending: exact client seats/host-seat rule, replacement-PC allowance, subscription offline grace/renewal/clock rollback, exact feature matrix/IDs, and offline production Ed25519 key custody.
+- Other external release dependencies: legitimate Authenticode certificate and secure CI signing setup; Owner decision on repository privacy and any public artifact cleanup; actual Windows PCs, second HDD, LAN, scanner/printer and accountant approval for W01–W12.
+- Android, Repairing Workspace, iPhone and multi-business profiles remain future phases.
+- Once owner/hardware dependencies are available: complete W01–W12, then run the combined full audit, fix every confirmed finding, and rerun affected tests/CI.
+- Keep `main`, approved Dashboard design and business data untouched. No installer delivery unless a major milestone is complete or the Owner asks to test.
 
 ## Remaining release blockers (not current coding tasks)
 
