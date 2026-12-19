@@ -23,6 +23,13 @@ This automated baseline does not replace the real-PC checks below.
 - GitHub Actions use Node 24-compatible v7 action majors. The app/test/build runtime remains Node 22. Browser run #392 logs contain no Node 20 action-runtime or Node deprecation warnings.
 - Installer signing remains blocked until a trusted certificate is supplied; see `docs/RELEASE-SIGNING.md`.
 
+## Latest Windows CI verification — 19 December 2026 (release workflow guard)
+
+- Windows CI #1761 / run `50522514859` completed SUCCESS on the `desktop-foundation` workflow-guard commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552`.
+- Previous/current installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, encrypted SQLite native module and Windows DPAPI safeStorage all passed; dependency review and automated tests passed.
+- The manual-dispatch branch guard was exercised by the successful run. Installer upload was correctly skipped because the repository remains public; no installer was distributed.
+- This is automated CI evidence only. W01–W12 still require physical Owner acceptance on the intended Windows PC(s).
+
 ## Acceptance checklist
 
 | ID | Test | Procedure | Pass condition |
