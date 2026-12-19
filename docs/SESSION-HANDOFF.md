@@ -2,7 +2,7 @@
 
 > Full ordered plan: `docs/MASTER-PROJECT-ROADMAP.md`. Current verified release status: `docs/CURRENT-AUDIT-REGISTER.md`.
 
-Last updated: 19 December 2026 — Godown Dashboard CI verified; supplier legacy-return identity fix implemented; CI pending
+Last updated: 19 December 2026 — LAN paired-shop scope regression added; supplier fix implemented; CI pending
 
 ## Mandatory continuation
 
@@ -26,8 +26,8 @@ Last updated: 19 December 2026 — Godown Dashboard CI verified; supplier legacy
 
 ## Current branch and verification
 
-- Latest application-code fix: `7ad39a724b71093d3cab8f7a45e5abb518b7855b` (legacy purchase-return supplier identity validation). Regression-test commit: `bbb97aaee953c14995ee4209fac4bc03c86a5275`. Documentation checkpoints follow these commits.
-- Latest broad fully CI-verified baseline before the supplier fix: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` (CI #1740). Godown scope fix `12e9610448750067ee2330ceff64dc6971ec463b` passed Windows CI #1741 and Browser Smoke #404. Supplier identity fix/test commits `7ad39a724b71093d3cab8f7a45e5abb518b7855b` / `bbb97aaee953c14995ee4209fac4bc03c86a5275` are implemented but have no CI run returned yet; do not mark CI-verified.
+- Latest code/test commits: supplier validation `7ad39a724b71093d3cab8f7a45e5abb518b7855b`; supplier regression `bbb97aaee953c14995ee4209fac4bc03c86a5275`; paired LAN shop-scope E2E regression `196c818650b7980846166cb209aa51694fe3e12c`.
+- Latest broad fully CI-verified baseline before the supplier fix: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` (CI #1740). Godown scope fix `12e9610448750067ee2330ceff64dc6971ec463b` passed Windows CI #1741 and Browser Smoke #404. Supplier identity fix/test and LAN paired-shop E2E regression commits `7ad39a724b71093d3cab8f7a45e5abb518b7855b` / `bbb97aaee953c14995ee4209fac4bc03c86a5275` / `196c818650b7980846166cb209aa51694fe3e12c` are implemented but no CI run has been returned for these commits; do not mark CI-verified.
 - Windows CI #1740 / run `50492998872`: SUCCESS, 22/22 workflow steps.
 - Application tests: 401/401 passed; encrypted migration prototype: 29/29 passed.
 - Schema v36 exact FIFO cost-layer migration and partial-return allocation regression are included.
@@ -50,7 +50,7 @@ Last updated: 19 December 2026 — Godown Dashboard CI verified; supplier legacy
 - Code commit: `12e9610448750067ee2330ceff64dc6971ec463b`.
 - Windows CI #1741 / run `50502792865`: SUCCESS, all 22 workflow steps including automated tests, licence fixture, encrypted SQLite/WAL/backup, installer build/upgrade/reinstall/uninstall, Owner recovery, native SQLite and Windows DPAPI. Browser Smoke #404 / run `50502792951`: SUCCESS, all 15 workflow steps including every app page in Chromium.
 
-## Latest supplier-ledger batch — CI pending\n\n- Closed a legacy-data integrity gap: when an old purchase has no supplier ID, a purchase return cannot be attributed to a different active supplier merely by submitting that supplier ID. The selected supplier name must match the original purchase supplier snapshot.\n- Code commit: `7ad39a724b71093d3cab8f7a45e5abb518b7855b`; regression test commit: `bbb97aaee953c14995ee4209fac4bc03c86a5275`.\n- GitHub workflow lookup returned no CI run for the test commit. Implementation and regression are present on `desktop-foundation`, but automated/Windows CI is still pending.\n- Staff boundary review has not found a confirmed bypass in the inspected service/IPC/LAN allowlist paths; audit remains open until remaining command paths and tests are reconciled.\n\n## Pending for current Windows release
+## Latest supplier-ledger batch — CI pending\n\n- Closed a legacy-data integrity gap: when an old purchase has no supplier ID, a purchase return cannot be attributed to a different active supplier merely by submitting that supplier ID. The selected supplier name must match the original purchase supplier snapshot.\n- Code commit: `7ad39a724b71093d3cab8f7a45e5abb518b7855b`; regression test commit: `bbb97aaee953c14995ee4209fac4bc03c86a5275`.\n- GitHub workflow lookup returned no CI run for the test commit. Implementation and regression are present on `desktop-foundation`, but automated/Windows CI is still pending.\n- Staff boundary review has not found a confirmed bypass in the inspected service/IPC/LAN allowlist paths; audit remains open until remaining command paths and tests are reconciled.\n\n## Additional security regression — LAN paired-shop scope (CI pending)\n\n- Extended `tests/lan-client-end-to-end.test.cjs` to use the real commerce service for `inventory:overview`, `dashboard:summary`, and `sales:history`. It seeds two shops with different quantities, then attempts to spoof Shop B filters from a Shop A paired device. Assertions require only Shop A inventory, Shop A dashboard scope, no staff profit/cost fields, and no cross-shop sales.\n- Commit `196c818650b7980846166cb209aa51694fe3e12c`. GitHub workflow lookup returned no run for this commit; test is committed but not CI-verified.\n- Source review of `shop-client-authorizer`, LAN command allowlist, paired-device authentication/revocation and replay guard found no confirmed bypass in reviewed paths. LAN review remains open pending full IPC/physical network acceptance.\n\n## Pending for current Windows release
 
 - Remaining supplier ledger balance/tax/return reconciliation and staff read/write scope audit.
 - Owner physical acceptance W01–W12: Windows install/offline restart, recovery, second HDD backup/restore, replacement profile/PC, staff isolation, stock/accounting, GST, two-PC LAN, scanner/printer and retention/failure.
@@ -60,6 +60,6 @@ Last updated: 19 December 2026 — Godown Dashboard CI verified; supplier legacy
 
 ## Exact next task
 
-Run/obtain Windows CI for supplier code/test checkpoint `7ad39a724b71093d3cab8f7a45e5abb518b7855b` + `bbb97aaee953c14995ee4209fac4bc03c86a5275`; then finish remaining supplier ledger and staff read/write boundary review. Fix only confirmed defects with focused regression tests and full Windows CI. When that is clean, move to W01–W12 physical acceptance; do not mark those checks complete until Owner hardware tests are actually performed.
+Obtain Windows CI for supplier/LAN regression commits through `196c818650b7980846166cb209aa51694fe3e12c`; finish remaining supplier edge cases, IPC command registration/authorization review, and LAN physical acceptance. Fix only confirmed defects with focused regression tests and full Windows CI. When that is clean, move to W01–W12 physical acceptance; do not mark those checks complete until Owner hardware tests are actually performed.
 
 Never enable production licence enforcement without the Owner's policy choices and production key custody. Licence state must never block access to business data, inventory, invoices, backup, restore or export.
