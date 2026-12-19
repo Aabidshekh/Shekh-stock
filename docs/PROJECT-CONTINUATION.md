@@ -539,3 +539,25 @@ Get a fresh Windows workflow run for current branch and inspect all release-gate
 1. Start the **Permissions, Stock & Accounting** audit on `desktop-foundation`: review owner/staff roles, shop/location scope, normalized inventory transaction invariants, stock transfers/returns/damage/replacements, FIFO/batch costing and financial ledger reconciliation.
 2. For every confirmed defect, add a focused regression test, fix it, run focused tests plus full Windows CI/browser smoke, and update this handoff, `CURRENT-AUDIT-REGISTER.md` and `ROADMAP.md` after each module closure.
 3. Then audit LAN Security & Multi-PC. Keep `main` and the approved Dashboard/theme unchanged. No installer unless the user asks or a major module is completed for testing.
+
+
+## Latest continuation — 19 December 2026 (next audit module underway)
+
+**Branch:** `desktop-foundation`  
+**Latest code commit:** `e1338cf8fdaaddff0c30e1257bbec286b9c9599c`  
+**Latest verified code commit before this pending fix:** `3d116a1c14910a5eb45756e2d70aea718bb17c17`.
+
+### Closed module
+- Backup & Restore software audit DONE — VERIFIED. Windows CI #1723 (run 50478249361) passed all 22 steps and browser smoke #402 (run 50478249358) passed all 10 steps on 3d116a1c. Physical W04–W06/W12 remains owner acceptance only.
+
+### Current module — Permissions, Stock & Accounting (IN PROGRESS)
+- Reviewed role/session lifecycle and owner/staff shop-scope enforcement in auth, commerce, inventory and supplier ledger services.
+- Existing tests cover staff assigned-shop scope, owner-only purchases/adjustments/profit/supplier ledger, cost redaction, exact IMEI, transfer approval, FIFO/manual batch selection, returns/damage/replacements, idempotency and audit rollback.
+- Found cost-overflow gap: stock-out and normalized stock-adjustment aggregate costs were not checked against JavaScript safe-integer bounds. Fixed with commit `e1338cf8fdaaddff0c30e1257bbec286b9c9599c`; regression confirms overflows reject without changing batch or balance rows.
+- Pending verification for the latest commit: focused inventory tests, full Windows CI and browser smoke. Do not mark this fix verified yet.
+
+### Next exact work
+1. Verify CI for `e1338cf8fdaaddff0c30e1257bbec286b9c9599c`; inspect and fix only confirmed failures.
+2. Continue ledger reconciliation review: inventory_balances vs batches/devices vs stock_movements and sales/returns/damage/replacement/purchase returns.
+3. After each completed module, update this file, `CURRENT-AUDIT-REGISTER.md` and `ROADMAP.md` with exact commit and test evidence.
+4. Then audit LAN Security & Multi-PC. Keep `main` and approved Dashboard/theme unchanged; no installer unless asked or a major module is ready for owner testing.

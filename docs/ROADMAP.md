@@ -371,3 +371,13 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - [x] Browser smoke #402 / run 50478249358 passed all 10 steps on the same commit.
 - [ ] Physical owner acceptance W04–W06/W12: second drive, actual restore drill, replacement PC/profile recovery. Keep release gate open until owner verifies.
 - **Next module:** Permissions, Stock & Accounting audit; then LAN Security & Multi-PC.
+
+
+## 19 December 2026 — Permissions, Stock & Accounting audit started
+
+- Backup & Restore software audit closed DONE — VERIFIED on Windows CI #1723 (22/22 steps) and browser smoke #402 (10/10 steps), both for code SHA 3d116a1c14910a5eb45756e2d70aea718bb17c17. Physical W04–W06/W12 remains open for owner acceptance.
+- Began review of role authorization, shop/location isolation, stock movement invariants, FIFO costing, returns/damage/replacements and financial ledger reconciliation.
+- Confirmed existing test coverage for owner/staff separation, shop-scoped histories, hidden staff purchase cost, transfer approvals and exact IMEIs, stock adjustment, FIFO/manual batch consumption, profit and supplier ledger reconciliation.
+- Found and fixed unsafe extended-cost aggregation in stock-out and normalized stock adjustment paths; added a regression ensuring overflow rejects atomically without stock writes. Commit `e1338cf8fdaaddff0c30e1257bbec286b9c9599c`.
+- [ ] Verify focused inventory tests and full Windows/browser CI for the new fix.
+- Module remains IN PROGRESS. Next inspect transaction invariants and reconciliation across stock balance, batch layers, devices, movements, sales, returns and damage records.

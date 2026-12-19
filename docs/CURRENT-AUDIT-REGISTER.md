@@ -352,3 +352,13 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Software-side Backup & Restore audit is now **DONE — VERIFIED** for the reviewed code paths: automatic backup preflight error reporting, Owner UI durability/legacy quarantine status visibility, owner-only UI/IPC authorization and restore/backup flows. This is not a physical hardware acceptance sign-off.
 - Still open: owner acceptance W04–W06/W12 (real second physical disk, restore drill, replacement PC/profile recovery). CI cannot close those.
 - Next audit module: Permissions, Stock & Accounting. Continue on `desktop-foundation`; keep `main` and approved Dashboard unchanged.
+
+
+## Permissions, Stock & Accounting audit — 19 December 2026 (in progress)
+
+- Backup & Restore software audit closed DONE — VERIFIED: Windows CI #1723 / run 50478249361 passed all 22 steps and browser smoke #402 / run 50478249358 passed all 10 steps on code SHA 3d116a1c14910a5eb45756e2d70aea718bb17c17. Physical W04–W06/W12 remains owner acceptance.
+- Started role/location and stock transaction review across `electron/security/auth.cjs`, `electron/inventory/service.cjs`, `electron/commerce/service.cjs`, `electron/commerce/supplier-ledger.cjs`, and their auth/inventory/transfer/supplier regression suites.
+- Confirmed existing coverage includes owner-only purchasing and manual stock adjustments, staff shop scoping, owner-only cost/profit/supplier ledgers, staff cost redaction, exact IMEI workflows, FIFO/manual batch selection, transfer approval/partial receipt, return/damage/replacement handling, audit atomicity, session revocation and idempotency.
+- Found a concrete arithmetic-safety gap: stock-out and normalized stock-adjustment cost aggregation could exceed JavaScript's safe-integer range even when each unit cost and quantity were individually valid. Such a transaction could write inventory while returning/logging an imprecise total cost.
+- Fixed in `electron/inventory/service.cjs` and added atomic no-write regression in `tests/security-inventory.test.cjs`: safe-integer checks now cover mobile/accessory stock-out totals and positive/negative normalized stock adjustment totals. Commit: `e1338cf8fdaaddff0c30e1257bbec286b9c9599c`.
+- Verification pending: focused inventory tests, Windows CI and browser smoke for this commit. Do not mark this module verified until CI passes.
