@@ -113,3 +113,11 @@ Read the **Current module status** section first, then `docs/MASTER-PROJECT-ROAD
 - Latest full verification covering these source files: Windows CI #1731 / run `50487329573`, application suite 400/400 and 22/22 workflow steps passed on application code `138ef353c91a4c15573b3674327c24b4d6b42500`.
 - No additional reproducible accounting defect was confirmed in this pass. Permissions/Stock/Accounting audit remains IN PROGRESS until the remaining movement-to-ledger reconciliation is completed; physical W07–W10 acceptance remains separate.
 
+
+
+## Transfer movement/audit reconciliation coverage — 19 December 2026
+
+- Reviewed `electron/inventory/service.cjs` dispatch/receipt behavior for accessory FIFO layers and exact mobile IMEI assignment. Dispatch and receipt update location balances through the shared movement writer; batch layers and device transit/receipt records are handled in the same database transaction.
+- Extended `tests/transfer-workflow.test.cjs` to assert dispatch/partial/final receipt stock movement quantities, source/destination locations, audit entries and transfer-device item states, alongside existing batch-layer and IMEI assertions.
+- Test-only commit: `17a1ec21f294d9f26ee7246033abac56c3292c85`. The branch file was re-read and its blob SHA matches the committed content. No CI run/status is available for this commit yet; these new assertions are NOT VERIFIED until the full Windows workflow passes.
+- No production code changed in this checkpoint. Transfers remain IMPLEMENTED; movement reconciliation remains IN PROGRESS. Continue with purchase/return, stock-out/adjustment and damage/replacement movement-to-ledger coverage. Preserve `main` and the approved Dashboard.
