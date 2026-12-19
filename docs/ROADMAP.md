@@ -323,3 +323,11 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - Browser smoke #392 also passed. GitHub Actions use v7 action majors; Node 20 action-runtime and `punycode`/`url.parse` warnings are absent. A separate upstream npm deprecation notice remains for `boolean@3.2.0`, with no known security advisories.
 - **Remaining release work is physical acceptance and signing:** owner-PC install/offline persistence, second physical disk backup/restore, recovery on a replacement profile/PC, shop authorization and stock reconciliation, GST approval, actual multi-PC private LAN, scanner/printer both label sizes, and trusted installer code signing. CI success is not production approval.
 - Preserve the approved Dashboard/theme and continue on `desktop-foundation`; `main` remains untouched.
+
+
+## Continuation update — 19 December 2026
+
+- Windows CI #1709 / run ID `50469753094` failed at application test 355: 388/389 passed; the pending shop-client request write-failure test expected a rejection but the fixture intercepted the final JSON path rather than the UUID-suffixed temporary file. Installer and later Windows smoke steps were skipped.
+- The current `desktop-foundation` test file now intercepts the temporary path prefix (`pendingPath + "."`). This correction is source-inspected but awaits a fresh successful Windows workflow; do not mark LAN queue/Windows CI verified yet.
+- Backup/Restore source audit continued across automatic backup, restore, encrypted key storage, interrupted restore recovery, IPC/preload and backup tests. Existing coverage was found for integrity/foreign-key checks, wrong-key/corrupt backups, safety backups, staged restore/rollback, interrupted recovery, symlink defense, retention, changed destination and unsupported Windows directory flush. No new reproducible production defect confirmed; physical W04–W06/W12 acceptance remains outstanding.
+- Next: verify the fresh Windows CI for the corrected queue test, then finish Backup/Restore status/configure/error reporting and startup key-recovery coverage. Work only on `desktop-foundation`; `main` and the approved Dashboard remain untouched.
