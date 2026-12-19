@@ -2063,7 +2063,13 @@ test("damaged customer return rejects unsafe extended cost without changing stoc
   commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"case",quantity:2,unitCostMinor:100,unitSellingPriceMinor:500}]});
   const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"case",quantity:2,unitPriceMinor:500}]});
   const line=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(sale.saleId);
+  // Seed an extreme legacy cost snapshot without weakening production immutability.
+  db.exec("DROP TRIGGER completed_sale_items_readonly_update");
   db.prepare("UPDATE sale_items SET unit_cost_minor=? WHERE id=?").run(Number.MAX_SAFE_INTEGER,line.id);
+  db.exec(`CREATE TRIGGER completed_sale_items_readonly_update
+    BEFORE UPDATE ON sale_items
+    WHEN (SELECT status FROM sales WHERE id=OLD.sale_id)='completed'
+    BEGIN SELECT RAISE(ABORT,'Completed sale items are read-only'); END;`);
   assert.throws(()=>commerce.createReturn(owner,{
     saleId:sale.saleId,idempotencyKey:"return-damage-overflow",reason:"Overflow regression",
     items:[{saleItemId:line.id,quantity:2,condition:"damaged"}]
