@@ -174,7 +174,7 @@ A module is fully complete for release only when implementation, automated regre
 ## Current verified checkpoints — 19 December 2026
 
 - Latest application-code commit: `138ef353c91a4c15573b3674327c24b4d6b42500`; Windows CI #1731 / run `50487329573` completed SUCCESS. The verified application suite reports 400 passed, 0 failed; all 22 Windows workflow steps passed, including encrypted SQLite/WAL/wrong-key/backup, installer build, upgrade/reinstall/uninstall, first-run Owner recovery, native SQLite and Windows DPAPI checks.
-- Latest branch HEAD: `53abf2a66c1f2b4735f19ff8104276b549780a15` (documentation-only checkpoint after the tested code commit). Working branch: `desktop-foundation`.
+- Latest branch HEAD before this documentation update: `17a1ec21f294d9f26ee7246033abac56c3292c85` (test-only transfer movement/audit reconciliation assertions; CI not yet available). Working branch: `desktop-foundation`.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; it has not been changed.
 - The good-returned-mobile resale correction is included in the verified code commit: purchase → sale → good return → resale using the same IMEI now transitions `returned` → `sold` and decrements batch/location quantities.
 - Backup/restore software-side review is DONE + CI; physical second-HDD, restore drill, replacement-PC and retention/failure acceptance remain owner hardware tests.
@@ -661,3 +661,11 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Follow-up backup hardening: commit `d9e37ae9e1b3b384f6664067c01690a07acc92b4` limits orphan-temp cleanup to the currently selected backup directory; commit `fc9f31a3588418f1267a0682e0e00cbf7f6df67c` makes legacy plaintext quarantine reject symlinked/non-directory backup paths. Regression tests are in `65e6c3ab91e3ba928914fcce563113d81394ff48` and `a09efc926770e80f36fc993a98ff7740dff76a7a`.
 - CI #1714–#1717 are running for these backup changes. At this checkpoint, #1717 has passed automated tests and is building the Windows installer; upgrade/recovery/DPAPI/artifact-upload gates are still pending. Do not call this latest backup hardening fully verified until #1717 completes successfully.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; physical second-HDD and W01–W12 tests remain pending.
+
+
+## 2026-12-19 checkpoint — transfer movement/audit assertions added
+
+- Reviewed accessory FIFO and mobile IMEI dispatch/partial-receipt source paths in `electron/inventory/service.cjs`.
+- Added transfer workflow assertions for movement direction/quantity, dispatch and receipt audit records, and per-IMEI transfer item states. Test commit: `17a1ec21f294d9f26ee7246033abac56c3292c85`.
+- The test file is confirmed present on `desktop-foundation`; no GitHub Actions run/status was returned for this commit. Do not mark the assertions verified until a full Windows CI run passes.
+- No production code changed. Current software reconciliation remains open; next cover purchase/return and stock-out/adjustment movement records.
