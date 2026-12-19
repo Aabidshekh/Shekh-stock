@@ -342,3 +342,13 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Commits: UI change `4f778bd84139e298e77cfd3c019fc14600031787`; corrected newline/test assertions `3d116a1c14910a5eb45756e2d70aea718bb17c17`.
 - Verification pending at checkpoint: Windows CI #1722/#1723 and browser smoke #401/#402. Do not close the UI fix until these pass.
 - Physical second-disk backup/restore and replacement-PC checks remain owner acceptance W04–W06/W12.
+
+
+## Backup & Restore software audit closure — 19 December 2026
+
+- Latest code commit `3d116a1c14910a5eb45756e2d70aea718bb17c17` passed Windows CI #1723 / run `50478249361`: all 22 steps successful, including 372-test suite, encryption/SQLite, installer, upgrade/reinstall/uninstall, first-run recovery, native module and DPAPI checks.
+- Browser smoke #402 / run `50478249358` passed all 10 steps on the same code commit. Browser smoke #401 / run `50478198037` also passed.
+- Earlier intermediate CI #1722 / run `50478198157` failed because an over-escaped test regex caused a JavaScript SyntaxError in `tests/ipc-contract.test.cjs`; corrected in the final commit above and verified by #1723. No production runtime defect was implicated.
+- Software-side Backup & Restore audit is now **DONE — VERIFIED** for the reviewed code paths: automatic backup preflight error reporting, Owner UI durability/legacy quarantine status visibility, owner-only UI/IPC authorization and restore/backup flows. This is not a physical hardware acceptance sign-off.
+- Still open: owner acceptance W04–W06/W12 (real second physical disk, restore drill, replacement PC/profile recovery). CI cannot close those.
+- Next audit module: Permissions, Stock & Accounting. Continue on `desktop-foundation`; keep `main` and approved Dashboard unchanged.

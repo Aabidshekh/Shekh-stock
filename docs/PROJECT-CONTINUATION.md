@@ -517,3 +517,25 @@ Get a fresh Windows workflow run for current branch and inspect all release-gate
 2. Once all pass, mark the software-side Backup & Restore audit complete and refresh this checkpoint, `CURRENT-AUDIT-REGISTER.md` and `ROADMAP.md` with final run IDs/commit evidence.
 3. Proceed to the next critical audit item: Permissions, Stock & Accounting; then LAN Security & Multi-PC. Preserve the approved Dashboard/theme and leave `main` untouched.
 4. No installer delivery unless a major module is complete or the owner asks to test.
+
+
+## Fresh-chat handoff — 19 December 2026 (Backup & Restore closed)
+
+**Branch:** `desktop-foundation`  
+**Latest verified code commit:** `3d116a1c14910a5eb45756e2d70aea718bb17c17`  
+**Latest checkpoint/docs commit:** pending this documentation update.
+
+### Backup & Restore — software audit DONE / VERIFIED
+- Windows CI #1723 (run `50478249361`) passed all 22 steps on the latest code commit, including automated tests, encryption/SQLite checks, Windows installer, upgrade/reinstall/uninstall, owner recovery, native SQLite and DPAPI safeStorage.
+- Browser smoke #402 (run `50478249358`) passed all 10 steps on the same commit. #401 also passed.
+- Owner status UI now displays backup directory, retention, last verified backup, last error, filesystem durability warning and quarantined legacy plaintext count.
+- Owner-only controls and trusted main-process IPC authorization checked.
+- Intermediate CI #1722 failed due a malformed over-escaped regex in a test assertion; corrected in the final code commit and #1723 passed. Do not misreport #1722 as a production defect.
+
+### Still pending — physical owner acceptance
+- W04–W06/W12: real second physical disk backup, actual restore drill, and replacement PC/profile recovery. These cannot be verified by CI.
+
+### Next exact work
+1. Start the **Permissions, Stock & Accounting** audit on `desktop-foundation`: review owner/staff roles, shop/location scope, normalized inventory transaction invariants, stock transfers/returns/damage/replacements, FIFO/batch costing and financial ledger reconciliation.
+2. For every confirmed defect, add a focused regression test, fix it, run focused tests plus full Windows CI/browser smoke, and update this handoff, `CURRENT-AUDIT-REGISTER.md` and `ROADMAP.md` after each module closure.
+3. Then audit LAN Security & Multi-PC. Keep `main` and the approved Dashboard/theme unchanged. No installer unless the user asks or a major module is completed for testing.

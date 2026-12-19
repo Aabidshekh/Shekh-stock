@@ -360,3 +360,14 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - Code commits: `4f778bd84139e298e77cfd3c019fc14600031787` and `3d116a1c14910a5eb45756e2d70aea718bb17c17`.
 - CI #1722/#1723 and browser smoke #401/#402 are the active verification gates. Backup & Restore remains IN PROGRESS until those runs pass and the source/test review is closed.
 - Keep W04–W06/W12 as physical owner acceptance; software CI cannot verify a real second disk or replacement PC.
+
+
+## 19 December 2026 — Backup & Restore software audit closed
+
+- [x] Automatic backup preflight failures are reflected in status; regression verified by Windows CI #1721.
+- [x] Owner-only Backup & Restore controls and trusted IPC authorization audited.
+- [x] Owner status view surfaces last verified backup, last error, filesystem durability warning and quarantined legacy plaintext backup count.
+- [x] Final Windows CI #1723 / run 50478249361 passed all 22 steps on commit 3d116a1c14910a5eb45756e2d70aea718bb17c17.
+- [x] Browser smoke #402 / run 50478249358 passed all 10 steps on the same commit.
+- [ ] Physical owner acceptance W04–W06/W12: second drive, actual restore drill, replacement PC/profile recovery. Keep release gate open until owner verifies.
+- **Next module:** Permissions, Stock & Accounting audit; then LAN Security & Multi-PC.
