@@ -351,3 +351,12 @@ The old browser testing dataset is not required for a fresh installation. Legacy
 - [x] Fix automatic backup preflight failures not being reflected in status (40a055a472280901ff97878d88bd4875ed9243f7).
 - [ ] Verify regression test and fix through Windows CI #1721 / run 50477471616 (in progress at checkpoint).
 - [ ] Complete owner UI/IPC backup error mapping audit and physical W04–W06/W12 acceptance.
+
+
+## 19 December 2026 — Backup & Restore audit continuation
+
+- Windows CI #1720 and #1721 passed. The backup preflight-cleanup error status regression is verified by #1721.
+- Owner-only backup controls and trusted IPC were reviewed. A UI observability gap was fixed: the Owner status view now shows filesystem durability warnings and quarantined legacy plaintext backup count, alongside last verified snapshot and errors. Regression assertions added.
+- Code commits: `4f778bd84139e298e77cfd3c019fc14600031787` and `3d116a1c14910a5eb45756e2d70aea718bb17c17`.
+- CI #1722/#1723 and browser smoke #401/#402 are the active verification gates. Backup & Restore remains IN PROGRESS until those runs pass and the source/test review is closed.
+- Keep W04–W06/W12 as physical owner acceptance; software CI cannot verify a real second disk or replacement PC.

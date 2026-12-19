@@ -493,3 +493,27 @@ Get a fresh Windows workflow run for current branch and inspect all release-gate
 - Found automatic backup preflight errors were thrown before lastError was updated. Fixed with commit 40a055a472280901ff97878d88bd4875ed9243f7 and regression test a625a2c719a388bef56b8c2f63d2449d95a5eda8.
 - CI #1720 / run 50477468819 and #1721 / run 50477471616 were running; the latter had completed checkout and Node setup and was at dependency security fixes. New fix remains UNVERIFIED pending complete Windows CI.
 - Next: close CI #1721, then finish backup/restore owner UI and IPC error-state mapping, followed by the next roadmap ledger reconciliation item. Continue only on desktop-foundation; keep main and approved Dashboard unchanged.
+
+
+## Latest chat handoff — 19 December 2026
+
+**Branch:** `desktop-foundation`  
+**Latest code commit:** `3d116a1c14910a5eb45756e2d70aea718bb17c17`  
+**Current module:** Database & Backup/Restore audit — owner UI/IPC final verification.
+
+### Completed in this continuation
+- Windows CI #1720 and #1721 passed. #1721 verifies the automatic backup preflight-cleanup error regression.
+- Traced Owner Backup & Restore UI through `renderer/auth-ui.js`, preload and `electron/main.cjs`. Staff do not receive the Owner backup controls; main-process IPC independently requires Owner authentication.
+- Fixed missing status visibility: Owner backup status now includes filesystem durability warnings and quarantined legacy plaintext backup count, as well as folder, retention, last verified backup and last error. Regression assertions added.
+
+### Pending verification
+- Windows CI #1722 (run 50478198157) and #1723 (run 50478249361).
+- Browser smoke #401 (run 50478198037) and #402 (run 50478249358).
+- Do not mark Backup & Restore complete until the latest code's CI and browser smoke pass.
+- Physical backup to a separate disk, restore drill and replacement-PC/profile acceptance W04–W06/W12 remain owner actions.
+
+### Next exact work
+1. Poll the four active runs above; inspect any failed test/log and fix only confirmed failures.
+2. Once all pass, mark the software-side Backup & Restore audit complete and refresh this checkpoint, `CURRENT-AUDIT-REGISTER.md` and `ROADMAP.md` with final run IDs/commit evidence.
+3. Proceed to the next critical audit item: Permissions, Stock & Accounting; then LAN Security & Multi-PC. Preserve the approved Dashboard/theme and leave `main` untouched.
+4. No installer delivery unless a major module is complete or the owner asks to test.

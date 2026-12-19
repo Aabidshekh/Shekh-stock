@@ -331,3 +331,14 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 - Fixed in 40a055a472280901ff97878d88bd4875ed9243f7: preflight failures now populate lastError before propagating. Added regression test in a625a2c719a388bef56b8c2f63d2449d95a5eda8 for an EACCES orphan-temp cleanup failure, asserting the status retains the error.
 - Verification for the new fix/test is pending: Windows CI #1720 / run 50477468819 (source commit) and #1721 / run 50477471616 (test commit) were in progress at checkpoint. Do not mark this defect VERIFIED until the latest workflow completes successfully.
 - Continue review of backup/restore owner UI and IPC status mapping after CI; physical second-drive and replacement-profile checks remain owner acceptance items.
+
+
+## Backup & Restore owner UI checkpoint — 19 December 2026
+
+- Windows CI #1720 (run 50477468819) and #1721 (run 50477471616) completed successfully. #1721 includes the automatic-backup preflight error regression test.
+- Owner-only Backup & Restore UI and IPC were traced: owner login binds the SQLite controls; staff login does not bind/show them; preload exposes backup/status/configure/restore calls; main-process handlers enforce `auth.requireOwner`.
+- Additional confirmed UI gap: the automatic-backup status service returned a filesystem durability warning and count of quarantined legacy plaintext snapshots, but the Owner UI did not display either. Fixed in `renderer/auth-ui.js`; shared status formatting now displays folder, retention, last verified snapshot, last error, durability warning and quarantined legacy snapshot count in the Backup page and owner sidebar controls.
+- Regression assertions added in `tests/ipc-contract.test.cjs`.
+- Commits: UI change `4f778bd84139e298e77cfd3c019fc14600031787`; corrected newline/test assertions `3d116a1c14910a5eb45756e2d70aea718bb17c17`.
+- Verification pending at checkpoint: Windows CI #1722/#1723 and browser smoke #401/#402. Do not close the UI fix until these pass.
+- Physical second-disk backup/restore and replacement-PC checks remain owner acceptance W04–W06/W12.
