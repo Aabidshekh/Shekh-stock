@@ -12,6 +12,15 @@ Last updated: 20 December 2026 — current CI/test totals and audit checkpoints 
 4. After each meaningful batch, update roadmap and handoff with commit, tests, CI evidence, limits and next task.
 5. Report concisely: **Complete / Pending / Next**.
 
+## Current continuation checkpoint — 20 December 2026
+
+- Application/test SHA: `fa767b82e9a91ff93fb6a894525d8d479142bc1f`; CI #1759 passed 407/407 application tests, 1/1 signed-fixture round-trip, 29/29 isolated encryption tests and dependency audit with 0 known vulnerabilities.
+- CI #1761 / run `50522514859` passed workflow guard commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552`; it re-ran the same test baseline and confirms the workflow-only branch guard.
+- Source review on 20 Dec: IPC storage handlers, migration chain v1–v36, automatic backup/restore and licensing request integration reviewed; no confirmed new defect found.
+- Owner activation-request export is already in Settings/trusted IPC. Production activation import/status/startup verification, production key, seat and feature enforcement are not active.
+- Repository remains public; installer upload is gated to private repositories and installer remains unsigned. Do not distribute it.
+- Physical W01–W12 remain deferred. Owner actions still block production licensing/signing/privacy changes.
+
 ## Guardrails
 
 - Repository: `Aabidshekh/Shekh-stock`.
@@ -44,10 +53,10 @@ Last updated: 20 December 2026 — current CI/test totals and audit checkpoints 
 
 ## Current branch and verification
 
-- Latest application/test commits: supplier payment validation `cbba7120cf57e3034d668f06831ea1d073dcb319`; corrected supplier Owner-only regression tests `de7d81e1a4384b02805c0349956fbd66ded5befd`; LAN Owner-command deny-list `fa767b82e9a91ff93fb6a894525d8d479142bc1f`. Supplier ledger status fix/tests `693e1c1...` / `1ea9bc0...` / `5bc73a7...`; LAN sale/no-write `d0d0ba3...` / `8c8dc7a...`.
+- Latest application/test checkpoint: `fa767b82e9a91ff93fb6a894525d8d479142bc1f`; later workflow-only guard commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552` passed CI #1761. Documentation commits follow; check live branch HEAD before the next source change. Earlier supplier/LAN commits and their CI evidence remain in the audit register.
 - Full Windows CI #1751/#1752 verified real LAN sale/no-write regressions; #1753–#1755 verified supplier ledger received-status reconciliation; #1756/#1758 verified payment validation and staff Owner-only permissions; #1759 verified explicit LAN Owner-command deny-list. All these full Windows runs passed. Latest code/test commit `fa767b82e9a91ff93fb6a894525d8d479142bc1f`; #1759 SUCCESS, 22/22 steps. Browser Smoke #405 passed. Software-side audits are closed; next is Owner physical W01–W12 acceptance.
 - Windows CI #1740 / run `50492998872`: SUCCESS, 22/22 workflow steps.
-- Application tests: 401/401 passed; encrypted migration prototype: 29/29 passed.
+- Application tests: 407/407 passed; signed licence fixture: 1/1; isolated encryption prototype: 29/29 passed; latest verified dependency audit: 0 known vulnerabilities.
 - Schema v36 exact FIFO cost-layer migration and partial-return allocation regression are included.
 - Encrypted SQLite/WAL/wrong-key/backup, installer build/upgrade/reinstall/uninstall, Owner first-run recovery, native SQLite and Windows DPAPI safeStorage checks passed.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged. Next: Owner executes W01–W12 on actual hardware; commercial release gates remain separate.
