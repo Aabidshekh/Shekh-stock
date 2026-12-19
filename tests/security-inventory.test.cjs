@@ -1489,6 +1489,34 @@ test("damaged accessory customer return is recorded separately and never re-ente
   db.close();
 });
 
+
+test("a good returned mobile IMEI can be sold again from the same shop", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner-resell-returned-imei",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=await loginStaff(auth,"owner-resell-returned-imei","Correct-Horse-42!");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('phone','Android Phone','mobile',120000)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",items:[{productId:"phone",quantity:1,unitCostMinor:100000,unitSellingPriceMinor:120000,imeis:["356789012345679"]}]});
+  const device=db.prepare("SELECT id,batch_id FROM devices WHERE imei='356789012345679'").get();
+  const firstSale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"phone",deviceId:device.id,quantity:1,unitPriceMinor:120000}]});
+  const saleItem=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(firstSale.saleId);
+  const returned=commerce.createReturn(owner,{saleId:firstSale.saleId,reason:"Customer changed mind",items:[
+    {saleItemId:saleItem.id,deviceId:device.id,quantity:1,condition:"good"}
+  ]});
+  assert.equal(returned.goodItemCount,1);
+  assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(device.id).status,"returned");
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,1);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(device.batch_id).quantity_remaining,1);
+
+  const secondSale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"phone",deviceId:device.id,quantity:1,unitPriceMinor:115000}]});
+  assert.ok(secondSale.saleId);
+  assert.equal(db.prepare("SELECT status,location_id FROM devices WHERE id=?").get(device.id).status,"sold");
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='phone' AND location_id='shop-a'").get().quantity,0);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(device.batch_id).quantity_remaining,0);
+  db.close();
+});
+
 test("damaged mobile customer return retires the sold IMEI without restoring stock", async () => {
   const {db,auth}=fixture();
   await auth.setupFirstOwner({username:"owner",displayName:"Owner",password:"Correct-Horse-42!"});

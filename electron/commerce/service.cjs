@@ -184,7 +184,7 @@ function createCommerceService(db, auth) {
       let unitPriceMinor=item.unitPriceMinor;
       if(user.role!=="owner" || unitPriceMinor===undefined||unitPriceMinor===null){
         if(item.deviceId){
-          const device=db.prepare("SELECT selling_price_minor FROM devices WHERE id=? AND product_id=? AND location_id=? AND status='in_stock' AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id)").get(item.deviceId,item.productId,locationId);
+          const device=db.prepare("SELECT selling_price_minor FROM devices WHERE id=? AND product_id=? AND location_id=? AND status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id)").get(item.deviceId,item.productId,locationId);
           unitPriceMinor=device?.selling_price_minor??p.selling_price_minor;
         }else{
           const batch=item.batchId
