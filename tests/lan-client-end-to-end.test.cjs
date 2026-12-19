@@ -40,6 +40,8 @@ test("paired shop client redeems once, signs in as assigned staff and dispatches
   const product=commerce.createProduct(ownerToken,{name:"LAN Scoped Accessory",productType:"accessory",purchasePriceMinor:100,sellingPriceMinor:200});
   commerce.createPurchase(ownerToken,{locationId:"shop-a",supplierName:"LAN Supplier A",items:[{productId:product.id,quantity:2,unitCostMinor:100,unitSellingPriceMinor:200}]});
   commerce.createPurchase(ownerToken,{locationId:"shop-b",supplierName:"LAN Supplier B",items:[{productId:product.id,quantity:7,unitCostMinor:100,unitSellingPriceMinor:200}]});
+  commerce.createSale(ownerToken,{locationId:"shop-a",items:[{productId:product.id,quantity:1,unitPriceMinor:200}]});
+  commerce.createSale(ownerToken,{locationId:"shop-b",items:[{productId:product.id,quantity:1,unitPriceMinor:200}]});
   const pairing=createDevicePairingService(database.db,auth);
   const pairingCode=pairing.createPairingCode(ownerToken,"shop-a").pairingCode;
   const dispatcher=createCommandDispatcher();
@@ -85,14 +87,17 @@ test("paired shop client redeems once, signs in as assigned staff and dispatches
   assert.equal(login.user.role,"staff");
   const inventory=await client.dispatch(createLanRequest("inventory:overview",{token:login.token,locationId:"shop-b"}));
   assert.deepEqual([...new Set(inventory.map(row=>row.location_id))],["shop-a"]);
-  assert.equal(inventory.reduce((sum,row)=>sum+row.quantity,0),2);
+  assert.equal(inventory.reduce((sum,row)=>sum+row.quantity,0),1);
   const dashboard=await client.dispatch(createLanRequest("dashboard:summary",{token:login.token,filters:{locationId:"shop-b"}}));
   assert.equal(dashboard.locationId,"shop-a");
-  assert.equal(dashboard.inventory.units,2);
+  assert.equal(dashboard.inventory.units,1);
+  assert.equal(dashboard.totals.invoice_count,1);
+  assert.equal(dashboard.totals.sales_minor,200);
   assert.equal("profit" in dashboard,false);
   assert.equal("purchase_value_minor" in dashboard.inventory,false);
   const sales=await client.dispatch(createLanRequest("sales:history",{token:login.token,filters:{locationId:"shop-b"}}));
-  assert.equal(sales.length,0);
+  assert.equal(sales.length,1);
+  assert.equal(sales[0].location_id,"shop-a");
 
 
   const locations=await client.dispatch(createLanRequest("locations:list",{token:login.token}));
