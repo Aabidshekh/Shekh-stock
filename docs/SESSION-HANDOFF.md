@@ -655,3 +655,12 @@ Both previously-running Windows workflows are now fully completed successfully:
 - CI #1707 (`50467632884`) and #1708 (`50467636158`) both completed **SUCCESS** for the TLS initialization fix and concurrent-start regression test.
 - Latest Windows installer artifact ID `17301668879` is confirmed and downloaded. ZIP SHA-256: `11ebee32f99fde8bb14beac4b102aea13130086862c741844dfb495e8ef978ed`; contained EXE SHA-256: `3cc6050d520d6468bdbec58c4668b1de446bb53c92a9219df34976f8fcb078a8`. Artifact expires 2 January 2027 and is publicly downloadable.
 - This is a test build, not a production-signed release. Physical two-PC LAN acceptance W01–W12 remains NOT RUN. `main` remains unchanged.
+
+## Resume checkpoint — CI #1710 green and latest installer verified (19 December 2026)
+
+- Current code/test head: `cc6d4195cc69c9d3d985816f8f4d8f44c8ca842a` on `desktop-foundation`.
+- Windows CI #1710 / run `50470137168`: **SUCCESS**. Automated tests and all Windows installer, upgrade/reinstall/uninstall, Owner first-run recovery, encrypted SQLite/WAL/backup, Electron native SQLite and DPAPI safeStorage gates passed. The corrected pending-request write-failure regression fixture now correctly targets the randomized atomic temp file; no production code change was needed for that test correction.
+- Latest artifact ID `17303255680` (`Shekh-Stock-Windows-Installer`), expires 2 January 2027. ZIP SHA-256 `0438b464ee08fa78ee16d0932a9ee44be9989663c54868f31af0b48afe348b5f`; extracted EXE SHA-256 `4cdada0340a7ca0aa28458e25494bfbc5d821a86390d8e3b3465fe4fcbeecd42`. EXE PE header verified. Unsigned test build; artifact is public because the repository is Public.
+- Reviewed automatic backup/restore recovery, pending shop-client persistence, LAN TLS identity and TLS-pinned client transport. No confirmed new defect in this bounded pass. Do not describe this as full penetration testing.
+- Next: continue LAN request lifecycle/body-limit review, then backup destination/removable-drive handling and concise owner recovery instructions. Actual second-HDD restore and two-PC W01–W12 acceptance require physical Windows hardware.
+- `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; Dashboard unchanged. Production licence enforcement remains blocked pending Owner policy and production-key custody decisions.
