@@ -1150,6 +1150,16 @@ test("multi-product stock-out and stock-adjustment reject unsafe aggregate total
   ]}),/aggregate exceeds the supported money or quantity limit/i);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustments").get().n,0);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM inventory_balances WHERE product_id IN ('adjust-a','adjust-b')").get().n,0);
+
+  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('adjust-qty','Quantity Limit','accessory')").run();
+  db.prepare("INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor) VALUES ('max-qty-batch','adjust-qty','shop-a','MAX',?, ?,0)").run(maximum,maximum);
+  db.prepare("INSERT INTO inventory_balances(product_id,location_id,quantity) VALUES ('adjust-qty','shop-a',?)").run(maximum);
+  assert.throws(()=>inventory.createStockAdjustment(owner,{locationId:"shop-a",reason:"Quantity overflow",items:[
+    {productId:"adjust-qty",quantityDelta:1,unitCostMinor:0}
+  ]}),/Stock adjustment quantity exceeds the supported limit/);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='adjust-qty' AND location_id='shop-a'").get().quantity,maximum);
+  assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id='max-qty-batch'").get().quantity_remaining,maximum);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_adjustments").get().n,0);
   db.close();
 });
 

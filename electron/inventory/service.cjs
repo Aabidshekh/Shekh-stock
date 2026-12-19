@@ -402,6 +402,7 @@ function createInventoryService(db, auth) {
       if(product.product_type==="mobile")throw new Error("Mobile adjustments require IMEI-level device handling and are not enabled in this accessory adjustment flow.");
       if(!Number.isSafeInteger(entry.quantityDelta)||entry.quantityDelta===0)throw new Error("Adjustment quantity must be a non-zero whole number.");
       const before=getBalance.get(product.id,locationId)?.quantity||0,after=before+entry.quantityDelta;
+      if(!Number.isSafeInteger(after))throw new Error("Stock adjustment quantity exceeds the supported limit.");
       if(after<0)throw new Error("Stock adjustment cannot make inventory negative.");
       const layers=[];let costMinor=0;
       if(entry.quantityDelta<0){
