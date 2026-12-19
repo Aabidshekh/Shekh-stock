@@ -186,12 +186,11 @@ A module is fully complete for release only when implementation, automated regre
 
 ## Next task — exact resume point
 
-1. Continue only non-audit development that can be completed safely without Owner-only decisions or physical hardware. Do not reopen already completed audits unless a new CI failure or concrete regression requires it.
-2. Current non-audit release blockers are external/Owner-dependent: production licence policy (client-seat count and host-seat rule; replacement-PC allowance; subscription offline grace/renewal/clock rollback; exact feature matrix/IDs), production Ed25519 key custody, Windows code-signing certificate, repository privacy decision, and real shop hardware for W01–W12.
-3. Do not enable licence enforcement, seat enforcement, expiry lockout or feature gating until those policy choices and production key custody are approved. Preserve Owner access to inventory, invoices, backup, restore and export in every licence state.
-4. Do not change repository visibility or remove old artifacts without explicit approval. Do not merge or modify `main`; keep the approved Dashboard design unchanged.
-5. When physical acceptance is possible, execute W01–W12 using disposable test data and record evidence. Then perform the combined full audit, fix findings, and rerun affected CI/physical checks.
-6. Update this roadmap and SESSION-HANDOFF after each meaningful implementation checkpoint. Report Complete / Current / Pending / Next briefly.
+1. Complete software-side movement-to-ledger reconciliation across purchase receipt/returns, sales/returns, stock-out/adjustment, damage/replacement and transfer dispatch/partial receipt. Reconcile batch layers, IMEIs, location balances, stock movements and audit records.
+2. Fix only confirmed discrepancies with atomic regression tests; verify focused tests and full Windows CI. The supplier-ledger/GST/profit/damage policy source review pass found no new defect and is recorded in `docs/CURRENT-AUDIT-REGISTER.md`.
+3. After software-side reconciliation closes, run the combined final software audit. Physical W01–W12 and Owner/commercial release dependencies remain separate and cannot be completed by CI.
+4. Do not enable production licence enforcement without remaining Owner policy and production key custody; do not change repository visibility, `main`, or the approved Dashboard design.
+5. Keep installer delivery deferred unless a major module is complete or the Owner asks to test.
 
 ## New-chat starter message
 

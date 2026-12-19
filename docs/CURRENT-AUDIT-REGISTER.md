@@ -12,7 +12,7 @@ Main remains 5cc743afb1964fdd3efe341bc2e280465e3f3816 (unchanged).
 - Work only on desktop-foundation. Do not modify/merge/rebase main without explicit owner approval.
 - Status vocabulary: NOT STARTED, IN PROGRESS, BLOCKED, DONE — VERIFIED.
 - Mark DONE — VERIFIED only with commit/file + test or workflow evidence + stated limits.
-- Commercial licensing requirements below were already approved by the owner; do not ask the owner to decide them again.
+- Confirmed commercial direction: offer Lifetime and Subscription. Exact seat limits, host-seat treatment, rehost allowance, subscription grace/clock policy, feature entitlements and production key custody are still open; do not invent these values.
 
 ## Current module status — supersedes older queue snapshots (19 December 2026)
 
@@ -92,12 +92,24 @@ Main remains 5cc743afb1964fdd3efe341bc2e280465e3f3816 (unchanged).
 | Installer/startup/update | NOT STARTED | Clean install, upgrades, data preservation, app paths, signing, license gating and private updates. |
 | Commercial licensing/private demo | IN PROGRESS | AUD-011 through AUD-015. |
 
-## Historical next-action snapshot — superseded 19 December 2026
-1. Verify fresh Windows CI triggered by CSP test correction commit `7f021a5bee51ae2cde9b671239338a8d3a83f6a5`; confirm dashboard-chart tests and all 335+ app tests pass. Browser smoke #396 passed before the test-only correction.
-2. Continue Database & Backup/Restore audit: inspect automatic backup configure/destination changes, retention edge cases, key-store/recovery startup, interrupted restore and backup failure reporting. Add tests only for confirmed coverage gaps.
-3. Run focused backup/restore tests and full Windows CI. Preserve existing live data and never claim physical second-drive acceptance from CI.
-4. Then complete Permissions/Stock/Accounting audit, then LAN/Multi-PC audit, followed by Dashboard final verification and Product Catalog. Keep the approved Dashboard design unchanged.
+## Next exact action — current
+
+1. Continue the final software-side movement reconciliation: purchase receipt/returns, sale/returns, stock-out/adjustment, damage/replacement and transfer dispatch/partial receipt must reconcile across batch layers, IMEIs, location balances, stock movements and audit records.
+2. For each concrete discrepancy, add a regression test, fix it atomically, and verify focused tests plus full Windows CI. Do not change a calculation that matches the documented Owner policy.
+3. Once software-side ledger reconciliation is closed, run the combined final software audit. Record all external gates separately: physical W01–W12, production licence policy/key custody, code signing, repository privacy and real third-party export files.
+4. Preserve `main`, the approved Dashboard design and all business data. No installer unless a major module is complete or the Owner requests a test build.
 
 ## Current handoff
 
 Read the **Current module status** section first, then `docs/MASTER-PROJECT-ROADMAP.md`, `docs/ROADMAP.md` and `docs/SESSION-HANDOFF.md`. Verify the live `desktop-foundation` HEAD and latest CI before editing. Continue the open Permissions/Stock/Accounting reconciliation audit only where a concrete path remains unreviewed or a reproducible defect is found. Backup & Restore software audit is DONE — VERIFIED; do not repeat it without new evidence. Physical W01–W12, commercial policy/key custody, code signing and repository privacy are external/Owner-dependent blockers. Keep `main` and the approved Dashboard unchanged.
+
+
+## Accounting source review pass — 19 December 2026
+
+- Reviewed normalized supplier purchase/return/payment writes and ledger reads in `electron/commerce/supplier-ledger.cjs`, supplier summary aggregation in `electron/commerce/service.cjs`, and Owner ledger rendering in `renderer/app-ui.js`.
+- Confirmed stable supplier-ID matching takes precedence over legacy name snapshots; supplier rename attaches legacy rows before changing the name; purchase returns include allocated GST; payments and returns are reflected in both summary and chronological ledger. Existing regression tests cover legacy payment matching, supplier rename, conflicting supplier snapshots, owner-only access, invalid/over-return rollback, mobile IMEI supplier returns, and cumulative GST paise allocation.
+- Reviewed profit/report treatment for GST-exclusive taxable revenue, cumulative partial customer-return allocation, returned cost credits, and damage-loss separation. Existing test coverage explicitly asserts a damaged customer return reverses the sale and returned cost credit while retaining a separate damage-loss amount; this matches the Owner requirement that damage loss be shown separately rather than deducted again from gross profit. No code change was made because the behavior is intentional and tested.
+- Reviewed inventory valuation source: Owner purchase/selling valuation is derived from remaining batch layers, while staff receive only their assigned shop quantities and no purchase valuation. Dashboard inventory totals are filtered to the selected/assigned location.
+- Latest full verification covering these source files: Windows CI #1731 / run `50487329573`, application suite 400/400 and 22/22 workflow steps passed on application code `138ef353c91a4c15573b3674327c24b4d6b42500`.
+- No additional reproducible accounting defect was confirmed in this pass. Permissions/Stock/Accounting audit remains IN PROGRESS until the remaining movement-to-ledger reconciliation is completed; physical W07–W10 acceptance remains separate.
+
