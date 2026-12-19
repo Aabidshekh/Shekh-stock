@@ -73,7 +73,12 @@ function createDevicePairingService(db, auth, { now = () => Date.now() } = {}) {
     }
     const row = findDeviceByCredential.get(digest(deviceCredential));
     if (!row || row.revoked_at) throw new Error("Device is not paired or has been revoked.");
-    db.prepare("UPDATE paired_devices SET last_seen_at = CURRENT_TIMESTAMP WHERE id = ? AND revoked_at IS NULL").run(row.id);
+    // Treat the conditional update as the final authentication check. If
+    // revocation wins after the lookup, changes is zero and no stale device
+    // identity is returned to the LAN authorizer.
+    const touched = db.prepare("UPDATE paired_devices SET last_seen_at = CURRENT_TIMESTAMP WHERE id = ? AND revoked_at IS NULL")
+      .run(row.id);
+    if (touched.changes !== 1) throw new Error("Device is not paired or has been revoked.");
     return { deviceId: row.id, locationId: row.location_id };
   }
 

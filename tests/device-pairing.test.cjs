@@ -159,3 +159,40 @@ test("shop deactivation immediately before redemption is re-checked inside the r
     cleanup(context);
   }
 });
+
+test("device authentication fails closed when revocation wins after credential lookup", async () => {
+  const context = await setup();
+  try {
+    const pairing = createDevicePairingService(context.database.db, context.auth);
+    const issued = pairing.createPairingCode(context.owner, "shop-1");
+    const paired = pairing.redeemPairingCode({ pairingCode: issued.pairingCode, label: "Race Shop PC" });
+    let revocationInjected = false;
+    const guardedDatabase = {
+      prepare(sql) {
+        if (sql.startsWith("UPDATE paired_devices SET last_seen_at = CURRENT_TIMESTAMP")) {
+          return {
+            run(deviceId) {
+              assert.equal(deviceId, paired.deviceId);
+              revocationInjected = true;
+              context.database.db.prepare(
+                "UPDATE paired_devices SET revoked_at = CURRENT_TIMESTAMP WHERE id = ? AND revoked_at IS NULL"
+              ).run(deviceId);
+              return { changes: 0 };
+            }
+          };
+        }
+        return context.database.db.prepare(sql);
+      },
+      transaction: context.database.db.transaction.bind(context.database.db)
+    };
+    const guardedPairing = createDevicePairingService(guardedDatabase, context.auth);
+    assert.throws(
+      () => guardedPairing.authenticateDevice(paired.deviceCredential),
+      /not paired or has been revoked/
+    );
+    assert.equal(revocationInjected, true);
+    assert.ok(context.database.db.prepare("SELECT revoked_at FROM paired_devices WHERE id = ?").get(paired.deviceId).revoked_at);
+  } finally {
+    cleanup(context);
+  }
+});
