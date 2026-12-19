@@ -1,18 +1,19 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 19 December 2026 — supplier GST UI passed #1746/#1748; LAN tests passed full Windows CI #1751; supplier ledger code #1753 and regression tests #1754/#1755 all passed full Windows CI
+Last updated: 19 December 2026 — supplier reconciliation, payment validation, staff/IPC and LAN deny-list audits closed; full Windows CI #1756/#1758/#1759 passed
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
 ## Latest security/audit batch — 19 December 2026
 
-- Supplier legacy purchase-return identity fix `7ad39a724b71093d3cab8f7a45e5abb518b7855b` and regression `bbb97aaee953c14995ee4209fac4bc03c86a5275` both passed Windows CI: #1742 / run `50504392496` and #1743 / run `50504398079`.
-- Paired LAN shop-scope E2E regression `27e052ad031c39a01b86f3b2da68de6c7327819b` exercises real commerce services through a paired Shop A device, including spoofed Shop B filters, staff cost/profit hiding, owner login rejection, replay rejection and device revocation.
-- Windows CI #1745 / run `50504832486`: FULL SUCCESS, including installer, upgrade/reinstall and Windows-specific steps. Supplier GST label correction and regression tests passed full Windows CI #1746/#1748. LAN real-sale E2E and no-write tests passed full Windows CI #1751 / run `50518518732` (SUCCESS), including installer and upgrade/reinstall checks. Added explicit no-invoice-persisted assertion in `8c8dc7a...`; full Windows CI #1752 passed. Supplier ledger received-only purchase filter code `693e1c1...` passed full CI #1753; matching regression `1ea9bc0...` passed full CI #1754; additional cancelled-purchase test `5bc73a7...` passed full CI #1755.
-- Replaced the LAN E2E `sale:create` stub with the real commerce service; tests now cover cross-shop location spoofing, staff price override rejection, persisted sale location and idempotent retry. Commits `82e7a9a...` / `6110c1d...`; first E2E assertions expected detailed service errors, but HTTPS intentionally returns a generic security rejection. Corrected in `d0d0ba3...`; CI #1751 automated tests passed. Supplier summary now labels totals GST-inclusive to match backend gross invoice totals; full Windows CI #1746/#1748 passed.
-- Supplier ledger detail now filters to received purchases, matching account summary; code `693e1c1...`, tests `1ea9bc0...` and `5bc73a7...`, CI #1753–#1755 pending.
-- Reviewed LAN authorizer, explicit command allowlist, HTTPS server, pairing/revocation and replay guard; no confirmed bypass found in reviewed paths. Full IPC and physical network acceptance remain open.
-- Godown Dashboard fix remains CI verified by Windows CI #1741 and Browser Smoke #404. `main` remains unchanged.
+- Supplier legacy purchase-return identity fix and regression passed Windows CI #1742/#1743. Supplier GST-inclusive account-summary label and regression passed #1746/#1748.
+- Paired LAN Shop A / Shop B scope regression passed full Windows CI #1745. Real LAN sale integration, cross-shop spoof rejection, staff price-override rejection, idempotent retry and no-write-on-rejection tests passed full Windows CI #1751/#1752.
+- Supplier detailed ledger excludes draft/cancelled purchases and reconciles to account summary. Code `693e1c1...`, tests `1ea9bc0...` / `5bc73a7...`; full Windows CI #1753–#1755 passed.
+- Supplier payment mode/reference/note validation and staff Owner-only supplier access regressions passed full Windows CI #1756/#1758.
+- Explicit LAN deny-list tests for supplier and Owner administration commands passed full Windows CI #1759.
+- Latest full Windows workflow #1759 / run `50519725498`, exact test commit `fa767b82e9a91ff93fb6a894525d8d479142bc1f`: SUCCESS, 22/22 steps. Automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup, previous/current Windows installers, upgrade/reinstall/uninstall, Owner first-run recovery, Electron native SQLite and Windows DPAPI safeStorage all passed.
+- Reviewed 85 preload invoke channels and main-process handlers, trusted-frame checks, shop-client allowlist, staff shop scope, hidden cost/profit fields, pairing/revocation and replay guard. No confirmed authorization bypass found in reviewed paths.
+- Software-side supplier, IPC/staff and LAN audits are CLOSED. Physical W01–W12 and commercial release decisions remain Owner actions. Browser Smoke #405 passed. `main` remains unchanged.
 
 ## How every new chat must continue
 
@@ -195,11 +196,11 @@ A module is fully complete for release only when implementation, automated regre
 
 ## Next task — exact resume point
 
-1. Software-side current-Windows-release audit is closed: supplier ledger received-purchase reconciliation, staff/IPC boundaries and paired-LAN sale scope are regression-tested. Latest code/test commit `5bc73a7a69bbfb42c00487fa247b1050748da0fa`; Windows CI #1751–#1755 all SUCCESS. Browser Smoke #405 SUCCESS. `main` remains unchanged.
-2. Execute Owner physical acceptance W01–W12 in `docs/OWNER-WINDOWS-ACCEPTANCE.md` using disposable data and the actual Windows PC(s), LAN, scanner, printer and second backup drive. Record evidence; do not infer PASS from CI.
-3. Fix only confirmed physical-test defects, add regression coverage, and require full Windows CI before repeating failed acceptance steps.
-4. Commercial distribution remains blocked pending the repository privacy decision, trusted Authenticode signing and Owner licensing/key-custody decisions. Do not distribute an installer or change repository visibility without explicit approval.
-5. Keep `main`, approved Dashboard design, customer/business data and installer-delivery policy unchanged. Android, Repairing Workspace and iPhone remain future modules.
+1. Software-side current Windows release audit is CLOSED: supplier purchase/return/payment reconciliation, GST totals, staff Owner-only boundaries, IPC registration/trusted-frame enforcement, shop-scoped reads/writes and paired-LAN sale scope all have regression coverage.
+2. Latest application/test commit: `fa767b82e9a91ff93fb6a894525d8d479142bc1f`. Full Windows CI #1759 / run `50519725498`: SUCCESS, 22/22 steps. Supporting full CI #1751–#1756 and #1758 also passed. Browser Smoke #405 passed. `main` remains unchanged.
+3. Next work is Owner physical acceptance W01–W12 in `docs/OWNER-WINDOWS-ACCEPTANCE.md`, using disposable data and actual Windows PC(s), LAN, scanner, printer and second backup drive. Record PASS/FAIL/BLOCKED; CI cannot mark hardware tests PASS.
+4. Fix only confirmed physical-test defects, add regression coverage, and require full Windows CI before repeating failed acceptance steps.
+5. Commercial distribution remains blocked pending repository privacy decision, Authenticode signing and Owner licence policy/key custody. Keep Dashboard design, `main`, business data and installer-delivery policy unchanged; Android, Repairing Workspace and iPhone remain future scope.
 
 ## New-chat starter message
 
