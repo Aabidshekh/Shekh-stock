@@ -1,6 +1,6 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 19 December 2026 — Windows CI #1761 passed; release workflow branch guard verified; backup/restore source audit reviewed; W01–W12 remain physical Owner acceptance
+Last updated: 19 December 2026 — Owner deferred physical PC testing; release decision checklist added; software-only work may continue
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
@@ -205,11 +205,12 @@ A module is fully complete for release only when implementation, automated regre
 
 ## Next task — exact resume point
 
-1. Software-side current Windows release audit is CLOSED: supplier purchase/return/payment reconciliation, GST totals, staff Owner-only boundaries, IPC registration/trusted-frame enforcement, shop-scoped reads/writes and paired-LAN sale scope all have regression coverage.
-2. Latest application/test commit: `fa767b82e9a91ff93fb6a894525d8d479142bc1f`. Full Windows CI #1759 / run `50519725498`: SUCCESS, 22/22 steps. The later workflow-only branch guard commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552` passed Windows CI #1761 / run `50522514859` (all 19 primary steps). Supporting full CI #1751–#1756 and #1758 also passed. Browser Smoke #405 passed. `main` remains unchanged.
-3. Immediate next task is Owner physical acceptance W01–W12 in `docs/OWNER-WINDOWS-ACCEPTANCE.md`, using disposable data and actual Windows PC(s), LAN, scanner, printer and second backup drive. This is BLOCKED until the Owner has the hardware available; meanwhile do not invent physical PASS results or repeat completed software audits. Record PASS/FAIL/BLOCKED; CI cannot mark hardware tests PASS.
-4. Fix only confirmed physical-test defects, add regression coverage, and require full Windows CI before repeating failed acceptance steps.
-5. Commercial distribution remains blocked pending repository privacy decision, Authenticode signing and Owner licence policy/key custody. Keep Dashboard design, `main`, business data and installer-delivery policy unchanged; Android, Repairing Workspace and iPhone remain future scope.
+1. Owner instruction on 19 December 2026: defer all physical PC/LAN/second-drive/scanner/printer acceptance until later. Do not ask the Owner to start W01 now. Keep W01–W12 marked PHYSICAL TEST PENDING.
+2. Continue only work that can be completed safely without Owner hardware or commercial decisions: targeted source review, automated regression tests, security hardening for confirmed defects, and release documentation. Do not repeat closed audits without a new discrepancy.
+3. The current software-side supplier, IPC/staff, paired-LAN, backup/restore source review and Windows workflow branch guard are complete at the recorded checkpoints. Latest application/test baseline remains `fa767b82e9a91ff93fb6a894525d8d479142bc1f`; workflow guard commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552` passed Windows CI #1761 / run `50522514859`. Latest docs branch HEAD before this note was `5343bfd6a6bbbd6133fa949a93a22b9450e5f096`; release-decision checklist commit follows.
+4. New Owner checklist: `docs/OWNER-RELEASE-DECISIONS.md`. It records repository privacy, Authenticode signing, licence seats/rehost/offline grace/entitlements/key custody and the deferred physical acceptance boundary. It does not change any setting or activate enforcement.
+5. Do not implement production licence import/status, seat or feature enforcement until the Owner approves the commercial policy and provisions production public-key custody. Do not change repository visibility, branch protections, delete public artifacts, or configure signing without explicit Owner action.
+6. Preserve `main` (`5cc743afb1964fdd3efe341bc2e280465e3f3816)), the approved Dashboard design, and all business data. Android, Repairing Workspace, iPhone and multi-business profiles remain future scope.
 
 ## New-chat starter message
 
