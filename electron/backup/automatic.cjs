@@ -253,7 +253,9 @@ function createAutomaticBackupService({ database, backupDirectory, retentionDays
       await assertSafeBackupDirectoryAncestors(activeDirectory, fileSystem);
       await fileSystem.mkdir(activeDirectory, { recursive: true });
       await requireRealBackupDirectory(activeDirectory, fileSystem);
-      await cleanupOrphanedBackupTemporaries(backupDirectory, fileSystem);
+      // The configured directory is the only active backup destination. Do not
+      // revisit the constructor's former path after Owner changes destinations;
+      // it may have been moved or replaced by a symlink in the meantime.
       await cleanupOrphanedBackupTemporaries(activeDirectory, fileSystem);
       const finalPath = path.join(activeDirectory, `automatic-${today}.sqlite`);
       const temporaryPath = finalPath + ".partial-" + randomUUID();
