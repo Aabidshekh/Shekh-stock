@@ -6,6 +6,8 @@ const { createShopClientBootstrap } = require("./host/shop-client-bootstrap.cjs"
 const { createShopClientAuthorizer } = require("./host/shop-client-authorizer.cjs");
 const { createLanHttpsServer, listPrivateIpv4Addresses, DEFAULT_PORT } = require("./host/lan-https-server.cjs");
 const { createLanTlsIdentityStore } = require("./security/lan-tls-identity.cjs");
+const { createLicenceActivationRequestStore } = require("./security/licence-activation-store.cjs");
+const { createActivationRequestExportService } = require("./security/licence-request-export.cjs");
 const { createLanRequestReplayGuard } = require("./security/lan-request-replay.cjs");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -167,7 +169,18 @@ function registerHandlers() {
   let lanTlsIdentityStore=null;
   let lanReplayGuard=null;
   let lanAdapter=null;
+  let activationRequestExportService=null;
   if(!shopClientMode){
+    const activationRequestStore=createLicenceActivationRequestStore({
+      safeStorage,
+      identityFilePath:path.join(app.getPath("userData"),"security","licence-installation-identity.json")
+    });
+    activationRequestExportService=createActivationRequestExportService({
+      auth,
+      requestStore:activationRequestStore,
+      dialog,
+      documentsPath:app.getPath("documents")
+    });
     lanTlsIdentityStore=createLanTlsIdentityStore({
       safeStorage,
       filePath:path.join(app.getPath("userData"),"security","lan-tls-identity.json")
@@ -248,6 +261,10 @@ function registerHandlers() {
     ownerSetupRequired: database.db.prepare("SELECT COUNT(*) AS n FROM users").get().n === 0
   }));
 
+  handleTrusted("licence:activation:request:export", (_event, token) => {
+    if(!activationRequestExportService)throw new Error("Activation requests can be exported only from the central host PC.");
+    return activationRequestExportService.exportRequest(token);
+  });
   handleTrusted("auth:setup-owner", async (_event, input) => auth.setupFirstOwner(input));
   handleTrusted("auth:login", async (_event, input) => auth.login(input));
   handleTrusted("auth:logout", (_event, token) => { auth.logout(token); return { success: true }; });
