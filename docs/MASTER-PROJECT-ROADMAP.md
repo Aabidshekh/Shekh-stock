@@ -579,3 +579,13 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Newer run #1703 is validating device revocation/authentication race commit `6bf2c7cc4ff178463e2d347cac3004a8ce85e4eb`; automated tests were still running at this checkpoint.
 - Repository metadata currently reports `visibility=public`; this session did not change repository visibility. GitHub metadata alone does not establish who selected Public when the repository was created.
 - Safe installer delivery remains open. Do not upload a Windows installer to a public artifact/release location without an explicit security decision. Owner can build locally from source if needed; no claim of binary delivery is made.
+
+
+## 2026-12-19 checkpoint — restore public Windows installer artifact delivery
+
+- Historical verification: Windows workflow #1578 / run `50309683473` on commit `af6af42544a53bf9ba66a970d4a24437309f4271` successfully uploaded the `Shekh-Stock-Windows-Installer` artifact (artifact ID `17232463753`, 132,624,861 bytes). The repository was Public at the time. This confirms the earlier delivery method was a GitHub Actions artifact, not a private release route.
+- The later `if: github.repository_visibility == 'private'` guard was an explicit workflow safeguard, not a GitHub technical limitation. It caused the installer upload step to be skipped on Public runs.
+- Restored the previous user-facing delivery behavior: the Windows workflow now uploads the tested installer artifact on both Public and Private repository runs, with 14-day retention. The artifact is publicly downloadable when the repository is Public; this is intentional for the requested test-build delivery and must not be described as private.
+- Packaging uses the explicit Electron Builder file allowlist. The installer is a test build of the public application source; it must not contain customer databases, private signing keys, or production secrets. No production licence signing key has been generated or added to the repository.
+- This change does not alter repository visibility, production licence enforcement, commercial entitlement policy, database data, Dashboard design, or the `main` branch. It restores installer artifact delivery only; it does not create a signed production release.
+- CI #1703 / run `50465969906` has passed automated tests, signed fixture, encryption prototype, SQLite/WAL/backup tests, previous-version installer build, and current installer build. Upgrade/reinstall/uninstall and remaining Windows recovery/native/DPAPI gates were still running when this checkpoint was prepared. The new workflow commit will trigger a fresh run with installer upload enabled; do not mark delivery complete until that run finishes and its artifact is confirmed.
