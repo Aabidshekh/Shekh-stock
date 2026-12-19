@@ -470,3 +470,10 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - All Windows build and smoke-test gates passed, including current/previous installer builds, upgrade/reinstall/uninstall, Owner recovery, Electron SQLite and DPAPI safeStorage. Installer artifact upload was skipped by the public-repository safeguard.
 - Current documentation branch head after these records: `83a989ada36ed951670b9b35786a9ca3486055cb`; `main` remains unchanged.
 - Activation export integration is still pending and blocked on approved production public-key configuration; do not confuse successful prototype CI with production licensing readiness.
+## Implementation checkpoint — request-store decoupling (19 December 2026)
+
+- `aa33e4fbe98c486b442d520be13e7e723141b206`: separated the offline activation-request use case from verifier-dependent activation import/status. Request-only factory requires async safeStorage and an identity path, not a production public key or activation file. Its public API is request creation only.
+- `e7d7288c7ad26bdc19b4de5dd533cb391846437a`: regression tests cover verifier-free request generation and refusal to replace corrupt identity data.
+- CI #1688 / run `50462298729` was running when recorded. CI verification is pending.
+- Still pending: Owner-only Electron export flow, file Save dialog and atomic output, strict IPC response minimization, LAN denial, tests and Windows CI. Production key approval/custody and all enforcement remain unapproved.
+- No UI, Dashboard, DB schema, business data, or `main` branch modifications in this slice.
