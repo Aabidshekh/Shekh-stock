@@ -174,7 +174,7 @@ A module is fully complete for release only when implementation, automated regre
 ## Current verified checkpoints — 19 December 2026
 
 - Latest application-code commit: `138ef353c91a4c15573b3674327c24b4d6b42500`; Windows CI #1731 / run `50487329573` completed SUCCESS. The verified application suite reports 400 passed, 0 failed; all 22 Windows workflow steps passed, including encrypted SQLite/WAL/wrong-key/backup, installer build, upgrade/reinstall/uninstall, first-run Owner recovery, native SQLite and Windows DPAPI checks.
-- Latest branch HEAD before this documentation update: `246c49dc449de843d19aac3d784629e712b9d2dc` (test-only mobile IMEI movement reconciliation; CI not yet available). Working branch: `desktop-foundation`.
+- Latest branch HEAD before this documentation update: `0440f29b276b85f34a89cfea877348b3bbcca453` (test-only mobile supplier-return movement reconciliation; Windows CI #1737 / run `50491188622` in progress). Working branch: `desktop-foundation`.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; it has not been changed.
 - The good-returned-mobile resale correction is included in the verified code commit: purchase → sale → good return → resale using the same IMEI now transitions `returned` → `sold` and decrements batch/location quantities.
 - Backup/restore software-side review is DONE + CI; physical second-HDD, restore drill, replacement-PC and retention/failure acceptance remain owner hardware tests.
@@ -684,3 +684,9 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Added checks for mobile stock-out movement/audit, good return → same-IMEI resale movements, and damaged-return versus replacement movement behavior.
 - Test commit: `246c49dc449de843d19aac3d784629e712b9d2dc`. No CI run/status is available for this commit; keep the new assertions pending until Windows CI passes.
 - Combined with the accessory lifecycle test, software movement coverage now spans purchase, purchase return, sale, good/damaged customer return, damage, replacement, stock-out, stock adjustment and transfer partial receipt. Continue mobile transfer/source-batch edge checks after CI.
+
+
+## 2026-12-19 checkpoint — mobile supplier-return ledger coverage
+
+- Mobile lifecycle test now reconciles purchase → sale → good customer return → supplier return using the same original IMEI, including movement references, batch/location quantities and audit records.
+- Test commit `0440f29b276b85f34a89cfea877348b3bbcca453`; Windows CI #1737 / run `50491188622` was in progress at the checkpoint. Wait for full workflow success before marking it verified.
