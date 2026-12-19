@@ -137,11 +137,15 @@ function createActivationRequestExportService({
       throw new Error("Choose an absolute destination ending in .json.");
     }
 
+    const destinationPath = path.resolve(result.filePath);
+    // Check the destination before creating a host identity. The write helper
+    // repeats this check and uses exclusive link creation to close the race.
+    await assertAbsentRegularTarget(destinationPath, fileSystem);
     const request = await requestStore.createActivationRequest();
     const serialized = validateActivationRequest(request);
-    await writeRequestAtomically(path.resolve(result.filePath), serialized, fileSystem);
+    await writeRequestAtomically(destinationPath, serialized, fileSystem);
     // Never return request contents or the opaque host binding through IPC.
-    return Object.freeze({ canceled: false, filePath: path.resolve(result.filePath) });
+    return Object.freeze({ canceled: false, filePath: destinationPath });
   }
 
   return Object.freeze({ exportRequest });
