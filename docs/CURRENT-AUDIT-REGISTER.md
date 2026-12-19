@@ -319,3 +319,6 @@ Specific transfer integration test verifies partial receipt then final receipt, 
 1. Obtain a fresh Windows workflow result for the current `desktop-foundation` code and inspect all jobs through installer, upgrade/reinstall/uninstall, first-run owner recovery, encrypted SQLite and DPAPI checks. If no workflow is triggered, safely trigger the existing `windows-build.yml` workflow on this branch.
 2. If the new recovery-record regression fails, fix the reproducible issue and rerun focused tests plus full Windows CI.
 3. Continue Backup/Restore automatic status/configure/error reporting and physical acceptance mapping; update all checkpoint documents with exact evidence.
+
+
+- **Live verification update:** Windows workflow #1719 / run ID `50475801858` has now started for regression-test commit `3292855dd4a163fa015532f4e6f1dde73955fa83`. Dependency advisory step completed successfully; automated test step is currently running. No pass/fail conclusion yet. Installer and downstream Windows checks remain pending.
