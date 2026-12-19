@@ -2,7 +2,7 @@
 
 > Full ordered plan: `docs/MASTER-PROJECT-ROADMAP.md`. Current verified release status: `docs/CURRENT-AUDIT-REGISTER.md`.
 
-Last updated: 19 December 2026 — supplier GST UI CI #1746/#1748 passed; LAN sale tests passed automated phase in #1751; #1752 pending
+Last updated: 19 December 2026 — supplier GST UI passed #1746/#1748; LAN automated tests passed in #1751; supplier ledger status fix CI #1753–#1755 running
 
 ## Mandatory continuation
 
@@ -26,8 +26,8 @@ Last updated: 19 December 2026 — supplier GST UI CI #1746/#1748 passed; LAN sa
 
 ## Current branch and verification
 
-- Latest code/test commits: supplier validation `7ad39a724b71093d3cab8f7a45e5abb518b7855b`; supplier regression `bbb97aaee953c14995ee4209fac4bc03c86a5275`; paired LAN shop-scope E2E regression `27e052ad031c39a01b86f3b2da68de6c7327819b`.
-- Broad baseline `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` passed CI #1740; Godown scope fix passed CI #1741 and Browser Smoke #404. Supplier fix/test passed CI #1742/#1743. Paired LAN E2E `27e052ad031c39a01b86f3b2da68de6c7327819b` passed FULL Windows CI #1745 / run `50504832486`. Supplier GST-inclusive label correction and regression tests passed full Windows CI #1746/#1748. LAN sale E2E tests passed automated and encryption checks in #1751; installer/upgrade steps remain in progress. Extra no-invoice-persisted assertion is in CI #1752.
+- Latest code/test commits: supplier ledger status filter `693e1c110f6cdc29b61c5c8619f71216612e6f08`; draft/cancelled regression tests `1ea9bc01266a24d764a1fa77ee344a539a05df0b` / `5bc73a7a69bbfb42c00487fa247b1050748da0fa`; LAN no-write regression `8c8dc7a975218e5e4efa334ef800883dff49c460`.
+- Broad baseline #1740, Godown #1741/Browser Smoke #404, supplier legacy #1742/#1743, paired LAN #1745 and supplier GST UI #1746/#1748 passed full Windows CI. LAN real-sale tests passed automated/encryption phases in #1751; installer/upgrade continues. No-write assertion #1752 is running. Supplier ledger received-status filter and draft/cancelled regressions are in #1753–#1755.
 - Windows CI #1740 / run `50492998872`: SUCCESS, 22/22 workflow steps.
 - Application tests: 401/401 passed; encrypted migration prototype: 29/29 passed.
 - Schema v36 exact FIFO cost-layer migration and partial-return allocation regression are included.
