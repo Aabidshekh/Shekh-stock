@@ -532,3 +532,51 @@ test("supplier ledger excludes draft and cancelled purchases to match account su
   assert.equal(rows.reduce((total,row)=>total+row.debit_minor-row.credit_minor,0),summary.purchases_minor-summary.returns_minor-summary.payments_minor);
   db.close();
 });
+
+
+test("supplier payment validates its mode and bounded text fields before writing", async () => {
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner-payment-validation",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner-payment-validation",password:TEST_PASSWORD})).token;
+  db.prepare("INSERT INTO suppliers(id,name) VALUES ('payment-validation-supplier','Payment Validation Supplier')").run();
+  const ledger=createSupplierLedgerService(db,auth);
+  const base={supplierId:"payment-validation-supplier",amountMinor:100,paymentMode:"UPI",reference:"TX-1",note:"Supplier payment"};
+  assert.throws(()=>ledger.recordSupplierPayment(owner,{...base,paymentMode:"Bitcoin"}),/valid supplier payment mode/i);
+  assert.throws(()=>ledger.recordSupplierPayment(owner,{...base,reference:"x".repeat(101)}),/exceeds the allowed length/i);
+  assert.throws(()=>ledger.recordSupplierPayment(owner,{...base,note:"x".repeat(201)}),/exceeds the allowed length/i);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM supplier_payments").get().n,0);
+  const payment=ledger.recordSupplierPayment(owner,{...base,paymentMode:" UPI ",reference:" TX-1 ",note:" Supplier payment ",idempotencyKey:"normalized-payment"});
+  const replay=ledger.recordSupplierPayment(owner,{...base,idempotencyKey:"normalized-payment"});
+  assert.equal(replay.paymentId,payment.paymentId);
+  assert.equal(replay.replayed,true);
+  assert.deepEqual(db.prepare("SELECT payment_mode,reference,note FROM supplier_payments WHERE id=?").get(payment.paymentId),{
+    payment_mode:"UPI",reference:"TX-1",note:"Supplier payment"
+  });
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM supplier_payments").get().n,1);
+  db.close();
+});
+
+test("supplier directory, ledger, payments and purchase returns are owner-only", async () => {
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner-supplier-permissions",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner-supplier-permissions",password:TEST_PASSWORD})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('supplier-permission-shop','Supplier Permission Shop','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,selling_price_minor) VALUES ('supplier-permission-item','Supplier Permission Item','accessory',500)").run();
+  db.prepare("INSERT INTO suppliers(id,name) VALUES ('supplier-permission-id','Supplier Permission')").run();
+  await auth.createStaff(owner,{username:"supplier.staff",displayName:"Supplier Staff",password:"SupplierStaff123!",locationId:"supplier-permission-shop"});
+  const staff=await loginStaff(auth,"supplier.staff","SupplierStaff123!");
+  const commerce=createCommerceService(db,auth),ledger=createSupplierLedgerService(db,auth);
+  const purchase=commerce.createPurchase(owner,{locationId:"supplier-permission-shop",supplierName:"Supplier Permission",items:[{productId:"supplier-permission-item",quantity:2,unitCostMinor:100}]});
+  const purchaseItem=db.prepare("SELECT id FROM purchase_items WHERE purchase_id=?").get(purchase.purchaseId);
+  assert.throws(()=>ledger.listSuppliers(staff),/owner permission/i);
+  assert.throws(()=>ledger.createSupplier(staff,{name:"Forbidden Supplier"}),/owner permission/i);
+  assert.throws(()=>ledger.updateSupplier(staff,{supplierId:"supplier-permission-id",name:"Renamed Supplier"}),/owner permission/i);
+  assert.throws(()=>ledger.getSupplierLedger(staff,"supplier-permission-id"),/owner permission/i);
+  assert.throws(()=>ledger.createPurchaseReturn(staff,{purchaseId:purchase.purchaseId,items:[{purchaseItemId:purchaseItem.id,quantity:1}]}),/owner permission/i);
+  assert.throws(()=>ledger.recordSupplierPayment(staff,{supplierId:"supplier-permission-id",amountMinor:100,paymentMode:"Cash"}),/owner permission/i);
+  assert.throws(()=>commerce.getSupplierAccountSummary(staff),/owner only/i);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM purchase_returns").get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM supplier_payments").get().n,0);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='supplier-permission-item' AND location_id='supplier-permission-shop'").get().quantity,2);
+  db.close();
+});
