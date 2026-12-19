@@ -592,3 +592,13 @@ Both previously-running Windows workflows are now fully completed successfully:
 - Code/test commit: `80599925e35125bdf22089498af8e9de8de8b270` (`fix: recheck shop activation during device pairing`).
 - Windows CI run #1702 (`50465383660`) was triggered for this commit and is pending at this checkpoint; do not treat the change as CI-verified until it completes.
 - Existing caveats remain: W01–W12 two-PC LAN acceptance has not been physically run; this is a focused source/test audit, not a full penetration test. A command already authorized and in flight may finish around the time its device is revoked; revocation blocks subsequent authentications.
+
+## 2026-12-19 checkpoint — device revocation/authentication race closure
+
+- Further review found a narrow time-of-check/time-of-use gap in paired-device authentication: the credential row was checked for revocation, then a conditional last-seen update ran, but its affected-row count was ignored.
+- Authentication now fails closed unless the conditional update confirms exactly one still-unrevoked device row. If revocation wins between the lookup and update, the stale device identity is not returned to LAN authorization.
+- Added a regression test injecting revocation between lookup and the conditional update; it verifies authentication rejects.
+- Code/test commit: `6bf2c7cc4ff178463e2d347cac3004a8ce85e4eb` (`fix: fail closed when device revocation wins authentication race`).
+- Windows CI for the preceding pairing shop-state fix (#1702, run `50465383660`) was still running at this checkpoint. The new commit requires its own CI verification; no pass is claimed yet.
+- Installer build in run #1702 had completed, but the installer upload step is deliberately disabled for the public repository. No downloadable installer artifact is available from that run. Keep release binaries out of public artifacts; arrange a private delivery route before sharing an installer.
+- Physical W01–W12 two-PC LAN acceptance remains NOT RUN.
