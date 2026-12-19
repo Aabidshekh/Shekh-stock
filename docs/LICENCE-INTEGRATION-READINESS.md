@@ -104,3 +104,12 @@ These are genuine product/commercial decisions; implementation must not guess th
 - The module remains deliberately unwired to Electron main/preload/UI. No production public/private key, activation enforcement, seat enforcement, feature gating, database migration or LAN exposure was added. Owner commercial policy is still required before production activation integration.
 - Previous interim test commits #1676–#1682 had test-file errors and were superseded by the clean test rewrite above; #1683 is the successful exact verification.
 - Physical W01–W12 acceptance, installer signing, repository privacy/release preparation and old artifact cleanup remain pending.
+
+
+
+## Offline activation request capability — 19 December 2026
+
+- Added createActivationRequest() to the isolated host-local store. It creates/reuses the DPAPI-protected installation identity and returns a bounded data object containing request version, product ID, licence schema version, random request ID, timestamp, and opaque host binding.
+- The host binding is intended only for a future Owner-mediated offline request file. Do not expose it through renderer IPC, logs, LAN/client responses, or ordinary status payloads.
+- Added regression tests for stable host binding across repeated requests, unique request IDs, the exact allowlisted request shape, absence of secret fields, and invalid-clock rejection without creating an identity.
+- No UI, IPC, save dialog, issuer service, production public key, production signing key, activation enforcement, seat enforcement, feature gating, or database changes were added. The main-process Owner flow remains a separate integration task.
