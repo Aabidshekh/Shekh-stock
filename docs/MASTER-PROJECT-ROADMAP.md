@@ -176,7 +176,6 @@ A module is fully complete for release only when implementation, automated regre
 - Latest application-code SHA: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`; Windows CI #1740 / run `50492998872` completed SUCCESS.
 - CI #1740 passed all 22 workflow steps: 401/401 application tests, 29/29 encrypted migration prototype tests, signed offline licence fixture round-trip, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, native SQLite and Windows DPAPI safeStorage.
 - Schema v36 stores exact sale-line FIFO cost totals and original cost layers; partial good/damaged returns allocate cost from those layers. Regression coverage is included in the verified code SHA.
-- Current `desktop-foundation` branch HEAD before this roadmap update: `9f98f574b6a448681827a86b194f81143f9570b0` (Owner acceptance documentation checkpoint; branch may advance as docs are committed).
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
 - Approved Dashboard design remains unchanged. Dashboard chart negative-profit scale regression is covered; final software-side date/location and report aggregation review remains the next code-review task.
 - Backup/restore software workflow is CI verified; physical second-HDD, restore drill, replacement-PC and retention/failure acceptance remain Owner hardware tests.
