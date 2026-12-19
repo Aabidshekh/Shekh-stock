@@ -485,3 +485,11 @@ Get a fresh Windows workflow run for current branch and inspect all release-gate
 
 
 - **Live CI update:** Windows workflow #1719 (run ID `50475801858`) is running against the recovery-record regression commit. Dependency audit step completed successfully; automated tests are in progress. No test or installer success is claimed until the run completes.
+
+
+## Continuation checkpoint — automatic backup error reporting (19 December 2026)
+
+- CI #1719 / run 50475801858 passed completely on 3292855dd4a163fa015532f4e6f1dde73955fa83; all automated and Windows installer/recovery/DPAPI checks were green.
+- Found automatic backup preflight errors were thrown before lastError was updated. Fixed with commit 40a055a472280901ff97878d88bd4875ed9243f7 and regression test a625a2c719a388bef56b8c2f63d2449d95a5eda8.
+- CI #1720 / run 50477468819 and #1721 / run 50477471616 were running; the latter had completed checkout and Node setup and was at dependency security fixes. New fix remains UNVERIFIED pending complete Windows CI.
+- Next: close CI #1721, then finish backup/restore owner UI and IPC error-state mapping, followed by the next roadmap ledger reconciliation item. Continue only on desktop-foundation; keep main and approved Dashboard unchanged.
