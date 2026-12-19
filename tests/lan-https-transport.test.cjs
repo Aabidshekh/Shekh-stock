@@ -173,3 +173,39 @@ test("LAN pairing endpoint enforces its small body limit for chunked requests",a
   }finally{await server.close();}
  });
 });
+
+test("LAN command endpoint enforces its streaming body limit for chunked requests",async()=>{
+ await withDirectory(async dir=>{
+  const identity=await createLanTlsIdentityStore({safeStorage:safeStorage(),filePath:path.join(dir,"identity.json")}).getOrCreate();
+  let dispatched=false;
+  const server=createLanHttpsServer({
+   key:identity.privateKeyPem,cert:identity.certificatePem,host:"127.0.0.1",port:0,allowLoopback:true,
+   redeemPairingCode:async()=>{throw new Error("pairing is not expected");},
+   adapter:{async dispatch(){dispatched=true;return {ok:true};}}
+  });
+  try{
+   const address=await server.start();
+   const status=await new Promise((resolve,reject)=>{
+    const request=https.request({
+     hostname:"127.0.0.1",port:address.port,path:"/v1/command",method:"POST",
+     rejectUnauthorized:false,
+     headers:{"content-type":"application/json","x-shekh-device-credential":"d".repeat(43)}
+    },response=>{
+     response.resume();
+     response.on("end",()=>resolve(response.statusCode));
+     response.on("error",reject);
+    });
+    request.on("error",reject);
+    // No Content-Length: the streaming cap must protect chunked command bodies too.
+    request.end(JSON.stringify({
+     version:1,
+     requestId:"12345678-1234-4234-8234-123456789abc",
+     command:"sale:create",
+     input:{sale:{items:[]},padding:"x".repeat(270*1024)}
+    }));
+   });
+   assert.equal(status,413);
+   assert.equal(dispatched,false,"oversized command body must never reach the host adapter");
+  }finally{await server.close();}
+ });
+});
