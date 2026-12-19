@@ -42,7 +42,7 @@ test("offline licence activation request is exposed only as an Owner security ac
   assert.match(appUi,/session\?\.role!=="owner"/);
   assert.match(appUi,/exportLicenceActivationRequest\(token\)/);
   assert.match(appUi,/result\?\.canceled/);
-  assert.match(appUi,/typeof result\.filePath==="string"/);
+  assert.match(appUi,/typeof result\.filePath!=="string"/);
   assert.doesNotMatch(appUi,/hostBinding/);
   assert.match(authUi,/setupDatabaseSecurity\(\)/);
 });
