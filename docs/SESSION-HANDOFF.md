@@ -51,7 +51,7 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 ## Next exact task
 
 - The latest verified application code is `138ef353c91a4c15573b3674327c24b4d6b42500`; Windows CI #1731 / run `50487329573` passed all 22 workflow steps and 400 automated tests.
-- Branch HEAD before this handoff update is `17a1ec21f294d9f26ee7246033abac56c3292c85` on `desktop-foundation`; it adds transfer movement/audit assertions only. No CI run/status is available yet. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
+- Branch HEAD before this handoff update is `2eef625e140d620e50c27b0689161b4fc2fd7394` on `desktop-foundation`; it adds test-only full movement-to-ledger reconciliation. No CI run/status is available yet. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
 - Continue non-audit development only where it does not require unresolved Owner policy, production key custody, code-signing certificate, or physical hardware. Do not make speculative licence enforcement changes.
 - Owner-only offline activation-request export is implemented. Production activation/import/status, client-seat enforcement and entitlement enforcement remain blocked pending: exact client seats/host-seat rule, replacement-PC allowance, subscription offline grace/renewal/clock rollback, exact feature matrix/IDs, and offline production Ed25519 key custody.
 - Other external release dependencies: legitimate Authenticode certificate and secure CI signing setup; Owner decision on repository privacy and any public artifact cleanup; actual Windows PCs, second HDD, LAN, scanner/printer and accountant approval for W01–W12.
@@ -697,3 +697,12 @@ Both previously-running Windows workflows are now fully completed successfully:
 - Extended `tests/transfer-workflow.test.cjs` to assert transfer stock movement direction/quantities, audit records and transfer-device status transitions in addition to existing batch-layer and IMEI checks.
 - Test-only commit `17a1ec21f294d9f26ee7246033abac56c3292c85`; branch file re-read confirmed the expected content SHA. No CI run/status is available for this commit; do not claim new assertions passed.
 - Continue purchase/return, stock-out/adjustment and damage/replacement reconciliation. Preserve `main`, Dashboard and business data; no installer unless requested or a major module is complete.
+
+
+## Checkpoint — full stock movement-to-ledger coverage expanded (19 December 2026)
+
+- `tests/security-inventory.test.cjs` now checks signed stock-movement totals against `inventory_balances` and batch quantities/valuation per location across purchase, transfer, sale, good return, damage, replacement, stock adjustment, stock-out and supplier return.
+- Exact movement references and matching audit rows are asserted. Supporting test commits: `17a1ec21f294d9f26ee7246033abac56c3292c85`, `32fe233cd88db5b4da02f1e5fce93814b842f711`, `bda4183ee58349b9cae49177a5bdb5c6ecb02a02`, `2eef625e140d620e50c27b0689161b4fc2fd7394`.
+- `tests/transfer-workflow.test.cjs` separately asserts accessory FIFO layers, partial receipts, mobile IMEI state transitions, movement totals and audit rows.
+- No CI run/status is available for the latest test commit. Treat the added tests as pending until full Windows CI passes; no production code was changed.
+- Next: obtain full Windows CI verification, fix only reproducible failures, then extend reconciliation to mobile-specific stock-out/returns/replacements and report totals.
