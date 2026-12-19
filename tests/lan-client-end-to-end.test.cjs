@@ -52,7 +52,7 @@ test("paired shop client redeems once, signs in as assigned staff and dispatches
   dispatcher.register("inventory:overview",(_context,input)=>commerce.getInventoryOverview(input.token));
   dispatcher.register("dashboard:summary",(_context,input)=>commerce.getDashboardSummary(input.token,input.filters));
   dispatcher.register("sales:history",(_context,input)=>commerce.getSalesHistory(input.token,input.filters));
-  dispatcher.register("sale:create",(context,input)=>({locationId:context.locationId,sale:input.sale}));
+  dispatcher.register("sale:create",(_context,input)=>commerce.createSale(input.token,input.sale));
   const adapter=createLanCommandAdapter({
    dispatcher,
    authenticateDevice:credential=>pairing.authenticateDevice(credential),
@@ -104,9 +104,22 @@ test("paired shop client redeems once, signs in as assigned staff and dispatches
   assert.deepEqual(locations.map(row=>row.id),["shop-a","shop-b"]);
   assert.equal(Object.prototype.hasOwnProperty.call(locations[0],"gstin"),false);
 
-  const saleRequest=createLanRequest("sale:create",{token:login.token,sale:{totalMinor:1250}});
-  assert.deepEqual(await client.dispatch(saleRequest),{locationId:"shop-a",sale:{totalMinor:1250}});
-  await assert.rejects(client.dispatch(saleRequest),/already received/);
+  const spoofedSaleRequest=createLanRequest("sale:create",{token:login.token,sale:{
+   locationId:"shop-b",items:[{productId:product.id,quantity:1}]
+  }});
+  await assert.rejects(client.dispatch(spoofedSaleRequest),/Staff can sell only from their assigned shop/);
+
+  const saleInput={idempotencyKey:"lan-shop-a-sale-1",items:[{productId:product.id,quantity:1}]};
+  const saleRequest=createLanRequest("sale:create",{token:login.token,sale:saleInput});
+  const createdSale=await client.dispatch(saleRequest);
+  assert.equal(createdSale.totalMinor,200);
+  assert.equal(database.db.prepare("SELECT location_id FROM sales WHERE id=?").get(createdSale.saleId).location_id,"shop-a");
+  const replayedSale=await client.dispatch(createLanRequest("sale:create",{token:login.token,sale:saleInput}));
+  assert.equal(replayedSale.replayed,true);
+  assert.equal(replayedSale.saleId,createdSale.saleId);
+  assert.equal(database.db.prepare("SELECT COUNT(*) AS n FROM sales WHERE status='completed' AND location_id='shop-a'").get().n,2);
+  assert.equal(database.db.prepare("SELECT COUNT(*) AS n FROM sales WHERE status='completed' AND location_id='shop-b'").get().n,1);
+  assert.equal(database.db.prepare("SELECT quantity FROM inventory_balances WHERE product_id=? AND location_id='shop-a'").get(product.id).quantity,0);
 
   await assert.rejects(client.dispatch(createLanRequest("auth:login",{username:"owner",password:"Owner-Password-42!"})),/host rejected this command/);
   pairing.revokeDevice(ownerToken,paired.deviceId);
