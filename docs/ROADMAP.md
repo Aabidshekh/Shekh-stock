@@ -2,10 +2,10 @@
 
 ## Current software status — live checkpoint (19 December 2026)
 
-- Working branch: `desktop-foundation`; latest supplier ledger received-status filter `693e1c1...`; regression commits `1ea9bc0...` / `5bc73a7...`. LAN real-sale/no-write tests passed full CI #1751; supplier ledger code #1753 and regression tests #1754/#1755 all passed full Windows CI.
+- Working branch: `desktop-foundation`; latest code/test commit `5bc73a7...`. Supplier ledger status-filter and draft/cancelled regression tests passed full Windows CI #1753–#1755; LAN sale/no-write passed #1751/#1752; Browser Smoke #405 passed. Software audits are closed.
 - Previous verified baseline: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`; Windows CI #1740 passed 401/401 app tests, 29/29 encryption prototype tests and 22/22 workflow steps. Supplier code and regression CI #1742/#1743 both passed.
 - Godown Dashboard selected-location scope fix passed Windows CI #1741 / run `50502792865` and Browser Smoke #404 / run `50502792951` (all workflow steps succeeded).\n- Supplier Ledger legacy purchase-return supplier identity fix + regression passed CI #1742/#1743. Paired LAN E2E #1745 and supplier GST UI #1746/#1748 passed full Windows CI. Real LAN sale/no-write tests passed full Windows CI #1751; additional no-write run #1752 passed full Windows CI. Supplier ledger received-only status filter code run #1753 is building, base regression #1754 passed full CI, and cancelled-purchase test #1755 is running.
-- Next software work: verify CI #1752–#1755 full workflows; finish remaining supplier ledger reconciliation and IPC/staff read/write boundary audit; then consolidated final CI.
+- Next: Owner physical acceptance W01–W12 using the intended Windows PC(s), LAN, barcode scanner, label printer and second backup drive. Software CI is not physical acceptance. Commercial release remains blocked on repository privacy, Authenticode signing and licensing/key-custody decisions.
 - Backup/restore software and exact FIFO cost layer implementation remain verified. Physical W01–W12 acceptance is still an Owner hardware/shop task.
 - Preserve approved Dashboard design, `main`, all business data and installer-delivery policy. No installer delivered.
 - Commercial blockers: repository privacy decision, Authenticode signing, production licence policy/key custody. Future: Android, Repairing Workspace, iPhone and multi-business profiles.
