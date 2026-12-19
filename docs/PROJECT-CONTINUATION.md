@@ -1,13 +1,13 @@
 # Shekh Stock — Project Continuation Checkpoint
 
-Last updated: 2026-12-19 (supplier GST UI passed #1746/#1748; LAN real-sale/no-write tests passed full CI #1751; supplier ledger code #1753 and regression tests #1754/#1755 all passed full Windows CI)
+Last updated: 2026-12-19 (supplier, payment, staff/IPC and LAN audits closed; latest Windows CI #1759 passed 22/22)
 
 ## Live checkpoint — 19 December 2026
 
-- Latest application/test commits: supplier ledger received-status filter `693e1c110f6cdc29b61c5c8619f71216612e6f08`; regression tests `1ea9bc01266a24d764a1fa77ee344a539a05df0b` / `5bc73a7a69bbfb42c00487fa247b1050748da0fa`; LAN no-write test `8c8dc7a...`.
+- Latest application/test commits: supplier payment validation `cbba7120cf57e3034d668f06831ea1d073dcb319`; corrected supplier Owner-only tests `de7d81e1a4384b02805c0349956fbd66ded5befd`; explicit LAN Owner-command deny-list `fa767b82e9a91ff93fb6a894525d8d479142bc1f`. Supplier ledger status fix/tests `693e1c1...` / `1ea9bc0...` / `5bc73a7...`; LAN no-write `8c8dc7a...`.
 - Fixed Godown Dashboard location scope; selected Godown no longer queries all shop/godown locations. Regression added in `tests/security-inventory.test.cjs`.
-- Windows CI #1741/Browser Smoke #404, supplier legacy #1742/#1743, paired LAN #1745, supplier GST UI #1746/#1748 and LAN real-sale/no-write #1751 passed full CI. Additional no-write assertion #1752 passed full Windows CI. Supplier ledger status filter code `693e1c1...` is building in #1753; regression `1ea9bc0...` passed full CI #1754; additional cancelled-state test `5bc73a7...` is running in #1755.
-- Next: verify full Windows CI #1752–#1755, then complete supplier ledger reconciliation and IPC/staff read/write scope audit. Do not repeat completed module reviews.
+- Windows CI #1741/Browser Smoke #404, supplier legacy #1742/#1743, paired LAN #1745, supplier GST UI #1746/#1748, LAN sale/no-write #1751/#1752, supplier status reconciliation #1753–#1755, payment validation/Owner-only tests #1756/#1758 and LAN deny-list #1759 all passed. Latest #1759 / run `50519725498`: SUCCESS, 22/22 steps. Software audit is closed.
+- Next: execute Owner physical acceptance W01–W12 in `docs/OWNER-WINDOWS-ACCEPTANCE.md`. Do not claim physical acceptance from CI. Commercial distribution still requires Owner decisions on repository privacy, Authenticode signing and licence policy/key custody.
 - Keep `main`, Dashboard design/theme, customer data and installer policy unchanged. Physical W01–W12 remain Owner acceptance tasks.
 
 ## How to resume in a new ChatGPT chat
@@ -95,7 +95,7 @@ Known release caveats:
 
 ## Next exact work
 
-1. Software-side current-Windows-release audit is CLOSED: supplier ledger received-purchase reconciliation, staff/IPC permission boundaries and paired-LAN sale scope have regression coverage. Windows CI #1751–#1755 all passed; Browser Smoke #405 passed. Latest code/test commit: `5bc73a7a69bbfb42c00487fa247b1050748da0fa`.
+1. Software-side current-Windows-release audit is CLOSED: supplier reconciliation/payment validation, staff/IPC permission boundaries and paired-LAN sale/deny-list scope have regression coverage. Windows CI #1751–#1759 all relevant runs passed; latest #1759 is 22/22 SUCCESS. Browser Smoke #405 passed. Latest code/test commit: `fa767b82e9a91ff93fb6a894525d8d479142bc1f`.
 2. Next is Owner physical acceptance W01–W12 in `docs/OWNER-WINDOWS-ACCEPTANCE.md`. Use disposable data and actual Windows PC(s), LAN, barcode scanner, label printer and second backup drive. Record PASS/FAIL/BLOCKED with redacted evidence; CI cannot mark hardware tests PASS.
 3. If a physical test fails, preserve database and backup, reproduce using disposable data, fix on `desktop-foundation`, add regression coverage, rerun full Windows CI and repeat the physical step.
 4. Commercial distribution is still blocked by the repository privacy decision, trusted Authenticode signing, and Owner licensing/key-custody decisions. Do not distribute installers or change repository visibility without explicit approval.
