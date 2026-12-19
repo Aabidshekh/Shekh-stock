@@ -2,7 +2,7 @@
 
 > Full ordered plan: `docs/MASTER-PROJECT-ROADMAP.md`. Current verified release status: `docs/CURRENT-AUDIT-REGISTER.md`.
 
-Last updated: 19 December 2026 — Windows CI #1761 verified release workflow guard; backup/restore source review reconfirmed; W01–W12 await Owner hardware
+Last updated: 19 December 2026 — Owner deferred PC acceptance; software-only work continues; release decision checklist added
 
 ## Mandatory continuation
 
@@ -32,6 +32,16 @@ Last updated: 19 December 2026 — Windows CI #1761 verified release workflow gu
 - The manual-dispatch branch guard is verified; job only runs on `desktop-foundation`.
 - Backup/restore source review reconfirmed coverage for safety backup, rollback, interrupted recovery, wrong-key/invalid backup, symlink/sidecar rejection and retention/durability behavior. No confirmed code defect found.
 - Physical W01–W12 cannot be performed remotely; wait for the Owner's Windows PC(s), second HDD, LAN, scanner and printer. Never mark CI as physical acceptance.
+
+
+## Owner instruction — physical testing deferred (19 December 2026)
+
+- Owner has asked to postpone all PC testing. Do not prompt for W01 or attempt to mark any physical acceptance complete.
+- Continue safe software-only tasks: focused code review, automated regression coverage, confirmed-defect fixes and release documentation.
+- `docs/OWNER-RELEASE-DECISIONS.md` now consolidates the Owner-only items: repository privacy, trusted Authenticode certificate, licence seat/rehost/subscription/entitlement policy and production signing-key custody.
+- Do not activate production licence enforcement or change repository settings without explicit Owner approval. No installer distribution while repository remains public.
+- Latest tested application baseline remains `fa767b82e9a91ff93fb6a894525d8d479142bc1f`; Windows workflow branch guard commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552` passed CI #1761 / run `50522514859`. Current branch HEAD before these documentation updates: `5343bfd6a6bbbd6133fa949a93a22b9450e5f096`.
+- `main` remains untouched. Keep Dashboard theme/layout unchanged.
 
 ## Current branch and verification
 
