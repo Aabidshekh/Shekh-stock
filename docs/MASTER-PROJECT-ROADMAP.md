@@ -403,3 +403,15 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Verifier hardening CI #1673 and #1674 both passed all 22 applicable Windows steps.
 - Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; engineering branch remains `desktop-foundation`.
 
+
+
+## Verified checkpoint — host-local activation store CI #1683 (19 December 2026)
+
+- Final clean test suite commit: `21259a79667cd68d916a191ef0812d0aaf8673a1`.
+- CI #1683 / run `50384424883`, Windows job `155445578926`: **success**; all applicable Windows steps passed, including automated tests, signed fixture, encrypted SQLite/WAL/backup, installer build and upgrade/reinstall/uninstall, Owner recovery, Electron native SQLite and DPAPI safeStorage.
+- Installer upload was skipped by the public-repository gate; no installer artifact was published.
+- Isolated host-local activation store and its 10 focused tests: **DONE + CI**. Physical acceptance is not implied.
+- No Electron main/preload/UI integration, production signing key, activation/seat/feature enforcement, database migration or LAN licence API was added. Owner commercial policy remains a blocker for production integration.
+- Interim CI #1676–#1682 test-file failures were superseded by the clean rewrite and successful #1683 run.
+- Main remains untouched. Preserve Dashboard design. Physical W01–W12, installer signing, repository privacy, and old artifact cleanup remain pending.
+- **Next task:** obtain the Owner's licence policy decision, beginning with whether the core licence is perpetual or subscription. Then design the offline activation-request/export path and Owner-only IPC/UI; do not generate a production private key or enable enforcement before the policy and key custody are approved.
