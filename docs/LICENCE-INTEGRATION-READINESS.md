@@ -113,3 +113,12 @@ These are genuine product/commercial decisions; implementation must not guess th
 - The host binding is intended only for a future Owner-mediated offline request file. Do not expose it through renderer IPC, logs, LAN/client responses, or ordinary status payloads.
 - Added regression tests for stable host binding across repeated requests, unique request IDs, the exact allowlisted request shape, absence of secret fields, and invalid-clock rejection without creating an identity.
 - No UI, IPC, save dialog, issuer service, production public key, production signing key, activation enforcement, seat enforcement, feature gating, or database changes were added. The main-process Owner flow remains a separate integration task.
+
+
+
+## Shop-client licensing isolation review — 19 December 2026
+
+- Static review of the current main-process trusted-frame IPC registration, shop-client authorizer, LAN command allowlist, and pairing adapter found the licence store is not exposed to the LAN/client command surface.
+- The shop-client command policy remains an explicit allowlist; licensing status, activation request/import/reset, and rehost command names are now covered by a regression test that asserts they remain denied and that no licence-prefixed command enters the allowlist.
+- Existing client authorization continues to require a paired-device context and a staff session assigned to that paired shop; owner login on a shop client is rejected and the issued owner token is revoked. Location-scoped reads are bound by the authorizer or service-level role checks.
+- This was a focused static review, not a complete penetration test or physical two-PC acceptance. No confirmed defect was found in the reviewed boundary.
