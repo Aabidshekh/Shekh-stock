@@ -34,3 +34,15 @@ test("pairing management stays behind owner-authenticated trusted IPC", () => {
   assert.match(main,/handleTrusted\("devices:pairing:revoke"/);
   assert.match(appUi,/session\?\.role!=="owner"/);
 });
+
+test("offline licence activation request is exposed only as an Owner security action", () => {
+  assert.match(html,/id="exportLicenceRequestButton"/);
+  assert.match(html,/id="licenceRequestMessage"/);
+  assert.match(appUi,/const licenceButton=\$\("exportLicenceRequestButton"\)/);
+  assert.match(appUi,/session\?\.role!=="owner"/);
+  assert.match(appUi,/exportLicenceActivationRequest\(token\)/);
+  assert.match(appUi,/result\?\.canceled/);
+  assert.match(appUi,/typeof result\.filePath==="string"/);
+  assert.doesNotMatch(appUi,/hostBinding/);
+  assert.match(authUi,/setupDatabaseSecurity\(\)/);
+});

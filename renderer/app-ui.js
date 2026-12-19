@@ -702,6 +702,7 @@ function setupPairingManager(){
 function setupDatabaseSecurity(){
  const panel=$("databaseSecurityPanel"),button=$("regenerateRecoveryCodeButton"),message=$("recoveryCodeMessage");
  const remove=$("removeLegacyPlaintextButton"),legacyMessage=$("legacyPlaintextMessage");
+ const licenceButton=$("exportLicenceRequestButton"),licenceMessage=$("licenceRequestMessage");
  if(!panel||!button)return;
  const session=window.shekhDesktopSession;
  if(session?.role!=="owner"){panel.style.display="none";return;}
@@ -732,6 +733,22 @@ function setupDatabaseSecurity(){
     else if(legacyMessage)legacyMessage.textContent="The plaintext database was kept. No file was removed.";
    }catch(error){if(legacyMessage)legacyMessage.textContent=error.message||"The plaintext database was not removed.";}
    finally{remove.disabled=false;}
+  });
+ }
+ if(licenceButton&&!licenceButton.dataset.bound){
+  licenceButton.dataset.bound="1";
+  licenceButton.addEventListener("click",async()=>{
+   const token=window.shekhDesktopSession?.token;
+   if(!token){if(licenceMessage)licenceMessage.textContent="Please sign in again.";return;}
+   licenceButton.disabled=true;
+   if(licenceMessage)licenceMessage.textContent="Preparing a secure activation request…";
+   try{
+    const result=await window.shekhDesktop.exportLicenceActivationRequest(token);
+    if(result?.canceled){if(licenceMessage)licenceMessage.textContent="Export cancelled. No request file was created.";return;}
+    if(!result||result.canceled!==false||typeof result.filePath!=="string")throw new Error("The request file was not confirmed as saved.");
+    if(licenceMessage)licenceMessage.textContent="Activation request saved: "+result.filePath;
+   }catch(error){if(licenceMessage)licenceMessage.textContent=error.message||"Could not export the activation request.";}
+   finally{licenceButton.disabled=false;}
   });
  }
  if(remove){

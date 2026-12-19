@@ -511,3 +511,13 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - CI #1699 / run `50462710448` targets the corrected latest commit and was queued/in progress when last checked. CI #1698 / run `50462579489` tests the prior combined integration commit and is expected to contain the same pre-fix test issue; do not count it as final verification.
 - Latest branch HEAD: `e1d5dc75060fc19bbd9ee9173113059925d9ce4d`; `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
 - Next handoff: poll CI #1699; if tests pass, allow all Windows installer/DPAPI/SQLite gates to finish. Then add an Owner Settings UI entry for the already-wired preload method only after CI is green. Do not add production licence verification/enforcement or seat limits.
+
+## Owner activation-request UI checkpoint — 19 December 2026
+
+- CI #1699 / run `50462710448`, attempt 2: dependency advisory review, automated test suite, signed offline licence fixture, and isolated encryption dependency installation completed successfully. Encrypted SQLite/WAL/wrong-key/backup gate was still running at the time this UI batch was prepared; installer, upgrade, Owner recovery, Electron native SQLite, and Windows DPAPI gates remain pending. Do not mark the full Windows validation green until every applicable gate completes.
+- Attempt 1 had a Windows native process crash in the test step (exit `3221225477`); attempt 2 completed the automated test step successfully. Treat the first attempt as an intermittent native test-process crash, not as a proven code defect or a resolved root-cause analysis.
+- Added an Owner-only Settings control to export the offline activation request using the already reviewed preload API. The UI reports only cancellation or the confirmed saved file path; it never reads or displays the opaque host binding. Export remains host-only and the channel remains excluded from LAN forwarding.
+- Added static UI regression coverage to the existing pairing/security UI test file. Existing IPC count remains unchanged because the preload channel was already registered in the earlier integration batch.
+- No production signing key, activation enforcement, subscription expiry enforcement, seat enforcement, database schema/data, Dashboard layout, or `main` branch changes.
+- Commercial decisions still open: Lifetime major-upgrade entitlement, exact tier feature matrix/prices, shop/device seat rules, rehost allowance, offline subscription grace/clock rollback, and production signing-key custody.
+- Next: verify this batch in CI, finish all Windows installer/SQLite/DPAPI/recovery gates, then refresh all three project records with the resulting commit and exact CI status.
