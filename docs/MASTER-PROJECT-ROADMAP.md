@@ -455,3 +455,12 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Business data safety is mandatory: subscription expiry/cancellation must never delete or block access to business data, backup, restore or export.
 - Remaining Owner policy: exact tier/feature matrix and prices, shop-client seats/host seat, replacement-PC allowance, subscription grace/renewal and clock-rollback policy, module allocation and stable feature IDs.
 - Next engineering work: finish CI #1686 for the activation request/LAN isolation batch; then prepare a policy-driven licence claim matrix and Owner-only activation request file export design without exposing licence data to shop clients. Keep main and Dashboard unchanged.
+
+## Progress checkpoint — 19 December 2026: activation export integration audit
+
+- Rechecked Windows CI #1685 and #1686; #1685 had all installer/Windows functional gates green with only workflow finalization steps running; #1686 installer build green and upgrade/reinstall/uninstall still running at checkpoint time. Do not label either run fully passed until the run itself completes.
+- Reviewed the Electron main/preload/auth/LAN boundaries. Trusted main-frame IPC and Owner session checks are available; shop-client LAN commands are separately allowlisted.
+- Found that the activation store is not yet initialized by Electron startup and the verifier has no approved production Ed25519 public-key configuration. Activation request export IPC/UI therefore remains blocked; test keys must not be promoted or used as production configuration.
+- Next safe slice: decouple opaque host identity/request creation from verifier-dependent activation import, then add Owner-only main-process Save-dialog export, bounded atomic file writing, preload exposure limited to a completion result, LAN-denial regression coverage, and Windows CI.
+- No business data, database schema, Dashboard, or `main` branch changes in this checkpoint.
+
