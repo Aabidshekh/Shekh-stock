@@ -2156,11 +2156,13 @@ test("full accessory stock lifecycle reconciles balances, batch layers and locat
   inventory.dispatchTransfer(owner,transfer.transferId);
   const transferItem=db.prepare("SELECT id FROM transfer_items WHERE transfer_id=?").get(transfer.transferId);
   inventory.receiveTransfer(owner,transfer.transferId,[{itemId:transferItem.id,quantity:4}]);
-  commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"cable",quantity:1,unitPriceMinor:500,gstPercent:0}]});
-  commerce.createDamage(owner,{locationId:"shop-a",productId:"cable",quantity:1,reason:"Handling damage"});
-  inventory.createStockAdjustment(owner,{locationId:"shop-a",reason:"Physical count correction",items:[{productId:"cable",quantityDelta:2,unitCostMinor:250}]});
-  inventory.createStockOut(owner,{locationId:"shop-a",reason:"Internal use",items:[{productId:"cable",quantity:1}]});
-  ledger.createPurchaseReturn(owner,{
+  const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"cable",quantity:2,unitPriceMinor:500,gstPercent:0}]});
+  const saleDetails=commerce.getSaleDetails(owner,sale.saleId);
+  const customerReturn=commerce.createReturn(owner,{saleId:sale.saleId,reason:"Good customer return",items:[{saleItemId:saleDetails.items[0].id,quantity:1}]});
+  const damage=commerce.createDamage(owner,{locationId:"shop-a",productId:"cable",quantity:1,reason:"Handling damage"});
+  const adjustment=inventory.createStockAdjustment(owner,{locationId:"shop-a",reason:"Physical count correction",items:[{productId:"cable",quantityDelta:2,unitCostMinor:250}]});
+  const stockOut=inventory.createStockOut(owner,{locationId:"shop-a",reason:"Internal use",items:[{productId:"cable",quantity:1}]});
+  const purchaseReturn=ledger.createPurchaseReturn(owner,{
     purchaseId:purchase.purchaseId,returnNumber:"PR-FULL-RECONCILE",reason:"Supplier return",
     items:[{purchaseItemId:purchaseItem.id,quantity:1}]
   });
@@ -2174,7 +2176,28 @@ test("full accessory stock lifecycle reconciles balances, batch layers and locat
     assert.equal(overview.quantity,balance,"inventory overview must match the balance at "+locationId);
     assert.equal(overview.purchase_value_minor,batches.purchase_value,"purchase valuation must match remaining batch layers at "+locationId);
     assert.equal(overview.selling_value_minor,batches.selling_value,"selling valuation must match remaining batch layers at "+locationId);
+    const movementNet=db.prepare("SELECT COALESCE(SUM(CASE WHEN to_location_id=? THEN quantity WHEN from_location_id=? THEN -quantity ELSE 0 END),0) AS quantity FROM stock_movements WHERE product_id=? AND (from_location_id=? OR to_location_id=?)")
+      .get(locationId,locationId,"cable",locationId,locationId).quantity;
+    assert.equal(movementNet,balance,"movement history net quantity must match location balance at "+locationId);
   }
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_type='purchase' AND reference_id=?").get(purchase.purchaseId).n,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_type='transfer' AND reference_id=?").get(transfer.transferId).n,2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_type='sale' AND reference_id=?").get(sale.saleId).n,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_type='sale_return' AND reference_id=?").get(customerReturn.returnId).n,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_type='damage' AND reference_id=?").get(damage.damageId).n,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_type='stock_adjustment' AND reference_id=?").get(adjustment.adjustmentId).n,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_type='stock_out' AND reference_id=?").get(stockOut.stockOutId).n,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_type='purchase_return' AND reference_id=?").get(purchaseReturn.returnId).n,1);
+  const auditCounts=[
+    ["purchase_received","purchase",purchase.purchaseId],["sale_completed","sale",sale.saleId],
+    ["customer_return_received","sale_return",customerReturn.returnId],["stock_damaged","damage",damage.damageId],
+    ["stock_adjustment_recorded","stock_adjustment",adjustment.adjustmentId],["stock_out_recorded","stock_out",stockOut.stockOutId],
+    ["purchase_return_recorded","purchase_return",purchaseReturn.returnId]
+  ];
+  for(const [action,entityType,entityId] of auditCounts){
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE action=? AND entity_type=? AND entity_id=?").get(action,entityType,entityId).n,1,action+" audit entry must exist exactly once");
+  }
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE action IN ('transfer_dispatch','transfer_receive') AND details_json LIKE ?").get("%"+transfer.transferId+"%").n,2);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='cable' AND location_id='godown'").get().quantity,5);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='cable' AND location_id='shop-a'").get().quantity,3);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM inventory_balances WHERE product_id='cable' AND location_id='shop-b'").get().n,0);
