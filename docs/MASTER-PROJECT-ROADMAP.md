@@ -174,7 +174,7 @@ A module is fully complete for release only when implementation, automated regre
 ## Current verified checkpoints — 19 December 2026
 
 - Latest application-code commit: `138ef353c91a4c15573b3674327c24b4d6b42500`; Windows CI #1731 / run `50487329573` completed SUCCESS. The verified application suite reports 400 passed, 0 failed; all 22 Windows workflow steps passed, including encrypted SQLite/WAL/wrong-key/backup, installer build, upgrade/reinstall/uninstall, first-run Owner recovery, native SQLite and Windows DPAPI checks.
-- Latest branch HEAD before this documentation update: `2eef625e140d620e50c27b0689161b4fc2fd7394` (test-only full movement-to-ledger reconciliation; CI not yet available). Working branch: `desktop-foundation`.
+- Latest branch HEAD before this documentation update: `246c49dc449de843d19aac3d784629e712b9d2dc` (test-only mobile IMEI movement reconciliation; CI not yet available). Working branch: `desktop-foundation`.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; it has not been changed.
 - The good-returned-mobile resale correction is included in the verified code commit: purchase → sale → good return → resale using the same IMEI now transitions `returned` → `sold` and decrements batch/location quantities.
 - Backup/restore software-side review is DONE + CI; physical second-HDD, restore drill, replacement-PC and retention/failure acceptance remain owner hardware tests.
@@ -677,3 +677,10 @@ Owner requested that remaining work be completed in consolidated batches rather 
 - Added exact movement-reference and audit-record assertions for each workflow. Supporting test commits: `17a1ec21f294d9f26ee7246033abac56c3292c85`, `32fe233cd88db5b4da02f1e5fce93814b842f711`, `bda4183ee58349b9cae49177a5bdb5c6ecb02a02`, `2eef625e140d620e50c27b0689161b4fc2fd7394`.
 - No CI run/status is available for the latest test commit. Do not mark these tests verified until Windows CI passes. No production code or approved accounting behavior changed.
 - Next: run/obtain full Windows verification, then close any concrete failure; continue the remaining mobile IMEI and cross-location ledger cases.
+
+
+## 2026-12-19 checkpoint — mobile IMEI movement coverage added
+
+- Added checks for mobile stock-out movement/audit, good return → same-IMEI resale movements, and damaged-return versus replacement movement behavior.
+- Test commit: `246c49dc449de843d19aac3d784629e712b9d2dc`. No CI run/status is available for this commit; keep the new assertions pending until Windows CI passes.
+- Combined with the accessory lifecycle test, software movement coverage now spans purchase, purchase return, sale, good/damaged customer return, damage, replacement, stock-out, stock adjustment and transfer partial receipt. Continue mobile transfer/source-batch edge checks after CI.
