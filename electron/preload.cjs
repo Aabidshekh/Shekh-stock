@@ -18,6 +18,7 @@ const storage = Object.freeze({
 contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
   storage,
   getStatus: () => ipcRenderer.invoke("app:status"),
+  exportLicenceActivationRequest: token => ipcRenderer.invoke("licence:activation:request:export", token),
   setupOwner: input => ipcRenderer.invoke("auth:setup-owner", input),
   login: input => ipcRenderer.invoke("auth:login", input),
   logout: token => ipcRenderer.invoke("auth:logout", token),
