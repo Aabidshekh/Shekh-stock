@@ -334,3 +334,8 @@ This CI success does not remove the production-key configuration blocker or mean
 - Artifact is publicly downloadable because repository visibility is Public. It is an unsigned test build, not a production-signed release. The packaging allowlist excludes customer data and production signing keys.
 - Source review of automatic backup, restore recovery, encrypted pending shop-client receipts, LAN TLS identity and TLS-pinned client transport found no confirmed new defect in this pass. Existing body-size, timeout and connection limits remain in place; physical LAN and removable-drive behavior have not been accepted on actual hardware.
 - Physical W01–W12 and second-HDD restore acceptance remain NOT RUN. This does not constitute a full penetration test.
+
+## Owner backup/recovery guide (19 December 2026)
+
+- Added `docs/OWNER-BACKUP-RECOVERY.md` with the current Owner UI steps for selecting a second-drive automatic backup folder, checking status, making a manual verified backup, restoring a SQLite backup and handling a replacement-PC scenario.
+- This is documentation of the implemented workflow, not physical acceptance. Second-HDD disconnect/reconnect, Windows restart persistence and W11 restore/recovery tests remain pending.
