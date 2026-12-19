@@ -158,3 +158,11 @@ This CI success does not remove the production-key configuration blocker or mean
 - Test commit `e7d7288c7ad26bdc19b4de5dd533cb391846437a`: added tests for verifier-independent request generation and refusal to overwrite a corrupt existing identity.
 - CI #1688, run `50462298729`, was triggered on test commit `e7d7288c7ad26bdc19b4de5dd533cb391846437a`; it was in progress at this record. Do not mark this change CI-verified until the run completes successfully.
 - This is still a standalone security-store capability. No Electron IPC, preload, UI, production key, licence enforcement, DB change, or LAN command was added.
+## Owner export service checkpoint — 19 December 2026
+
+- `6a3e56404f82b37ee48d73f7e0fbb07be0c3d425`: added an isolated Owner-gated activation request export service. It authorizes via `auth.requireOwner`, opens a native Save dialog, validates an exact allowlist of request fields, writes a new JSON file using a same-folder temporary file + exclusive hard-link creation, verifies read-back, and never returns the host binding in its result.
+- The exporter refuses to overwrite any existing destination and refuses symlink/non-regular destinations or folders. Save cancellation happens before request generation, so it does not create an installation identity.
+- `3c71787ada1543b2a1cc9687dd6760d68996ae93`: added focused export-service tests for Owner denial, cancel, successful bounded output, no host-binding return, no overwrite, malformed request rejection, and extension validation.
+- `e84255dcfa3114d73a95fe380fcc81aa1458ee14` and `3457159fb683e3b34bb4f4818951b06931fd9439`: added supported date-range validation and a regression test.
+- CI #1692 / run `50462437609` targets test commit `3457159fb683e3b34bb4f4818951b06931fd9439`; it was in progress when this record was written. CI #1688 / run `50462298729` also remained in progress on the earlier request-store test commit. Poll final states before marking verified.
+- The export service is still not registered in Electron IPC/preload/UI. No production public key, activation enforcement, database change, or LAN exposure has been added.
