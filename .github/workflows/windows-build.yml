@@ -145,9 +145,10 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      # This is the user-facing Windows test build. GitHub Actions artifacts in a public
-      # repository are public downloads; do not put customer data or private signing keys in this installer.
-      - name: Upload installer
+      # Installer artifacts are downloadable by the public when the repository is public.
+      # Keep the build and smoke tests running, but upload the installer only from a private repository.
+      - name: Upload installer (private repositories only)
+        if: ${{ github.event.repository.private == true }}
         uses: actions/upload-artifact@v7
         with:
           name: Shekh-Stock-Windows-Installer
