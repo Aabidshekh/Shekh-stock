@@ -51,6 +51,7 @@ test("shop-client LAN policy never exposes licensing or activation administratio
   for (const command of [
     "licence:status",
     "licence:activation:request",
+    "licence:activation:request:export",
     "licence:activation:import",
     "licence:activation:reset",
     "licence:rehost"
