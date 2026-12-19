@@ -195,11 +195,11 @@ A module is fully complete for release only when implementation, automated regre
 
 ## Next task — exact resume point
 
-1. Wait for CI #1741 and browser smoke #404 on `12e9610448750067ee2330ceff64dc6971ec463b`; fix only any confirmed failure.
-2. Continue the remaining supplier ledger balance/tax/return reconciliation and staff read/write boundary audit. Reuse the existing movement-to-ledger and supplier-ID regression coverage; do not repeat completed audits.
-3. Run one final consolidated Windows CI/browser smoke after the software-side audit closes.
-4. Then stop adding speculative features and move to Owner physical acceptance W01–W12 with disposable data. Physical tests cannot be marked complete by CI.
-5. Keep `main`, approved Dashboard design, customer/business data and installer-delivery policy unchanged.
+1. Software-side current-Windows-release audit is closed: supplier ledger received-purchase reconciliation, staff/IPC boundaries and paired-LAN sale scope are regression-tested. Latest code/test commit `5bc73a7a69bbfb42c00487fa247b1050748da0fa`; Windows CI #1751–#1755 all SUCCESS. Browser Smoke #405 SUCCESS. `main` remains unchanged.
+2. Execute Owner physical acceptance W01–W12 in `docs/OWNER-WINDOWS-ACCEPTANCE.md` using disposable data and the actual Windows PC(s), LAN, scanner, printer and second backup drive. Record evidence; do not infer PASS from CI.
+3. Fix only confirmed physical-test defects, add regression coverage, and require full Windows CI before repeating failed acceptance steps.
+4. Commercial distribution remains blocked pending the repository privacy decision, trusted Authenticode signing and Owner licensing/key-custody decisions. Do not distribute an installer or change repository visibility without explicit approval.
+5. Keep `main`, approved Dashboard design, customer/business data and installer-delivery policy unchanged. Android, Repairing Workspace and iPhone remain future modules.
 
 ## New-chat starter message
 
