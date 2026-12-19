@@ -26,9 +26,9 @@ test("migration 024 backfills taxable revenue from legacy inclusive GST snapshot
  }finally{opened.close();}
  opened=openDatabase(dir);db=opened.db;
  try{
-  assert.equal(opened.schemaVersion,35);
+  assert.equal(opened.schemaVersion,36);
   const inclusive=db.prepare("SELECT taxable_total_minor FROM sales WHERE id='sale-inclusive'").get();
-  const inclusiveItem=db.prepare("SELECT taxable_line_minor FROM sale_items WHERE id='item-inclusive'").get();
+  const inclusiveItem=db.prepare("SELECT taxable_line_minor,cost_total_minor,cost_layers_json FROM sale_items WHERE id='item-inclusive'").get();
   const exclusive=db.prepare("SELECT taxable_total_minor FROM sales WHERE id='sale-exclusive'").get();
   const exclusiveItem=db.prepare("SELECT taxable_line_minor FROM sale_items WHERE id='item-exclusive'").get();
   const malformed=db.prepare("SELECT taxable_total_minor FROM sales WHERE id='sale-bad-json'").get();
@@ -37,6 +37,8 @@ test("migration 024 backfills taxable revenue from legacy inclusive GST snapshot
   const nonGstItem=db.prepare("SELECT taxable_line_minor FROM sale_items WHERE id='item-nongst-inclusive'").get();
   assert.equal(inclusive.taxable_total_minor,10000);
   assert.equal(inclusiveItem.taxable_line_minor,10000);
+  assert.equal(inclusiveItem.cost_total_minor,null,"pre-v36 sale rows retain the explicit legacy cost fallback");
+  assert.equal(inclusiveItem.cost_layers_json,null);
   assert.equal(exclusive.taxable_total_minor,9000);
   assert.equal(exclusiveItem.taxable_line_minor,9000);
   assert.equal(malformed.taxable_total_minor,9000);

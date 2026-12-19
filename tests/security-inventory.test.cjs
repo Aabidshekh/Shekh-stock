@@ -48,6 +48,8 @@ function fixture() {
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/030_sale_request_fingerprints.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/033_exact_damage_cost.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/034_damage_idempotency.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/035_supplier_legacy_link_immutability.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/036_exact_sale_cost_layers.sql"),"utf8"));
   const auth = createAuthService(db);
   const inventory = createInventoryService(db,auth);
   return {db,auth,inventory};
@@ -461,14 +463,17 @@ test("duplicate IMEI values are rejected by the database", () => {
   db.close();
 });
 
-test("database migrations reach version 35 and app data survives reopening", () => {
+test("database migrations reach version 36 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion,35);
+  assert.equal(opened.schemaVersion,36);
+  assert.ok(opened.db.pragma("table_info(sale_items)").some(column=>column.name==="cost_total_minor"));
+  assert.ok(opened.db.pragma("table_info(sale_items)").some(column=>column.name==="cost_layers_json"));
+  assert.ok(opened.db.pragma("table_info(sale_return_items)").some(column=>column.name==="cost_total_minor"));
   opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
   opened.close();
   opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion,35);
+  assert.equal(opened.schemaVersion,36);
   assert.deepEqual(JSON.parse(opened.db.prepare("SELECT value FROM app_kv WHERE key=?").get("shekh-stock-v3").value),{products:[{id:"p1"}]});
   opened.close();
   fs.rmSync(folder,{recursive:true,force:true});
@@ -643,7 +648,7 @@ test("renderer escapes imported identifiers before inserting them into HTML", ()
   assert.equal(renderer.includes("onclick=\"printInvoice('${savedSale.id}')\""),false);
 });
 
-test("schema version 5 upgrades to version 35 without losing existing locations or invoice fields", () => {
+test("schema version 5 upgrades to version 36 without losing existing locations or invoice fields", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-v5-upgrade-"));
   const file=path.join(folder,"shekh-stock.sqlite");
   const legacy=new Database(file);
@@ -663,7 +668,7 @@ test("schema version 5 upgrades to version 35 without losing existing locations 
   legacy.close();
 
   const upgraded=openDatabase(folder);
-  assert.equal(upgraded.schemaVersion,35);
+  assert.equal(upgraded.schemaVersion,36);
   assert.equal(upgraded.db.prepare("SELECT name FROM locations WHERE id='legacy-shop'").get().name,"Legacy Shop");
   const purchaseColumns=upgraded.db.pragma("table_info(purchases)").map(column=>column.name);
   assert.ok(purchaseColumns.includes("idempotency_key"));
@@ -676,6 +681,10 @@ test("schema version 5 upgrades to version 35 without losing existing locations 
   assert.ok(transferColumns.includes("batch_layers_json"));
   const damageColumns=upgraded.db.pragma("table_info(damage_records)").map(column=>column.name);
   assert.ok(damageColumns.includes("total_cost_minor"));
+  const upgradedSaleItemColumns=upgraded.db.pragma("table_info(sale_items)").map(column=>column.name);
+  assert.ok(upgradedSaleItemColumns.includes("cost_total_minor"));
+  assert.ok(upgradedSaleItemColumns.includes("cost_layers_json"));
+  assert.ok(upgraded.db.pragma("table_info(sale_return_items)").some(column=>column.name==="cost_total_minor"));
   assert.ok(damageColumns.includes("idempotency_key"));
   assert.ok(damageColumns.includes("request_fingerprint"));
   const damageIdempotencyIndex=upgraded.db.pragma("index_list(damage_records)").find(index=>index.name==="idx_damage_records_idempotency");
@@ -2150,6 +2159,52 @@ test("customer return rejects duplicate invoice lines before returning excess qu
   ]}),/Each sold invoice line can appear only once/);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sale_returns").get().n,0);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='case' AND location_id='shop-a'").get().quantity,1);
+  db.close();
+});
+
+test("FIFO sales and partial returns preserve exact cost totals across mixed-cost batch layers", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner-exact-fifo-cost",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=await loginStaff(auth,"owner-exact-fifo-cost","Correct-Horse-42!");
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('p1','Charger','accessory',0,500)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"p1",quantity:1,unitCostMinor:100,unitSellingPriceMinor:500}]});
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier B",items:[{productId:"p1",quantity:1,unitCostMinor:101,unitSellingPriceMinor:500}]});
+  const sale=commerce.createSale(owner,{locationId:"shop-a",items:[{productId:"p1",quantity:2,unitPriceMinor:500}]});
+  const saleItem=db.prepare("SELECT * FROM sale_items WHERE sale_id=?").get(sale.saleId);
+  assert.equal(saleItem.unit_cost_minor,101,"the legacy unit-cost display remains rounded to the nearest paise");
+  assert.equal(saleItem.cost_total_minor,201,"the exact extended FIFO cost must be preserved");
+  assert.deepEqual(JSON.parse(saleItem.cost_layers_json),[
+    {quantity:1,unitCostMinor:100},
+    {quantity:1,unitCostMinor:101}
+  ]);
+
+  const firstReturn=commerce.createReturn(owner,{saleId:sale.saleId,reason:"First unit returned",items:[{saleItemId:saleItem.id,quantity:1,condition:"good"}]});
+  const firstReturnItem=db.prepare("SELECT cost_total_minor FROM sale_return_items WHERE return_id=?").get(firstReturn.returnId);
+  assert.equal(firstReturnItem.cost_total_minor,100);
+  assert.deepEqual(db.prepare("SELECT quantity_received,quantity_remaining,unit_cost_minor FROM batches WHERE reference_id=?").get(firstReturn.returnId),{
+    quantity_received:1,quantity_remaining:1,unit_cost_minor:100
+  });
+
+  const secondReturn=commerce.createReturn(owner,{saleId:sale.saleId,reason:"Second unit returned damaged",items:[{saleItemId:saleItem.id,quantity:1,condition:"damaged"}]});
+  const secondReturnItem=db.prepare("SELECT cost_total_minor FROM sale_return_items WHERE return_id=?").get(secondReturn.returnId);
+  assert.equal(secondReturnItem.cost_total_minor,101);
+  const damage=db.prepare("SELECT total_cost_minor FROM damage_records WHERE sale_return_id=?").get(secondReturn.returnId);
+  assert.equal(damage.total_cost_minor,101);
+
+  const profit=commerce.getProfitSummary(owner);
+  assert.equal(profit.verified_cogs_minor,201);
+  assert.equal(profit.returned_cost_credit_minor,201);
+  assert.equal(profit.net_cogs_minor,0);
+  assert.equal(profit.gross_profit_minor,0);
+  assert.equal(profit.damage_loss_minor,101);
+  const history=commerce.getOperationalHistory(owner);
+  assert.equal(history.customerReturns.reduce((sum,row)=>sum+row.cost_credit_minor,0),201);
+  const daily=commerce.getDashboardSummary(owner).dailyProfit[0];
+  assert.equal(daily.net_cogs_minor,0);
+  assert.equal(daily.damage_loss_minor,101);
+  assert.equal(daily.profit_minor,0);
   db.close();
 });
 

@@ -86,7 +86,7 @@ test("full production schema v35 survives encrypted migration with every table r
     const sourcePath = opened.databasePath;
     const source = opened.db;
     assert.equal(opened.schemaVersion, SCHEMA_VERSION);
-    assert.equal(SCHEMA_VERSION, 35);
+    assert.equal(SCHEMA_VERSION, 36);
 
     const schemaSnapshot = source.prepare(
       "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name"

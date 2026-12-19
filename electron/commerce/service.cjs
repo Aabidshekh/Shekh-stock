@@ -262,11 +262,14 @@ function createCommerceService(db, auth) {
     for (const [itemIndex,item] of prepared.entries()) {
       const current=balance.get(item.productId,locationId)?.quantity||0;
       if (current<item.quantity) throw new Error("Insufficient stock for product: "+product.get(item.productId).name);
-      let unitCost=0;
+      let unitCost=0,costTotalMinor=0;
+      const costLayers=[];
       if (item.deviceId) {
         const device=db.prepare("SELECT * FROM devices WHERE id=? AND product_id=? AND location_id=? AND status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id)").get(item.deviceId,item.productId,locationId);
         if (!device) throw new Error("Selected IMEI is not available at this shop.");
         unitCost=device.purchase_price_minor;
+        costTotalMinor=unitCost;
+        costLayers.push({quantity:1,unitCostMinor:unitCost});
         db.prepare("UPDATE devices SET status='sold',location_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(device.id);
         if (device.batch_id) db.prepare("UPDATE batches SET quantity_remaining=MAX(0,quantity_remaining-1) WHERE id=?").run(device.batch_id);
       } else {
@@ -288,20 +291,22 @@ function createCommerceService(db, auth) {
           const take=Math.min(remaining,batch.quantity_remaining);
           if (item.batchId && batch.id!==item.batchId) continue;
           db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(take,batch.id);
-          unitCost += take*batch.unit_cost_minor;
-          if(!Number.isSafeInteger(unitCost))throw new Error("Sale cost total exceeds the supported money limit.");
+          const layerCost=take*batch.unit_cost_minor;
+          costTotalMinor+=layerCost;
+          if(!Number.isSafeInteger(costTotalMinor))throw new Error("Sale cost total exceeds the supported money limit.");
+          costLayers.push({quantity:take,unitCostMinor:batch.unit_cost_minor});
           remaining -= take;
         }
         if (remaining>0) {
           if (item.batchId) throw new Error("Selected batch does not contain enough stock.");
           throw new Error("Stock batches are missing for this product. Reconcile opening stock before sale.");
         }
-        unitCost=Math.round(unitCost/item.quantity);
+        unitCost=Math.round(costTotalMinor/item.quantity);
         if(!Number.isSafeInteger(unitCost))throw new Error("Sale unit cost exceeds the supported money limit.");
       }
       const lineTotal=taxLines[itemIndex].total;
-      db.prepare(`INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,gst_percent,line_total_minor,taxable_line_minor,price_includes_gst)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(randomUUID(),saleId,item.productId,item.deviceId||null,item.quantity,item.unitPriceMinor,unitCost,item.gst,lineTotal,taxLines[itemIndex].taxableLine,item.priceIncludesGst?1:0);
+      db.prepare(`INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,cost_total_minor,cost_layers_json,gst_percent,line_total_minor,taxable_line_minor,price_includes_gst)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(randomUUID(),saleId,item.productId,item.deviceId||null,item.quantity,item.unitPriceMinor,unitCost,costTotalMinor,JSON.stringify(costLayers),item.gst,lineTotal,taxLines[itemIndex].taxableLine,item.priceIncludesGst?1:0);
       setBalance.run(item.productId,locationId,current-item.quantity);
       movement.run(randomUUID(),item.productId,locationId,null,item.quantity,"sale","sale",saleId,user.id,"Sale completed");
     }
@@ -349,6 +354,31 @@ function createCommerceService(db, auth) {
       ensureCatalogCategory(user,sale.location_id,product.get(sold.product_id).category||"Uncategorized");
       const already=db.prepare("SELECT COALESCE(SUM(quantity),0) AS q FROM sale_return_items WHERE sale_item_id=?").get(sold.id).q;
       if(!Number.isSafeInteger(already+entry.quantity)||already+entry.quantity>sold.quantity) throw new Error("Return quantity cannot exceed the quantity sold.");
+      let saleCostLayers=[];
+      try{saleCostLayers=JSON.parse(sold.cost_layers_json||"[]");}catch{}
+      const validSaleCostLayers=Array.isArray(saleCostLayers)&&saleCostLayers.length>0&&
+        saleCostLayers.every(layer=>Number.isSafeInteger(layer.quantity)&&layer.quantity>0&&Number.isSafeInteger(layer.unitCostMinor)&&layer.unitCostMinor>=0)&&
+        saleCostLayers.reduce((sum,layer)=>sum+layer.quantity,0)===sold.quantity;
+      if(!validSaleCostLayers)saleCostLayers=[{quantity:sold.quantity,unitCostMinor:sold.unit_cost_minor??0}];
+      let skipQuantity=already,remainingCostQuantity=entry.quantity,returnCostTotalMinor=0;
+      const returnCostLayers=[];
+      for(const layer of saleCostLayers){
+        if(skipQuantity>=layer.quantity){skipQuantity-=layer.quantity;continue;}
+        const available=layer.quantity-skipQuantity;
+        const take=Math.min(remainingCostQuantity,available);
+        if(take>0){
+          const layerCost=take*layer.unitCostMinor;
+          returnCostTotalMinor+=layerCost;
+          if(!Number.isSafeInteger(returnCostTotalMinor))throw new Error("Customer return cost exceeds the supported money limit.");
+          returnCostLayers.push({quantity:take,unitCostMinor:layer.unitCostMinor});
+          remainingCostQuantity-=take;
+        }
+        skipQuantity=0;
+        if(remainingCostQuantity<=0)break;
+      }
+      if(remainingCostQuantity>0)throw new Error("Original sale cost layers do not cover the returned quantity.");
+      const returnUnitCostMinor=Math.round(returnCostTotalMinor/entry.quantity);
+      if(!Number.isSafeInteger(returnUnitCostMinor))throw new Error("Customer return unit cost exceeds the supported money limit.");
       const damaged=entry.condition==="damaged";
       if(sold.product_type==="mobile"){
         if(entry.quantity!==1||!sold.device_id||entry.deviceId!==sold.device_id) throw new Error("Mobile return must match the original sold IMEI.");
@@ -361,20 +391,22 @@ function createCommerceService(db, auth) {
           if(device.batch_id) db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining+1 WHERE id=?").run(device.batch_id);
         }
       } else if(!damaged){
-        const batchId=randomUUID();
-        db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode)
-          VALUES (?,?,?,'RETURN',?,?,?,?,?,?)`).run(batchId,sold.product_id,sale.location_id,entry.quantity,entry.quantity,sold.unit_cost_minor ?? 0,sold.unit_price_minor,returnId,generateBatchBarcode(db));
+        for(const layer of returnCostLayers){
+          const batchId=randomUUID();
+          db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode)
+            VALUES (?,?,?,'RETURN',?,?,?,?,?,?)`).run(batchId,sold.product_id,sale.location_id,layer.quantity,layer.quantity,layer.unitCostMinor,sold.unit_price_minor,returnId,generateBatchBarcode(db));
+        }
       }
       const returnItemId=randomUUID();
-      db.prepare("INSERT INTO sale_return_items(id,return_id,sale_item_id,product_id,device_id,quantity,unit_cost_minor,item_condition) VALUES (?,?,?,?,?,?,?,?)")
-        .run(returnItemId,returnId,sold.id,sold.product_id,sold.device_id,entry.quantity,sold.unit_cost_minor??0,entry.condition);
+      db.prepare("INSERT INTO sale_return_items(id,return_id,sale_item_id,product_id,device_id,quantity,unit_cost_minor,cost_total_minor,item_condition) VALUES (?,?,?,?,?,?,?,?,?)")
+        .run(returnItemId,returnId,sold.id,sold.product_id,sold.device_id,entry.quantity,returnUnitCostMinor,returnCostTotalMinor,entry.condition);
       if(damaged){
         const damageId=randomUUID(),damageNumber="DMG-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
         const damageReason="Customer return damaged: "+String(input.reason||"Item received damaged");
-        const damageTotalCost=entry.quantity*(sold.unit_cost_minor??0);
+        const damageTotalCost=returnCostTotalMinor;
         if(!Number.isSafeInteger(damageTotalCost))throw new Error("Customer return damage cost exceeds the supported money limit.");
         db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,total_cost_minor,reason,created_by,sale_return_id,sale_return_item_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
-          .run(damageId,damageNumber,sale.location_id,sold.product_id,sold.device_id,entry.quantity,sold.unit_cost_minor??0,damageTotalCost,damageReason,user.id,returnId,returnItemId);
+          .run(damageId,damageNumber,sale.location_id,sold.product_id,sold.device_id,entry.quantity,returnUnitCostMinor,damageTotalCost,damageReason,user.id,returnId,returnItemId);
         damagedItemCount++;
       }else{
         const current=balance.get(sold.product_id,sale.location_id)?.quantity||0;
@@ -785,11 +817,11 @@ function createCommerceService(db, auth) {
     if(locationId&&!location.get(locationId))throw new Error("Select a valid active profit location.");
     const sales=db.prepare(`SELECT COUNT(*) AS invoice_count,
       COALESCE(SUM(s.taxable_total_minor),0) AS revenue_minor,
-      COALESCE(SUM((SELECT SUM(si.quantity*si.unit_cost_minor) FROM sale_items si WHERE si.sale_id=s.id AND si.cost_status='verified')),0) AS cogs_minor
+      COALESCE(SUM((SELECT SUM(COALESCE(si.cost_total_minor,si.quantity*si.unit_cost_minor)) FROM sale_items si WHERE si.sale_id=s.id AND si.cost_status='verified')),0) AS cogs_minor
       FROM sales s WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR ${businessDate("s.created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("s.created_at")}<=date(?))`)
       .get(locationId,locationId,from,from,to,to);
     const returns=db.prepare(`WITH allocated_returns AS (
-      SELECT ri.quantity,ri.item_condition,ri.unit_cost_minor,si.cost_status,
+      SELECT ri.quantity,ri.item_condition,COALESCE(ri.cost_total_minor,ri.quantity*ri.unit_cost_minor) AS cost_credit_minor,si.cost_status,
         CAST(ROUND(1.0*SUM(ri.quantity) OVER (
           PARTITION BY ri.sale_item_id ORDER BY r.created_at,ri.rowid
           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
@@ -805,7 +837,7 @@ function createCommerceService(db, auth) {
     )
     SELECT COUNT(*) AS return_count,
       COALESCE(SUM(revenue_credit_minor),0) AS revenue_credit_minor,
-      COALESCE(SUM(CASE WHEN cost_status='verified' THEN quantity*unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
+      COALESCE(SUM(CASE WHEN cost_status='verified' THEN cost_credit_minor ELSE 0 END),0) AS cost_credit_minor,
       COALESCE(SUM(CASE WHEN cost_status<>'verified' THEN 1 ELSE 0 END),0) AS unverified_item_count
     FROM allocated_returns
     WHERE (? IS NULL OR location_id=?) AND (? IS NULL OR ${businessDate("created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("created_at")}<=date(?))`)
@@ -890,7 +922,7 @@ function createCommerceService(db, auth) {
       dailyProfit=db.prepare(`WITH daily_sales AS (
         SELECT ${businessDate("s.created_at")} AS day,
           COALESCE(SUM(s.taxable_total_minor),0) AS revenue_minor,
-          COALESCE(SUM((SELECT COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN si.quantity*si.unit_cost_minor ELSE 0 END),0)
+          COALESCE(SUM((SELECT COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN COALESCE(si.cost_total_minor,si.quantity*si.unit_cost_minor) ELSE 0 END),0)
             FROM sale_items si WHERE si.sale_id=s.id)),0) AS cogs_minor,
           COALESCE(SUM((SELECT COALESCE(SUM(CASE WHEN si.cost_status='verified' THEN 0 ELSE si.quantity END),0)
             FROM sale_items si WHERE si.sale_id=s.id)),0) AS unverified_units
@@ -898,7 +930,7 @@ function createCommerceService(db, auth) {
         WHERE s.status='completed' AND (? IS NULL OR s.location_id=?) AND (? IS NULL OR ${businessDate("s.created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("s.created_at")}<=date(?))
         GROUP BY ${businessDate("s.created_at")}
       ), allocated_return_items AS (
-        SELECT sri.quantity,sri.item_condition,sri.unit_cost_minor,si.cost_status,
+        SELECT sri.quantity,sri.item_condition,COALESCE(sri.cost_total_minor,sri.quantity*sri.unit_cost_minor) AS cost_credit_minor,si.cost_status,
           CAST(ROUND(1.0*SUM(sri.quantity) OVER (
             PARTITION BY sri.sale_item_id ORDER BY sr.created_at,sri.rowid
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
@@ -913,7 +945,7 @@ function createCommerceService(db, auth) {
         JOIN sale_items si ON si.id=sri.sale_item_id
       ), daily_returns AS (
         SELECT day,COALESCE(SUM(revenue_credit_minor),0) AS revenue_credit_minor,
-          COALESCE(SUM(CASE WHEN cost_status='verified' THEN quantity*unit_cost_minor ELSE 0 END),0) AS cost_credit_minor,
+          COALESCE(SUM(CASE WHEN cost_status='verified' THEN cost_credit_minor ELSE 0 END),0) AS cost_credit_minor,
           COALESCE(SUM(CASE WHEN cost_status='verified' THEN 0 ELSE quantity END),0) AS unverified_units
         FROM allocated_return_items
         WHERE (? IS NULL OR location_id=?) AND (? IS NULL OR ${businessDate("created_at")}>=date(?)) AND (? IS NULL OR ${businessDate("created_at")}<=date(?))
@@ -1062,7 +1094,7 @@ function createCommerceService(db, auth) {
       : [from,from,to,to];
     const customerReturns=db.prepare(`SELECT r.id,r.return_number,r.sale_id,s.invoice_number,r.location_id,l.name AS location_name,
       r.reason,r.created_at,COUNT(ri.id) AS item_count,COALESCE(SUM(ri.quantity),0) AS total_units,
-      COALESCE(SUM(ri.quantity*ri.unit_cost_minor),0) AS cost_credit_minor
+      COALESCE(SUM(COALESCE(ri.cost_total_minor,ri.quantity*ri.unit_cost_minor)),0) AS cost_credit_minor
       FROM sale_returns r JOIN sales s ON s.id=r.sale_id JOIN locations l ON l.id=r.location_id
       LEFT JOIN sale_return_items ri ON ri.return_id=r.id
       WHERE (? IS NULL OR r.location_id=?) AND ${dateWhere("r")}
