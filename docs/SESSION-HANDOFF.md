@@ -51,7 +51,7 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 ## Next exact task
 
 - The latest verified application code is `138ef353c91a4c15573b3674327c24b4d6b42500`; Windows CI #1731 / run `50487329573` passed all 22 workflow steps and 400 automated tests.
-- Branch HEAD before this handoff update is `0440f29b276b85f34a89cfea877348b3bbcca453` on `desktop-foundation`; it adds test-only mobile supplier-return movement reconciliation. Windows CI #1737 / run `50491188622` was in progress. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
+- Branch HEAD before this handoff update is `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` on `desktop-foundation`; it includes schema v36 exact FIFO cost layers and the corrected encrypted migration fixture. Windows CI #1740 / run `50492998872` is in progress. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
 - Continue non-audit development only where it does not require unresolved Owner policy, production key custody, code-signing certificate, or physical hardware. Do not make speculative licence enforcement changes.
 - Owner-only offline activation-request export is implemented. Production activation/import/status, client-seat enforcement and entitlement enforcement remain blocked pending: exact client seats/host-seat rule, replacement-PC allowance, subscription offline grace/renewal/clock rollback, exact feature matrix/IDs, and offline production Ed25519 key custody.
 - Other external release dependencies: legitimate Authenticode certificate and secure CI signing setup; Owner decision on repository privacy and any public artifact cleanup; actual Windows PCs, second HDD, LAN, scanner/printer and accountant approval for W01–W12.
@@ -168,7 +168,7 @@ Purpose: Continue implementation quickly across ChatGPT chats. Read `docs/MASTER
 ## Shop-client schema status correction — 19 December 2026
 
 - Security/release configuration review confirmed repository visibility remains `public`; default branch remains `main`. Do not change visibility without explicit owner approval. No source or installer release has been intentionally published by this work.
-- Found stale hard-coded `schemaVersion:32` in the shop-client `app:status` response while current database `SCHEMA_VERSION` is 35. Host mode already reports the runtime database schema version. This meant shop-client status could report an outdated schema value.
+- Found stale hard-coded `schemaVersion:32` in the shop-client `app:status` response while current database `SCHEMA_VERSION` is 36. Host mode already reports the runtime database schema version. This meant shop-client status could report an outdated schema value.
 - Fixed shop-client status to import/use `SCHEMA_VERSION` from `electron/database/database.cjs`; updated `tests/shop-client-mode.test.cjs` so it guards against the stale literal.
 - Production commit: `9ddc3977cb1c133b5640c5d106f7159db531ed54`; regression test commit / latest code SHA: `4da5c2db9260dd3fbaf7abec9ca73d3f2574e094`.
 - CI for exact SHA had not yet appeared at this checkpoint. Treat as committed, NOT verified until Windows CI is green.
@@ -721,3 +721,12 @@ Both previously-running Windows workflows are now fully completed successfully:
 
 - Added exact movement and audit checks for purchase → sale → good return → supplier return of the same mobile IMEI.
 - Test commit `0440f29b276b85f34a89cfea877348b3bbcca453`; Windows CI #1737 / run `50491188622` in progress. Do not claim green until the full Windows workflow finishes.
+
+
+## Checkpoint — exact FIFO cost and return allocation (schema v36)
+
+- Added `sale_items.cost_total_minor` and `sale_items.cost_layers_json`, plus `sale_return_items.cost_total_minor` via migration 036. New sales store exact extended FIFO cost and original layer sequence; new returns store exact allocated cost. Historical rows remain NULL and use the legacy quantity × unit-cost fallback.
+- Profit summary, dashboard daily profit and operational return history use exact totals. Good accessory returns restore original FIFO cost layers; damaged returns record exact cost and remain separate from usable stock.
+- App-code commit `c962141e4191e37a8c34077adc0dfb7048362267`; follow-up commits `41410eaa03be3817bbd4c9de80edc49a81a06d39` and `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` fix regression fixtures and schema-v36 encrypted migration check.
+- CI #1736/#1737 passed; #1738/#1739 found test-fixture mismatches which were corrected. CI #1740 remains pending; do not claim full Windows verification until it succeeds.
+- Preserve `main`, approved Dashboard and business data. No installer delivered in this checkpoint.

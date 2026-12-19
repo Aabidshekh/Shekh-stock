@@ -174,7 +174,7 @@ A module is fully complete for release only when implementation, automated regre
 ## Current verified checkpoints — 19 December 2026
 
 - Latest application-code commit: `138ef353c91a4c15573b3674327c24b4d6b42500`; Windows CI #1731 / run `50487329573` completed SUCCESS. The verified application suite reports 400 passed, 0 failed; all 22 Windows workflow steps passed, including encrypted SQLite/WAL/wrong-key/backup, installer build, upgrade/reinstall/uninstall, first-run Owner recovery, native SQLite and Windows DPAPI checks.
-- Latest branch HEAD before this documentation update: `0440f29b276b85f34a89cfea877348b3bbcca453` (test-only mobile supplier-return movement reconciliation; Windows CI #1737 / run `50491188622` in progress). Working branch: `desktop-foundation`.
+- Latest branch HEAD before this documentation update: `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` (schema v36 exact FIFO cost + migration fixture correction; Windows CI #1740 / run `50492998872` in progress). Working branch: `desktop-foundation`.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; it has not been changed.
 - The good-returned-mobile resale correction is included in the verified code commit: purchase → sale → good return → resale using the same IMEI now transitions `returned` → `sold` and decrements batch/location quantities.
 - Backup/restore software-side review is DONE + CI; physical second-HDD, restore drill, replacement-PC and retention/failure acceptance remain owner hardware tests.
@@ -690,3 +690,12 @@ Owner requested that remaining work be completed in consolidated batches rather 
 
 - Mobile lifecycle test now reconciles purchase → sale → good customer return → supplier return using the same original IMEI, including movement references, batch/location quantities and audit records.
 - Test commit `0440f29b276b85f34a89cfea877348b3bbcca453`; Windows CI #1737 / run `50491188622` was in progress at the checkpoint. Wait for full workflow success before marking it verified.
+
+
+## 2026-12-19 checkpoint — schema v36 exact FIFO cost preservation
+
+- Added exact extended sale cost and per-layer FIFO snapshots, plus exact customer-return cost allocation. Good returns restore the original cost layers; damaged returns use exact allocated cost. Historical rows remain on an explicit NULL fallback and are not rewritten.
+- Profit summary, dashboard daily profit and operational history now consume exact cost totals rather than re-multiplying rounded average unit cost.
+- Migration `036_exact_sale_cost_layers.sql`; app code commit `c962141e4191e37a8c34077adc0dfb7048362267`; regression/migration fixes `41410eaa03be3817bbd4c9de80edc49a81a06d39` and `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`.
+- CI #1736/#1737 passed. CI #1738/#1739 found and exposed stale v35 fixture expectations; fixed. CI #1740 is in progress, so the schema v36 release checkpoint remains PENDING until full Windows CI passes.
+- `main` remains unchanged. Physical W01–W12, production licence policy/key custody, legitimate Authenticode signing and owner hardware acceptance remain separate external blockers.

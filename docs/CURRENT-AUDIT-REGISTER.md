@@ -144,3 +144,12 @@ Read the **Current module status** section first, then `docs/MASTER-PROJECT-ROAD
 - Extended the mobile supplier-return lifecycle test: purchase → sale → good customer return → supplier return of the same original IMEI. It now checks sale, customer-return and purchase-return movement references, final original-batch/location quantities, and both customer-return and supplier-return audit records.
 - Test-only commit: `0440f29b276b85f34a89cfea877348b3bbcca453`.
 - Windows CI #1737 / run `50491188622` was observed in progress for this commit. Do not mark this regression verified until all 22 workflow steps and automated tests complete successfully.
+
+
+## Exact FIFO cost and partial-return accounting — schema v36 (19 December 2026)
+
+- Added migration `036_exact_sale_cost_layers.sql`: sale lines now retain exact extended FIFO cost and their original cost layers; return lines retain the exact allocated cost. Historical rows remain NULL and use the previous quantity × unit-cost fallback without rewriting business data.
+- Sale COGS, profit summary, dashboard profit and operational return history now use exact extended costs. Good accessory returns restore original FIFO cost layers as separate batches; damaged returns record exact layer cost and remain separate from usable stock.
+- Added mixed-cost FIFO + sequential partial-return regression coverage, migration compatibility checks and overflow/corrupt-layer fallback checks.
+- App-code commit: `c962141e4191e37a8c34077adc0dfb7048362267`; follow-up regression fixes: `41410eaa03be3817bbd4c9de80edc49a81a06d39` and encrypted migration fixture update `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951`.
+- Windows CI #1736 and #1737 passed. CI #1738/#1739 exposed schema-version fixture mismatches; those were corrected. CI #1740 is currently running; do not mark schema v36 or the new accounting regression suite fully verified until its complete Windows workflow passes.
