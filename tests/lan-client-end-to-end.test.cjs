@@ -14,6 +14,7 @@ const {createLanCommandAdapter}=require("../electron/host/lan-command-policy.cjs
 const {createShopClientAuthorizer}=require("../electron/host/shop-client-authorizer.cjs");
 const {createLanHttpsServer}=require("../electron/host/lan-https-server.cjs");
 const {createLanClient,createLanRequest,redeemLanPairingCode}=require("../electron/host/lan-https-client.cjs");
+const {createCommerceService}=require("../electron/commerce/service.cjs");
 
 function safeStorage(){
  return {
@@ -35,6 +36,10 @@ test("paired shop client redeems once, signs in as assigned staff and dispatches
   await auth.createStaff(ownerToken,{username:"shop-a-staff",displayName:"Shop A Staff",password:"Staff-Password-42!",locationId:"shop-a"});
   const temporary=await auth.login({username:"shop-a-staff",password:"Staff-Password-42!"});
   await auth.changePassword(temporary.token,"Staff-Password-42!","Staff-Password-43!");
+  const commerce=createCommerceService(database.db,auth);
+  const product=commerce.createProduct(ownerToken,{name:"LAN Scoped Accessory",productType:"accessory",purchasePriceMinor:100,sellingPriceMinor:200});
+  commerce.createPurchase(ownerToken,{locationId:"shop-a",supplierName:"LAN Supplier A",items:[{productId:product.id,quantity:2,unitCostMinor:100,unitSellingPriceMinor:200}]});
+  commerce.createPurchase(ownerToken,{locationId:"shop-b",supplierName:"LAN Supplier B",items:[{productId:product.id,quantity:7,unitCostMinor:100,unitSellingPriceMinor:200}]});
   const pairing=createDevicePairingService(database.db,auth);
   const pairingCode=pairing.createPairingCode(ownerToken,"shop-a").pairingCode;
   const dispatcher=createCommandDispatcher();
@@ -42,6 +47,9 @@ test("paired shop client redeems once, signs in as assigned staff and dispatches
   dispatcher.register("locations:list",(_context,input)=>auth.requireSession(input.token).role==="staff"
     ?database.db.prepare("SELECT id,name,type,is_active FROM locations WHERE is_active=1 ORDER BY name").all()
     :[]);
+  dispatcher.register("inventory:overview",(_context,input)=>commerce.getInventoryOverview(input.token));
+  dispatcher.register("dashboard:summary",(_context,input)=>commerce.getDashboardSummary(input.token,input.filters));
+  dispatcher.register("sales:history",(_context,input)=>commerce.getSalesHistory(input.token,input.filters));
   dispatcher.register("sale:create",(context,input)=>({locationId:context.locationId,sale:input.sale}));
   const adapter=createLanCommandAdapter({
    dispatcher,
@@ -75,6 +83,17 @@ test("paired shop client redeems once, signs in as assigned staff and dispatches
   const login=await client.dispatch(createLanRequest("auth:login",{username:"shop-a-staff",password:"Staff-Password-43!"}));
   assert.equal(login.user.locationId,"shop-a");
   assert.equal(login.user.role,"staff");
+  const inventory=await client.dispatch(createLanRequest("inventory:overview",{token:login.token,locationId:"shop-b"}));
+  assert.deepEqual([...new Set(inventory.map(row=>row.location_id))],["shop-a"]);
+  assert.equal(inventory.reduce((sum,row)=>sum+row.quantity,0),2);
+  const dashboard=await client.dispatch(createLanRequest("dashboard:summary",{token:login.token,filters:{locationId:"shop-b"}}));
+  assert.equal(dashboard.locationId,"shop-a");
+  assert.equal(dashboard.inventory.units,2);
+  assert.equal("profit" in dashboard,false);
+  assert.equal("purchase_value_minor" in dashboard.inventory,false);
+  const sales=await client.dispatch(createLanRequest("sales:history",{token:login.token,filters:{locationId:"shop-b"}}));
+  assert.equal(sales.length,0);
+
 
   const locations=await client.dispatch(createLanRequest("locations:list",{token:login.token}));
   assert.deepEqual(locations.map(row=>row.id),["shop-a","shop-b"]);
