@@ -161,9 +161,21 @@ function createLanTlsIdentityStore({ safeStorage, filePath, fileSystem = fs, now
     return identity;
   }
 
+  // Multiple Owner start requests can arrive before the LAN server has begun
+  // listening. Share one in-flight initialization so two generated certificates
+  // cannot race to replace the same persisted identity.
+  let loadOrCreatePromise = null;
   async function loadOrCreate() {
-    const existing = await load();
-    return existing || generateIdentity();
+    if (loadOrCreatePromise) return loadOrCreatePromise;
+    loadOrCreatePromise = (async () => {
+      const existing = await load();
+      return existing || generateIdentity();
+    })();
+    try {
+      return await loadOrCreatePromise;
+    } finally {
+      loadOrCreatePromise = null;
+    }
   }
 
   async function rotate() {
