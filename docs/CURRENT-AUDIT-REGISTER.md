@@ -129,3 +129,11 @@ Read the **Current module status** section first, then `docs/MASTER-PROJECT-ROAD
 - The lifecycle now includes purchase receipt, transfer dispatch/receipt, sale, good customer return, damage write-off, company replacement, positive stock adjustment, manual stock-out and supplier purchase return. It asserts each source reference has exactly the expected movement row and each operational action has exactly one corresponding audit record.
 - Related test-only commits: transfer movement/audit checks `17a1ec21f294d9f26ee7246033abac56c3292c85`; purchase receipt/return movement checks `32fe233cd88db5b4da02f1e5fce93814b842f711`; full accessory lifecycle reconciliation and replacement inclusion `bda4183ee58349b9cae49177a5bdb5c6ecb02a02` / `2eef625e140d620e50c27b0689161b4fc2fd7394`.
 - Branch file re-read confirms the latest regression content is present. GitHub returned no CI run/status for the new test commit; all new assertions remain NOT VERIFIED pending a full Windows CI run. No production code changed and no accounting policy was altered.
+
+
+## Mobile IMEI movement reconciliation coverage — 19 December 2026
+
+- Extended mobile stock-out tests to assert the stock-out movement direction, quantity and audit record.
+- Extended good-return/resale tests to assert the return movement and both sale movements/audit entries while preserving the same IMEI and original batch lifecycle.
+- Extended damaged mobile return/replacement tests to assert that a damaged return creates no usable-stock return movement, while the company replacement creates exactly one inbound movement and audit record.
+- Test-only commit: `246c49dc449de843d19aac3d784629e712b9d2dc`. Latest code/test blob was written to `desktop-foundation`; no CI run/status is available for this commit yet. These assertions remain NOT VERIFIED until full Windows CI passes.
