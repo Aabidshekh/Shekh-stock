@@ -2,7 +2,7 @@
 
 > Full ordered plan: `docs/MASTER-PROJECT-ROADMAP.md`. Current verified release status: `docs/CURRENT-AUDIT-REGISTER.md`.
 
-Last updated: 19 December 2026 — supplier GST UI passed #1746/#1748; LAN E2E passed full Windows CI #1751; supplier ledger regression #1754 passed, code #1753 and cancelled-state test #1755 running
+Last updated: 19 December 2026 — supplier GST UI passed #1746/#1748; LAN E2E passed full Windows CI #1751; supplier ledger code #1753 and regression tests #1754/#1755 all passed full Windows CI
 
 ## Mandatory continuation
 
