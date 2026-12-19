@@ -426,3 +426,14 @@ User asked to work across all remaining areas together and finish as much as pos
 - CI #1683 / `50384424883` is the exact verification for the clean test file; at last poll it was still running automated tests after passing dependency audit.
 - Interim test CI failures #1676–#1682 were caused by errors in intermediate test-file edits; final test file was rewritten without escaped source newlines and includes corrected assertions.
 - Next action: wait for #1683 full Windows CI. No main/preload/UI integration or production signing keys until Owner policy is confirmed.
+
+
+## Resume checkpoint — CI #1683 passed (19 December 2026)
+
+- Exact clean test commit: `21259a79667cd68d916a191ef0812d0aaf8673a1`.
+- CI #1683 / run `50384424883`, Windows job `155445578926`: **success**. All applicable Windows steps passed, including tests, signed fixture, encrypted SQLite/WAL/backup, Windows installer build and upgrade/reinstall/uninstall, Owner recovery, Electron native SQLite and DPAPI safeStorage.
+- Installer upload was skipped because the repository is public; no installer was published.
+- Isolated host-local activation store plus 10 tests is **DONE + CI**. Intermediate test-file failures #1676–#1682 were superseded by the final clean test rewrite and #1683.
+- Still not integrated into main/preload/UI; no production key, activation/seat/feature enforcement, DB migration or LAN licence exposure. Do not generate a production key before Owner policy and custody are approved.
+- Next: ask Owner whether the core licence should be perpetual or subscription. After policy is confirmed, design activation-request/export and Owner-only import/status/rehost UI. Keep main and Dashboard unchanged.
+- Release blockers remain: physical W01–W12 acceptance, installer signing, private repository/release prep and old artifact cleanup.
