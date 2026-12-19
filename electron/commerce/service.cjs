@@ -354,11 +354,16 @@ function createCommerceService(db, auth) {
       ensureCatalogCategory(user,sale.location_id,product.get(sold.product_id).category||"Uncategorized");
       const already=db.prepare("SELECT COALESCE(SUM(quantity),0) AS q FROM sale_return_items WHERE sale_item_id=?").get(sold.id).q;
       if(!Number.isSafeInteger(already+entry.quantity)||already+entry.quantity>sold.quantity) throw new Error("Return quantity cannot exceed the quantity sold.");
+      const damaged=entry.condition==="damaged";
       let saleCostLayers=[];
       try{saleCostLayers=JSON.parse(sold.cost_layers_json||"[]");}catch{}
+      const saleCostLayerTotal=Array.isArray(saleCostLayers)?saleCostLayers.reduce((sum,layer)=>sum+layer.quantity*layer.unitCostMinor,0):NaN;
       const validSaleCostLayers=Array.isArray(saleCostLayers)&&saleCostLayers.length>0&&
         saleCostLayers.every(layer=>Number.isSafeInteger(layer.quantity)&&layer.quantity>0&&Number.isSafeInteger(layer.unitCostMinor)&&layer.unitCostMinor>=0)&&
-        saleCostLayers.reduce((sum,layer)=>sum+layer.quantity,0)===sold.quantity;
+        saleCostLayers.reduce((sum,layer)=>sum+layer.quantity,0)===sold.quantity&&
+        Number.isSafeInteger(saleCostLayerTotal)&&
+        (sold.cost_total_minor==null||saleCostLayerTotal===sold.cost_total_minor)&&
+        Math.round(saleCostLayerTotal/sold.quantity)===sold.unit_cost_minor;
       if(!validSaleCostLayers)saleCostLayers=[{quantity:sold.quantity,unitCostMinor:sold.unit_cost_minor??0}];
       let skipQuantity=already,remainingCostQuantity=entry.quantity,returnCostTotalMinor=0;
       const returnCostLayers=[];
@@ -369,7 +374,7 @@ function createCommerceService(db, auth) {
         if(take>0){
           const layerCost=take*layer.unitCostMinor;
           returnCostTotalMinor+=layerCost;
-          if(!Number.isSafeInteger(returnCostTotalMinor))throw new Error("Customer return cost exceeds the supported money limit.");
+          if(!Number.isSafeInteger(returnCostTotalMinor))throw new Error(damaged?"Customer return damage cost exceeds the supported money limit.":"Customer return cost exceeds the supported money limit.");
           returnCostLayers.push({quantity:take,unitCostMinor:layer.unitCostMinor});
           remainingCostQuantity-=take;
         }
@@ -379,7 +384,6 @@ function createCommerceService(db, auth) {
       if(remainingCostQuantity>0)throw new Error("Original sale cost layers do not cover the returned quantity.");
       const returnUnitCostMinor=Math.round(returnCostTotalMinor/entry.quantity);
       if(!Number.isSafeInteger(returnUnitCostMinor))throw new Error("Customer return unit cost exceeds the supported money limit.");
-      const damaged=entry.condition==="damaged";
       if(sold.product_type==="mobile"){
         if(entry.quantity!==1||!sold.device_id||entry.deviceId!==sold.device_id) throw new Error("Mobile return must match the original sold IMEI.");
         const device=db.prepare("SELECT * FROM devices WHERE id=? AND status='sold'").get(sold.device_id);
