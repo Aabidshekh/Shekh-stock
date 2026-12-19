@@ -437,3 +437,14 @@ User asked to work across all remaining areas together and finish as much as pos
 - Still not integrated into main/preload/UI; no production key, activation/seat/feature enforcement, DB migration or LAN licence exposure. Do not generate a production key before Owner policy and custody are approved.
 - Next: ask Owner whether the core licence should be perpetual or subscription. After policy is confirmed, design activation-request/export and Owner-only import/status/rehost UI. Keep main and Dashboard unchanged.
 - Release blockers remain: physical W01–W12 acceptance, installer signing, private repository/release prep and old artifact cleanup.
+
+
+
+## Resume checkpoint — offline activation request capability (19 December 2026)
+
+- Added createActivationRequest() to electron/security/licence-activation-store.cjs (commit 5862173a0c736418fd7fae313d891631025eba61).
+- Added tests in tests/licence-activation-store.test.cjs (commit 269f838d5261ba4a2eb09931fad548815728543b): stable opaque binding and unique request IDs; strict request fields; no secret leakage; invalid clock does not create identity.
+- Exact Windows CI for this latest code/test pair is pending; do not mark DONE + CI before it passes.
+- No Electron IPC/UI or file export yet. Future Owner-only main-process flow must save the opaque binding inside a local request file and must not return the binding to renderer or LAN clients.
+- Next: poll exact CI, then continue independent security audit and documentation. Owner must still choose perpetual vs subscription before production licence integration, key generation or enforcement.
+- Preserve main branch and approved Dashboard.
