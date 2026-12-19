@@ -1,6 +1,6 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 19 December 2026 — refreshed after Windows CI #1740
+Last updated: 19 December 2026 — Godown CI #1741 verified; supplier legacy-return identity regression added
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
