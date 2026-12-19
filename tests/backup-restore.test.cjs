@@ -270,6 +270,30 @@ test("automatic backup refuses a symbolic-link backup directory before writing",
  await fs.rm(root,{recursive:true,force:true});
 });
 
+test("automatic backup status retains preflight cleanup errors",async()=>{
+ const root=await temp(),backupDir=path.join(root,"backups");
+ await fs.mkdir(backupDir);
+ const orphan=path.join(backupDir,"automatic-2026-12-18.sqlite.partial");
+ await fs.writeFile(orphan,"interrupted backup");
+ const injectedFs={
+  ...fs,
+  async unlink(filePath){
+   if(path.resolve(filePath)===path.resolve(orphan)){const error=new Error("Backup cleanup permission denied");error.code="EACCES";throw error;}
+   return fs.unlink(filePath);
+  }
+ };
+ const service=createAutomaticBackupService({
+  database:{backup:async()=>{throw new Error("SQLite backup should not start");}},
+  backupDirectory:backupDir,
+  fileSystem:injectedFs,
+  verifyBackup:async()=>true
+ });
+ await assert.rejects(service.runIfDue(),/cleanup permission denied/i);
+ const status=await service.getStatus();
+ assert.match(status.lastError,/cleanup permission denied/i);
+ await fs.rm(root,{recursive:true,force:true});
+});
+
 test("automatic backup refuses a pre-existing temporary symlink before invoking SQLite backup",async()=>{
  const root=await temp(),backupDir=path.join(root,"backups");
  await fs.mkdir(backupDir);
