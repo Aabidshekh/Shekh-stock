@@ -53,6 +53,9 @@ test("owner can record supplier payment and purchase return with stock, batch an
   const commerce=createCommerceService(db,auth);
   const ledger=createSupplierLedgerService(db,auth);
   const purchase=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"p1",quantity:5,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  assert.deepEqual(db.prepare("SELECT movement_type,quantity,from_location_id,to_location_id,reference_type FROM stock_movements WHERE reference_id=?").get(purchase.purchaseId), {
+    movement_type:"purchase",quantity:5,from_location_id:null,to_location_id:"shop-a",reference_type:"purchase"
+  });
   const purchaseItem=db.prepare("SELECT id FROM purchase_items WHERE purchase_id=?").get(purchase.purchaseId);
   const returnInput={purchaseId:purchase.purchaseId,supplierId:"sup-a",reason:"Defective",idempotencyKey:"purchase-return-once",items:[{purchaseItemId:purchaseItem.id,quantity:2}]};
   const returned=ledger.createPurchaseReturn(owner,returnInput);
@@ -75,7 +78,10 @@ test("owner can record supplier payment and purchase return with stock, batch an
   assert.equal(summary.returns_minor,472);
   assert.equal(summary.payments_minor,250);
   assert.equal(summary.purchases_minor-summary.returns_minor-summary.payments_minor,458);
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements WHERE reference_id=? AND movement_type='adjustment'").get(returned.returnId).n,1);
+  assert.deepEqual(db.prepare("SELECT movement_type,quantity,from_location_id,to_location_id,reference_type FROM stock_movements WHERE reference_id=?").get(returned.returnId), {
+    movement_type:"adjustment",quantity:2,from_location_id:"shop-a",to_location_id:null,reference_type:"purchase_return"
+  });
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE action='purchase_return_recorded' AND entity_id=?").get(returned.returnId).n,1);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE entity_id IN (?,?)").get(returned.returnId,payment.paymentId).n,2);
   const directory=createSupplierLedgerService(db,auth);
   directory.updateSupplier(owner,{supplierId:"sup-a",name:"Supplier A Renamed",phone:"9876543210"});
