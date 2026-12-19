@@ -2,7 +2,7 @@
 
 > Full ordered plan: `docs/MASTER-PROJECT-ROADMAP.md`. Current verified release status: `docs/CURRENT-AUDIT-REGISTER.md`.
 
-Last updated: 19 December 2026 — supplier GST UI passed #1746/#1748; LAN E2E passed full Windows CI #1751; supplier ledger code #1753 and regression tests #1754/#1755 all passed full Windows CI
+Last updated: 19 December 2026 — supplier, payment, staff/IPC and LAN software audits closed; full Windows CI #1751–#1759 verified
 
 ## Mandatory continuation
 
@@ -26,8 +26,8 @@ Last updated: 19 December 2026 — supplier GST UI passed #1746/#1748; LAN E2E p
 
 ## Current branch and verification
 
-- Latest code/test commits: supplier ledger status filter `693e1c110f6cdc29b61c5c8619f71216612e6f08`; draft/cancelled regression tests `1ea9bc01266a24d764a1fa77ee344a539a05df0b` / `5bc73a7a69bbfb42c00487fa247b1050748da0fa`; LAN no-write regression `8c8dc7a975218e5e4efa334ef800883dff49c460`.
-- Broad baseline #1740, Godown #1741/Browser Smoke #404, supplier legacy #1742/#1743, paired LAN #1745, supplier GST UI #1746/#1748, LAN sale/no-write #1751/#1752 and supplier ledger status/filter regressions #1753–#1755 all passed full Windows CI. Latest code/test commit `5bc73a7a69bbfb42c00487fa247b1050748da0fa`. Browser Smoke #405 passed. Software-side audits are closed; next is Owner physical W01–W12 acceptance.
+- Latest application/test commits: supplier payment validation `cbba7120cf57e3034d668f06831ea1d073dcb319`; corrected supplier Owner-only regression tests `de7d81e1a4384b02805c0349956fbd66ded5befd`; LAN Owner-command deny-list `fa767b82e9a91ff93fb6a894525d8d479142bc1f`. Supplier ledger status fix/tests `693e1c1...` / `1ea9bc0...` / `5bc73a7...`; LAN sale/no-write `d0d0ba3...` / `8c8dc7a...`.
+- Full Windows CI #1751/#1752 verified real LAN sale/no-write regressions; #1753–#1755 verified supplier ledger received-status reconciliation; #1756/#1758 verified payment validation and staff Owner-only permissions; #1759 verified explicit LAN Owner-command deny-list. All these full Windows runs passed. Latest code/test commit `fa767b82e9a91ff93fb6a894525d8d479142bc1f`; #1759 SUCCESS, 22/22 steps. Browser Smoke #405 passed. Software-side audits are closed; next is Owner physical W01–W12 acceptance.
 - Windows CI #1740 / run `50492998872`: SUCCESS, 22/22 workflow steps.
 - Application tests: 401/401 passed; encrypted migration prototype: 29/29 passed.
 - Schema v36 exact FIFO cost-layer migration and partial-return allocation regression are included.
@@ -52,14 +52,13 @@ Last updated: 19 December 2026 — supplier GST UI passed #1746/#1748; LAN E2E p
 
 ## Latest supplier-ledger batch — CI pending\n\n- Closed a legacy-data integrity gap: when an old purchase has no supplier ID, a purchase return cannot be attributed to a different active supplier merely by submitting that supplier ID. The selected supplier name must match the original purchase supplier snapshot.\n- Code commit: `7ad39a724b71093d3cab8f7a45e5abb518b7855b`; regression test commit: `bbb97aaee953c14995ee4209fac4bc03c86a5275`.\n- GitHub workflow lookup returned no CI run for the test commit. Implementation and regression are present on `desktop-foundation`, but automated/Windows CI is still pending.\n- Staff boundary review has not found a confirmed bypass in the inspected service/IPC/LAN allowlist paths; audit remains open until remaining command paths and tests are reconciled.\n\n## Additional security regression — LAN paired-shop scope (CI pending)\n\n- Extended `tests/lan-client-end-to-end.test.cjs` to use the real commerce service for `inventory:overview`, `dashboard:summary`, and `sales:history`. It seeds two shops with different quantities, then attempts to spoof Shop B filters from a Shop A paired device. Assertions require only Shop A inventory, Shop A dashboard scope, no staff profit/cost fields, and no cross-shop sales.\n- Commit `27e052ad031c39a01b86f3b2da68de6c7327819b`. GitHub workflow lookup returned no run for this commit; test is committed but not CI-verified.\n- Source review of `shop-client-authorizer`, LAN command allowlist, paired-device authentication/revocation and replay guard found no confirmed bypass in reviewed paths. LAN review remains open pending full IPC/physical network acceptance.\n\n## Pending for current Windows release
 
-- Remaining supplier ledger balance/tax/return reconciliation and staff read/write scope audit.
-- Owner physical acceptance W01–W12: Windows install/offline restart, recovery, second HDD backup/restore, replacement profile/PC, staff isolation, stock/accounting, GST, two-PC LAN, scanner/printer and retention/failure.
-- Repository privacy decision, Authenticode certificate/signing, and production licence policy/key custody.
-- Third-party history adapters require a representative redacted export if they are needed.
+- Owner physical acceptance W01–W12: Windows install/offline restart, Owner recovery, second HDD backup/restore, replacement PC/profile, staff isolation, stock/accounting/GST reconciliation, two-PC LAN, scanner/printer and retention/failure checks.
+- Commercial/release Owner actions: decide repository privacy; obtain legitimate Authenticode certificate and protected CI signing secrets; finalize licence seats, rehost, offline grace/expiry, feature entitlements and production key custody.
+- Third-party history adapters need a representative redacted export only if historical import is required.
 - Android, Repairing Workspace, iPhone and multi-business profiles remain future phases.
 
 ## Exact next task
 
-Obtain Windows CI for supplier/LAN regression commits through `27e052ad031c39a01b86f3b2da68de6c7327819b`; finish remaining supplier edge cases, IPC command registration/authorization review, and LAN physical acceptance. Fix only confirmed defects with focused regression tests and full Windows CI. When that is clean, move to W01–W12 physical acceptance; do not mark those checks complete until Owner hardware tests are actually performed.
+Software-side current Windows release audit is closed and full Windows CI #1759 passed 22/22 steps on `fa767b82e9a91ff93fb6a894525d8d479142bc1f`. Next, execute Owner physical acceptance W01–W12 on actual hardware with disposable data. Record each PASS/FAIL/BLOCKED and preserve backups before any repair. Do not mark physical tests complete from CI alone.
 
 Never enable production licence enforcement without the Owner's policy choices and production key custody. Licence state must never block access to business data, inventory, invoices, backup, restore or export.
