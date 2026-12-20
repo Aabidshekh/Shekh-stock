@@ -117,3 +117,18 @@ Never let licence expiry/mismatch block Owner access to business data, inventory
 - Reconciled licensing docs with actual integration: Owner-only activation-request export is wired through central-host main IPC, preload and Settings UI; it persists a request-only protected host identity and exports an opaque binding only to the selected request file. The production verifier/activation import/status/startup path is still not wired, and no production key or commercial enforcement is active.
 - Updated `docs/LICENCE-INTEGRATION-READINESS.md`, `docs/MASTER-PROJECT-ROADMAP.md`, `docs/SESSION-HANDOFF.md` and `docs/OWNER-RELEASE-DECISIONS.md` to distinguish current implementation from production/Owner blockers. Documentation-only changes do not require a new app-code CI claim.
 - Latest application test evidence remains CI #1759 / run `50519725498` (407/407 app tests; 1/1 fixture; 29/29 encryption tests; 0 known dependency vulnerabilities). CI #1761 / run `50522514859` verifies the workflow-only branch guard and re-runs the same test baseline. No new application code was changed in this audit batch.
+
+
+## 20 December 2026 — mobile IMEI scan-to-invoice saved-price fix — FULL CI VERIFIED
+
+- Source audit found the SQLite desktop sale UI loaded available mobile IMEIs but initially populated the invoice price from the product master selling price, rather than the selected device's saved selling price. This could mismatch the selected IMEI's device-level price.
+- Fixed `renderer/app-ui.js`: selected-device price is now applied on mobile product load, when the IMEI selection changes, and immediately after an IMEI barcode scan. This preserves the per-device saved price for the invoice line.
+- Added a browser end-to-end regression using a mobile whose product master price differs from its device price. The test verifies exact IMEI, auto-added cart line, quantity 1, selected device and saved device selling price.
+- App fix commit `50acae0f0d023751742dacc3349ae3856bd6942f`; regression/workflow commit `6c1c1a4ca44f8c10343111e7a98ae7c79687c1c7`.
+- Browser Smoke #407 / run `50609259212`: SUCCESS; all 10 workflow steps passed, including every app page in Chromium and the new mobile IMEI scan-to-invoice regression.
+- Windows CI #1762 / run `50609253371`: SUCCESS; all 21 workflow steps passed, including automated tests, dependency security review/fixes, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup, installer build/upgrade/reinstall/uninstall, Owner recovery, native SQLite and Windows DPAPI safeStorage.
+- `main` remains unchanged. This is automated verification, not physical scanner/printer/Owner acceptance. W01–W12 remain deferred as instructed. No installer was sent.
+
+## Next software-only checkpoint
+
+Continue the bounded release audit in this order: sales/invoice/GST/profit edge cases; inventory batch/FIFO/transfer/return/damage reconciliation; Dashboard date-range and location-scope regression; staff/Owner permissions and LAN IPC boundaries; then reconcile every finding with tests and the full Windows CI. Do not re-audit items already evidenced as closed unless a new dependency or regression is found. Physical W01–W12 and commercial Owner decisions remain separate blockers.
