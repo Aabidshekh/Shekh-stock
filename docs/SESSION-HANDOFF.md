@@ -97,3 +97,22 @@ Never enable production licence enforcement without the Owner's policy choices a
 - Public-repository Windows builds continue building and smoke-testing the installer, but skip publishing the installer artifact.
 - Commit: `9d4fe5d4e60369829cfebd4d6cb02f6b96f90bfe`. Windows CI #1760 / run `50521565075` completed SUCCESS; installer upload was skipped because the repository is public. The later workflow branch guard was separately verified by CI #1761 / run `50522514859`.
 - This prevents future public artifact uploads only. Existing public artifacts remain and must not be deleted without Owner approval.
+
+
+## Latest continuation checkpoint — 20 December 2026 — mobile IMEI sale price fix CI verified
+
+- Fixed a real SQLite desktop sale-path issue: mobile IMEI selection/scanning now sets the invoice price from the selected device's saved selling price. The product-master price no longer overrides that device-level price. Manual IMEI selection is covered too.
+- Added end-to-end regression with intentionally different product and device prices; asserts scanned IMEI, exact selected device, auto-added cart item, quantity 1 and saved price.
+- Code commit `50acae0f0d023751742dacc3349ae3856bd6942f`; test/workflow commit `6c1c1a4ca44f8c10343111e7a98ae7c79687c1c7`.
+- Browser Smoke #407 SUCCESS, all 10 workflow steps. Windows CI #1762 SUCCESS, all 21 workflow steps, including application tests, dependency security review, signed licence fixture, encrypted SQLite/WAL/backup, Windows installer upgrade/reinstall/uninstall, Owner recovery, native SQLite and DPAPI safeStorage.
+- Latest branch HEAD: `6c1c1a4ca44f8c10343111e7a98ae7c79687c1c7`. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816` and untouched.
+- No installer sent; Owner explicitly deferred PC testing. W01–W12 are still pending physical acceptance. Public repository decision, Authenticode certificate/signing, and production licensing policy/key custody remain external blockers.
+
+## Exact next task — continue software-only final release audit
+
+1. Audit sale/invoice/GST/profit and return edge cases against current source and regression tests.
+2. Audit FIFO/batch price boundaries and full stock lifecycle (purchase, transfer, sale, return, damage, replacement, adjustment, supplier return).
+3. Audit Dashboard date ranges and selected-location scope.
+4. Audit staff/Owner authorization, IPC and paired-LAN command boundaries.
+5. Fix only confirmed defects, add focused regressions, and rerun full Windows CI after each consolidated batch.
+6. Keep PC hardware W01–W12 deferred until Owner is ready. Do not merge `main`, change the approved Dashboard design, publish installer artifacts from the public repo, or enable production licence enforcement without explicit Owner decisions.
