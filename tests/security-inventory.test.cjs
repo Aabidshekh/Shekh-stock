@@ -2317,3 +2317,43 @@ test("owner Dashboard keeps Main Godown inventory and sales scoped to the select
   assert.match(renderer,/Main Godown view: only "\+activeLocation\+" stock is displayed\./);
   assert.doesNotMatch(renderer,/const locationId=isGodownView\(\)\?null/);
 });
+
+
+test("GST invoices preserve mixed-rate line rounding and inter-state tax snapshots after proportional discount", async () => {
+  const {db,auth}=fixture();
+  await auth.setupFirstOwner({username:"owner-mixed-gst",displayName:"Owner",password:"Correct-Horse-42!"});
+  const owner=(await auth.login({username:"owner-mixed-gst",password:"Correct-Horse-42!"})).token;
+  db.prepare("INSERT INTO locations(id,name,type,gstin) VALUES ('shop-mixed-gst','Mixed GST Shop','shop','08ABCDE1234F1Z5')").run();
+  const commerce=createCommerceService(db,auth);
+  const exclusive=commerce.createProductWithOpeningStock(owner,{
+    locationId:"shop-mixed-gst",
+    product:{name:"18% Exclusive Item",productType:"accessory",saleTaxType:"exclusive",purchasePriceMinor:5000,sellingPriceMinor:10000,gstPercent:18},
+    openingStock:{quantity:2}
+  });
+  const inclusive=commerce.createProductWithOpeningStock(owner,{
+    locationId:"shop-mixed-gst",
+    product:{name:"5% Inclusive Item",productType:"accessory",saleTaxType:"inclusive",purchasePriceMinor:5000,sellingPriceMinor:10500,gstPercent:5},
+    openingStock:{quantity:2}
+  });
+  const sale=commerce.createSale(owner,{
+    locationId:"shop-mixed-gst",
+    invoiceType:"gst",
+    customerStateCode:"09",
+    discountMinor:1000,
+    items:[
+      {productId:exclusive.product.id,quantity:1,unitPriceMinor:10000},
+      {productId:inclusive.product.id,quantity:1,unitPriceMinor:10500}
+    ]
+  });
+  assert.equal(sale.subtotalMinor,20500);
+  assert.equal(sale.discountMinor,1000);
+  assert.equal(sale.taxMinor,2188);
+  assert.equal(sale.totalMinor,21212);
+  const detail=commerce.getSaleDetails(owner,sale.saleId);
+  assert.equal(detail.sale.seller_state_code,"08");
+  assert.equal(detail.sale.customer_state_code,"09");
+  assert.equal(detail.sale.taxable_total_minor,19024);
+  assert.deepEqual(detail.items.map(item=>item.taxable_line_minor),[9512,9512]);
+  assert.deepEqual(detail.items.map(item=>item.line_total_minor),[11224,9988]);
+  db.close();
+});
