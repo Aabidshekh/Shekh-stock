@@ -50,6 +50,7 @@ function fixture() {
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/034_damage_idempotency.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/035_supplier_legacy_link_immutability.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/036_exact_sale_cost_layers.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/037_sale_hsn_snapshot.sql"),"utf8"));
   const auth = createAuthService(db);
   const inventory = createInventoryService(db,auth);
   return {db,auth,inventory};
@@ -2327,7 +2328,7 @@ test("GST invoices preserve mixed-rate line rounding and inter-state tax snapsho
   const commerce=createCommerceService(db,auth);
   const exclusive=commerce.createProductWithOpeningStock(owner,{
     locationId:"shop-mixed-gst",
-    product:{name:"18% Exclusive Item",productType:"accessory",saleTaxType:"exclusive",purchasePriceMinor:5000,sellingPriceMinor:10000,gstPercent:18},
+    product:{name:"18% Exclusive Item",productType:"accessory",saleTaxType:"exclusive",hsnCode:"8517",purchasePriceMinor:5000,sellingPriceMinor:10000,gstPercent:18},
     openingStock:{quantity:2}
   });
   const inclusive=commerce.createProductWithOpeningStock(owner,{
@@ -2349,7 +2350,9 @@ test("GST invoices preserve mixed-rate line rounding and inter-state tax snapsho
   assert.equal(sale.discountMinor,1000);
   assert.equal(sale.taxMinor,2188);
   assert.equal(sale.totalMinor,21212);
+  db.prepare("UPDATE products SET hsn_code='9999' WHERE id=?").run(exclusive.product.id);
   const detail=commerce.getSaleDetails(owner,sale.saleId);
+  assert.equal(detail.items[0].hsn_snapshot,"8517");
   assert.equal(detail.sale.seller_state_code,"08");
   assert.equal(detail.sale.customer_state_code,"09");
   assert.equal(detail.sale.taxable_total_minor,19024);

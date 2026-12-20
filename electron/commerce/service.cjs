@@ -200,7 +200,7 @@ function createCommerceService(db, auth) {
       if(typeof priceIncludesGst!=="boolean")throw new Error("Choose whether the selling price includes GST.");
       const line=item.quantity*unitPriceMinor;
       if(!Number.isSafeInteger(line))throw new Error("Sale line total exceeds the supported money limit.");
-      return {...item,unitPriceMinor,gst,priceIncludesGst,line};
+      return {...item,unitPriceMinor,gst,priceIncludesGst,line,hsnCode:String(p.hsn_code||"")};
     });
     const subtotal=prepared.reduce((sum,item)=>sum+item.line,0);
     if(!Number.isSafeInteger(subtotal))throw new Error("Sale subtotal exceeds the supported money limit.");
@@ -305,8 +305,8 @@ function createCommerceService(db, auth) {
         if(!Number.isSafeInteger(unitCost))throw new Error("Sale unit cost exceeds the supported money limit.");
       }
       const lineTotal=taxLines[itemIndex].total;
-      db.prepare(`INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,cost_total_minor,cost_layers_json,gst_percent,line_total_minor,taxable_line_minor,price_includes_gst)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(randomUUID(),saleId,item.productId,item.deviceId||null,item.quantity,item.unitPriceMinor,unitCost,costTotalMinor,JSON.stringify(costLayers),item.gst,lineTotal,taxLines[itemIndex].taxableLine,item.priceIncludesGst?1:0);
+      db.prepare(`INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,cost_total_minor,cost_layers_json,gst_percent,line_total_minor,taxable_line_minor,price_includes_gst,hsn_snapshot)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(randomUUID(),saleId,item.productId,item.deviceId||null,item.quantity,item.unitPriceMinor,unitCost,costTotalMinor,JSON.stringify(costLayers),item.gst,lineTotal,taxLines[itemIndex].taxableLine,item.priceIncludesGst?1:0,item.hsnCode);
       setBalance.run(item.productId,locationId,current-item.quantity);
       movement.run(randomUUID(),item.productId,locationId,null,item.quantity,"sale","sale",saleId,user.id,"Sale completed");
     }
@@ -1041,7 +1041,7 @@ function createCommerceService(db, auth) {
         ELSE (si.quantity-COALESCE((SELECT SUM(sri.quantity) FROM sale_return_items sri WHERE sri.sale_item_id=si.id),0)) END AS returnable_quantity,
       COALESCE((SELECT SUM(sri.quantity) FROM sale_return_items sri WHERE sri.sale_item_id=si.id AND sri.item_condition='good'),0) AS returned_good_quantity,
       COALESCE((SELECT SUM(sri.quantity) FROM sale_return_items sri WHERE sri.sale_item_id=si.id AND sri.item_condition='damaged'),0) AS returned_damaged_quantity,
-      si.unit_price_minor,si.unit_cost_minor,si.gst_percent,si.line_total_minor,si.taxable_line_minor,si.price_includes_gst
+      si.unit_price_minor,si.unit_cost_minor,si.gst_percent,si.line_total_minor,si.taxable_line_minor,si.price_includes_gst,si.hsn_snapshot
       FROM sale_items si JOIN products p ON p.id=si.product_id
       LEFT JOIN devices d ON d.id=si.device_id
       WHERE si.sale_id=? ORDER BY si.rowid`).all(saleId).map(item=>{
