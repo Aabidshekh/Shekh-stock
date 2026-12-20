@@ -114,7 +114,7 @@ test("full production schema v37 survives encrypted migration with every table r
       return [name, encrypted.prepare("SELECT COUNT(*) AS count FROM " + safeName).get().count];
     });
     assert.deepEqual(migratedCounts, rowCounts);
-    assert.equal(encrypted.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version, 36);
+    assert.equal(encrypted.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version, 37);
     encrypted.close();
     key.fill(0);
   });
