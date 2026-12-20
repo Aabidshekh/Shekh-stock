@@ -738,3 +738,16 @@ Use the current **Next task — exact resume point** near the top of this file. 
 - 401/401 application tests and 29/29 encrypted migration prototype tests passed. All 22 workflow steps succeeded, including signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup, previous/current Windows installer builds, upgrade/reinstall/uninstall, Owner first-run recovery, Electron native SQLite, Windows DPAPI and artifact upload.
 - Schema v36 exact FIFO cost/return allocation and software movement-to-ledger reconciliation are CI-VERIFIED. This does not replace physical owner acceptance W01–W12 or production code signing/licence-key decisions.
 - `main` remains unchanged; working branch remains `desktop-foundation`. No installer has been sent to the user.
+
+
+## 2026-12-20 checkpoint — mobile IMEI scan-to-invoice saved-price fix verified
+
+- Fixed SQLite desktop sale pricing so a selected/scanned mobile IMEI uses that device's saved selling price, not just the product master price. The change applies on mobile product load, manual IMEI selection and IMEI barcode scan.
+- Added a regression where product master and device-level prices intentionally differ; verifies IMEI, auto-add to cart, quantity one and exact saved device price.
+- App commit `50acae0f0d023751742dacc3349ae3856bd6942f`; regression commit `6c1c1a4ca44f8c10343111e7a98ae7c79687c1c7`.
+- Browser Smoke #407 / run `50609259212` SUCCESS (all 10 steps); Windows CI #1762 / run `50609253371` SUCCESS (all 21 steps). Windows workflow included dependency security review, 407 application tests baseline, signed fixture, encrypted SQLite/WAL/backup, installer upgrade/reinstall/uninstall, Owner recovery, native SQLite and DPAPI safeStorage.
+- `main` remains unchanged. Physical barcode hardware and all W01–W12 Owner acceptance remain pending; do not infer physical pass from CI.
+
+### Exact next software-only task
+
+Continue the current release audit with sale/invoice/GST/profit edge cases, then FIFO/batch/stock movement lifecycle, Dashboard range/location scope, and remaining staff/Owner/LAN boundaries. Only fix confirmed defects; add focused regression coverage; run full Windows CI. Keep physical acceptance deferred until Owner supplies PC(s), second HDD, LAN, scanner and printer.
