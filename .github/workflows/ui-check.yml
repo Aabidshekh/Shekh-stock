@@ -175,6 +175,7 @@ jobs:
               createProductWithOpeningStock: async () => ({ product: { id: 'sqlite-test-' + crypto.randomUUID() } }),
               updateProduct: async input => { window.__productUpdateInput = input; return { id: input.productId, name: input.product.name, productType: 'accessory' }; },
               getAvailableBatches: async ({ filters }) => filters.productId === 'scan-accessory' ? [{ id: 'batch-old-price', batchNumber: 'OLD-PRICE', barcode: 'CI-BATCH-OLD-001', quantityRemaining: 3, sellingPriceMinor: 12500, receivedAt: '2026-12-01' }] : [],
+              getAvailableDevices: async ({ filters } = {}) => [{ id: 'device-ci-1', imei: '356789012345678', product_id: 'scan-mobile', location_id: 'test-shop-1', batch_id: 'mobile-batch-ci', status: 'in_stock', purchase_price_minor: 900000, selling_price_minor: 1100000 }].filter(device => (!filters?.locationId || device.location_id === filters.locationId) && (!filters?.productId || device.product_id === filters.productId)),
               getBatchByBarcode: async ({ filters }) => filters.barcode === 'CI-BATCH-OLD-001' ? { id: 'batch-old-price', product_id: 'scan-accessory', product_type: 'accessory', barcode: 'CI-BATCH-OLD-001', quantity_remaining: 3, unit_selling_price_minor: 12500 } : null,
               getBatchInventoryOverview: async () => ({
                 batches: [{ id: 'batch-old-price', product_id: 'scan-accessory', location_id: 'test-shop-1', batch_number: 'OLD-PRICE', quantity_received: 3, quantity_remaining: 3, unit_cost_minor: 5000, unit_selling_price_minor: 12500, barcode: 'CI-BATCH-OLD-001', received_at: '2026-12-01', supplier_name: 'CI Supplier', product_name: 'CI Scan Accessory', product_type: 'accessory', category: 'Accessories', location_name: 'Shop 1' }],
@@ -427,6 +428,12 @@ jobs:
           if (!productLimitStatus.includes('total available stock')) throw new Error('Fourth product scan was not rejected by the aggregate stock limit: ' + productLimitStatus);
           const productLimitCheck = await page.evaluate(() => ({ quantity: sqliteSaleCart.filter(item => item.productId === 'scan-accessory').reduce((sum,item) => sum + item.quantity, 0), status: document.querySelector('#sqliteSaleEntryStatus')?.innerText }));
           if (productLimitCheck.quantity !== 3) throw new Error('Repeated product barcode scans exceeded aggregate stock: ' + JSON.stringify(productLimitCheck));
+          await page.evaluate(() => { sqliteSaleCart = []; renderSqliteSaleCart(); });
+          // A mobile IMEI scan must select the exact device and its saved device-level selling price.
+          await page.locator('#sqliteSaleBarcode').fill('356789012345678');
+          await page.waitForTimeout(900);
+          const mobileImeiScanCheck = await page.evaluate(() => ({ item: sqliteSaleCart.find(item => item.deviceId === 'device-ci-1'), selectedImei: document.querySelector('#sqliteSaleImei').value, price: document.querySelector('#sqliteSalePrice').value }));
+          if (mobileImeiScanCheck.item?.productId !== 'scan-mobile' || mobileImeiScanCheck.item?.imei !== '356789012345678' || mobileImeiScanCheck.item?.unitPriceMinor !== 1100000 || mobileImeiScanCheck.item?.quantity !== 1 || mobileImeiScanCheck.selectedImei !== 'device-ci-1' || mobileImeiScanCheck.price !== '11000.00') throw new Error('Mobile IMEI scan did not add the exact device at its saved price: ' + JSON.stringify(mobileImeiScanCheck));
           await page.evaluate(() => { sqliteSaleCart = []; renderSqliteSaleCart(); });
           console.log('END-TO-END BATCH BARCODE SALE TEST PASSED: saved batch price, repeated scan quantity limits and duplicate-event protection.');
 
