@@ -1,11 +1,15 @@
 # Windows Installer Code Signing — Release Gate
 
-**Status (18 December 2026): BLOCKED pending an owner-provided trusted Windows code-signing certificate.**
+**Status (21 December 2026): OWNER-BLOCKED pending a trusted Windows code-signing certificate and protected CI secrets.**
 **Branch:** `desktop-foundation`
 
 ## Current state
 
-- The Windows x64 NSIS installer builds in CI, but it is currently unsigned.
+- Latest automated Windows release workflow: #1785 / run `50756039274`, SUCCESS (22/22 steps) on application SHA `de03ab9369067de2f4fa70c5220b932b7c230aae`.
+- The Owner-approved installer artifact from that run is ID `17419141620`, expires 4 January 2027, and remains an **unsigned test build**.
+- The CI signed offline licence fixture is a test-only Ed25519 round-trip; it is unrelated to Windows Authenticode and does not sign the installer.
+
+- The Windows x64 NSIS installer builds in CI, but it is currently unsigned; no trusted publisher certificate or protected signing secrets have been supplied.
 - The repository does not contain a signing certificate or certificate password, and none should be committed to source control.
 - Do not claim the installer is signed until the produced installer and executable are verified with Windows Authenticode tools.
 
