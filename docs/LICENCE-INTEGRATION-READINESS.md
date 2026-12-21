@@ -386,3 +386,8 @@ Customer records; Lifetime/Subscription plans; configurable base and additional-
 
 ### Implementation status
 This section is an approved target design only. The current code has a standalone Ed25519 verifier and test fixture plus request-only installation identity/activation-request export. The production Control Panel, central issuance service, production key, activation import/status, provider roles, production seat enforcement, online synchronization and recovery workflow are **not implemented**. Do not describe them as available until built and tested. Production key provisioning and enforcement remain blocked on secure release setup.
+
+
+## Current sequencing decision — 2026-12-22
+
+The Owner has directed that production licence authentication and the online Owner Control Panel are to be implemented only after the current Windows stock-management product and its core workflows are complete and tested. Until then, keep licence design/policy documented, do not add production network dependencies to the current offline-first app, and do not let licensing work delay stock, purchase, sales, transfer, return, backup, restore or Windows release hardening. Commercial selling is considered only after core product completion, physical acceptance and release preparation.
