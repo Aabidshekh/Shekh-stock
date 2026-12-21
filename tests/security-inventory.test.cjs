@@ -51,6 +51,7 @@ function fixture() {
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/035_supplier_legacy_link_immutability.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/036_exact_sale_cost_layers.sql"),"utf8"));
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/037_sale_hsn_snapshot.sql"),"utf8"));
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/migrations/038_sale_product_name_snapshot.sql"),"utf8"));
   const auth = createAuthService(db);
   const inventory = createInventoryService(db,auth);
   return {db,auth,inventory};
@@ -2350,9 +2351,10 @@ test("GST invoices preserve mixed-rate line rounding and inter-state tax snapsho
   assert.equal(sale.discountMinor,1000);
   assert.equal(sale.taxMinor,2188);
   assert.equal(sale.totalMinor,21212);
-  db.prepare("UPDATE products SET hsn_code='9999' WHERE id=?").run(exclusive.product.id);
+  db.prepare("UPDATE products SET hsn_code='9999',name='Renamed after sale' WHERE id=?").run(exclusive.product.id);
   const detail=commerce.getSaleDetails(owner,sale.saleId);
   assert.equal(detail.items[0].hsn_snapshot,"8517");
+  assert.equal(detail.items[0].product_name,"Exclusive GST item");
   assert.equal(detail.sale.seller_state_code,"08");
   assert.equal(detail.sale.customer_state_code,"09");
   assert.equal(detail.sale.taxable_total_minor,19024);
