@@ -2,7 +2,7 @@
 
 **Review date:** 19 December 2026  
 **Branch:** `desktop-foundation`  
-**Status:** DESIGN ONLY — no production activation or enforcement is enabled.
+**Status:** Design reference. The request-only protected installation identity and Owner activation-request export are implemented; production activation import/status and enforcement remain disabled and Owner-blocked.
 
 ## Purpose and safety boundary
 
