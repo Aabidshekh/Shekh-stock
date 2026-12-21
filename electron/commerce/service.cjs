@@ -200,7 +200,7 @@ function createCommerceService(db, auth) {
       if(typeof priceIncludesGst!=="boolean")throw new Error("Choose whether the selling price includes GST.");
       const line=item.quantity*unitPriceMinor;
       if(!Number.isSafeInteger(line))throw new Error("Sale line total exceeds the supported money limit.");
-      return {...item,unitPriceMinor,gst,priceIncludesGst,line,hsnCode:String(p.hsn_code||"")};
+      return {...item,unitPriceMinor,gst,priceIncludesGst,line,hsnCode:String(p.hsn_code||""),productNameSnapshot:String(p.name||"")};
     });
     const subtotal=prepared.reduce((sum,item)=>sum+item.line,0);
     if(!Number.isSafeInteger(subtotal))throw new Error("Sale subtotal exceeds the supported money limit.");
@@ -305,8 +305,8 @@ function createCommerceService(db, auth) {
         if(!Number.isSafeInteger(unitCost))throw new Error("Sale unit cost exceeds the supported money limit.");
       }
       const lineTotal=taxLines[itemIndex].total;
-      db.prepare(`INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,cost_total_minor,cost_layers_json,gst_percent,line_total_minor,taxable_line_minor,price_includes_gst,hsn_snapshot)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(randomUUID(),saleId,item.productId,item.deviceId||null,item.quantity,item.unitPriceMinor,unitCost,costTotalMinor,JSON.stringify(costLayers),item.gst,lineTotal,taxLines[itemIndex].taxableLine,item.priceIncludesGst?1:0,item.hsnCode);
+      db.prepare(`INSERT INTO sale_items(id,sale_id,product_id,device_id,quantity,unit_price_minor,unit_cost_minor,cost_total_minor,cost_layers_json,gst_percent,line_total_minor,taxable_line_minor,price_includes_gst,hsn_snapshot,product_name_snapshot)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(randomUUID(),saleId,item.productId,item.deviceId||null,item.quantity,item.unitPriceMinor,unitCost,costTotalMinor,JSON.stringify(costLayers),item.gst,lineTotal,taxLines[itemIndex].taxableLine,item.priceIncludesGst?1:0,item.hsnCode,item.productNameSnapshot);
       setBalance.run(item.productId,locationId,current-item.quantity);
       movement.run(randomUUID(),item.productId,locationId,null,item.quantity,"sale","sale",saleId,user.id,"Sale completed");
     }
@@ -1035,7 +1035,7 @@ function createCommerceService(db, auth) {
       WHERE s.id=? AND s.status='completed' AND (?='owner' OR s.location_id=?)`)
       .get(saleId,user.role,user.locationId);
     if(!sale) throw new Error("Completed invoice was not found in your permitted shop.");
-    const items=db.prepare(`SELECT si.id,si.product_id,p.name AS product_name,p.product_type,
+    const items=db.prepare(`SELECT si.id,si.product_id,COALESCE(NULLIF(si.product_name_snapshot,''),p.name) AS product_name,p.product_type,
       si.device_id,d.imei,si.quantity,
       CASE WHEN si.device_id IS NOT NULL THEN CASE WHEN d.status='sold' THEN 1 ELSE 0 END
         ELSE (si.quantity-COALESCE((SELECT SUM(sri.quantity) FROM sale_return_items sri WHERE sri.sale_item_id=si.id),0)) END AS returnable_quantity,
