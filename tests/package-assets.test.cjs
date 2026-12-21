@@ -22,21 +22,21 @@ test("Windows package includes every local script and link referenced by package
 
   for (const htmlFile of htmlFiles) {
     const htmlPath = path.join(root, htmlFile);
-    assert.ok(fs.existsSync(htmlPath), `packaged HTML file is missing: ${htmlFile}`);
+    assert.ok(fs.existsSync(htmlPath), "packaged HTML file is missing: " + htmlFile);
     const html = fs.readFileSync(htmlPath, "utf8");
-    const references = [...html.matchAll(/\\b(?:src|href)=["']([^"']+)["']/gi)]
+    const references = [...html.matchAll(/\b(?:src|href)=["']([^"']+)["']/gi)]
       .map(match => match[1].split(/[?#]/, 1)[0])
-      .filter(resource => resource && !/^(?:[a-z][a-z0-9+.-]*:|\\/\\/|#)/i.test(resource));
+      .filter(resource => resource && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(resource));
 
     for (const resource of references) {
-      assert.ok(!resource.split(/[\\/]/).includes(".."), `unsafe relative resource path in ${htmlFile}: ${resource}`);
+      assert.ok(!resource.split(/[\\/]/).includes(".."), "unsafe relative resource path in " + htmlFile + ": " + resource);
       assert.ok(
         fs.existsSync(path.join(root, resource)),
-        `${htmlFile} references a missing local resource: ${resource}`
+        htmlFile + " references a missing local resource: " + resource
       );
       assert.ok(
         patterns.some(pattern => isIncludedByBuildPattern(resource, pattern)),
-        `Windows installer file allowlist omits ${resource}, referenced by ${htmlFile}`
+        "Windows installer file allowlist omits " + resource + ", referenced by " + htmlFile
       );
     }
   }
