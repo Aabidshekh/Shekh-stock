@@ -35,7 +35,13 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 - Public installer artifact upload was enabled with Owner approval. Artifact ID `17419141620`, expiry 4 January 2027. Repository remains public and installer unsigned; this is a test artifact, not a signed commercial release.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched. Physical W01–W12 remain deferred; commercial signing, privacy and production licensing decisions remain Owner actions.
 
-## Documentation and release-package reconciliation — 21 December 2026
+## Windows installer resource packaging fix — verification pending
+
+- Static package audit found that `index.html` loads `renderer/storage-bridge.js`, `renderer/auth-ui.js`, `renderer/dashboard-chart.js` and `renderer/app-ui.js`, but the explicit electron-builder `build.files` allowlist did not include the `renderer/` directory. The installer smoke test checked the archive/native module but did not assert these renderer resources.
+- Added `renderer/**/*` to `package.json` Windows packaging allowlist.
+- Added `tests/package-assets.test.cjs` to verify every local script/link referenced by packaged HTML exists and is covered by the build allowlist.
+- Fix/test commit: `04915572742c607b696d50fac5edc11619754113`; Windows CI #1788 / run `50785995166` is IN PROGRESS. Until it succeeds, keep the prior verified app baseline CI #1785 as authoritative and do not claim this fix verified.
+- This is a packaging-only change; no UI design or business logic changed. ## Documentation and release-package reconciliation — 21 December 2026
 
 - Refreshed `README.md` to schema v38, 85 reviewed invoke channels, the CI #1785 / 408-test baseline, current private-LAN physical gate, and links to the authoritative release records.
 - Added `docs/RELEASE-NOTES-1.0.0.md` for the Windows x64 Owner test build, including verified functionality, CI evidence, unsigned-installer warning, physical W01–W12 gates and Owner-blocked commercial licensing.
