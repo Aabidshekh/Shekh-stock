@@ -17,6 +17,14 @@ Latest application-code checkpoint verified in this register: `fa767b82e9a91ff93
 - Staff location lists expose location names needed for transfer requests but do not expose other locations' inventory, valuation or GSTIN; staff inventory and dashboard data remain restricted to the assigned shop.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged. W01–W12 physical acceptance remains deferred by the Owner.
 
+## Sales entry, invoice integrity, barcode and GST audit — source reviewed
+
+- Normalized sale barcode input has three scanner-friendly paths: input debounce, change event and Enter key. A recognized 15-digit IMEI selects the exact in-stock device; a batch barcode selects its batch and saved selling price; a product SKU selects the accessory. Each successful scan invokes the Add Item action and adds the item to the current invoice cart automatically.
+- Accessory batch scans retain the selected batch and its saved price; shared product SKU scans use automatic FIFO pricing. Server-side sale validation still enforces stock availability, exact IMEI, batch quantity, staff price/GST restrictions and idempotency. Physical barcode-scanner behavior remains W05/W06/W11 pending.
+- Completed sales and sale items have database-level update/delete guards. Sales history exposes View and Print actions, not an edit operation; invoice detail reads the saved immutable snapshots. Tests verify completed invoice edits are rejected.
+- GST and non-GST invoice snapshots retain seller GSTIN, seller/customer state codes, payment method/reference and invoice type. Tests cover GSTIN validation, non-GST zero tax, inclusive/exclusive prices, mixed tax rates, proportional discounts, inter-state tax and cumulative paise rounding. Accountant sign-off and physical invoice printing remain pending.
+- CI #1785 reran these existing application regressions as part of 408/408 tests. No confirmed source defect was found in this review; no application code change was needed.
+
 ## Owner instruction — physical acceptance deferred
 
 The Owner has explicitly postponed PC testing. W01–W12 remain **PHYSICAL TEST PENDING** and must not be attempted or reported PASS until the Owner resumes hardware testing. Engineering may continue only safe software-side review, confirmed-defect fixes, automated regression work and documentation. See `docs/OWNER-RELEASE-DECISIONS.md` for unresolved Owner actions: repository privacy, Authenticode certificate, commercial licensing policy and production key custody. No repository setting or commercial enforcement has been changed.
