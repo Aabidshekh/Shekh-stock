@@ -46,7 +46,7 @@ Latest verified Windows package/test checkpoint: `1e4b1493450e8f6e980ca35cd38430
 
 ## Documentation and release-package audit — 21 December 2026
 
-- Reconciled the repository README from obsolete schema v32 / CI #1461 / 299-test figures to schema v38 / application SHA `de03ab9369067de2f4fa70c5220b932b7c230aae` / Windows CI #1785 (408/408 tests; 29/29 encrypted-storage tests; 1/1 signed test fixture; 0 known dependency vulnerabilities; 22/22 workflow steps).
+- Reconciled the repository README from obsolete schema v32 / CI #1461 / 299-test figures to schema v38 / Windows package/test commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6` / Windows CI #1789 (410/410 tests; 29/29 encrypted-storage tests; 1/1 signed test fixture; 0 known dependency vulnerabilities; 22/22 workflow steps).
 - Added Windows 1.0.0 Owner test release notes with included functionality, test evidence, unsigned-artifact warning, physical W01–W12 limitations, LAN gate and production licensing blockers.
 - Updated Owner acceptance, backup/recovery and Authenticode signing documents to the #1789 baseline. W01–W12 remain PHYSICAL TEST PENDING.
 - Added supersession notices to historical architecture, deep-audit, module-integration, security, continuation, roadmap, release-status and central-host documents. Updated activation-storage and central-host boundary wording to distinguish implemented request-only/LAN foundations from unimplemented production activation and pending physical deployment.
