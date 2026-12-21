@@ -25,6 +25,15 @@ Latest application-code checkpoint verified in this register: `fa767b82e9a91ff93
 - GST and non-GST invoice snapshots retain seller GSTIN, seller/customer state codes, payment method/reference and invoice type. Tests cover GSTIN validation, non-GST zero tax, inclusive/exclusive prices, mixed tax rates, proportional discounts, inter-state tax and cumulative paise rounding. Accountant sign-off and physical invoice printing remain pending.
 - CI #1785 reran these existing application regressions as part of 408/408 tests. No confirmed source defect was found in this review; no application code change was needed.
 
+## Final software-only audit closeout — 21 December 2026
+
+- Reviewed the latest automatic backup implementation: safe absolute destination validation, symlink/non-regular path rejection, verified SQLite snapshots, temporary-file cleanup, same-day backup verification, Asia/Kolkata date naming, retention behavior that preserves old backups when Windows directory flushing is unsupported, and status/error reporting.
+- Reviewed restore flow: source integrity/key verification, schema-version compatibility, explicit legacy-plaintext conversion consent, staging and post-upgrade verification, verified pre-restore safety backup, atomic journaled replacement, rollback on failed activation, and interrupted-restore recovery. The 18 named backup/restore regression tests cover these boundaries, including wrong/corrupt sources, foreign-key violations, WAL/encrypted restore, symlink paths and cleanup isolation. No confirmed defect found in this bounded review.
+- Rechecked the licensing boundary: standalone verifier and request-only protected installation identity/Owner activation-request export are implemented; production public key and activation import/status/startup verification, seat enforcement, rehost and feature enforcement remain blocked by Owner policy/key custody. Do not implement speculative enforcement.
+- Inventory lifecycle, FIFO/batch-price boundaries, transfer partial receipt, customer/purchase returns, damage, replacement, stock adjustment and supplier reconciliation already have source/test evidence in the current audit register and roadmap; no new discrepancy surfaced in this pass.
+- No application-code change was required. The latest application verification remains CI #1785 / run `50756039274` on `de03ab9369067de2f4fa70c5220b932b7c230aae`; documentation commits are later and do not change the tested app code.
+- Conclusion: no remaining unblocked release-critical software-code task identified. Remaining release work is Owner/physical acceptance and commercial decisions listed below.
+
 ## Owner instruction — physical acceptance deferred
 
 The Owner has explicitly postponed PC testing. W01–W12 remain **PHYSICAL TEST PENDING** and must not be attempted or reported PASS until the Owner resumes hardware testing. Engineering may continue only safe software-side review, confirmed-defect fixes, automated regression work and documentation. See `docs/OWNER-RELEASE-DECISIONS.md` for unresolved Owner actions: repository privacy, Authenticode certificate, commercial licensing policy and production key custody. No repository setting or commercial enforcement has been changed.
@@ -36,7 +45,7 @@ The Owner has explicitly postponed PC testing. W01–W12 remain **PHYSICAL TEST 
 - Work only on `desktop-foundation`; do not modify, merge or rebase `main` without explicit approval.
 - Android, Repairing Workspace, iPhone and multi-business profiles are later phases, not current Windows release blockers.
 - No photos are stored in the business database.
-- Do not distribute an installer while the repository is public; do not change repository visibility or delete artifacts without Owner approval.
+- The Owner explicitly approved public upload of the unsigned CI test installer artifact #1785 (ID `17419141620`, expiry 4 January 2027). This does not authorize commercial/customer distribution. Do not change repository visibility or delete artifacts without Owner approval.
 - CI success verifies automated code/build gates, not real-PC, shop, accountant, scanner, printer or LAN acceptance.
 
 ## Current module status
@@ -48,7 +57,7 @@ The Owner has explicitly postponed PC testing. W01–W12 remain **PHYSICAL TEST 
 | Product catalogue, categories and locations | IMPLEMENTED | Physical location totals, zero-stock categories and role-scope acceptance. |
 | Purchases, batches and supplier ledger | IMPLEMENTED + SOFTWARE RECONCILIATION TESTED | Physical representative purchase/payment/return reconciliation and Owner/accountant sign-off. |
 | Sales, invoices, discounts and GST | IMPLEMENTED + SOFTWARE TESTED | Physical invoice/discount/inclusive-exclusive GST and print acceptance; accountant review before live GST use. |
-| FIFO and exact cost accounting | Schema v36 exact cost layers IMPLEMENTED + CI VERIFIED | Physical known-cost batch sale/partial-return acceptance. |
+| FIFO and exact cost accounting | Schema v36 exact cost layers, current schema v38 IMPLEMENTED + CI VERIFIED | Physical known-cost batch sale/partial-return acceptance. |
 | Customer returns, damage and replacements | IMPLEMENTED + REGRESSION CI VERIFIED | Physical IMEI/good/damaged/replacement workflow acceptance. |
 | Transfers and partial receipt | IMPLEMENTED + REGRESSION CI VERIFIED | Physical two-shop/godown transfer and partial-receipt acceptance. |
 | Owner/staff permissions | Authentication and trusted IPC checks VERIFIED | Combined live staff isolation test W07 and physical role/scope acceptance. |
