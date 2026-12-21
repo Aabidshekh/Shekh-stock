@@ -29,7 +29,7 @@ The following source/test audits have been reviewed and are CLOSED for the curre
 
 No confirmed new software defect was found in the latest bounded review, so no application-code change was required. Do not repeat these audits without new evidence.
 
-## Exact next task — continue from here in the next chat
+## Exact continuation point — continue from here in this or the next chat
 
 1. Read the Master Roadmap and Current Audit Register first.
 2. Verify live `desktop-foundation` HEAD, `main` SHA and latest relevant Windows CI. Treat `de03ab9...` / CI #1785 as the latest verified application baseline until a newer application commit/run is confirmed.
