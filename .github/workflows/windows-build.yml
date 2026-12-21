@@ -16,6 +16,21 @@ on:
       - "package.json"
       - "scripts/**"
       - ".github/workflows/windows-build.yml"
+  pull_request:
+    branches:
+      - desktop-foundation
+    paths:
+      - "index.html"
+      - "demo-mode.js"
+      - "renderer/**"
+      - "electron/**"
+      - "tests/**"
+      - "security-prototype/**"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/**"
+      - ".github/workflows/windows-build.yml"
+      - ".github/dependabot.yml"
 
 concurrency:
   # A delayed push event for an older commit must not cancel the current commit's release build.
@@ -28,7 +43,8 @@ permissions:
 jobs:
   windows-installer:
     # Manual dispatch must not build or push dependency-lockfile commits on main or any other branch.
-    if: github.ref == 'refs/heads/desktop-foundation'
+    # Push/manual runs stay on the work branch; PR builds are limited to Dependabot updates targeting it.
+    if: (github.event_name != 'pull_request' && github.ref == 'refs/heads/desktop-foundation') || (github.event_name == 'pull_request' && github.actor == 'dependabot[bot]' && github.base_ref == 'desktop-foundation')
     runs-on: windows-latest
     steps:
       - name: Checkout source
