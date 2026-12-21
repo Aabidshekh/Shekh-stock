@@ -1,6 +1,6 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 21 December 2026 — schema v38 and CI #1785 reconciled; Dashboard date/location and Owner–Staff/LAN source audit closed; Owner gates remain
+Last updated: 21 December 2026 — final software-only release audit reconciled through schema v38 / Windows CI #1785; all unblocked source audits closed; physical and commercial Owner gates remain
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
@@ -24,7 +24,7 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 - Reviewed 85 preload invoke channels and main-process handlers, trusted-frame checks, shop-client allowlist, staff shop scope, hidden cost/profit fields, pairing/revocation and replay guard. No confirmed authorization bypass found in reviewed paths.
 - Software-side supplier, IPC/staff and LAN audits are CLOSED. Physical W01–W12 and commercial release decisions remain Owner actions. Browser Smoke #405 passed. `main` remains unchanged.
 
-## Current verified checkpoint — 21 December 2026
+## Current verified checkpoint — 21 December 2026 (authoritative)
 
 - Branch HEAD: `de03ab9369067de2f4fa70c5220b932b7c230aae`; latest Windows CI #1785 / run `50756039274`: SUCCESS, 22/22 workflow steps.
 - Application tests 408/408; signed offline licence fixture 1/1; encrypted-storage tests 29/29; dependency audit 0 known vulnerabilities.
@@ -35,9 +35,16 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 - Public installer artifact upload was enabled with Owner approval. Artifact ID `17419141620`, expiry 4 January 2027. Repository remains public and installer unsigned; this is a test artifact, not a signed commercial release.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched. Physical W01–W12 remain deferred; commercial signing, privacy and production licensing decisions remain Owner actions.
 
-### Exact next task
+### Exact next task — resume point for the next chat
 
-Software-side Dashboard, staff/IPC and LAN authorization audits are closed at the verified schema-v38 checkpoint. Do not repeat them without a new defect. Next release gate is Owner physical acceptance W01–W12 when the Owner resumes PC/LAN/scanner/printer testing; before that, only address new reproducible software defects and keep release documentation current. Do not change repository visibility, production licence enforcement, signing or `main` without explicit approval.
+1. First verify live `desktop-foundation` HEAD and latest Windows CI against the latest application-code SHA. Latest application-code checkpoint currently verified: `de03ab9369067de2f4fa70c5220b932b7c230aae`, Windows CI #1785 / run `50756039274` SUCCESS (22/22 steps; 408/408 application tests; 1/1 signed fixture; 29/29 encrypted-storage tests; dependency audit 0 known vulnerabilities). Later commits in this documentation batch do not change application code.
+2. Software-only audits are CLOSED for the current Windows release: sales/invoice/GST/profit; FIFO/batches/transfers/returns/damage/replacements/supplier ledger; Dashboard date/location; Owner–Staff/IPC/LAN; backup/restore source; licensing integration boundary; barcode scan-to-cart and invoice immutability. Do not repeat these audits unless code changes or a reproducible discrepancy appears.
+3. No remaining unblocked release-critical application-code task was identified in this pass. Do not invent production activation behavior, seat rules or entitlement checks. Production activation import/status, seat enforcement and feature entitlements are blocked until the Owner approves commercial policy and production public-key custody.
+4. Next actual release gate is W01–W12 physical acceptance on the intended Windows PC(s), second HDD, real LAN, barcode scanner and printer. Owner has deferred this; keep all W01–W12 PHYSICAL TEST PENDING and do not prompt or claim PASS until the Owner resumes.
+5. Other Owner blockers: decide repository privacy and artifact cleanup; obtain a trusted Authenticode certificate and protected signing secrets; approve exact Lifetime/Subscription prices, seats, host-seat treatment, rehost allowance, offline grace/clock policy, feature matrix and production Ed25519 key custody. Do not change repository visibility, delete artifacts, sign builds or enable production enforcement without explicit approval.
+6. Preserve `main` (`5cc743afb1964fdd3efe341bc2e280465e3f3816`), the approved Dashboard design/theme and all business data. Android, Repairing Workspace, iPhone and multi-business remain future phases.
+
+Next chat should start here, not from the older dated checkpoint log below.
 
 ## How every new chat must continue
 
@@ -77,7 +84,7 @@ A module is fully complete for release only when implementation, automated regre
 - Preserve business data, backup and restore access even if licensing expires or hardware changes.
 - Separate staff authentication, LAN device pairing, database encryption and commercial licensing; they are not interchangeable.
 
-## Current continuation checkpoint — 20 December 2026
+## Historical continuation checkpoint — 20 December 2026 (superseded by authoritative checkpoint above)
 
 - Latest application/test SHA: `fa767b82e9a91ff93fb6a894525d8d479142bc1f`; Windows CI #1759 / run `50519725498` passed 407/407 application tests, 1/1 signed-fixture round-trip, 29/29 isolated encryption tests and dependency audit (0 known vulnerabilities). Windows installer, upgrade/reinstall/uninstall, Owner recovery, native SQLite and DPAPI steps passed.
 - Windows CI #1761 / run `50522514859` passed the workflow branch-guard-only commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552` and re-ran the same application test baseline (407/407; 29/29 encryption tests). This is not a newer application feature/fix.
@@ -103,7 +110,7 @@ Continue safe software-only release-readiness work: reconcile the handoff/licens
 
 ### Phase 1 — Windows desktop foundation and data safety
 - [x] Electron Windows desktop foundation and installer workflow.
-- [x] SQLite schema/migrations; current schema v36 with exact sale FIFO cost-layer capture and partial-return cost allocation.
+- [x] SQLite schema/migrations; current schema v38 with exact sale FIFO cost-layer capture, partial-return cost allocation, immutable HSN and product-name invoice snapshots.
 - [x] Encrypted database prototype/integration, WAL and wrong-key checks.
 - [x] Windows DPAPI-backed Electron safeStorage path.
 - [x] Owner first-run/recovery path and installer upgrade/reinstall/uninstall CI coverage.
