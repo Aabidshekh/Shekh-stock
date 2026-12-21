@@ -105,7 +105,7 @@ The installer is written to the `release` folder. On first launch, create the ow
 
 ## Later phases — not current release scope
 
-- Central server and secure private connectivity for remote shops.
+- Optional future cloud/remote connectivity beyond the current private-LAN host/client design, only if separately approved.
 - Android application using the same business rules and permissions.
 - iPhone support after Windows and Android workflows are stable.
 - Separate Repairing Workspace.
