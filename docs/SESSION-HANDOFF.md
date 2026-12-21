@@ -29,6 +29,13 @@ The following source/test audits have been reviewed and are CLOSED for the curre
 
 No confirmed new software defect was found in the latest bounded review, so no application-code change was required. Do not repeat these audits without new evidence.
 
+## New Windows installer packaging fix — CI pending
+
+- Found a concrete packaging gap: `index.html` references four `renderer/` scripts, but the explicit electron-builder allowlist omitted the directory.
+- Added `renderer/**/*` to `package.json` and a regression test `tests/package-assets.test.cjs` that checks all local scripts/links referenced by packaged HTML against the file allowlist.
+- Candidate commit `04915572742c607b696d50fac5edc11619754113`; Windows CI #1788 / run `50785995166` is currently IN PROGRESS.
+- Do not mark the fix DONE + CI until #1788 succeeds. The prior verified baseline remains application SHA `de03ab9369067de2f4fa70c5220b932b7c230aae` / CI #1785.
+
 ## Current release-documentation batch completed — 21 December 2026
 
 - `README.md` now reflects schema v38, 85 reviewed invoke channels, the current 408/408 + 29/29 + fixture CI #1785 evidence, and current private-LAN/physical acceptance boundaries.
