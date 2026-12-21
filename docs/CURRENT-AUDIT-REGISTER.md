@@ -209,3 +209,11 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Actions artifact inventory reports 854 artifacts. The latest visible installer artifact was created by successful run #1786 at commit aef23cc35e1c962605a95aca002e8a3adc7eaa62; it is unsigned and repository visibility is public. Earlier Owner-approved test artifact #1789 is separately recorded. Do not delete artifacts automatically.
 - Windows CI #1789 remains the latest confirmed full release-gate baseline: 22/22 steps; 410/410 app tests; 1/1 test licence fixture; 29/29 encrypted-storage tests; 0 known dependency vulnerabilities. No application code changed in this security-hardening commit; .gitignore does not trigger Windows build path filters.
 - Repository privacy, branch protection, collaborator membership, Actions secret configuration and certificate signing remain administrative release-security tasks. No main, Dashboard, business data, production key or licensing policy was changed.
+
+
+## Windows CI least-privilege checkpoint — 2026-12-22
+- Updated `.github/workflows/windows-build.yml` on `desktop-foundation` at commit `ba45bde2cbee8a2ab093aa21e6227c226248e0bf`.
+- Workflow now uses `permissions: contents: read` and installs the committed dependency graph with `npm ci --ignore-scripts --no-fund`.
+- Removed build-time `npm audit fix` and automatic lockfile commit/push. Dependency changes must be reviewed and committed as source changes.
+- Existing explicit native/Electron rebuild, test, audit, installer and smoke-test steps remain in place.
+- Verification status: NOT YET VERIFIED. No CI run is currently visible for this commit. Run `Build Shekh Stock for Windows` manually on `desktop-foundation`; only mark PASS after all jobs succeed.
