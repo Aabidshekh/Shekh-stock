@@ -2,15 +2,15 @@
 
 > Single source of truth: `docs/MASTER-PROJECT-ROADMAP.md`. Detailed evidence: `docs/CURRENT-AUDIT-REGISTER.md`. Owner blockers: `docs/OWNER-RELEASE-DECISIONS.md` and `docs/LICENCE-INTEGRATION-READINESS.md`.
 
-Last updated: 21 December 2026 — schema v38 / Windows CI #1785 reconciled; README, Windows 1.0.0 test release notes, Owner acceptance, backup/recovery, signing and historical-doc notices refreshed.
+Last updated: 21 December 2026 — schema v38 / Windows CI #1789 verified; renderer packaging fix and regression complete; README, Windows 1.0.0 release notes and Owner release guidance refreshed.
 
 ## Current verified application checkpoint
 
 - Repository: `Aabidshekh/Shekh-stock`.
 - Work branch: `desktop-foundation` only.
-- Latest verified application-code SHA: `de03ab9369067de2f4fa70c5220b932b7c230aae`.
-- Latest Windows CI: #1785 / run `50756039274` — SUCCESS, 22/22 workflow steps.
-- Test evidence: 408/408 application tests; signed offline licence fixture 1/1; encrypted-storage suite 29/29; dependency audit 0 known vulnerabilities.
+- Latest verified Windows package/test commit: `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`; renderer packaging fix commit: `aef23cc35e1c962605a95aca002e8a3adc7eaa62`.
+- Latest Windows CI: #1789 / run `50786160245` — SUCCESS, 22/22 workflow steps.
+- Test evidence: 410/410 application tests; signed offline licence fixture 1/1; encrypted-storage suite 29/29; dependency audit 0 known vulnerabilities.
 - Schema v38 passed migration and encrypted-migration fixture checks. v38 stores the product name snapshot on each new sale line so later product-master renames do not rewrite historical invoice descriptions.
 - CI Windows gates passed: installer build, previous-version upgrade, same-version reinstall, uninstall/data-preservation smoke, first-run Owner recovery, encrypted SQLite native module and Windows DPAPI safeStorage. These are CI checks, not physical PC acceptance.
 - Documentation-only commits follow the tested application SHA; do not rely on a fixed documentation HEAD. Recheck the live `desktop-foundation` ref whenever continuing work. These commits do not change the tested application code. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
@@ -29,31 +29,33 @@ The following source/test audits have been reviewed and are CLOSED for the curre
 
 No confirmed new software defect was found in the latest bounded review, so no application-code change was required. Do not repeat these audits without new evidence.
 
-## New Windows installer packaging fix — CI pending
+## Windows installer resource packaging fix — DONE + CI #1789
 
 - Found a concrete packaging gap: `index.html` references four `renderer/` scripts, but the explicit electron-builder allowlist omitted the directory.
 - Added `renderer/**/*` to `package.json` and a regression test `tests/package-assets.test.cjs` that checks all local scripts/links referenced by packaged HTML against the file allowlist.
-- Packaging fix commit `aef23cc35e1c962605a95aca002e8a3adc7eaa62` passed full Windows CI #1786 / run `50785736784` (408/408 app tests; 22/22 steps) and produced Owner-approved test artifact `17431941923`. Regression test and matcher correction commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6` is under Windows CI #1789 / run `50786160245` (IN PROGRESS). #1787/#1788 were pre-correction test failures and are not authoritative.
-- The package fix itself is DONE + CI #1786; the new packaging regression test is not yet verified. Do not close the test addition until #1789 succeeds.
+- Static audit found `index.html` referenced four `renderer/` scripts that were omitted from the explicit electron-builder allowlist. Added `renderer/**/*` to `package.json` and regression coverage in `tests/package-assets.test.cjs`.
+- Packaging fix commit `aef23cc35e1c962605a95aca002e8a3adc7eaa62`; regression test/matcher correction commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`.
+- Windows CI #1789 / run `50786160245` passed 410/410 application tests, 1/1 signed fixture, 29/29 encrypted-storage tests, 0 known vulnerabilities and all 22 workflow steps including installer build, upgrade/reinstall/uninstall, Owner recovery, native SQLite and DPAPI.
+- Owner-approved unsigned test artifact: `17431502556`, expires 4 January 2027. This is not a commercial release.
 
 ## Current release-documentation batch completed — 21 December 2026
 
-- `README.md` now reflects schema v38, 85 reviewed invoke channels, the current 408/408 + 29/29 + fixture CI #1785 evidence, and current private-LAN/physical acceptance boundaries.
+- `README.md` now reflects schema v38, 85 reviewed invoke channels, the current 410/410 + 29/29 + fixture CI #1789 evidence, and current private-LAN/physical acceptance boundaries.
 - `docs/RELEASE-NOTES-1.0.0.md` now documents the Windows x64 Owner test build and clearly states unsigned, physical-test and commercial-licensing limitations.
-- Owner Windows acceptance, backup/recovery and Authenticode signing guidance are reconciled to CI #1785. Historical architecture/module/security/roadmap/release-status documents carry supersession notices.
-- Documentation-only changes do not trigger the Windows workflow's app-code path filters. No new application-code CI result is claimed; CI #1785 remains the tested application baseline.
+- Owner Windows acceptance, backup/recovery and Authenticode signing guidance are reconciled to CI #1789. Historical architecture/module/security/roadmap/release-status documents carry supersession notices.
+- Documentation-only changes do not trigger the Windows workflow's app-code path filters. No new application-code CI result is claimed; CI #1789 is the latest verified Windows package/test baseline.
 - Continue in this chat. Verify the live branch and CI before the next code change. Only change application code for a reproducible defect with a regression test.
 
 
 ## Exact continuation point — continue from here in this or the next chat
 
 1. Read the Master Roadmap and Current Audit Register first.
-2. Verify live `desktop-foundation` HEAD, `main` SHA and latest relevant Windows CI. Treat `de03ab9...` / CI #1785 as the latest verified application baseline until a newer application commit/run is confirmed.
+2. Verify live `desktop-foundation` HEAD, `main` SHA and latest relevant Windows CI. Treat `1e4b149...` / CI #1789 as the latest verified Windows package/test baseline; underlying business/application code remains `de03ab9...`.
 3. There is currently **no remaining unblocked release-critical application-code task** identified in this software-only audit. Do not invent work or make speculative changes. Only fix a newly reproducible defect, add its regression test, run full Windows CI, then update all project records.
 4. The next actual release gate is Owner physical acceptance W01–W12 using the intended Windows PC(s), second HDD, actual LAN, scanner and printer. The Owner has deferred all PC testing; keep every W01–W12 item PHYSICAL TEST PENDING. Do not ask the Owner to begin testing or mark any physical item PASS until the Owner resumes.
 5. Owner/commercial blockers: repository privacy and old-artifact cleanup decision; legitimate Authenticode certificate and protected signing secrets; final Lifetime/Subscription prices and feature matrix; client-seat count/host-seat treatment; replacement-PC/rehost policy; offline grace/renewal/clock policy; production Ed25519 key custody. Do not guess or enforce these.
 6. Production activation import/status/startup verification, production public key, seat enforcement and feature enforcement remain NOT IMPLEMENTED / OWNER-BLOCKED. Never ship a test key or let licence state block business data, invoices, backup, restore or export.
-7. Public test artifact upload was explicitly approved by the Owner. Latest artifact from CI #1785 is ID `17419141620`, expires 4 January 2027; repository is PUBLIC and installer is UNSIGNED. This is a test build, not a commercial release. Do not provide installers repeatedly; only at a major milestone or when asked.
+7. Public test artifact upload was explicitly approved by the Owner. Latest artifact from CI #1789 is ID `17431502556`, expires 4 January 2027; repository is PUBLIC and installer is UNSIGNED. This is a test build, not a commercial release. Do not provide installers repeatedly; only at a major milestone or when asked.
 8. Keep `main` untouched, preserve the approved Dashboard theme/layout and all business data. Android, Repairing Workspace, iPhone and multi-business profiles remain future phases.
 
 ## Non-negotiable guardrails
