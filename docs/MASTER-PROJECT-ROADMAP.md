@@ -820,3 +820,9 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Windows CI #1789 remains the verified application baseline; no app/runtime/package behavior changed. Physical W01–W12 remain Owner-deferred.
 - Next security work: redesign dependency lockfile automation so Actions can use read-only contents permission; validate the workflow on desktop-foundation before considering branch protection. The current GitHub integration is read-only for repository administration, so visibility/protection/collaborator/secrets settings cannot be applied from this session. Keep them marked pending.
 - Preserve main, approved Dashboard theme, business data, unsigned-test-build boundary and all licensing/key-custody restrictions.
+
+
+## Security checkpoint — Windows CI permissions (2026-12-22)
+- Completed on `desktop-foundation`: workflow commit `ba45bde2cbee8a2ab093aa21e6227c226248e0bf` changes Actions contents permission to read-only and replaces self-mutating dependency updates with deterministic `npm ci --ignore-scripts --no-fund`.
+- Dependency updates now require reviewed source/lockfile commits; build jobs no longer push to the branch.
+- Verification remains pending: manually dispatch the Windows build workflow on `desktop-foundation` and confirm every step passes before treating this checkpoint as closed.
