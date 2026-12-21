@@ -35,6 +35,15 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 - Public installer artifact upload was enabled with Owner approval. Artifact ID `17419141620`, expiry 4 January 2027. Repository remains public and installer unsigned; this is a test artifact, not a signed commercial release.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched. Physical W01–W12 remain deferred; commercial signing, privacy and production licensing decisions remain Owner actions.
 
+## Documentation and release-package reconciliation — 21 December 2026
+
+- Refreshed `README.md` to schema v38, 85 reviewed invoke channels, the CI #1785 / 408-test baseline, current private-LAN physical gate, and links to the authoritative release records.
+- Added `docs/RELEASE-NOTES-1.0.0.md` for the Windows x64 Owner test build, including verified functionality, CI evidence, unsigned-installer warning, physical W01–W12 gates and Owner-blocked commercial licensing.
+- Updated `docs/OWNER-WINDOWS-ACCEPTANCE.md`, `docs/OWNER-BACKUP-RECOVERY.md` and `docs/RELEASE-SIGNING.md` to the current CI #1785 baseline without marking physical checks passed.
+- Added clear supersession notices to older architecture, module, security, continuation and roadmap snapshots so stale schema/test totals are not mistaken for current status. Corrected the encryption plan, activation-storage design and central-host boundary status.
+- All changes in this batch are documentation-only. The Windows workflow path filters do not include these documentation files; the application code SHA remains `de03ab9369067de2f4fa70c5220b932b7c230aae`, whose Windows CI #1785 remains the latest app-code verification.
+- `main` remains untouched. No installer, repository setting, production key or licensing enforcement was changed.
+
 ### Exact continuation point — resume from here
 
 1. First verify live `desktop-foundation` HEAD and latest Windows CI against the latest application-code SHA. Latest application-code checkpoint currently verified: `de03ab9369067de2f4fa70c5220b932b7c230aae`, Windows CI #1785 / run `50756039274` SUCCESS (22/22 steps; 408/408 application tests; 1/1 signed fixture; 29/29 encrypted-storage tests; dependency audit 0 known vulnerabilities). Later commits in this documentation batch do not change application code.
