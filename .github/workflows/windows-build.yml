@@ -147,10 +147,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      # Installer artifacts are downloadable by the public when the repository is public.
-      # Keep the build and smoke tests running, but upload the installer only from a private repository.
-      - name: Upload installer (private repositories only)
-        if: ${{ github.event.repository.private == true }}
+      # WARNING: This repository is public, so anyone can download the installer artifact.
+      - name: Upload installer artifact (public repository)
         uses: actions/upload-artifact@v7
         with:
           name: Shekh-Stock-Windows-Installer
