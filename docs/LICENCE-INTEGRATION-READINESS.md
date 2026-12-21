@@ -363,3 +363,26 @@ This CI success does not remove the production-key configuration blocker or mean
 - Follow-up backup hardening: commit `d9e37ae9e1b3b384f6664067c01690a07acc92b4` limits orphan-temp cleanup to the currently selected backup directory; commit `fc9f31a3588418f1267a0682e0e00cbf7f6df67c` makes legacy plaintext quarantine reject symlinked/non-directory backup paths. Regression tests are in `65e6c3ab91e3ba928914fcce563113d81394ff48` and `a09efc926770e80f36fc993a98ff7740dff76a7a`.
 - CI #1714–#1717 are running for these backup changes. At this checkpoint, #1717 has passed automated tests and is building the Windows installer; upgrade/recovery/DPAPI/artifact-upload gates are still pending. Do not call this latest backup hardening fully verified until #1717 completes successfully.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`; physical second-HDD and W01–W12 tests remain pending.
+
+## Owner-approved licence administration design — 2026-12-22
+
+The commercial licence system is intended to be administered through a separate secure online Owner Control Panel and central licence service; it is not administered by shop staff or ordinary service providers.
+
+### Roles and authority
+- **Super Admin / Owner:** full customer/licence/seat/pricing/provider administration, approve high-risk device transfers and revocations, manage staff roles and view audit history.
+- **Admin staff:** only explicitly granted operational tasks (for example customer lookup, renewal recording or preparing activation requests); cannot change global pricing, production keys, role grants or revoke licences by default.
+- **Service provider / reseller:** assigned-customer support and submit requests (activation assistance, replacement-PC transfer, renewal); no direct price edits, production-key access, or unilateral licence revocation. Optional limited actions must be individually granted and audited.
+- **Customer Owner:** manage their own registered devices and request a replacement/seat addition, within purchased entitlements.
+
+### Control Panel capabilities (planned)
+Customer records; Lifetime/Subscription plans; configurable base and additional-seat prices; offers/discounts and expiry; licence issue/renewal/status; included and purchased seats; registered devices; replacement-PC transfer requests; service-provider assignment; role/permission management; immutable audit events; payment/reference recording or future payment integration.
+
+### Offline and trust boundary
+- Central service issues cryptographically signed licence/activation payloads. Desktop app verifies signatures locally using a pinned production public key; the private signing key is never embedded in the app or exposed to support staff.
+- Offline activation and recovery use request/response files that can be carried by USB. A failed old PC can be revoked after Owner-verified recovery; replacement activation must not require the old PC to be online.
+- Online check-ins may synchronize renewal, seat and revocation state when available, but routine offline shop operation must continue within the approved licence/grace policy.
+- Never let licence expiry, service outage, device replacement or invalid activation block reading/exporting business records, invoices, reports, backups or restoring data. After approved subscription grace, only new transactional writes may be paused.
+- Sensitive actions require MFA, least-privilege roles, audit trail, rate limits and explicit Owner approval. Production key custody and backup/recovery are a separate restricted procedure.
+
+### Implementation status
+This section is an approved target design only. The current code has a standalone Ed25519 verifier and test fixture plus request-only installation identity/activation-request export. The production Control Panel, central issuance service, production key, activation import/status, provider roles, production seat enforcement, online synchronization and recovery workflow are **not implemented**. Do not describe them as available until built and tested. Production key provisioning and enforcement remain blocked on secure release setup.
