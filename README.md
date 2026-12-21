@@ -57,6 +57,7 @@ Latest successful Windows GitHub Actions run **#1785**, run ID `50756039274`, ve
 The documentation branch may contain later documentation-only commits; those do not change the tested application SHA. Verify the live branch and latest relevant CI before relying on this baseline. These automated results do not replace physical acceptance on the intended Windows PC(s).
 
 Release/owner records:
+- [Windows 1.0.0 Test Release Notes](docs/RELEASE-NOTES-1.0.0.md)
 - [Master Project Roadmap](docs/MASTER-PROJECT-ROADMAP.md)
 - [Current Audit Register](docs/CURRENT-AUDIT-REGISTER.md)
 - [Owner Windows Acceptance W01–W12](docs/OWNER-WINDOWS-ACCEPTANCE.md)
