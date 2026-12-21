@@ -832,3 +832,9 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - PASS: run #1790, 22/22 steps, commit `ba45bde2cbee8a2ab093aa21e6227c226248e0bf`.
 - Deterministic lockfile install, read-only Actions contents permission, security audit, automated tests, encrypted storage, Windows installer lifecycle, first-run recovery and DPAPI checks all passed.
 - CI result: https://github.com/Aabidshekh/Shekh-stock/actions/runs/50875360666
+
+
+### Dependency maintenance checkpoint (2026-12-22)
+- Added weekly Dependabot update PRs for npm packages and GitHub Actions, targeting only `desktop-foundation` (`.github/dependabot.yml`).
+- Windows CI now accepts Dependabot PRs to this branch only when actor is `dependabot[bot]`; builds retain read-only contents permission. Trigger change is under Windows CI run #1791; validation pending.
+- Remaining Owner-only repository safeguard: enable branch protection/ruleset for `desktop-foundation` with required successful Windows CI checks. Current integration cannot change repository administration. Do not modify `main`.
