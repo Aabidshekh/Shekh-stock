@@ -38,7 +38,7 @@ Latest application-code checkpoint verified in this register: `de03ab9369067de2f
 
 - Static audit found that `index.html` references four local runtime scripts under `renderer/`, while the explicit electron-builder `build.files` allowlist omitted that directory. The existing installer smoke only asserted app.exe, app.asar and native modules, so it did not catch missing renderer resources.
 - Added `renderer/**/*` to `package.json` and added `tests/package-assets.test.cjs` to check packaged HTML local resources against the allowlist.
-- Candidate commit `04915572742c607b696d50fac5edc11619754113`; Windows CI #1788 / run `50785995166` is IN PROGRESS. Keep CI #1785 / app SHA `de03ab9369067de2f4fa70c5220b932b7c230aae` as the latest verified baseline until #1788 completes successfully.
+- Packaging fix commit `aef23cc35e1c962605a95aca002e8a3adc7eaa62`; regression test and matcher correction commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`. Windows CI #1789 / run `50786160245` is IN PROGRESS against the corrected regression. Earlier #1786–#1788 runs predate the final test correction and are not authoritative. Keep CI #1785 / app SHA `de03ab9369067de2f4fa70c5220b932b7c230aae` as latest verified baseline until #1789 completes successfully.
 - No Dashboard, business logic, data, licence policy or `main` changes.
 
 ## Documentation and release-package audit — 21 December 2026
