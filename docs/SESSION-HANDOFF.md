@@ -91,3 +91,10 @@ The renderer packaging gap was the concrete release issue found after the earlie
 - Workflow now has `contents: read`, deterministic committed-lockfile install (`npm ci --ignore-scripts --no-fund`), and no build-time lockfile mutation/push. Explicit native/Electron rebuild and verification steps remain.
 - IMPORTANT: Windows CI run #1790 (`50875360666`) is now running for this commit. Checkout, Node setup and impact preview passed; exact dependency installation is in progress. No Owner action is needed unless this run fails or requests intervention. Do not test on the shop PC yet; physical acceptance remains deferred.
 - `main` must remain untouched. Do not alter repository visibility, branch protection, collaborators, signing secrets, production licence keys, or commercial enforcement without the appropriate Owner action and capability.
+
+
+### Latest CI verification result — PASS (2026-12-22)
+- Windows CI run #1790 completed SUCCESS for workflow commit `ba45bde2cbee8a2ab093aa21e6227c226248e0bf`; all 22/22 steps passed.
+- Deterministic committed-lockfile install and read-only `contents: read` workflow verified along with tests, encrypted SQLite/WAL/backup, installer build/upgrade/reinstall/uninstall, first-run recovery, Electron native SQLite and Windows DPAPI safeStorage.
+- Run: https://github.com/Aabidshekh/Shekh-stock/actions/runs/50875360666
+- Current work branch remains `desktop-foundation`; physical PC acceptance is still deferred. `main` remains untouched.
