@@ -33,8 +33,8 @@ No confirmed new software defect was found in the latest bounded review, so no a
 
 - Found a concrete packaging gap: `index.html` references four `renderer/` scripts, but the explicit electron-builder allowlist omitted the directory.
 - Added `renderer/**/*` to `package.json` and a regression test `tests/package-assets.test.cjs` that checks all local scripts/links referenced by packaged HTML against the file allowlist.
-- Candidate commit `04915572742c607b696d50fac5edc11619754113`; Windows CI #1788 / run `50785995166` is currently IN PROGRESS.
-- Do not mark the fix DONE + CI until #1788 succeeds. The prior verified baseline remains application SHA `de03ab9369067de2f4fa70c5220b932b7c230aae` / CI #1785.
+- Packaging fix commit `aef23cc35e1c962605a95aca002e8a3adc7eaa62`; regression test and matcher correction commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`. Windows CI #1789 / run `50786160245` is currently IN PROGRESS. Earlier #1786–#1788 runs predate the final test correction and are not authoritative.
+- Do not mark the fix DONE + CI until #1789 succeeds. The prior verified baseline remains application SHA `de03ab9369067de2f4fa70c5220b932b7c230aae` / CI #1785.
 
 ## Current release-documentation batch completed — 21 December 2026
 
