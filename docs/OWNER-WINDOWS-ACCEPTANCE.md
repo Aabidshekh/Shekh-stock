@@ -17,7 +17,7 @@ Windows workflow #1789 (run ID `50786160245`) completed successfully on Windows 
 - 22/22 Windows workflow steps.
 - Schema v38 migration and encrypted-migration fixture checks.
 - Previous/current Windows installer builds, upgrade, same-version reinstall, uninstall/data-preservation smoke, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage checks.
-- Test installer artifact ID `17431502556` was uploaded with prior Owner approval; it is unsigned and is not a commercial release.
+- Latest test installer artifact from Windows CI #1791 is ID `17471083888` (run `50877055163`), expires 4 January 2027. It is unsigned and is not a commercial release.
 
 Later `desktop-foundation` documentation commits do not change the tested application code. `main` remains untouched. This automated baseline does not replace the real-PC checks below.
 
