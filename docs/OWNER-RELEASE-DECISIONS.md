@@ -1,6 +1,6 @@
 # Shekh Stock — Owner Release Decisions
 
-**Review date:** 20 December 2026
+**Review date:** 21 December 2026
 **Status:** Preparation only. No repository setting, signing identity, production key, or enforcement has been changed.
 **Branch:** `desktop-foundation`
 **Purpose:** Collect the Owner decisions and external items that cannot safely be guessed by engineering.
@@ -10,7 +10,7 @@
 - Current repository visibility is **Public**.
 - Recommendation: make the repository Private before commercial source distribution or customer deployment. This is an Owner action; no visibility change is made by this document.
 - Review collaborator access and recovery before enabling branch protection.
-- Do not publish or share Windows installer artifacts while the repository is public. The current workflow skips installer upload for public repositories.
+- Public test-build artifact upload was explicitly approved by the Owner. The latest verified artifact from CI #1785 is ID `17419141620`, expires 4 January 2027, and is publicly downloadable while the repository is public. It is unsigned and is not a commercial release. Do not publish commercial/customer installers or change visibility without a new explicit Owner decision.
 - Review old public Actions artifacts and delete only if the Owner explicitly approves; otherwise allow their stated expiry.
 
 **Owner decision:** approve repository privacy change and review collaborator access.
@@ -49,4 +49,4 @@ W01–W12 are deliberately deferred until the Owner has the Windows PC(s), secon
 
 ## 5. Engineering boundary
 
-Until the above Owner actions are supplied, engineering may continue safe code review, automated regression work and documentation on `desktop-foundation`. It must not guess commercial terms, change repository visibility, enable production enforcement, sign with an untrusted/test certificate, distribute public installers, or modify `main`.
+As of 21 December 2026, all currently unblocked software-only source audits for the Windows release have been reconciled through schema v38 / CI #1785. Engineering may continue only reproducible defect fixes and documentation on `desktop-foundation`; no additional release-critical application-code task is currently unblocked. It must not guess commercial terms, change repository visibility, enable production enforcement, sign with an untrusted/test certificate, distribute a commercial installer, delete artifacts, or modify `main`.
