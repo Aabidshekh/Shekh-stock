@@ -213,9 +213,9 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Read-only repository review: visibility is PUBLIC; desktop-foundation branch protection is disabled; main remains 5cc743afb1964fdd3efe341bc2e280465e3f3816.
 - Recursive tree filename scan at the prior work-branch HEAD found no .env, private-key/certificate extensions (.pfx, .p12, .pem, .key, .jks, .keystore), or obvious secret/private-key folders. This is a filename-level check, not a complete secret scan of file contents or Git history.
 - Hardened root .gitignore on desktop-foundation to ignore .env/.env.* (allowing .env.example), PFX/P12/PEM/key/JKS/keystore files, .secrets/, secrets/ and certs/private/. Commit: 3cd59839dc9992d44a1698a573bd58b86d607cc0. This prevents future accidental additions; it does not remove already tracked files or purge history.
-- Reviewed windows-build.yml: the job is restricted to desktop-foundation, but requests contents: write because it commits dependency lockfile changes. Treat least-privilege redesign as the next task; do not remove write permission until lockfile automation is redesigned and tested. Current GitHub integration is read-only for repository administration and cannot apply visibility/branch-protection changes or inspect secret values.
+- Historical note, superseded 22 December 2026: the workflow then requested contents: write for lockfile auto-commits. This was fixed in commit `ba45bde2cbee8a2ab093aa21e6227c226248e0bf`; current workflow uses contents: read, deterministic npm ci, and no build-time lockfile mutation. CI #1790 passed.
 - Actions artifact inventory reports 854 artifacts. The latest visible installer artifact was created by successful run #1786 at commit aef23cc35e1c962605a95aca002e8a3adc7eaa62; it is unsigned and repository visibility is public. Earlier Owner-approved test artifact #1789 is separately recorded. Do not delete artifacts automatically.
-- Windows CI #1789 remains the latest confirmed full release-gate baseline: 22/22 steps; 410/410 app tests; 1/1 test licence fixture; 29/29 encrypted-storage tests; 0 known dependency vulnerabilities. No application code changed in this security-hardening commit; .gitignore does not trigger Windows build path filters.
+- Windows CI #1789 remains the latest confirmed full application/package release-gate baseline: 22/22 steps; 410/410 app tests; 1/1 test licence fixture; 29/29 encrypted-storage tests; 0 known dependency vulnerabilities. CI #1791 subsequently passed 22/22 steps for the Dependabot workflow trigger/guard. No application code changed after the #1789 package baseline.
 - Repository privacy, branch protection, collaborator membership, Actions secret configuration and certificate signing remain administrative release-security tasks. No main, Dashboard, business data, production key or licensing policy was changed.
 
 
@@ -234,9 +234,9 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Run URL: https://github.com/Aabidshekh/Shekh-stock/actions/runs/50875360666
 
 
-### Dependency update automation — implemented, CI validation pending (2026-12-22)
+### Dependency update automation — implemented and CI-verified (2026-12-22)
 - Added `.github/dependabot.yml` on `desktop-foundation`: weekly npm and GitHub Actions update PRs, targeted to this work branch, capped at five open PRs per ecosystem.
 - Updated Windows CI to validate Dependabot PRs targeting `desktop-foundation`; PR execution is limited to `dependabot[bot]`. Push/manual builds remain restricted to `desktop-foundation`; workflow permissions remain `contents: read`.
 - Workflow-trigger change commit: `9b19ce8e6fc7b9527b3e92bb70ba8668a02c778d`; Dependabot config commit: `d80ba3512734130769373a8ea630073c35b00a76`.
-- Windows CI run #1791 is running for the workflow-trigger change; do not mark this addition verified until it completes successfully.
+- Windows CI run #1791 (`50877055163`) completed SUCCESS with 22/22 steps, including checkout, exact dependency install, security audit, app tests, encrypted storage, installer/upgrade smoke tests, first-run recovery, native SQLite and DPAPI safeStorage. The Dependabot workflow-trigger/guard change is verified.
 - Branch protection is still disabled and cannot be changed with the current GitHub integration; Owner must enable it in repository Settings when ready. `main` remains unchanged.
