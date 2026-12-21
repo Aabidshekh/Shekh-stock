@@ -4,3 +4,17 @@ dist/
 .DS_Store
 Thumbs.db
 *.log
+
+# Local configuration and credentials — never commit secrets.
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+*.jks
+*.keystore
+.secrets/
+secrets/
+certs/private/
