@@ -1,4 +1,4 @@
-> **Status reconciliation — 21 December 2026 / schema v38 / Windows CI #1785**
+> **Status reconciliation — 21 December 2026 / schema v38 / Windows CI #1789**
 > This document's implementation description is current for the encrypted database and backup/restore path, with the corrections below. CI verification is recorded in `docs/OWNER-WINDOWS-ACCEPTANCE.md`; real-PC migration, recovery, backup and restore acceptance is still pending. LAN transport is also implemented, but remains disabled by default pending physical multi-PC acceptance.
 
 # Production Database Encryption
