@@ -224,3 +224,11 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Verified deterministic `npm ci --ignore-scripts --no-fund`, dependency advisory audit, automated tests, signed offline licence fixture, encrypted SQLite/WAL/backup tests, previous-version and current Windows installer builds, upgrade/reinstall/uninstall smoke tests, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage.
 - Workflow uses `contents: read`; build no longer mutates/pushes dependency lockfiles.
 - Run URL: https://github.com/Aabidshekh/Shekh-stock/actions/runs/50875360666
+
+
+### Dependency update automation — implemented, CI validation pending (2026-12-22)
+- Added `.github/dependabot.yml` on `desktop-foundation`: weekly npm and GitHub Actions update PRs, targeted to this work branch, capped at five open PRs per ecosystem.
+- Updated Windows CI to validate Dependabot PRs targeting `desktop-foundation`; PR execution is limited to `dependabot[bot]`. Push/manual builds remain restricted to `desktop-foundation`; workflow permissions remain `contents: read`.
+- Workflow-trigger change commit: `9b19ce8e6fc7b9527b3e92bb70ba8668a02c778d`; Dependabot config commit: `d80ba3512734130769373a8ea630073c35b00a76`.
+- Windows CI run #1791 is running for the workflow-trigger change; do not mark this addition verified until it completes successfully.
+- Branch protection is still disabled and cannot be changed with the current GitHub integration; Owner must enable it in repository Settings when ready. `main` remains unchanged.
