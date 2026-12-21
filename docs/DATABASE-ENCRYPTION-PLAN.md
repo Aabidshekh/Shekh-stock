@@ -5,7 +5,7 @@
 **Prototype CI:** Windows workflow run #1019, tested head `f696d63e0e22db9b5c62da0b48d7b65aea6a7e5c`  
 **Prototype verification:** 199 application tests passed; 25 isolated encryption, backup, restore, recovery and migration tests passed; Electron 45 native-module smoke test passed; real Electron async safeStorage/Windows DPAPI round-trip passed; Windows x64 installer built successfully.  
 **Installer artifact:** ID `16409483341`, 130,383,014 bytes; SHA-256 `9db42713c476dfe4d3e20c73ca33cc4b7fe4d89ac0e5dd575fe212371971d418`. Unsigned.  
-**Current desktop baseline:** Electron 45.6.0, Node 22, better-sqlite3 13.2.0, SQLite WAL mode, schema version 29.
+**Historical prototype baseline (10 December 2026):** Electron 45.6.0, Node 22, better-sqlite3 13.2.0, SQLite WAL mode, schema version 29. This line is not the current application baseline.
 
 ## Objective
 
