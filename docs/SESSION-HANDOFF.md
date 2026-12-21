@@ -116,3 +116,13 @@ Never enable production licence enforcement without the Owner's policy choices a
 4. Audit staff/Owner authorization, IPC and paired-LAN command boundaries.
 5. Fix only confirmed defects, add focused regressions, and rerun full Windows CI after each consolidated batch.
 6. Keep PC hardware W01–W12 deferred until Owner is ready. Do not merge `main`, change the approved Dashboard design, publish installer artifacts from the public repo, or enable production licence enforcement without explicit Owner decisions.
+
+
+## Latest continuation checkpoint — 21 December 2026 — Windows CI #1771 SUCCESS
+
+- Current branch HEAD: `44dca1be55990127ab0453f9989b02c63f7bab48` on `desktop-foundation`; `main` untouched.
+- Schema v37 includes immutable invoice HSN snapshot. GST inclusive/exclusive, mixed-rate, inter-state, discount and rounding regressions are included; Browser Smoke #409 passed.
+- Windows CI #1771 / run `50751325334`: SUCCESS; all workflow steps passed, including automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup, installer build, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage. Lockfile and installer artifacts uploaded.
+- Installer artifact ID `17416993254` was downloaded; ZIP contents verified and it contains `Shekh Stock Setup 1.0.0.exe`. It is a public, unsigned test installer and expires 4 January 2027. Owner explicitly approved public artifact upload; repository visibility was not changed.
+- PC acceptance remains deferred: W01–W12 are pending. Do not count CI as physical acceptance or prompt to run PC tests before Owner is ready.
+- Continue safe software-only release audit and reconcile docs. Keep Dashboard design unchanged, do not touch `main`, and do not enable production licence enforcement or change repo visibility without Owner approval.
