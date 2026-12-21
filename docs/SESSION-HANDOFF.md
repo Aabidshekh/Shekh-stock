@@ -98,3 +98,10 @@ The renderer packaging gap was the concrete release issue found after the earlie
 - Deterministic committed-lockfile install and read-only `contents: read` workflow verified along with tests, encrypted SQLite/WAL/backup, installer build/upgrade/reinstall/uninstall, first-run recovery, Electron native SQLite and Windows DPAPI safeStorage.
 - Run: https://github.com/Aabidshekh/Shekh-stock/actions/runs/50875360666
 - Current work branch remains `desktop-foundation`; physical PC acceptance is still deferred. `main` remains untouched.
+
+
+### Dependency maintenance follow-up (2026-12-22)
+- `.github/dependabot.yml` now schedules weekly npm and GitHub Actions dependency update PRs against `desktop-foundation` only.
+- Windows CI workflow adds a guarded `pull_request` trigger for Dependabot PRs targeting `desktop-foundation`; push/manual builds remain restricted to the work branch and `contents: read` permission.
+- Workflow-trigger CI run #1791: https://github.com/Aabidshekh/Shekh-stock/actions/runs/50877055163 — currently running; validate before closing this checkpoint.
+- Owner task when convenient: GitHub → Settings → Branches / Rulesets → protect `desktop-foundation`, require the Windows CI check, block force pushes and deletion. This assistant's connected GitHub access cannot apply repository-admin settings. Do not change `main`.
