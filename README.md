@@ -15,9 +15,9 @@ Shekh Stock is an offline-first Windows desktop inventory application for mobile
 ## Desktop architecture
 
 - Electron shell with isolated preload bridge, `contextIsolation`, renderer sandboxing and navigation restrictions.
-- Encrypted SQLite database in the current Windows user's application-data folder, using SQLCipher-compatible `chacha20` encryption, WAL mode, foreign keys and sequential migrations through schema version **32**.
+- Encrypted SQLite database in the current Windows user's application-data folder, using SQLCipher-compatible `chacha20` encryption, WAL mode, foreign keys and sequential migrations through schema version **38**.
 - Database keys are protected with Windows `safeStorage`/DPAPI, with a separately stored recovery-code mechanism. Passwords use scrypt hashing; owner/staff sessions expire and repeated failed logins are temporarily locked.
-- The renderer calls a narrow `window.shekhDesktop` API. The current preload bridge exposes **74 invoke methods**, each mapped to one trusted main-process IPC handler.
+- The renderer calls a narrow `window.shekhDesktop` API. The current preload/main IPC surface has been reviewed across **85 invoke channels**, with trusted-handler checks covered by automated regressions. This is a source-audit count, not a claim of a separate security certification.
 - Windows desktop mode uses normalized SQLite services as the source of truth for active business operations. The old `shekh-stock-v3` value is retained only as a compatibility/UI cache; never add legacy and normalized stock or financial totals together.
 - Browser compatibility mode remains separate. Do not treat browser-mode legacy data as the installed Windows database.
 
@@ -43,19 +43,27 @@ The approved Dashboard design is retained. Windows desktop mode reads Dashboard 
 
 ## Latest verified Windows build and code-side test baseline
 
-Latest successful GitHub Actions run **#1461**, run ID `49524003997`, on `desktop-foundation`, commit `3c90208855e5d0741d26f8a74ee003070248fb27` (15 December 2026):
+Latest successful Windows GitHub Actions run **#1785**, run ID `50756039274`, verified application-code SHA `de03ab9369067de2f4fa70c5220b932b7c230aae` on `desktop-foundation` (21 December 2026):
 
-- Main automated suite: **299/299 tests passed**, 0 failures.
-- Additional isolated encryption/backup compatibility suite: **29/29 tests passed**, 0 failures.
-- Dependency advisory review: **0 vulnerabilities**.
-- Windows x64 NSIS installer built successfully.
-- Electron native SQLite module verification passed on Windows.
-- Electron asynchronous `safeStorage` / Windows DPAPI verification passed.
-- LAN rate-limit address tracking is bounded; tests cover per-address limits, expiry and fail-closed behavior when the address table is full. Paired-device credential loading also rejects symbolic-link paths.
-- Installer artifact: `Shekh-Stock-Windows-Installer` (artifact ID `16869433823`, 132,622,024 bytes; available until 29 December 2026).
-- The installer is **unsigned** because no code-signing certificate is configured. Electron Builder also warns that package author metadata is missing; these did not fail the build.
+- Main application suite: **408/408 tests passed**.
+- Signed offline licence fixture round-trip: **1/1 passed**.
+- Isolated encrypted-storage suite: **29/29 passed**.
+- Dependency advisory audit: **0 known vulnerabilities**.
+- Windows workflow: **22/22 steps succeeded**.
+- Schema **v38** migration and encrypted-migration fixture checks passed.
+- Previous-version/current installer build, upgrade, same-version reinstall, uninstall/data-preservation smoke, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage checks passed.
+- Owner-approved test installer artifact ID: `17419141620`, expires 4 January 2027. It is unsigned and is not a commercial release.
 
-These results verify automated code tests and packaging on a GitHub Windows runner. They do not replace real-PC acceptance testing. Remaining release gates are real-PC installation/first-run, offline restart persistence, second-drive backup and restore, two-shop staff isolation, and physical barcode scanner/label-printer verification. Keep development on `desktop-foundation`; do not merge into `main` without explicit owner approval.
+The documentation branch may contain later documentation-only commits; those do not change the tested application SHA. Verify the live branch and latest relevant CI before relying on this baseline. These automated results do not replace physical acceptance on the intended Windows PC(s).
+
+Release/owner records:
+- [Master Project Roadmap](docs/MASTER-PROJECT-ROADMAP.md)
+- [Current Audit Register](docs/CURRENT-AUDIT-REGISTER.md)
+- [Owner Windows Acceptance W01–W12](docs/OWNER-WINDOWS-ACCEPTANCE.md)
+- [Owner Backup & Recovery Guide](docs/OWNER-BACKUP-RECOVERY.md)
+- [Release Signing Gate](docs/RELEASE-SIGNING.md)
+- [Owner Release Decisions](docs/OWNER-RELEASE-DECISIONS.md)
+- [Offline Licence Integration Readiness](docs/LICENCE-INTEGRATION-READINESS.md)
 
 ## Browser demo — sample data only
 
@@ -65,12 +73,13 @@ These results verify automated code tests and packaging on a GitHub Windows runn
 - The demo does not connect to the installed Windows SQLite database, a shop server, physical barcode scanners or label printers. Do not enter real customer or shop data.
 - A public demo URL has not yet been verified from the `desktop-foundation` branch. Keep `main` unchanged until the owner explicitly approves a release/deployment change.
 
-## Three-shop shared database — production gate
+## Three-shop shared database — physical acceptance gate
 
 - The default host workflow stores the central encrypted SQLite database on the host PC. Separate unpaired installations on three shop PCs would create separate databases, not one shared stock ledger.
-- The branch now contains a private-LAN HTTPS host, shop-client pairing, device authentication, request replay protection and a restricted remote command path. This code is not yet cleared for live multi-shop deployment: authentication, shop-scope, simultaneous transaction, network-loss, backup and restore acceptance tests must pass first.
+- The branch contains a private-LAN HTTPS host, shop-client pairing, device authentication, request replay protection and a restricted remote command path. Source-level shop-scope and LAN authorization regressions, including Shop A/Shop B isolation, spoof rejection, idempotent retry and no-write-on-rejection, passed the recorded Windows CI runs.
+- This is not physical multi-shop acceptance. Real two-PC LAN, concurrent shop workflow, host/network interruption, backup/restore and recovery still require Owner W10 testing before live deployment.
 - Keep shop clients paired to one host; do not treat independently installed host databases as synchronized.
-- The offline-write policy for shop clients is still awaiting the owner's decision; the safe default is to pause client-side stock changes while the host is unreachable rather than create conflicting local ledgers.
+- When the host is unreachable, the safe default is to pause client-side stock changes rather than create conflicting local ledgers.
 
 ## Build on Windows
 
