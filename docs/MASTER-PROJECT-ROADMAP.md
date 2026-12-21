@@ -1,6 +1,6 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 21 December 2026 — live branch compared with the verified package SHA; post-test changes are documentation-only; no application-code drift; Windows CI #1789 remains the latest verified package build.
+Last updated: 22 December 2026 — Windows CI #1791 / run `50877055163` SUCCESS (22/22 workflow steps); latest app/package test baseline remains CI #1789. Owner-approved commercial policies and licensing-after-core sequencing are recorded below.
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
@@ -858,3 +858,11 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Offline activation/recovery must support signed request/response files via USB. Old-PC failure must not prevent Owner-verified transfer. Business data, invoices, reports, backup, restore and export remain accessible regardless of licence state.
 - STATUS: target architecture only. Production Control Panel/server, production key, activation import/status, provider permissions, seat enforcement, online sync and recovery flow are not implemented. Keep production enforcement disabled until secure key custody and release gates are complete.
 - Windows CI #1791 / run `50877055163` completed SUCCESS, 22/22 steps; Dependabot PR workflow guard and build/test path verified. This does not implement production licensing or replace physical W01–W12 acceptance.
+
+## Latest continuation checkpoint — 2026-12-22 (authoritative)
+
+- Latest verified branch HEAD before this checkpoint update: `e6b92677c2323c6dfbc24b338a36c6cfbaeb95db`; all recent commits are documentation-only. Work branch is `desktop-foundation`.
+- Windows CI #1791 / run `50877055163` passed 22/22 steps on workflow commit `9b19ce8e6fc7b9527b3e92bb70ba8668a02c778d`. It validates the Dependabot PR workflow guard. Latest application/package test SHA remains `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`, CI #1789 / run `50786160245`; no application code changed after it.
+- Core stock-management product is the current priority. Do not implement online licence authentication, Control Panel or production enforcement until the current Windows product is complete and tested; retain approved policy/design only. Commercial selling follows core completion, physical acceptance and release preparation.
+- No unaddressed release-critical software-code defect identified by the current audit. Do not invent code changes. Next work is limited to newly reproducible defects, required documentation reconciliation, and release preparation that does not require Owner credentials/hardware.
+- Owner-deferred W01–W12 physical acceptance remains pending. Unsigned installer requires a trusted Authenticode certificate and protected CI secrets. Repo remains Public during testing and should become Private at commercial release. `main` remains unchanged at `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
