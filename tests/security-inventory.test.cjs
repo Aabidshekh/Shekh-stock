@@ -2354,7 +2354,7 @@ test("GST invoices preserve mixed-rate line rounding and inter-state tax snapsho
   db.prepare("UPDATE products SET hsn_code='9999',name='Renamed after sale' WHERE id=?").run(exclusive.product.id);
   const detail=commerce.getSaleDetails(owner,sale.saleId);
   assert.equal(detail.items[0].hsn_snapshot,"8517");
-  assert.equal(detail.items[0].product_name,"Exclusive GST item");
+  assert.equal(detail.items[0].product_name,"18% Exclusive Item");
   assert.equal(detail.sale.seller_state_code,"08");
   assert.equal(detail.sale.customer_state_code,"09");
   assert.equal(detail.sale.taxable_total_minor,19024);
