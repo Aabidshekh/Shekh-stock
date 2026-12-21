@@ -50,8 +50,8 @@ Latest verified Windows package/test checkpoint: `1e4b1493450e8f6e980ca35cd38430
 - Added Windows 1.0.0 Owner test release notes with included functionality, test evidence, unsigned-artifact warning, physical W01–W12 limitations, LAN gate and production licensing blockers.
 - Updated Owner acceptance, backup/recovery and Authenticode signing documents to the #1789 baseline. W01–W12 remain PHYSICAL TEST PENDING.
 - Added supersession notices to historical architecture, deep-audit, module-integration, security, continuation, roadmap, release-status and central-host documents. Updated activation-storage and central-host boundary wording to distinguish implemented request-only/LAN foundations from unimplemented production activation and pending physical deployment.
-- Reviewed current package metadata: application version 1.0.0, Electron 45.x, Node 22 build/test runtime, Windows x64 NSIS target. CI workflow path filters exclude documentation-only files, so this batch does not claim a new app CI run.
-- No application code changed; latest Windows package/test verification is CI #1789. No new code defect identified in this documentation/release-package pass.
+- Reviewed current package metadata: application version 1.0.0, Electron 45.x, Node 22 build/test runtime, Windows x64 NSIS target. Documentation-only updates do not trigger CI; the package allowlist fix and regression test were separately verified by Windows CI #1789.
+- No business logic or schema code changed. The packaging configuration and regression test changed; latest Windows package/test verification is CI #1789.
 
 ## Owner instruction — physical acceptance deferred
 
