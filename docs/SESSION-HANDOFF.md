@@ -83,3 +83,11 @@ The renderer packaging gap was the concrete release issue found after the earlie
 - Windows workflow currently needs contents: write to push dependency lockfile changes. Next safe task: redesign this automation to avoid unnecessary write permission while preserving deterministic dependency/build behavior, then test on desktop-foundation. Do not simply remove the permission before redesign/testing.
 - Current GitHub integration does not expose repository-administration writes or secret values. Repository visibility, branch protection, collaborator access and Actions secrets remain pending external settings; no admin settings were changed.
 - CI #1789 / run 50786160245 remains the verified app/package baseline (22/22 steps; 410/410 app tests; 1/1 test licence fixture; 29/29 encrypted-storage tests; 0 known dependency vulnerabilities). .gitignore change is non-runtime and does not trigger Windows CI. Physical W01–W12 remain deferred.
+
+
+## Latest handoff checkpoint — 2026-12-22
+- Current work branch: `desktop-foundation`.
+- Latest commit: `ba45bde2cbee8a2ab093aa21e6227c226248e0bf` — Windows CI least-privilege hardening.
+- Workflow now has `contents: read`, deterministic committed-lockfile install (`npm ci --ignore-scripts --no-fund`), and no build-time lockfile mutation/push. Explicit native/Electron rebuild and verification steps remain.
+- IMPORTANT: This workflow change is not yet CI-verified; no run is visible for this commit. Owner action needed: open GitHub Actions → “Build Shekh Stock for Windows” → Run workflow → select `desktop-foundation` → Run workflow. Share nothing else; report the run result/link. Do not test on the shop PC yet; physical acceptance remains deferred.
+- `main` must remain untouched. Do not alter repository visibility, branch protection, collaborators, signing secrets, production licence keys, or commercial enforcement without the appropriate Owner action and capability.
