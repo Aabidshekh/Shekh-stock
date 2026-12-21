@@ -35,7 +35,7 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 - Public installer artifact upload was enabled with Owner approval. Artifact ID `17419141620`, expiry 4 January 2027. Repository remains public and installer unsigned; this is a test artifact, not a signed commercial release.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched. Physical W01–W12 remain deferred; commercial signing, privacy and production licensing decisions remain Owner actions.
 
-### Exact next task — resume point for the next chat
+### Exact continuation point — resume from here
 
 1. First verify live `desktop-foundation` HEAD and latest Windows CI against the latest application-code SHA. Latest application-code checkpoint currently verified: `de03ab9369067de2f4fa70c5220b932b7c230aae`, Windows CI #1785 / run `50756039274` SUCCESS (22/22 steps; 408/408 application tests; 1/1 signed fixture; 29/29 encrypted-storage tests; dependency audit 0 known vulnerabilities). Later commits in this documentation batch do not change application code.
 2. Software-only audits are CLOSED for the current Windows release: sales/invoice/GST/profit; FIFO/batches/transfers/returns/damage/replacements/supplier ledger; Dashboard date/location; Owner–Staff/IPC/LAN; backup/restore source; licensing integration boundary; barcode scan-to-cart and invoice immutability. Do not repeat these audits unless code changes or a reproducible discrepancy appears.
@@ -44,7 +44,7 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 5. Other Owner blockers: decide repository privacy and artifact cleanup; obtain a trusted Authenticode certificate and protected signing secrets; approve exact Lifetime/Subscription prices, seats, host-seat treatment, rehost allowance, offline grace/clock policy, feature matrix and production Ed25519 key custody. Do not change repository visibility, delete artifacts, sign builds or enable production enforcement without explicit approval.
 6. Preserve `main` (`5cc743afb1964fdd3efe341bc2e280465e3f3816`), the approved Dashboard design/theme and all business data. Android, Repairing Workspace, iPhone and multi-business remain future phases.
 
-Next chat should start here, not from the older dated checkpoint log below.
+Continue from here, not from the older dated checkpoint log below.
 
 ## How every new chat must continue
 
