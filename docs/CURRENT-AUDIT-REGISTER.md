@@ -132,3 +132,15 @@ Never let licence expiry/mismatch block Owner access to business data, inventory
 ## Next software-only checkpoint
 
 Continue the bounded release audit in this order: sales/invoice/GST/profit edge cases; inventory batch/FIFO/transfer/return/damage reconciliation; Dashboard date-range and location-scope regression; staff/Owner permissions and LAN IPC boundaries; then reconcile every finding with tests and the full Windows CI. Do not re-audit items already evidenced as closed unless a new dependency or regression is found. Physical W01–W12 and commercial Owner decisions remain separate blockers.
+
+
+## 21 December 2026 — GST HSN snapshot, release audit and latest public test installer
+
+- Schema v37 adds immutable `sale_items.hsn_snapshot`; invoices and print views use the saved HSN rather than a mutable product-master value. GST line/tax display preserves seller/customer state snapshots and avoids assuming intra-state treatment when legacy state data is missing.
+- GST regression covers HSN immutability, mixed 18% exclusive / 5% inclusive lines, inter-state treatment, proportional discount allocation and integer-minor-unit rounding. Browser Smoke #409 passed. App test checkpoint #? is not used here; this run records the verified end-to-end Windows workflow only.
+- Latest branch HEAD: `44dca1be55990127ab0453f9989b02c63f7bab48` on `desktop-foundation`; workflow-only change enables artifact upload while repository is public, following the Owner's explicit approval. `main` remains untouched.
+- Windows CI #1771 / run `50751325334`: SUCCESS; all workflow steps completed. Automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup checks, previous/current installer build, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage all passed. Dependency lockfile and installer artifacts uploaded.
+- Installer artifact `Shekh-Stock-Windows-Installer`, ID `17416993254`, contains `Shekh Stock Setup 1.0.0.exe` (132,626,259 bytes); artifact expires 4 January 2027. ZIP downloaded and archive listing verified. This is an unsigned test installer, not a commercially signed release. Repository and artifact are public; anyone with repository access can download it during retention.
+- Current schema checkpoint is v37. Physical W01–W12 remain NOT RUN / Owner-deferred. CI is not physical acceptance. Scanner/printer, second HDD restore, real two-PC LAN and shop/accountant acceptance remain pending.
+- Commercial release blockers remain: trusted Authenticode certificate/signing, production licence policy/key custody and Owner release decisions. Do not enable production enforcement or change repository visibility without explicit Owner decision.
+- Preserve approved Dashboard theme/layout and keep `main` unchanged.
