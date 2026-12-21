@@ -1,6 +1,6 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 21 December 2026 — README, Windows 1.0.0 test release notes, Owner acceptance, backup/recovery, signing and historical audit notices reconciled to schema v38 / Windows CI #1785; physical and commercial Owner gates remain
+Last updated: 21 December 2026 — renderer packaging fix and regression verified by Windows CI #1789; README, Windows 1.0.0 test release notes, Owner acceptance and release gates reconciled; physical and commercial Owner gates remain
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
@@ -26,33 +26,39 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 
 ## Current verified checkpoint — 21 December 2026 (authoritative)
 
-- Latest application-code SHA: `de03ab9369067de2f4fa70c5220b932b7c230aae`; Windows CI #1785 / run `50756039274`: SUCCESS, 22/22 workflow steps. Current documentation-only branch HEAD is checked live at each handoff.
-- Application tests 408/408; signed offline licence fixture 1/1; encrypted-storage tests 29/29; dependency audit 0 known vulnerabilities.
+- Latest verified Windows package/test commit: `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`; renderer packaging fix commit: `aef23cc35e1c962605a95aca002e8a3adc7eaa62`. Windows CI #1789 / run `50786160245`: SUCCESS, 22/22 workflow steps.
+- Application suite: 410/410 passed; signed offline licence fixture: 1/1; encrypted-storage suite: 29/29; dependency audit: 0 known vulnerabilities.
 - Schema v38 passed production migration, encrypted migration and Windows installer pipeline. Sale-line product-name snapshots preserve invoice history after product master rename.
-- Dashboard source audit closed: Today is the default range; manual DD-MM-YY date lookup is supported; backend validates dates and uses Asia/Kolkata business dates. Tests cover Today/yesterday, selected Shop, selected Godown, sales-history reconciliation, inventory valuation and profit. Dashboard appearance was not changed.
-- Sales/barcode/GST source audit also closed: normalized scanner input auto-adds recognized IMEI, batch barcode or product SKU to the invoice cart; completed sales and lines are database-read-only; GST/non-GST snapshots and inclusive/exclusive/mixed-rate/discount rounding have regression coverage. Physical scanner/printer and accountant acceptance remain pending.
-- Owner/Staff and LAN authorization source audit closed with no confirmed bypass: trusted app-frame IPC, staff assigned-shop scope, forced LAN location filters, Owner-only sensitive operations, cost/profit field redaction, session revocation, paired-device revocation, explicit LAN allowlist and persistent replay protection reviewed. Regression tests cover cross-shop spoofing and no-write rejection, price override rejection, duplicate pairing, replay and Shop A/Shop B isolation.
-- Public installer artifact upload was enabled with Owner approval. Artifact ID `17419141620`, expiry 4 January 2027. Repository remains public and installer unsigned; this is a test artifact, not a signed commercial release.
+- The explicit electron-builder allowlist includes `renderer/**/*`; regression tests verify every local script/link referenced by packaged HTML is present and covered by the package allowlist.
+- Installer build, previous-version upgrade, same-version reinstall, uninstall/data-preservation, first-run Owner recovery, native SQLite and Windows DPAPI safeStorage checks passed. These are CI checks, not physical PC acceptance.
+- Owner-approved test installer artifact ID `17431502556`, expiry 4 January 2027. Repository remains public and installer unsigned; this is a test artifact, not a signed commercial release.
+- Dashboard source audit remains closed: Today is the default range; manual DD-MM-YY date lookup is supported; backend validates dates and uses Asia/Kolkata business dates. Tests cover Today/yesterday, selected Shop, selected Godown, sales-history reconciliation, inventory valuation and profit. Dashboard appearance was not changed.
+- Sales/barcode/GST source audit remains closed: normalized scanner input auto-adds recognized IMEI, batch barcode or product SKU to the invoice cart; completed sales and lines are database-read-only; GST/non-GST snapshots and inclusive/exclusive/mixed-rate/discount rounding have regression coverage. Physical scanner/printer and accountant acceptance remain pending.
+- Owner/Staff and LAN authorization source audit remains closed with no confirmed bypass: trusted app-frame IPC, staff assigned-shop scope, forced LAN location filters, Owner-only sensitive operations, cost/profit field redaction, session revocation, paired-device revocation, explicit LAN allowlist and persistent replay protection reviewed. Physical multi-PC acceptance remains pending.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched. Physical W01–W12 remain deferred; commercial signing, privacy and production licensing decisions remain Owner actions.
 
-## Windows installer resource packaging fix — verification pending
+## Windows installer resource packaging fix — FIX VERIFIED + CI #1789
 
-- Static package audit found that `index.html` loads `renderer/storage-bridge.js`, `renderer/auth-ui.js`, `renderer/dashboard-chart.js` and `renderer/app-ui.js`, but the explicit electron-builder `build.files` allowlist did not include the `renderer/` directory. The installer smoke test checked the archive/native module but did not assert these renderer resources.
+- Static package audit found that `index.html` loads `renderer/storage-bridge.js`, `renderer/auth-ui.js`, `renderer/dashboard-chart.js` and `renderer/app-ui.js`, but the explicit electron-builder `build.files` allowlist omitted the `renderer/` directory. The previous installer smoke checked the archive/native module but did not assert these renderer resources.
 - Added `renderer/**/*` to `package.json` Windows packaging allowlist.
 - Added `tests/package-assets.test.cjs` to verify every local script/link referenced by packaged HTML exists and is covered by the build allowlist.
-- Packaging fix commit `aef23cc35e1c962605a95aca002e8a3adc7eaa62` passed full Windows CI #1786 / run `50785736784` (408/408 app tests, 1/1 signed fixture, 29/29 encrypted-storage tests, 0 known vulnerabilities, 22/22 steps); installer artifact ID `17431941923` was uploaded with Owner-approved public test-artifact behavior. Regression test and matcher correction commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6` is under Windows CI #1789 / run `50786160245` (IN PROGRESS). #1787/#1788 were pre-correction regression-test failures and are not authoritative. Until #1789 succeeds, #1786 is the latest verified application/package baseline.
-- This is a packaging-only change; no UI design or business logic changed. ## Documentation and release-package reconciliation — 21 December 2026
+- Packaging fix: `aef23cc35e1c962605a95aca002e8a3adc7eaa62`; regression test/matcher correction: `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`.
+- Windows CI #1789 / run `50786160245`: **SUCCESS**, 22/22 steps; 410/410 application tests, 1/1 signed fixture, 29/29 encrypted-storage tests, 0 known dependency vulnerabilities. Installer build, upgrade/reinstall/uninstall, Owner recovery, native SQLite and DPAPI checks passed.
+- Test installer artifact `17431502556` was uploaded under the Owner-approved public test-artifact policy; it remains unsigned and is not a commercial release.
+- This is a packaging-only change; no UI design, business logic, database schema or `main` branch change.
 
-- Refreshed `README.md` to schema v38, 85 reviewed invoke channels, the CI #1785 / 408-test baseline, current private-LAN physical gate, and links to the authoritative release records.
+## Documentation and release-package reconciliation — 21 December 2026
+
+- Refreshed `README.md` to schema v38, 85 reviewed invoke channels, the CI #1789 / 410-test baseline, current private-LAN physical gate, and links to the authoritative release records.
 - Added `docs/RELEASE-NOTES-1.0.0.md` for the Windows x64 Owner test build, including verified functionality, CI evidence, unsigned-installer warning, physical W01–W12 gates and Owner-blocked commercial licensing.
 - Updated `docs/OWNER-WINDOWS-ACCEPTANCE.md`, `docs/OWNER-BACKUP-RECOVERY.md` and `docs/RELEASE-SIGNING.md` to the current CI #1785 baseline without marking physical checks passed.
 - Added clear supersession notices to older architecture, module, security, continuation and roadmap snapshots so stale schema/test totals are not mistaken for current status. Corrected the encryption plan, activation-storage design and central-host boundary status.
-- All changes in this batch are documentation-only. The Windows workflow path filters do not include these documentation files; the application code SHA remains `de03ab9369067de2f4fa70c5220b932b7c230aae`, whose Windows CI #1785 remains the latest app-code verification.
+- All changes in this batch are documentation-only. The Windows workflow path filters do not include these documentation files; the Windows package/test commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6` is verified by Windows CI #1789.
 - `main` remains untouched. No installer, repository setting, production key or licensing enforcement was changed.
 
 ### Exact continuation point — resume from here
 
-1. First verify live `desktop-foundation` HEAD and latest Windows CI against the latest application-code SHA. Latest application-code checkpoint currently verified: `de03ab9369067de2f4fa70c5220b932b7c230aae`, Windows CI #1785 / run `50756039274` SUCCESS (22/22 steps; 408/408 application tests; 1/1 signed fixture; 29/29 encrypted-storage tests; dependency audit 0 known vulnerabilities). Later commits in this documentation batch do not change application code.
+1. First verify live `desktop-foundation` HEAD and latest Windows CI against the latest application-code SHA. Latest verified Windows package/test checkpoint: `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`, Windows CI #1789 / run `50786160245` SUCCESS (22/22 steps; 410/410 application tests; 1/1 signed fixture; 29/29 encrypted-storage tests; dependency audit 0 known vulnerabilities).
 2. Software-only audits are CLOSED for the current Windows release: sales/invoice/GST/profit; FIFO/batches/transfers/returns/damage/replacements/supplier ledger; Dashboard date/location; Owner–Staff/IPC/LAN; backup/restore source; licensing integration boundary; barcode scan-to-cart and invoice immutability. Do not repeat these audits unless code changes or a reproducible discrepancy appears.
 3. No remaining unblocked release-critical application-code task was identified in this pass. Do not invent production activation behavior, seat rules or entitlement checks. Production activation import/status, seat enforcement and feature entitlements are blocked until the Owner approves commercial policy and production public-key custody.
 4. Next actual release gate is W01–W12 physical acceptance on the intended Windows PC(s), second HDD, real LAN, barcode scanner and printer. Owner has deferred this; keep all W01–W12 PHYSICAL TEST PENDING and do not prompt or claim PASS until the Owner resumes.
