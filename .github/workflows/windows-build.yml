@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   windows-installer:
@@ -57,24 +57,12 @@ jobs:
           }
           node scripts/test-impact-map.cjs --files $changed
 
-      - name: Apply non-breaking dependency security fixes
+      - name: Install exact committed dependencies
         shell: bash
-        run: npm audit fix --ignore-scripts --no-fund || true
+        run: npm ci --ignore-scripts --no-fund
 
-      - name: Commit resolved dependency lockfile
-        shell: bash
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Lock resolved desktop dependencies"
-            # A delayed workflow may have checked out an older push than the branch tip.
-            # Rebase the lockfile commit onto the current branch before pushing it.
-            git fetch origin "${GITHUB_REF_NAME}"
-            git rebase "origin/${GITHUB_REF_NAME}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
+      # Dependency updates belong in reviewed source commits, never inside a release build.
+      # Native/Electron install and rebuild steps remain explicit below.
 
       - name: Review dependency security advisories
         shell: bash
