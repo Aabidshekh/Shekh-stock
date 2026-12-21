@@ -1,6 +1,6 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 20 December 2026 — application/workflow checkpoints reconciled; IPC, schema migration, backup/restore and licensing boundaries re-audited; Owner gates remain
+Last updated: 21 December 2026 — schema v38 and CI #1785 reconciled; Dashboard date/location and Owner–Staff/LAN source audit closed; Owner gates remain
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
@@ -23,6 +23,20 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 - Latest full Windows workflow #1759 / run `50519725498`, exact test commit `fa767b82e9a91ff93fb6a894525d8d479142bc1f`: SUCCESS, 22/22 steps. Automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup, previous/current Windows installers, upgrade/reinstall/uninstall, Owner first-run recovery, Electron native SQLite and Windows DPAPI safeStorage all passed.
 - Reviewed 85 preload invoke channels and main-process handlers, trusted-frame checks, shop-client allowlist, staff shop scope, hidden cost/profit fields, pairing/revocation and replay guard. No confirmed authorization bypass found in reviewed paths.
 - Software-side supplier, IPC/staff and LAN audits are CLOSED. Physical W01–W12 and commercial release decisions remain Owner actions. Browser Smoke #405 passed. `main` remains unchanged.
+
+## Current verified checkpoint — 21 December 2026
+
+- Branch HEAD: `de03ab9369067de2f4fa70c5220b932b7c230aae`; latest Windows CI #1785 / run `50756039274`: SUCCESS, 22/22 workflow steps.
+- Application tests 408/408; signed offline licence fixture 1/1; encrypted-storage tests 29/29; dependency audit 0 known vulnerabilities.
+- Schema v38 passed production migration, encrypted migration and Windows installer pipeline. Sale-line product-name snapshots preserve invoice history after product master rename.
+- Dashboard source audit closed: Today is the default range; manual DD-MM-YY date lookup is supported; backend validates dates and uses Asia/Kolkata business dates. Tests cover Today/yesterday, selected Shop, selected Godown, sales-history reconciliation, inventory valuation and profit. Dashboard appearance was not changed.
+- Owner/Staff and LAN authorization source audit closed with no confirmed bypass: trusted app-frame IPC, staff assigned-shop scope, forced LAN location filters, Owner-only sensitive operations, cost/profit field redaction, session revocation, paired-device revocation, explicit LAN allowlist and persistent replay protection reviewed. Regression tests cover cross-shop spoofing and no-write rejection, price override rejection, duplicate pairing, replay and Shop A/Shop B isolation.
+- Public installer artifact upload was enabled with Owner approval. Artifact ID `17419141620`, expiry 4 January 2027. Repository remains public and installer unsigned; this is a test artifact, not a signed commercial release.
+- `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched. Physical W01–W12 remain deferred; commercial signing, privacy and production licensing decisions remain Owner actions.
+
+### Exact next task
+
+Software-side Dashboard, staff/IPC and LAN authorization audits are closed at the verified schema-v38 checkpoint. Do not repeat them without a new defect. Next release gate is Owner physical acceptance W01–W12 when the Owner resumes PC/LAN/scanner/printer testing; before that, only address new reproducible software defects and keep release documentation current. Do not change repository visibility, production licence enforcement, signing or `main` without explicit approval.
 
 ## How every new chat must continue
 
