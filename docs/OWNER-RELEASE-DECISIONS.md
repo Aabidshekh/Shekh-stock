@@ -50,3 +50,16 @@ W01–W12 are deliberately deferred until the Owner has the Windows PC(s), secon
 ## 5. Engineering boundary
 
 As of 21 December 2026, all currently unblocked software-only source audits for the Windows release have been reconciled through schema v38 / CI #1789. Engineering may continue only reproducible defect fixes and documentation on `desktop-foundation`; no additional release-critical application-code task is currently unblocked. It must not guess commercial terms, change repository visibility, enable production enforcement, sign with an untrusted/test certificate, distribute a commercial installer, delete artifacts, or modify `main`.
+
+## Owner-approved commercial policy — 22 December 2026
+
+The Owner has approved the following proposed policy for release planning. These are policy decisions, not production licensing implementation; production activation remains gated on key custody, signing and release verification.
+
+- Repository remains **Public for testing**. Revisit and make it **Private at commercial release**, then review collaborators and public test artifacts. No visibility setting was changed here.
+- Base licence includes **4 working-client computers** (three shops + one godown); the central server/host PC does not consume a client seat.
+- Additional client computers can be added later. Proposed initial list rates: **Lifetime ₹1,500 one-time per additional computer**; **Subscription ₹600 per additional computer per year**. Owner-controlled pricing must support changing list prices, discounts/offers, effective dates and expiry. Existing purchased seats retain their agreed price/entitlement.
+- Computer replacement/rehosting: allow an Owner-verified transfer from an old device to a replacement. If the old device is unusable, provide an offline-capable recovery request/response flow and revoke the old device after ownership verification. Never tie business data to the activation device.
+- Lifetime licence: perpetual use; bug fixes and security updates included; first 12 months of major feature upgrades included; optional paid maintenance/upgrade plan after that. Non-renewal must not disable the purchased software or business data.
+- Subscription expiry: reminders at 15, 7 and 1 day before expiry; 30-day grace period with normal operation; after grace, new sales/stock transactions may be paused, while existing data, invoices, reports, backup and restore remain accessible. Renewal restores normal operation.
+- Initial proposed base prices remain **Lifetime ₹12,999** and **Subscription ₹4,999/year**. Treat as configurable proposed launch prices, not a published/final public price. Owner may change them before sale.
+- All price/seat settings must be Owner-controlled and auditable. Price changes must not retroactively alter existing paid licences. Licence expiry, device replacement or key problems must never delete or lock business records, backup, restore or export.
