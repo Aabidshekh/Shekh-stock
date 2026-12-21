@@ -1,6 +1,6 @@
 # Host-local Licence Activation Storage and Owner UI Design
 
-**Review date:** 19 December 2026  
+**Review date:** 21 December 2026  
 **Branch:** `desktop-foundation`  
 **Status:** Design reference. The request-only protected installation identity and Owner activation-request export are implemented; production activation import/status and enforcement remain disabled and Owner-blocked.
 
