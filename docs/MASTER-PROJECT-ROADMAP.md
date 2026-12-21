@@ -71,7 +71,7 @@ A module is fully complete for release only when implementation, automated regre
 - Keep the approved Dashboard design/theme/layout unchanged.
 - Final product is Windows-installed Electron desktop software, offline-first; not a browser-only product.
 - Do not change repository visibility or branch protections without explicit owner approval. Repository was last confirmed PUBLIC; this is a commercial-release blocker.
-- Do not distribute or link public installer artifacts. Installer upload is gated to private repositories.
+- Public installer artifact upload is enabled only with Owner approval; any such artifact is an unsigned test build while the repository is public. Do not treat it as a signed/commercial release or change repository visibility without explicit approval.
 - No photos/images stored in the business database.
 - Preserve business data, backup and restore access even if licensing expires or hardware changes.
 - Separate staff authentication, LAN device pairing, database encryption and commercial licensing; they are not interchangeable.
