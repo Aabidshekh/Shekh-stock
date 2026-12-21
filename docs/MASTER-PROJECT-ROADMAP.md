@@ -51,7 +51,7 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 
 - Refreshed `README.md` to schema v38, 85 reviewed invoke channels, the CI #1789 / 410-test baseline, current private-LAN physical gate, and links to the authoritative release records.
 - Added `docs/RELEASE-NOTES-1.0.0.md` for the Windows x64 Owner test build, including verified functionality, CI evidence, unsigned-installer warning, physical W01–W12 gates and Owner-blocked commercial licensing.
-- Updated `docs/OWNER-WINDOWS-ACCEPTANCE.md`, `docs/OWNER-BACKUP-RECOVERY.md` and `docs/RELEASE-SIGNING.md` to the current CI #1785 baseline without marking physical checks passed.
+- Updated `docs/OWNER-WINDOWS-ACCEPTANCE.md`, `docs/OWNER-BACKUP-RECOVERY.md` and `docs/RELEASE-SIGNING.md` to the current CI #1789 baseline without marking physical checks passed.
 - Added clear supersession notices to older architecture, module, security, continuation and roadmap snapshots so stale schema/test totals are not mistaken for current status. Corrected the encryption plan, activation-storage design and central-host boundary status.
 - All changes in this batch are documentation-only. The Windows workflow path filters do not include these documentation files; the Windows package/test commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6` is verified by Windows CI #1789.
 - `main` remains untouched. No installer, repository setting, production key or licensing enforcement was changed.
