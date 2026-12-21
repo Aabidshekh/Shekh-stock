@@ -825,4 +825,4 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 ## Security checkpoint — Windows CI permissions (2026-12-22)
 - Completed on `desktop-foundation`: workflow commit `ba45bde2cbee8a2ab093aa21e6227c226248e0bf` changes Actions contents permission to read-only and replaces self-mutating dependency updates with deterministic `npm ci --ignore-scripts --no-fund`.
 - Dependency updates now require reviewed source/lockfile commits; build jobs no longer push to the branch.
-- Verification remains pending: manually dispatch the Windows build workflow on `desktop-foundation` and confirm every step passes before treating this checkpoint as closed.
+- Verification is in progress: Windows CI run #1790 (`50875360666`) was automatically triggered for this commit. Initial setup and impact preview passed; exact dependency installation is running. Close this checkpoint only after all steps pass.
