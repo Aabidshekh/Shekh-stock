@@ -1,6 +1,6 @@
 # Offline Licence Integration Readiness
 
-**Review date:** 20 December 2026  
+**Review date:** 21 December 2026  
 **Branch:** `desktop-foundation`  
 **Status:** Design/integration review complete; production activation is not implemented.
 
@@ -9,10 +9,15 @@
 - `electron/security/licence-verifier.cjs` is a standalone Ed25519 verifier. It validates the trusted public-key type, envelope size/shape, duplicate JSON keys, signature encoding/signature, product/schema, claim types, issue/expiry timestamps, optional host binding, seat bounds and unique feature identifiers.
 - `tests/licence-verifier.test.cjs` covers positive and negative verifier cases, including duplicate nested keys, exact expiry, private-key PEM rejection and invalid clocks.
 - `tests/licence-fixture-roundtrip.test.cjs` creates an ephemeral Ed25519 keypair, writes only a signed licence and public key to a temporary directory, imports/verifies them, asserts that no private key was persisted, and removes the directory.
-- Windows CI #1672 / run `50378544713`, retry job `155431525196`, completed successfully. The dedicated signed-fixture step and all applicable Windows build, upgrade, reinstall/uninstall, first-run recovery, encrypted SQLite/WAL/backup, Electron SQLite and DPAPI safeStorage checks passed. Installer upload was skipped by the public-repository gate.
+- Latest Windows CI #1785 / run `50756039274` passed on application SHA `de03ab9369067de2f4fa70c5220b932b7c230aae`: 408/408 application tests, signed offline fixture 1/1, encrypted-storage suite 29/29, dependency audit 0 known vulnerabilities, and all 22 Windows workflow steps including installer/upgrade/reinstall/uninstall, Owner recovery, native SQLite and Windows DPAPI safeStorage. CI validates the fixture/prototype, not production activation.
 - The Ed25519 verifier is still **not wired into** `electron/main.cjs`, `electron/preload.cjs`, startup or LAN pairing. Separately, the request-only installation identity store and Owner-gated activation-request export are integrated in the central-host main process, trusted IPC/preload and Owner Settings UI. This request flow creates a DPAPI/safeStorage-protected local identity and exports an opaque host binding only into the Owner-selected request file; it does not import or verify a production activation.
 
-## Current integration boundary
+## Current integration boundary — rechecked 21 December 2026
+
+- Current database schema is v38. This licence checkpoint does not alter the schema or production activation state.
+- Production public key is not provisioned; production activation import/status/startup verification, rehost recovery, seat enforcement and feature enforcement remain NOT IMPLEMENTED / OWNER-BLOCKED.
+- The Owner-approved public Windows test artifact from CI #1785 is unsigned and is not a production release. Repository visibility remains Public.
+
 
 ### Local application startup and Owner UI
 
@@ -75,7 +80,7 @@ These are genuine product/commercial decisions; implementation must not guess th
 - Signed fixture and Windows workflow: **DONE + CI #1672**.
 - Request-only host identity and Owner activation-request export: **IMPLEMENTED + CI** (central-host main process, trusted IPC/preload and Settings UI).
 - Production activation import/status/startup verification, production public key, rehost process, seat enforcement and feature enforcement: **NOT IMPLEMENTED / OWNER-BLOCKED**.
-- Physical W01–W12 acceptance, installer signing and private-repository release prerequisites remain separate release gates.
+- Physical W01–W12 acceptance, trusted Authenticode signing, repository privacy decision and Owner commercial-policy/key-custody decisions remain separate release gates. Public test artifact upload was explicitly approved; no commercial installer distribution is approved.
 
 
 ## Additional verifier hardening — sparse array canonicalization (19 December 2026)
