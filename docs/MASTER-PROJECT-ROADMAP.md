@@ -826,3 +826,9 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Completed on `desktop-foundation`: workflow commit `ba45bde2cbee8a2ab093aa21e6227c226248e0bf` changes Actions contents permission to read-only and replaces self-mutating dependency updates with deterministic `npm ci --ignore-scripts --no-fund`.
 - Dependency updates now require reviewed source/lockfile commits; build jobs no longer push to the branch.
 - Verification is in progress: Windows CI run #1790 (`50875360666`) was automatically triggered for this commit. Initial setup and impact preview passed; exact dependency installation is running. Close this checkpoint only after all steps pass.
+
+
+### Completed security milestone — Windows CI least privilege (2026-12-22)
+- PASS: run #1790, 22/22 steps, commit `ba45bde2cbee8a2ab093aa21e6227c226248e0bf`.
+- Deterministic lockfile install, read-only Actions contents permission, security audit, automated tests, encrypted storage, Windows installer lifecycle, first-run recovery and DPAPI checks all passed.
+- CI result: https://github.com/Aabidshekh/Shekh-stock/actions/runs/50875360666
