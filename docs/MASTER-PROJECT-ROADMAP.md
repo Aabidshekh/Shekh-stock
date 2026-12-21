@@ -1,6 +1,6 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 21 December 2026 — README, Owner acceptance, backup/recovery and signing guidance reconciled to schema v38 / Windows CI #1785; physical and commercial Owner gates remain
+Last updated: 21 December 2026 — README, Windows 1.0.0 test release notes, Owner acceptance, backup/recovery, signing and historical audit notices reconciled to schema v38 / Windows CI #1785; physical and commercial Owner gates remain
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
