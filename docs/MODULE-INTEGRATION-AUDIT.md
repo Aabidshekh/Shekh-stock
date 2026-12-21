@@ -7,14 +7,8 @@
 
 ---
 
-> **Supersession notice — current verified status as of 18 December 2026**
-> This audit's dated sections below are historical snapshots. In particular, statements below that production encryption is not integrated, that the production database remains plaintext, or that the central host/client transport is not implemented are superseded by the current code and the later deep audit.
->
-> Current status: production encrypted SQLite, DPAPI/safeStorage key protection, owner recovery-code handling, encrypted backup/restore, and the private-LAN host/client security boundary are implemented on `desktop-foundation`. The host remains off by default. Latest recorded Windows CI run #1578 passed 335/335 app tests, 29/29 isolated encryption tests, dependency audit (0 known vulnerabilities), Windows installer/native-module/DPAPI smoke checks. Physical owner-PC and multi-PC acceptance remains pending. The installer is unsigned pending a trusted code-signing certificate.
->
-> Existing automated coverage is substantial: `tests/security-inventory.test.cjs` exercises purchase-to-batch creation, FIFO/manual batch sale, mobile IMEI lifecycle, returns, damage, replacement, stock-out, supplier returns, profit and location valuation reconciliation; it also includes full accessory lifecycle reconciliation and rollback checks. `tests/ipc-contract.test.cjs` checks normalized Stock Out/Customer Return trusted IPC adapters, and `tests/supplier-ledger.test.cjs` covers supplier ledger/GST arithmetic. The existing browser workflow already exercises normalized Stock Out with accessory FIFO, manual batch and exact mobile IMEI submissions, plus normalized Customer Return with both good and damaged conditions through a mocked desktop bridge. The Node integration tests separately exercise actual SQLite service/IPC transaction behavior. Final restored-workflow browser smoke run #390 (run ID `50331702309`) passed. GitHub Actions references are upgraded to Node 24-compatible v7 majors; browser smoke #392 (run ID `50332439244`) passed all steps, including screenshot upload, with no Node 20 or Node deprecation warnings in its logs. Windows build #1579 (run ID `50332176931`) has passed the full application test step and is continuing through installer/native-module/DPAPI checks.
->
-> Use `docs/DEEP-AUDIT-RESULTS.md`, `docs/RELEASE-STATUS-RECONCILIATION.md`, and `docs/OWNER-WINDOWS-ACCEPTANCE.md` as the current source of truth. The remainder of this file is retained for historical audit context, not as a current implementation claim.
+> **Historical module-audit snapshot — superseded 21 December 2026**
+> This file preserves earlier module-audit notes. Current implementation and test status are in `docs/CURRENT-AUDIT-REGISTER.md`: schema v38 / Windows CI #1785 SUCCESS, 408/408 application tests. The current branch includes encrypted SQLite/backup and private-LAN host/client integration (listener disabled by default); physical W01–W12 remain pending. Production activation and commercial enforcement are not implemented. Do not resume from the dated checkpoints below.
 
 ---
 
