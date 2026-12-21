@@ -3,8 +3,8 @@
 **Release channel:** Owner test build  
 **Application version:** 1.0.0  
 **Target:** Windows x64 / Electron desktop  
-**Verified application SHA:** `de03ab9369067de2f4fa70c5220b932b7c230aae`  
-**Windows CI:** #1785 / run `50756039274` — SUCCESS, 22/22 steps  
+**Verified Windows package/test commit:** `1e4b1493450e8f6e980ca35cd3843038cdb8daa6` (includes package fix `aef23cc35e1c962605a95aca002e8a3adc7eaa62`)  
+**Windows CI:** #1789 / run `50786160245` — SUCCESS, 22/22 steps  
 **Database schema:** v38
 
 > **Distribution warning:** This is an unsigned test build, not a signed commercial/customer release. Repository visibility is Public and the Owner-approved CI artifact is publicly downloadable while retained. Do not use this release note as proof of Authenticode signing, commercial licence enforcement or physical shop acceptance.
@@ -26,7 +26,7 @@
 - Signed offline licence test fixture: **1/1 passed**. This is a test-only fixture and does not activate production licensing.
 - Encrypted-storage suite: **29/29 passed**.
 - Dependency audit: **0 known vulnerabilities**.
-- Windows CI: **22/22 workflow steps passed**, including installer build, previous-version upgrade, same-version reinstall, uninstall/data-preservation smoke, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage checks.
+- Windows CI #1789: **22/22 workflow steps passed**, including installer build, previous-version upgrade, same-version reinstall, uninstall/data-preservation smoke, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage checks.
 - Schema v38 migration and encrypted-migration fixture checks passed.
 
 CI verification is not a substitute for physical testing on the Owner's intended Windows PC(s).
