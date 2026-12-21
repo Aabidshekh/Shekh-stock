@@ -105,3 +105,9 @@ The renderer packaging gap was the concrete release issue found after the earlie
 - Windows CI workflow adds a guarded `pull_request` trigger for Dependabot PRs targeting `desktop-foundation`; push/manual builds remain restricted to the work branch and `contents: read` permission.
 - Workflow-trigger CI run #1791: https://github.com/Aabidshekh/Shekh-stock/actions/runs/50877055163 — currently running; validate before closing this checkpoint.
 - Owner task when convenient: GitHub → Settings → Branches / Rulesets → protect `desktop-foundation`, require the Windows CI check, block force pushes and deletion. This assistant's connected GitHub access cannot apply repository-admin settings. Do not change `main`.
+
+## Owner-approved commercial policy handoff — 2026-12-22
+
+Owner has approved the proposed commercial policy: Public repo during testing, Private at commercial release; 4 client PCs included (three shops + godown), central host excluded; extra seats supported at proposed ₹1,500 one-time Lifetime / ₹600 per year Subscription per PC; proposed base prices ₹12,999 Lifetime / ₹4,999 annual Subscription, all pricing Owner-configurable. Lifetime use is perpetual with bug/security fixes and 12 months of major upgrades included; optional paid maintenance thereafter. Subscription has 15/7/1-day reminders and 30-day normal-operation grace, then only new sales/stock transactions may pause while historical data, invoices, reports, backup and restore remain accessible. Device replacement uses Owner-verified transfer and offline-capable recovery when the old PC fails. Never lock/delete business data because of licence state.
+
+These are approved product-policy decisions and proposed prices, not evidence that production licensing is integrated. Production activation/key custody/seat enforcement remain blocked pending secure production-key and release setup. Do not modify the main branch; physical W01–W12 remain Owner-deferred.
