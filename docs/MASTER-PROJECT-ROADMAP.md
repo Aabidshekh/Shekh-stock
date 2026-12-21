@@ -849,3 +849,12 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Subscription: 15/7/1-day expiry reminders, 30-day normal-operation grace period, then pause new sales/stock transactions while keeping historical data, invoices, reports, backup and restore accessible; renewal resumes operation.
 - Device replacement: Owner-verified rehost/transfer, including an offline-capable recovery request/response path when old PC has failed. Never bind business data to a device licence.
 - Engineering follow-up: update licensing policy documentation and design boundaries only; production activation, key provisioning and seat enforcement remain blocked until production key custody and release controls are ready. Main branch unchanged; physical W01–W12 remain deferred.
+
+## Licence administration architecture — design approved, implementation pending (2026-12-22)
+
+- Planned separate online Owner Control Panel and central licence service; the Windows desktop app remains offline-first and verifies signed licence payloads locally.
+- Role model: Super Admin/Owner has final authority; admin staff receive least-privilege operational permissions; service providers can support assigned customers and submit requests but cannot change prices, access signing keys or revoke licences unilaterally.
+- Planned controls: customer/licence lifecycle, configurable plan and extra-seat prices/offers, seat/device registry, renewals, replacement-PC transfer/recovery requests, provider assignment, MFA, audit trail and restricted approval for high-risk actions.
+- Offline activation/recovery must support signed request/response files via USB. Old-PC failure must not prevent Owner-verified transfer. Business data, invoices, reports, backup, restore and export remain accessible regardless of licence state.
+- STATUS: target architecture only. Production Control Panel/server, production key, activation import/status, provider permissions, seat enforcement, online sync and recovery flow are not implemented. Keep production enforcement disabled until secure key custody and release gates are complete.
+- Windows CI #1791 / run `50877055163` completed SUCCESS, 22/22 steps; Dependabot PR workflow guard and build/test path verified. This does not implement production licensing or replace physical W01–W12 acceptance.
