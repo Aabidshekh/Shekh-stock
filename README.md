@@ -43,18 +43,19 @@ The approved Dashboard design is retained. Windows desktop mode reads Dashboard 
 
 ## Latest verified Windows build and code-side test baseline
 
-Latest successful Windows GitHub Actions run **#1785**, run ID `50756039274`, verified application-code SHA `de03ab9369067de2f4fa70c5220b932b7c230aae` on `desktop-foundation` (21 December 2026):
+Latest successful Windows GitHub Actions run **#1789**, run ID `50786160245`, verified commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6` on `desktop-foundation` (21 December 2026). This includes the Windows installer resource fix from `aef23cc35e1c962605a95aca002e8a3adc7eaa62` and its regression test.
 
-- Main application suite: **408/408 tests passed**.
+- Main application suite: **410/410 tests passed**.
 - Signed offline licence fixture round-trip: **1/1 passed**.
 - Isolated encrypted-storage suite: **29/29 passed**.
 - Dependency advisory audit: **0 known vulnerabilities**.
 - Windows workflow: **22/22 steps succeeded**.
 - Schema **v38** migration and encrypted-migration fixture checks passed.
 - Previous-version/current installer build, upgrade, same-version reinstall, uninstall/data-preservation smoke, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage checks passed.
-- Owner-approved test installer artifact ID: `17419141620`, expires 4 January 2027. It is unsigned and is not a commercial release.
+- The explicit electron-builder allowlist now includes `renderer/**/*`; a regression test checks local scripts and links referenced by packaged HTML against the allowlist.
+- Owner-approved test installer artifact ID: `17431502556`, expires 4 January 2027. It is unsigned and is not a commercial release.
 
-The documentation branch may contain later documentation-only commits; those do not change the tested application SHA. Verify the live branch and latest relevant CI before relying on this baseline. These automated results do not replace physical acceptance on the intended Windows PC(s).
+The documentation branch may contain later documentation-only commits; those do not change the tested application/package commit. Verify the live branch and latest relevant CI before relying on this baseline. These automated results do not replace physical acceptance on the intended Windows PC(s).
 
 Release/owner records:
 - [Windows 1.0.0 Test Release Notes](docs/RELEASE-NOTES-1.0.0.md)
