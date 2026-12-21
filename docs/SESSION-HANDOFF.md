@@ -27,13 +27,11 @@ The following source/test audits have been reviewed and are CLOSED for the curre
 6. Automatic backup and restore source review: safe destination/path validation, symlink rejection, verified encrypted snapshots, cleanup, retention fallback, integrity/key/schema checks, pre-restore safety backup, journaled replacement, rollback and interrupted-restore recovery. The backup/restore suite has 18 named regression tests.
 7. Licensing integration boundary: standalone Ed25519 verifier and request-only DPAPI/safeStorage installation identity plus Owner activation-request export are implemented. Production activation is intentionally not integrated because production key custody and commercial policy are not approved.
 
-No confirmed new software defect was found in the latest bounded review, so no application-code change was required. Do not repeat these audits without new evidence.
+The renderer packaging gap was the concrete release issue found after the earlier source audits; it is now fixed and verified by CI #1789. No remaining unaddressed software-side release defect was identified in this batch. Do not repeat closed audits without new evidence.
 
 ## Windows installer resource packaging fix — DONE + CI #1789
 
-- Found a concrete packaging gap: `index.html` references four `renderer/` scripts, but the explicit electron-builder allowlist omitted the directory.
-- Added `renderer/**/*` to `package.json` and a regression test `tests/package-assets.test.cjs` that checks all local scripts/links referenced by packaged HTML against the file allowlist.
-- Static audit found `index.html` referenced four `renderer/` scripts that were omitted from the explicit electron-builder allowlist. Added `renderer/**/*` to `package.json` and regression coverage in `tests/package-assets.test.cjs`.
+- Static audit found that `index.html` referenced four `renderer/` scripts omitted from the explicit electron-builder allowlist. Added `renderer/**/*` to `package.json` and regression coverage in `tests/package-assets.test.cjs` for all local scripts/links referenced by packaged HTML.
 - Packaging fix commit `aef23cc35e1c962605a95aca002e8a3adc7eaa62`; regression test/matcher correction commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`.
 - Windows CI #1789 / run `50786160245` passed 410/410 application tests, 1/1 signed fixture, 29/29 encrypted-storage tests, 0 known vulnerabilities and all 22 workflow steps including installer build, upgrade/reinstall/uninstall, Owner recovery, native SQLite and DPAPI.
 - Owner-approved unsigned test artifact: `17431502556`, expires 4 January 2027. This is not a commercial release.
