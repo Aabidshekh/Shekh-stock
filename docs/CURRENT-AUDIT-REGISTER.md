@@ -217,3 +217,10 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Removed build-time `npm audit fix` and automatic lockfile commit/push. Dependency changes must be reviewed and committed as source changes.
 - Existing explicit native/Electron rebuild, test, audit, installer and smoke-test steps remain in place.
 - Verification status: IN PROGRESS. Windows CI run #1790 (`50875360666`) started for this commit. Initial checkout, Node setup and impact preview passed; exact dependency installation is running. Mark PASS only after all jobs succeed.
+
+
+### Windows CI least-privilege verification — PASS (2026-12-22)
+- Run #1790 for commit `ba45bde2cbee8a2ab093aa21e6227c226248e0bf` completed successfully: 22/22 steps passed.
+- Verified deterministic `npm ci --ignore-scripts --no-fund`, dependency advisory audit, automated tests, signed offline licence fixture, encrypted SQLite/WAL/backup tests, previous-version and current Windows installer builds, upgrade/reinstall/uninstall smoke tests, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage.
+- Workflow uses `contents: read`; build no longer mutates/pushes dependency lockfiles.
+- Run URL: https://github.com/Aabidshekh/Shekh-stock/actions/runs/50875360666
