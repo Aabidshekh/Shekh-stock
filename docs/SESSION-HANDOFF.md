@@ -13,7 +13,7 @@ Last updated: 21 December 2026 — schema v38 / Windows CI #1785 reconciled; sof
 - Test evidence: 408/408 application tests; signed offline licence fixture 1/1; encrypted-storage suite 29/29; dependency audit 0 known vulnerabilities.
 - Schema v38 passed migration and encrypted-migration fixture checks. v38 stores the product name snapshot on each new sale line so later product-master renames do not rewrite historical invoice descriptions.
 - CI Windows gates passed: installer build, previous-version upgrade, same-version reinstall, uninstall/data-preservation smoke, first-run Owner recovery, encrypted SQLite native module and Windows DPAPI safeStorage. These are CI checks, not physical PC acceptance.
-- Later documentation commits update project records only; they do not change the tested application code. Always query live branch HEAD and latest CI before making source changes.
+- Current documentation branch HEAD after this documentation batch: `a841fc0d08c8249e40685a5553d0da58561f07aa` (refresh live before continuing). Later documentation commits update project records only; they do not change the tested application code. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
 
 ## Software-only audit closeout
