@@ -1,6 +1,6 @@
 # Shekh Stock — Owner Release Decisions
 
-**Review date:** 21 December 2026
+**Review date:** 21 December 2026 — README, Windows acceptance checklist and signing gate reconciled to CI #1785 in the current documentation batch.
 **Status:** Preparation only. No repository setting, signing identity, production key, or enforcement has been changed.
 **Branch:** `desktop-foundation`
 **Purpose:** Collect the Owner decisions and external items that cannot safely be guessed by engineering.
