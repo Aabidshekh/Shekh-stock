@@ -4,17 +4,19 @@
 **Purpose:** Validate the packaged Windows application on real hardware before live business data is used.  
 **Safety rule:** Use disposable test data and a separate test shop/user. Do not experiment on the only copy of real business data. Keep the recovery code offline and separate from the PC.
 
-## CI baseline already passed
+## Latest verified automated Windows CI baseline — 21 December 2026
 
-Windows workflow run #1740 (run ID `50492998872`) on application code SHA `806b7ee962bc65407448a1bbfbd0ad5c8e1fe951` completed successfully:
-- 401/401 application tests.
-- 29/29 encrypted migration prototype tests.
-- 22/22 workflow steps.
-- Signed offline licence fixture round-trip.
-- Encrypted SQLite, WAL, wrong-key rejection and backup checks.
-- Previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage checks.
+Windows workflow #1785 (run ID `50756039274`) completed successfully on application code SHA `de03ab9369067de2f4fa70c5220b932b7c230aae`:
+- 408/408 application tests.
+- 1/1 signed offline licence fixture round-trip.
+- 29/29 encrypted-storage tests.
+- Dependency audit: 0 known vulnerabilities.
+- 22/22 Windows workflow steps.
+- Schema v38 migration and encrypted-migration fixture checks.
+- Previous/current Windows installer builds, upgrade, same-version reinstall, uninstall/data-preservation smoke, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage checks.
+- Test installer artifact ID `17419141620` was uploaded with prior Owner approval; it is unsigned and is not a commercial release.
 
-This automated baseline does not replace the real-PC checks below.
+Later `desktop-foundation` documentation commits do not change the tested application code. `main` remains untouched. This automated baseline does not replace the real-PC checks below.
 
 ## Supplemental verification — 18 December 2026
 
@@ -23,12 +25,22 @@ This automated baseline does not replace the real-PC checks below.
 - GitHub Actions use Node 24-compatible v7 action majors. The app/test/build runtime remains Node 22. Browser run #392 logs contain no Node 20 action-runtime or Node deprecation warnings.
 - Installer signing remains blocked until a trusted certificate is supplied; see `docs/RELEASE-SIGNING.md`.
 
-## Latest Windows CI verification — 19 December 2026 (release workflow guard)
+## Historical Windows CI verification — 19 December 2026 (release workflow guard)
 
 - Windows CI #1761 / run `50522514859` completed SUCCESS on the `desktop-foundation` workflow-guard commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552`.
 - Previous/current installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, encrypted SQLite native module and Windows DPAPI safeStorage all passed; dependency review and automated tests passed.
 - The manual-dispatch branch guard was exercised by the successful run. Installer upload was correctly skipped because the repository remains public; no installer was distributed.
 - This is automated CI evidence only. W01–W12 still require physical Owner acceptance on the intended Windows PC(s).
+
+## Latest Windows CI verification — 21 December 2026
+
+- Windows run #1785 (run ID `50756039274`) passed on application SHA `de03ab9369067de2f4fa70c5220b932b7c230aae`; all 22 workflow steps succeeded.
+- Application tests: 408/408; signed offline fixture: 1/1; encrypted-storage suite: 29/29; dependency audit: 0 known vulnerabilities.
+- Schema v38 migration and encrypted migration fixture passed. Sale-line product-name snapshots preserve historical invoice descriptions after a product-master rename.
+- Installer build, previous-version upgrade, same-version reinstall, uninstall/data-preservation, first-run Owner recovery, native SQLite and Windows DPAPI safeStorage checks passed in CI.
+- Artifact ID `17419141620` is an Owner-approved, unsigned test installer and expires 4 January 2027. It is not a signed commercial release.
+- These are automated checks only. W01–W12 remain **PHYSICAL TEST PENDING** until the Owner performs them on the intended hardware. Do not infer physical acceptance from CI.
+- Application-code SHA is the tested baseline; documentation-only commits do not change it. `main` remains untouched.
 
 ## Acceptance checklist
 
