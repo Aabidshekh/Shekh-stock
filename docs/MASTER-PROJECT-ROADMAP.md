@@ -751,3 +751,13 @@ Use the current **Next task — exact resume point** near the top of this file. 
 ### Exact next software-only task
 
 Continue the current release audit with sale/invoice/GST/profit edge cases, then FIFO/batch/stock movement lifecycle, Dashboard range/location scope, and remaining staff/Owner/LAN boundaries. Only fix confirmed defects; add focused regression coverage; run full Windows CI. Keep physical acceptance deferred until Owner supplies PC(s), second HDD, LAN, scanner and printer.
+
+
+## 2026-12-21 checkpoint — schema v37 and Windows installer build #1771 SUCCESS
+
+- GST invoice HSN snapshot work is included in schema v37; saved invoice HSN remains stable if product master HSN changes. GST line/state display and mixed inclusive/exclusive tax, discount and rounding regressions are covered. Browser Smoke #409 passed.
+- Latest branch head `44dca1be55990127ab0453f9989b02c63f7bab48` on `desktop-foundation`; workflow-only commit enables public artifact upload with Owner approval. `main` remains unchanged.
+- Windows CI #1771 / run `50751325334` SUCCESS; every workflow step passed, including automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup, previous/current installer, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage. Lockfile and installer artifacts uploaded.
+- Latest installer artifact ID `17416993254`, `Shekh-Stock-Windows-Installer`, includes `Shekh Stock Setup 1.0.0.exe`; ZIP downloaded and its contents verified. Artifact expiry: 4 January 2027. It is a public, unsigned test installer; not a commercially signed release.
+- **Current next work:** software-only release audit/documentation reconciliation may continue. Physical W01–W12 remain Owner-deferred and must not be marked passed from CI. Hardware checks (scanner/printer, second HDD restore, two-PC LAN) require Owner's equipment and actions. Authenticode signing and production licence policy/key custody remain commercial release blockers.
+- Keep Dashboard design unchanged, do not touch `main`, and do not enable production licence enforcement without Owner decisions.
