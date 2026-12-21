@@ -34,6 +34,15 @@ Latest application-code checkpoint verified in this register: `de03ab9369067de2f
 - No application-code change was required. The latest application verification remains CI #1785 / run `50756039274` on `de03ab9369067de2f4fa70c5220b932b7c230aae`; documentation commits are later and do not change the tested app code.
 - Conclusion: no remaining unblocked release-critical software-code task identified. Remaining release work is Owner/physical acceptance and commercial decisions listed below.
 
+## Documentation and release-package audit — 21 December 2026
+
+- Reconciled the repository README from obsolete schema v32 / CI #1461 / 299-test figures to schema v38 / application SHA `de03ab9369067de2f4fa70c5220b932b7c230aae` / Windows CI #1785 (408/408 tests; 29/29 encrypted-storage tests; 1/1 signed test fixture; 0 known dependency vulnerabilities; 22/22 workflow steps).
+- Added Windows 1.0.0 Owner test release notes with included functionality, test evidence, unsigned-artifact warning, physical W01–W12 limitations, LAN gate and production licensing blockers.
+- Updated Owner acceptance, backup/recovery and Authenticode signing documents to the #1785 baseline. W01–W12 remain PHYSICAL TEST PENDING.
+- Added supersession notices to historical architecture, deep-audit, module-integration, security, continuation, roadmap, release-status and central-host documents. Updated activation-storage and central-host boundary wording to distinguish implemented request-only/LAN foundations from unimplemented production activation and pending physical deployment.
+- Reviewed current package metadata: application version 1.0.0, Electron 45.x, Node 22 build/test runtime, Windows x64 NSIS target. CI workflow path filters exclude documentation-only files, so this batch does not claim a new app CI run.
+- No application code changed; latest app-code verification remains CI #1785. No new code defect identified in this documentation/release-package pass.
+
 ## Owner instruction — physical acceptance deferred
 
 The Owner has explicitly postponed PC testing. W01–W12 remain **PHYSICAL TEST PENDING** and must not be attempted or reported PASS until the Owner resumes hardware testing. Engineering may continue only safe software-side review, confirmed-defect fixes, automated regression work and documentation. See `docs/OWNER-RELEASE-DECISIONS.md` for unresolved Owner actions: repository privacy, Authenticode certificate, commercial licensing policy and production key custody. No repository setting or commercial enforcement has been changed.
