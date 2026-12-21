@@ -2,7 +2,7 @@
 
 > Single source of truth: `docs/MASTER-PROJECT-ROADMAP.md`. Detailed evidence: `docs/CURRENT-AUDIT-REGISTER.md`. Owner blockers: `docs/OWNER-RELEASE-DECISIONS.md` and `docs/LICENCE-INTEGRATION-READINESS.md`.
 
-Last updated: 21 December 2026 — schema v38 / Windows CI #1785 reconciled; README, Owner acceptance, backup/recovery and signing documentation refreshed; software-only release audit closed.
+Last updated: 21 December 2026 — schema v38 / Windows CI #1785 reconciled; README, Windows 1.0.0 test release notes, Owner acceptance, backup/recovery, signing and historical-doc notices refreshed.
 
 ## Current verified application checkpoint
 
@@ -28,6 +28,15 @@ The following source/test audits have been reviewed and are CLOSED for the curre
 7. Licensing integration boundary: standalone Ed25519 verifier and request-only DPAPI/safeStorage installation identity plus Owner activation-request export are implemented. Production activation is intentionally not integrated because production key custody and commercial policy are not approved.
 
 No confirmed new software defect was found in the latest bounded review, so no application-code change was required. Do not repeat these audits without new evidence.
+
+## Current release-documentation batch completed — 21 December 2026
+
+- `README.md` now reflects schema v38, 85 reviewed invoke channels, the current 408/408 + 29/29 + fixture CI #1785 evidence, and current private-LAN/physical acceptance boundaries.
+- `docs/RELEASE-NOTES-1.0.0.md` now documents the Windows x64 Owner test build and clearly states unsigned, physical-test and commercial-licensing limitations.
+- Owner Windows acceptance, backup/recovery and Authenticode signing guidance are reconciled to CI #1785. Historical architecture/module/security/roadmap/release-status documents carry supersession notices.
+- Documentation-only changes do not trigger the Windows workflow's app-code path filters. No new application-code CI result is claimed; CI #1785 remains the tested application baseline.
+- Continue in this chat. Verify the live branch and CI before the next code change. Only change application code for a reproducible defect with a regression test.
+
 
 ## Exact continuation point — continue from here in this or the next chat
 
