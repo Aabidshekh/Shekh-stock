@@ -1,6 +1,6 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 21 December 2026 — final software-only release audit reconciled through schema v38 / Windows CI #1785; all unblocked source audits closed; physical and commercial Owner gates remain
+Last updated: 21 December 2026 — owner physical acceptance checklist reconciled to schema v38 / Windows CI #1785 (docs commit `5d0fbdc`); all unblocked source audits closed; physical and commercial Owner gates remain
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
