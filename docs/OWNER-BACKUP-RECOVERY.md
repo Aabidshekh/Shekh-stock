@@ -1,6 +1,6 @@
 # Shekh Stock — Owner Backup & Recovery Guide
 
-Status: software workflow documented; physical second-drive acceptance is still pending.
+Status: software workflow documented and source/CI reviewed through schema v38 / Windows CI #1785 (21 December 2026); physical second-drive acceptance is still pending.
 
 ## Configure automatic backups to a second drive
 
