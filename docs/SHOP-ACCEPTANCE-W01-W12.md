@@ -1,4 +1,4 @@
-> **Superseded checklist notice — 21 December 2026:** This older duplicate checklist is retained for historical context. Use `docs/OWNER-WINDOWS-ACCEPTANCE.md` as the single authoritative W01–W12 checklist; its automated baseline is Windows CI #1785 / run `50756039274`, schema v38. All physical checks remain pending until actually performed on the target hardware.
+> **Superseded checklist notice — 21 December 2026:** This older duplicate checklist is retained for historical context. Use `docs/OWNER-WINDOWS-ACCEPTANCE.md` as the single authoritative W01–W12 checklist; its automated baseline is Windows CI #1789 / run `50786160245`, schema v38 (410/410 application tests; renderer packaging fix included). All physical checks remain pending until actually performed on the target hardware.
 
 # Shekh Stock — Real Windows PC / Shop Acceptance Checklist
 
