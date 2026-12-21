@@ -56,7 +56,7 @@ Latest verified Windows package/test checkpoint: `1e4b1493450e8f6e980ca35cd38430
 - Added `renderer/**/*` to `package.json` and `tests/package-assets.test.cjs` to check packaged HTML local resources against the allowlist.
 - Packaging fix commit `aef23cc35e1c962605a95aca002e8a3adc7eaa62`; regression test/matcher correction commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`.
 - Windows CI #1789 / run `50786160245`: **SUCCESS**, 22/22 steps; 410/410 application tests, 1/1 signed fixture, 29/29 encrypted-storage tests, 0 known vulnerabilities. Installer build, upgrade/reinstall/uninstall, Owner recovery, native SQLite and DPAPI checks passed.
-- Installer artifact ID `17431502556`, expires 4 January 2027; unsigned public test build, not a commercial release.
+- Latest test installer artifact from CI #1791: ID `17471083888`, expires 4 January 2027; unsigned public test build, not a commercial release. Earlier artifact ID `17431502556` is historical.
 - No Dashboard, business logic, data, licence policy or `main` changes.
 
 ## Documentation and release-package audit — 21 December 2026
