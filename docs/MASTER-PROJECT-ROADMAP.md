@@ -811,3 +811,12 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Latest installer artifact ID `17416993254`, `Shekh-Stock-Windows-Installer`, includes `Shekh Stock Setup 1.0.0.exe`; ZIP downloaded and its contents verified. Artifact expiry: 4 January 2027. It is a public, unsigned test installer; not a commercially signed release.
 - **Current next work:** software-only release audit/documentation reconciliation may continue. Physical W01–W12 remain Owner-deferred and must not be marked passed from CI. Hardware checks (scanner/printer, second HDD restore, two-PC LAN) require Owner's equipment and actions. Authenticode signing and production licence policy/key custody remain commercial release blockers.
 - Keep Dashboard design unchanged, do not touch `main`, and do not enable production licence enforcement without Owner decisions.
+
+## 21 December 2026 — release-security preparation checkpoint
+
+- Read-only release-security audit confirmed the repository is PUBLIC and desktop-foundation branch protection is disabled. main remains unchanged at 5cc743afb1964fdd3efe341bc2e280465e3f3816.
+- Safe source-hygiene improvement completed on desktop-foundation: root .gitignore now excludes local .env files, private signing-key/certificate formats, Java keystores and secret folders, while allowing .env.example. Commit 3cd59839dc9992d44a1698a573bd58b86d607cc0. This prevents future accidental commits; it is not a historical secret purge.
+- No secret/key filename was found in the recursive tree at the audited pre-change HEAD. This was not a complete content/history secret scan.
+- Windows CI #1789 remains the verified application baseline; no app/runtime/package behavior changed. Physical W01–W12 remain Owner-deferred.
+- Next security work: redesign dependency lockfile automation so Actions can use read-only contents permission; validate the workflow on desktop-foundation before considering branch protection. The current GitHub integration is read-only for repository administration, so visibility/protection/collaborator/secrets settings cannot be applied from this session. Keep them marked pending.
+- Preserve main, approved Dashboard theme, business data, unsigned-test-build boundary and all licensing/key-custody restrictions.
