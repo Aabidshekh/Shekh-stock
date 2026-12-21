@@ -40,7 +40,7 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 - Static package audit found that `index.html` loads `renderer/storage-bridge.js`, `renderer/auth-ui.js`, `renderer/dashboard-chart.js` and `renderer/app-ui.js`, but the explicit electron-builder `build.files` allowlist did not include the `renderer/` directory. The installer smoke test checked the archive/native module but did not assert these renderer resources.
 - Added `renderer/**/*` to `package.json` Windows packaging allowlist.
 - Added `tests/package-assets.test.cjs` to verify every local script/link referenced by packaged HTML exists and is covered by the build allowlist.
-- Fix/test commit: `04915572742c607b696d50fac5edc11619754113`; Windows CI #1788 / run `50785995166` is IN PROGRESS. Until it succeeds, keep the prior verified app baseline CI #1785 as authoritative and do not claim this fix verified.
+- Packaging fix commit `aef23cc35e1c962605a95aca002e8a3adc7eaa62`; regression test and matcher correction commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`. Windows CI #1789 / run `50786160245` is IN PROGRESS against the corrected regression. Earlier #1786–#1788 runs predate the final test correction and are not authoritative. Keep CI #1785 as the latest verified app baseline until #1789 succeeds.
 - This is a packaging-only change; no UI design or business logic changed. ## Documentation and release-package reconciliation — 21 December 2026
 
 - Refreshed `README.md` to schema v38, 85 reviewed invoke channels, the CI #1785 / 408-test baseline, current private-LAN physical gate, and links to the authoritative release records.
