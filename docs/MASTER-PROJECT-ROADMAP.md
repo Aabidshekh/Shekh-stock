@@ -26,7 +26,7 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 
 ## Current verified checkpoint — 21 December 2026 (authoritative)
 
-- Branch HEAD: `de03ab9369067de2f4fa70c5220b932b7c230aae`; latest Windows CI #1785 / run `50756039274`: SUCCESS, 22/22 workflow steps.
+- Latest application-code SHA: `de03ab9369067de2f4fa70c5220b932b7c230aae`; Windows CI #1785 / run `50756039274`: SUCCESS, 22/22 workflow steps. Current documentation-only branch HEAD is checked live at each handoff.
 - Application tests 408/408; signed offline licence fixture 1/1; encrypted-storage tests 29/29; dependency audit 0 known vulnerabilities.
 - Schema v38 passed production migration, encrypted migration and Windows installer pipeline. Sale-line product-name snapshots preserve invoice history after product master rename.
 - Dashboard source audit closed: Today is the default range; manual DD-MM-YY date lookup is supported; backend validates dates and uses Asia/Kolkata business dates. Tests cover Today/yesterday, selected Shop, selected Godown, sales-history reconciliation, inventory valuation and profit. Dashboard appearance was not changed.
@@ -103,7 +103,7 @@ Continue safe software-only release-readiness work: reconcile the handoff/licens
 ### Phase 0 — Project governance and continuity
 - [x] Dedicated `desktop-foundation` work branch; keep `main` untouched.
 - [x] Session handoff document established.
-- [x] Installer artifact upload blocked while repository is public; workflow CI #1657 / run `50368237286` passed and installer upload step was skipped.
+- [x] Public test-installer artifact upload is enabled only with explicit Owner approval; the current approved artifact is an unsigned test build, not a commercial release. Repository visibility remains Public.
 - [ ] Owner: make repository private before commercial source/installer distribution.
 - [ ] Owner: enable appropriate branch protections after reviewing access and recovery.
 - [ ] Owner: manually delete old installer artifact ID `17258302471` from Actions run `50366801692` (or allow expiry on 1 Jan 2027); do not share its URL.
