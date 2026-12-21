@@ -216,4 +216,4 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Workflow now uses `permissions: contents: read` and installs the committed dependency graph with `npm ci --ignore-scripts --no-fund`.
 - Removed build-time `npm audit fix` and automatic lockfile commit/push. Dependency changes must be reviewed and committed as source changes.
 - Existing explicit native/Electron rebuild, test, audit, installer and smoke-test steps remain in place.
-- Verification status: NOT YET VERIFIED. No CI run is currently visible for this commit. Run `Build Shekh Stock for Windows` manually on `desktop-foundation`; only mark PASS after all jobs succeed.
+- Verification status: IN PROGRESS. Windows CI run #1790 (`50875360666`) started for this commit. Initial checkout, Node setup and impact preview passed; exact dependency installation is running. Mark PASS only after all jobs succeed.
