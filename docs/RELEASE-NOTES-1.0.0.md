@@ -28,6 +28,7 @@
 - Dependency audit: **0 known vulnerabilities**.
 - Windows CI #1789: **22/22 workflow steps passed**, including installer build, previous-version upgrade, same-version reinstall, uninstall/data-preservation smoke, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage checks.
 - Schema v38 migration and encrypted-migration fixture checks passed.
+- Renderer packaging regression verifies every local script/link referenced by the packaged HTML is covered by the electron-builder allowlist; `renderer/**/*` is included.
 
 CI verification is not a substitute for physical testing on the Owner's intended Windows PC(s).
 
