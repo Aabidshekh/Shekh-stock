@@ -6,15 +6,15 @@
 
 ## Latest verified automated Windows CI baseline — 21 December 2026
 
-Windows workflow #1785 (run ID `50756039274`) completed successfully on application code SHA `de03ab9369067de2f4fa70c5220b932b7c230aae`:
-- 408/408 application tests.
+Windows workflow #1789 (run ID `50786160245`) completed successfully on Windows package/test commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6` (application code baseline `de03ab9369067de2f4fa70c5220b932b7c230aae`; renderer packaging fix `aef23cc35e1c962605a95aca002e8a3adc7eaa62`):
+- 410/410 application tests.
 - 1/1 signed offline licence fixture round-trip.
 - 29/29 encrypted-storage tests.
 - Dependency audit: 0 known vulnerabilities.
 - 22/22 Windows workflow steps.
 - Schema v38 migration and encrypted-migration fixture checks.
 - Previous/current Windows installer builds, upgrade, same-version reinstall, uninstall/data-preservation smoke, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage checks.
-- Test installer artifact ID `17419141620` was uploaded with prior Owner approval; it is unsigned and is not a commercial release.
+- Test installer artifact ID `17431502556` was uploaded with prior Owner approval; it is unsigned and is not a commercial release.
 
 Later `desktop-foundation` documentation commits do not change the tested application code. `main` remains untouched. This automated baseline does not replace the real-PC checks below.
 
@@ -34,11 +34,11 @@ Later `desktop-foundation` documentation commits do not change the tested applic
 
 ## Latest Windows CI verification — 21 December 2026
 
-- Windows run #1785 (run ID `50756039274`) passed on application SHA `de03ab9369067de2f4fa70c5220b932b7c230aae`; all 22 workflow steps succeeded.
-- Application tests: 408/408; signed offline fixture: 1/1; encrypted-storage suite: 29/29; dependency audit: 0 known vulnerabilities.
+- Windows run #1789 (run ID `50786160245`) passed on Windows package/test commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`; all 22 workflow steps succeeded.
+- Application tests: 410/410; signed offline fixture: 1/1; encrypted-storage suite: 29/29; dependency audit: 0 known vulnerabilities.
 - Schema v38 migration and encrypted migration fixture passed. Sale-line product-name snapshots preserve historical invoice descriptions after a product-master rename.
 - Installer build, previous-version upgrade, same-version reinstall, uninstall/data-preservation, first-run Owner recovery, native SQLite and Windows DPAPI safeStorage checks passed in CI.
-- Artifact ID `17419141620` is an Owner-approved, unsigned test installer and expires 4 January 2027. It is not a signed commercial release.
+- Artifact ID `17431502556` is an Owner-approved, unsigned test installer and expires 4 January 2027. It is not a signed commercial release.
 - These are automated checks only. W01–W12 remain **PHYSICAL TEST PENDING** until the Owner performs them on the intended hardware. Do not infer physical acceptance from CI.
 - Application-code SHA is the tested baseline; documentation-only commits do not change it. `main` remains untouched.
 
