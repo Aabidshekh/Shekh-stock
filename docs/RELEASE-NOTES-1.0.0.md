@@ -22,7 +22,7 @@
 
 ## Verification completed
 
-- Application tests: **408/408 passed**.
+- Application tests: **410/410 passed**.
 - Signed offline licence test fixture: **1/1 passed**. This is a test-only fixture and does not activate production licensing.
 - Encrypted-storage suite: **29/29 passed**.
 - Dependency audit: **0 known vulnerabilities**.
