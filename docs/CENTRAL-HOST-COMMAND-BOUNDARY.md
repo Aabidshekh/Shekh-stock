@@ -9,7 +9,7 @@
 
 # Central Host and Shop Client Security Boundary
 
-**Status (21 December 2026):** LAN host/client implementation is wired into the desktop app and remains disabled by default. Source-level authorization and Windows CI checks passed through #1785; live multi-PC deployment is still not approved until Owner physical W10 acceptance passes.
+**Status (21 December 2026):** LAN host/client implementation is wired into the desktop app and remains disabled by default. Source-level authorization and Windows CI checks passed through #1789; live multi-PC deployment is still not approved until Owner physical W10 acceptance passes.
 
 ## Architecture
 
