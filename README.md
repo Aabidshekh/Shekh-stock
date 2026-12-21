@@ -53,7 +53,7 @@ Latest successful Windows GitHub Actions run **#1789**, run ID `50786160245`, ve
 - Schema **v38** migration and encrypted-migration fixture checks passed.
 - Previous-version/current installer build, upgrade, same-version reinstall, uninstall/data-preservation smoke, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage checks passed.
 - The explicit electron-builder allowlist now includes `renderer/**/*`; a regression test checks local scripts and links referenced by packaged HTML against the allowlist.
-- Latest workflow validation: Windows CI #1791 / run `50877055163` SUCCESS (22/22 steps); latest application/package test baseline remains CI #1789. Owner-approved test installer artifact ID `17431502556` expires 4 January 2027; it is unsigned and is not a commercial release.
+- Latest Windows build: CI #1791 / run `50877055163` SUCCESS (22/22 steps). The Windows installer artifact is ID `17471083888`, expires 4 January 2027. This is a test build for Owner PC acceptance, unsigned and not a commercial release. The tested application/package baseline is unchanged from CI #1789.
 
 The documentation branch may contain later documentation-only commits; those do not change the tested application/package commit. Verify the live branch and latest relevant CI before relying on this baseline. These automated results do not replace physical acceptance on the intended Windows PC(s).
 
