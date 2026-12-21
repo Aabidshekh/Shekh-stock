@@ -2,9 +2,12 @@
 
 **Target branch:** `desktop-foundation`  
 **Purpose:** Validate the packaged Windows application on real hardware before live business data is used.  
+**Latest workflow validation:** Windows CI #1791 / run `50877055163` SUCCESS (22/22 steps) on 22 December 2026. This validates workflow/Dependabot trigger changes only; the latest application/package test baseline remains CI #1789.
 **Safety rule:** Use disposable test data and a separate test shop/user. Do not experiment on the only copy of real business data. Keep the recovery code offline and separate from the PC.
 
-## Latest verified automated Windows CI baseline — 21 December 2026
+## Latest verified application/package CI baseline — 21 December 2026
+
+Workflow guard follow-up: CI #1791 / run `50877055163` completed SUCCESS (22/22 steps) on 22 December 2026. It validates the Dependabot workflow path and does not change the tested application/package SHA. The application/package evidence below remains CI #1789.
 
 Windows workflow #1789 (run ID `50786160245`) completed successfully on Windows package/test commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6` (application code baseline `de03ab9369067de2f4fa70c5220b932b7c230aae`; renderer packaging fix `aef23cc35e1c962605a95aca002e8a3adc7eaa62`):
 - 410/410 application tests.
