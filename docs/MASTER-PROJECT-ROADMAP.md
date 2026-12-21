@@ -838,3 +838,14 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Added weekly Dependabot update PRs for npm packages and GitHub Actions, targeting only `desktop-foundation` (`.github/dependabot.yml`).
 - Windows CI now accepts Dependabot PRs to this branch only when actor is `dependabot[bot]`; builds retain read-only contents permission. Trigger change is under Windows CI run #1791; validation pending.
 - Remaining Owner-only repository safeguard: enable branch protection/ruleset for `desktop-foundation` with required successful Windows CI checks. Current integration cannot change repository administration. Do not modify `main`.
+
+## Owner-approved commercial policy checkpoint — 2026-12-22
+
+- Public repository retained for testing; plan to switch to Private at commercial release and review collaborators/artifacts then.
+- Licence seat model approved: 4 working client PCs included (3 shops + godown); central host/server excluded. Additional seats can be purchased and Owner-configured pricing can change.
+- Proposed additional-seat rates: Lifetime ₹1,500 one-time per PC; Subscription ₹600/year per PC.
+- Proposed base prices: Lifetime ₹12,999; Subscription ₹4,999/year. These remain configurable launch proposals, not a public price commitment.
+- Lifetime: perpetual use, bug/security fixes included, first 12 months of major feature upgrades included, optional paid maintenance thereafter.
+- Subscription: 15/7/1-day expiry reminders, 30-day normal-operation grace period, then pause new sales/stock transactions while keeping historical data, invoices, reports, backup and restore accessible; renewal resumes operation.
+- Device replacement: Owner-verified rehost/transfer, including an offline-capable recovery request/response path when old PC has failed. Never bind business data to a device licence.
+- Engineering follow-up: update licensing policy documentation and design boundaries only; production activation, key provisioning and seat enforcement remain blocked until production key custody and release controls are ready. Main branch unchanged; physical W01–W12 remain deferred.
