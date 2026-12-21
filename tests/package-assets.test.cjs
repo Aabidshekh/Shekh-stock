@@ -9,7 +9,7 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), 
 function isIncludedByBuildPattern(resource, pattern) {
   if (pattern === "**/*") return true;
   if (pattern === resource) return true;
-  if (pattern.endsWith("/**/*")) return resource.startsWith(pattern.slice(0, -3));
+  if (pattern.endsWith("/**/*")) return resource.startsWith(pattern.slice(0, -4));
   if (pattern.endsWith("/**")) return resource.startsWith(pattern.slice(0, -2));
   return false;
 }
