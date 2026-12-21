@@ -2,7 +2,7 @@
 
 > Single source of truth: `docs/MASTER-PROJECT-ROADMAP.md`. Detailed evidence: `docs/CURRENT-AUDIT-REGISTER.md`. Owner blockers: `docs/OWNER-RELEASE-DECISIONS.md` and `docs/LICENCE-INTEGRATION-READINESS.md`.
 
-Last updated: 21 December 2026 — live branch compared with the tested package SHA; all post-test changes are documentation-only; CI #1789 remains the latest verified Windows package baseline.
+Last updated: 22 December 2026 — Windows CI #1791 / run `50877055163` SUCCESS (22/22 workflow steps); latest application/package baseline remains CI #1789. All post-package changes are documentation-only.
 
 ## Live repository checkpoint — 21 December 2026
 
@@ -120,3 +120,11 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - This is a target design, not an implemented product feature. Existing code remains verifier/test fixture + request-only installation identity/export. Central service, panel, production key, activation import/status, online sync, production seat enforcement and transfer recovery are still NOT IMPLEMENTED.
 - Latest Dependabot-triggered Windows CI #1791 / run `50877055163`: SUCCESS, all 22/22 steps passed. This validates the workflow/build/test path only; no physical W01–W12 test is implied.
 - Keep `main` untouched and preserve the offline/data-access safety rule. Physical PC testing remains Owner-deferred.
+
+## Current continuation point — 2026-12-22
+
+- Branch: `desktop-foundation`; latest recorded documentation HEAD before this handoff update: `e6b92677c2323c6dfbc24b338a36c6cfbaeb95db`. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816` and untouched.
+- Latest workflow CI #1791 / run `50877055163`: SUCCESS, 22/22 steps, validating Dependabot workflow trigger/guard. Latest application/package test baseline remains CI #1789 / run `50786160245`, package SHA `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`; no app code changed after it.
+- User's current priority: finish the current Windows stock-management software first. Do not implement production online licence authentication or Owner Control Panel yet; keep the approved architecture and pricing policy documented for after core product completion and testing. Consider commercial sale only after core completion, physical acceptance and release preparation.
+- Current source audits show no unaddressed release-critical software-code defect. Continue only with a newly reproducible defect, focused regression test, or release-documentation/packaging issue. Do not re-run closed audits without new evidence.
+- Physical W01–W12 remain Owner-deferred; do not prompt for PC testing or mark PASS. Unsigned installer remains Owner-blocked pending trusted Authenticode certificate/protected CI secrets. Repository stays Public during testing; plan Private at commercial release. No Owner hardware, credentials or GitHub admin action is currently available through this session.
