@@ -17,13 +17,13 @@ A missing, invalid, expired, corrupt, or host-mismatched licence must never dele
 
 ## Existing foundations
 
-- The standalone Ed25519 verifier is in `electron/security/licence-verifier.cjs`; it accepts a trusted public key and verifies bounded signed JSON claims.
-- Electron main-process IPC already checks the trusted local application frame.
-- The existing Owner authentication service and Electron asynchronous `safeStorage` provide patterns for Owner-only actions and Windows DPAPI protection.
-- `database-key-store.cjs` and `lan-tls-identity.cjs` demonstrate protected local records, size limits, regular-file checks and atomic temporary-file replacement.
+- The standalone Ed25519 verifier is in `electron/security/licence-verifier.cjs`; it accepts a trusted public key and verifies bounded signed JSON claims. It is covered by a signed test-fixture round-trip in Windows CI.
+- Electron main-process IPC checks the trusted local application frame.
+- The request-only installation identity store and Owner-gated activation-request export are integrated through the central-host main process, trusted IPC/preload and Owner Settings UI. The local identity is protected with Windows DPAPI/safeStorage and the exported request contains an opaque host binding.
+- `database-key-store.cjs` and `lan-tls-identity.cjs` provide protected local records, size limits, regular-file checks and atomic temporary-file replacement.
 - The LAN pairing service is host-side. Its pairing-code consumption and device insertion are transactional.
 
-These are design references, not proof that activation is integrated.
+These foundations do not mean production activation is integrated: no production public key, signed activation import/status/startup verification, rehost recovery, seat enforcement or feature enforcement is active.
 
 ## Proposed host-local files
 
