@@ -1,6 +1,8 @@
 # Windows Installer Code Signing — Release Gate
 
-**Status (21 December 2026): OWNER-BLOCKED pending a trusted Windows code-signing certificate and protected CI secrets.**
+**Status (22 December 2026): OWNER-BLOCKED pending a trusted Windows code-signing certificate and protected CI secrets.**
+
+Latest workflow validation: CI #1791 / run `50877055163` SUCCESS (22/22 steps), validating the guarded Dependabot workflow. Latest application/package test evidence remains CI #1789; installer remains unsigned.
 **Branch:** `desktop-foundation`
 
 ## Current state
