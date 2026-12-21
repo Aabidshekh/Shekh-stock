@@ -34,6 +34,13 @@ Latest application-code checkpoint verified in this register: `de03ab9369067de2f
 - No application-code change was required. The latest application verification remains CI #1785 / run `50756039274` on `de03ab9369067de2f4fa70c5220b932b7c230aae`; documentation commits are later and do not change the tested app code.
 - Conclusion: no remaining unblocked release-critical software-code task identified. Remaining release work is Owner/physical acceptance and commercial decisions listed below.
 
+## Windows installer resource packaging — FIX APPLIED / CI PENDING
+
+- Static audit found that `index.html` references four local runtime scripts under `renderer/`, while the explicit electron-builder `build.files` allowlist omitted that directory. The existing installer smoke only asserted app.exe, app.asar and native modules, so it did not catch missing renderer resources.
+- Added `renderer/**/*` to `package.json` and added `tests/package-assets.test.cjs` to check packaged HTML local resources against the allowlist.
+- Candidate commit `04915572742c607b696d50fac5edc11619754113`; Windows CI #1788 / run `50785995166` is IN PROGRESS. Keep CI #1785 / app SHA `de03ab9369067de2f4fa70c5220b932b7c230aae` as the latest verified baseline until #1788 completes successfully.
+- No Dashboard, business logic, data, licence policy or `main` changes.
+
 ## Documentation and release-package audit — 21 December 2026
 
 - Reconciled the repository README from obsolete schema v32 / CI #1461 / 299-test figures to schema v38 / application SHA `de03ab9369067de2f4fa70c5220b932b7c230aae` / Windows CI #1785 (408/408 tests; 29/29 encrypted-storage tests; 1/1 signed test fixture; 0 known dependency vulnerabilities; 22/22 workflow steps).
