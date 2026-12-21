@@ -75,3 +75,11 @@ The renderer packaging gap was the concrete release issue found after the earlie
 - After every meaningful batch update the Master Roadmap, Current Audit Register and Session Handoff with exact status, evidence, limitations and next task.
 - Report briefly as **Complete / Pending / Next**.
 
+## 21 December 2026 — release-security handoff
+
+- Owner delegated routine project decisions: proceed with safe, reversible engineering improvements without asking at every step. Protect main, Dashboard design, business data and production licensing/key boundaries. Escalate only for irreversible or disruptive actions, physical hardware, or credentials/administrative capability unavailable to connected tools.
+- Live work branch received .gitignore credential hygiene hardening: ignore .env/.env.* except .env.example, PFX/P12/PEM/key/JKS/keystore files and secret/private-certificate folders. Commit 3cd59839dc9992d44a1698a573bd58b86d607cc0.
+- Read-only audit: repository is PUBLIC; desktop-foundation branch protection is disabled; all branches currently unprotected. main SHA remains 5cc743afb1964fdd3efe341bc2e280465e3f3816. Recursive filename scan found no obvious credential/key filenames, but was not a complete content/history secret scan.
+- Windows workflow currently needs contents: write to push dependency lockfile changes. Next safe task: redesign this automation to avoid unnecessary write permission while preserving deterministic dependency/build behavior, then test on desktop-foundation. Do not simply remove the permission before redesign/testing.
+- Current GitHub integration does not expose repository-administration writes or secret values. Repository visibility, branch protection, collaborator access and Actions secrets remain pending external settings; no admin settings were changed.
+- CI #1789 / run 50786160245 remains the verified app/package baseline (22/22 steps; 410/410 app tests; 1/1 test licence fixture; 29/29 encrypted-storage tests; 0 known dependency vulnerabilities). .gitignore change is non-runtime and does not trigger Windows CI. Physical W01–W12 remain deferred.
