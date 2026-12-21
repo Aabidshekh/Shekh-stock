@@ -2,7 +2,7 @@
 
 > Single source of truth: `docs/MASTER-PROJECT-ROADMAP.md`. Detailed evidence: `docs/CURRENT-AUDIT-REGISTER.md`. Owner blockers: `docs/OWNER-RELEASE-DECISIONS.md` and `docs/LICENCE-INTEGRATION-READINESS.md`.
 
-Last updated: 21 December 2026 — schema v38 / Windows CI #1785 reconciled; software-only release audit closed; exact next-chat resume point recorded.
+Last updated: 21 December 2026 — schema v38 / Windows CI #1785 reconciled; owner physical acceptance checklist corrected in docs commit `5d0fbdc`; software-only release audit closed.
 
 ## Current verified application checkpoint
 
