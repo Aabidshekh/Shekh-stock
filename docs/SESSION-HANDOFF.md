@@ -2,12 +2,11 @@
 
 > Single source of truth: `docs/MASTER-PROJECT-ROADMAP.md`. Detailed evidence: `docs/CURRENT-AUDIT-REGISTER.md`. Owner blockers: `docs/OWNER-RELEASE-DECISIONS.md` and `docs/LICENCE-INTEGRATION-READINESS.md`.
 
-Last updated: 21 December 2026 — live branch HEAD reverified; 38 commits after the tested package SHA are documentation-only; CI #1789 remains the latest verified Windows package baseline.
+Last updated: 21 December 2026 — live branch compared with the tested package SHA; all post-test changes are documentation-only; CI #1789 remains the latest verified Windows package baseline.
 
 ## Live repository checkpoint — 21 December 2026
 
-- Live `desktop-foundation` HEAD: `fdbf1d4f9b83a758bc0e32844b9606953e953016`.
-- Live branch is 38 commits ahead of the latest verified package/test SHA `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`; compare result lists only README/docs changes. There is no application-code drift after CI #1789.
+- Live branch comparison against package/test SHA `1e4b1493450e8f6e980ca35cd3843038cdb8daa6` lists only README/documentation changes and no commits behind. The checkpoint edits also touch documentation only; there is no application-code drift after CI #1789.
 - Latest relevant Windows CI remains #1789 / run `50786160245`: SUCCESS, 22/22 steps; 410/410 application tests; 1/1 signed fixture; 29/29 encrypted-storage tests; 0 known dependency vulnerabilities.
 - `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
 - No new software defect or unblocked release-critical code task found in this checkpoint. Next engineering action: wait for a reproducible defect or a new Owner-approved task; do not invent changes. W01–W12 physical acceptance remains deferred.
