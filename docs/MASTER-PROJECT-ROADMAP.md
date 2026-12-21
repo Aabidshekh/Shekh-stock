@@ -1,8 +1,16 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 21 December 2026 — renderer packaging fix and regression verified by Windows CI #1789; README, Windows 1.0.0 test release notes, Owner acceptance and release gates reconciled; physical and commercial Owner gates remain
+Last updated: 21 December 2026 — live branch checkpoint reverified; 38 documentation-only commits after the tested package SHA; no application-code drift; Windows CI #1789 remains the latest verified package build.
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
+
+## Live repository checkpoint — 21 December 2026 (reverified)
+
+- Live `desktop-foundation` HEAD: `fdbf1d4f9b83a758bc0e32844b9606953e953016`.
+- Latest verified Windows package/test SHA remains `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`; CI #1789 / run `50786160245` is SUCCESS (22/22 steps; 410/410 app tests; 1/1 signed fixture; 29/29 encrypted-storage tests; dependency audit 0 known vulnerabilities).
+- Comparing the live branch HEAD with the tested package SHA shows 38 commits ahead and no commits behind; the changed-file set is documentation-only (22 documentation/README files). No application code or package configuration changed after the verified test build.
+- `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, unchanged.
+- No new unblocked release-critical application-code task is identified. Continue only with documentation/checkpoint accuracy or a newly reproducible defect. Physical W01–W12 and commercial Owner gates remain pending; do not start physical tests until Owner resumes.
 
 ## Historical Windows release-gate checkpoint — 19 December 2026
 
