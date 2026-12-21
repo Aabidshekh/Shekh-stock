@@ -5,8 +5,8 @@
 
 ## Current state
 
-- Latest automated Windows release workflow: #1785 / run `50756039274`, SUCCESS (22/22 steps) on application SHA `de03ab9369067de2f4fa70c5220b932b7c230aae`.
-- The Owner-approved installer artifact from that run is ID `17419141620`, expires 4 January 2027, and remains an **unsigned test build**.
+- Latest automated Windows release workflow: #1789 / run `50786160245`, SUCCESS (22/22 steps) on Windows package/test commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`.
+- The Owner-approved installer artifact from that run is ID `17431502556`, expires 4 January 2027, and remains an **unsigned test build**.
 - The CI signed offline licence fixture is a test-only Ed25519 round-trip; it is unrelated to Windows Authenticode and does not sign the installer.
 
 - The Windows x64 NSIS installer builds in CI, but it is currently unsigned; no trusted publisher certificate or protected signing secrets have been supplied.
