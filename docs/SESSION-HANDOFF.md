@@ -43,7 +43,7 @@ No confirmed new software defect was found in the latest bounded review, so no a
 - `README.md` now reflects schema v38, 85 reviewed invoke channels, the current 410/410 + 29/29 + fixture CI #1789 evidence, and current private-LAN/physical acceptance boundaries.
 - `docs/RELEASE-NOTES-1.0.0.md` now documents the Windows x64 Owner test build and clearly states unsigned, physical-test and commercial-licensing limitations.
 - Owner Windows acceptance, backup/recovery and Authenticode signing guidance are reconciled to CI #1789. Historical architecture/module/security/roadmap/release-status documents carry supersession notices.
-- Documentation-only changes do not trigger the Windows workflow's app-code path filters. No new application-code CI result is claimed; CI #1789 is the latest verified Windows package/test baseline.
+- Documentation-only changes do not trigger the Windows workflow's app-code path filters. The separate package allowlist fix and regression test were verified by full Windows CI #1789; no business logic or schema code changed.
 - Continue in this chat. Verify the live branch and CI before the next code change. Only change application code for a reproducible defect with a regression test.
 
 
