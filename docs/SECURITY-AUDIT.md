@@ -7,18 +7,8 @@
 
 ---
 
-> **Current security-status notice — 18 December 2026**
-> The historical findings below are retained for audit traceability. Several conclusions in those dated snapshots (especially plaintext production database/backups) have since been superseded by implementation work on `desktop-foundation`.
->
-> Current verified position: production SQLite is encrypted; the database key is protected using Electron asynchronous safeStorage/Windows DPAPI; an owner recovery-code path exists; production backup/restore uses encrypted database handling; startup fails closed for missing/invalid keys or integrity failures; owner/staff role and shop-scope enforcement is checked in backend services; and the LAN host/client security boundary is implemented but disabled by default pending real-PC acceptance. Windows CI run #1578 passed 335/335 app tests and 29/29 isolated encryption tests, with 0 known dependency vulnerabilities at that run. Final restored-workflow browser smoke run #390 passed. GitHub Actions now use Node 24-compatible v7 majors; browser smoke #392 passed without action-runtime or deprecation warnings. Windows build #1579 passed the full application test step and is still running the remaining installer/encryption smoke checks.
->
-> Renderer CSP follow-up: the current `index.html` has only external script tags, no inline executable script blocks, and no inline HTML event-handler attributes; the regression suite enforces this. `script-src 'self'` is active. `style-src 'unsafe-inline'` remains because legacy renderer styling still uses inline styles and needs a separately tested migration before removal.
->
-> Targeted renderer sink review found displayed catalogue names, supplier/location labels, invoice fields and other business text escaped with the shared `esc()` helper in the inspected render paths; product icons use a fixed SVG path allowlist. This is a focused inspection, not a complete formal XSS audit.
->
-> Remaining limitations are material: the installer is unsigned; DPAPI protection is tied to the Windows user/profile; a compromised local Windows account/admin or malware running in that context can access data while the app is active; old plaintext source/backup files can remain until the owner deliberately reviews/removes/converts them; a backup on the same physical disk does not protect against disk loss; and LAN, replacement-PC recovery, physical backup restore and business workflows still require real-hardware acceptance. This was a targeted code/test audit, not a live penetration test or proof of unhackability.
->
-> For current evidence and release gates, use `docs/DEEP-AUDIT-RESULTS.md`, `docs/RELEASE-STATUS-RECONCILIATION.md`, and `docs/OWNER-WINDOWS-ACCEPTANCE.md`. The dated body below is historical context and must not override the current-status notice.
+> **Historical security-audit snapshot — superseded 21 December 2026**
+> The detailed findings below are retained for traceability and are not a new security certification. Current code-side security status is recorded in `docs/CURRENT-AUDIT-REGISTER.md`: schema v38 / Windows CI #1785 SUCCESS (408/408 application tests, 29/29 encrypted-storage tests). Encrypted SQLite/backup, trusted IPC, Owner/Staff shop scope and private-LAN authorization source checks have been reviewed. Physical W01–W12 remain pending; installer signing and production licensing remain Owner-blocked. Do not interpret historical limitations or test counts below as current status without checking the source-of-truth documents.
 
 ---
 
