@@ -4,7 +4,7 @@ Last updated: 21 December 2026 — final software-only release audit reconciled 
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
-## Latest Windows release-gate checkpoint — 19 December 2026
+## Historical Windows release-gate checkpoint — 19 December 2026
 
 - Windows CI #1761 / run `50522514859` completed SUCCESS for workflow guard commit `d7f7fb42bdade3ac8e04191816bb9f57f909a552`.
 - All 19 primary steps completed: dependency advisory review, automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup checks, previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage.
@@ -13,7 +13,7 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 - Backup/restore source review reconfirmed automated coverage for invalid/wrong-key backups, safety backup verification, rollback, interrupted-restore recovery, symlink/sidecar rejection, temporary cleanup and retention durability warnings. No confirmed defect found in this review; do not alter code without a reproducible failure and regression.
 - Physical W01–W12 remain untested until the Owner has the intended Windows PC(s), second drive, LAN and barcode hardware. Commercial signing/licensing/privacy decisions remain separate release gates.
 
-## Latest security/audit batch — 19 December 2026
+## Historical security/audit batch — 19 December 2026
 
 - Supplier legacy purchase-return identity fix and regression passed Windows CI #1742/#1743. Supplier GST-inclusive account-summary label and regression passed #1746/#1748.
 - Paired LAN Shop A / Shop B scope regression passed full Windows CI #1745. Real LAN sale integration, cross-shop spoof rejection, staff price-override rejection, idempotent retry and no-write-on-rejection tests passed full Windows CI #1751/#1752.
