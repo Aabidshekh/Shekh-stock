@@ -264,3 +264,10 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Cart item count and summary guidance are synchronized after add/remove. Backend remains authoritative for invoice totals, tax and stock mutation.
 - Commits: f55788e72c374273358f90ac5556620ba8c0682b, 8bddff97617f77e08edb047d598cb68a7cfa43b1.
 - Windows CI #1796 / run 51126913767 and browser UI smoke #410 / run 51126913800 must pass before a new installer is issued. main remains unchanged.
+
+
+### Sidebar UI audit — 2026-12-22
+- Owner-provided screenshot showed migration/developer controls and backup shortcuts appended to the sidebar footer.
+- `renderer/auth-ui.js` review confirmed four SQLite migration actions are maintenance-only; duplicate backup actions were already represented on Backup & Restore. Visible sidebar reduced to signed-in identity + Sign Out; migration logic retained internally, not removed.
+- Sidebar account footer styling updated in `index.html`. Commits: `f3a69bebce4dab2a43675cd6cb65593a5afae4e6`, `648072e39642bb98c4377fa4b199422c49ba012f`.
+- Automated Windows build and browser smoke are pending for the updated branch. Physical Windows PC, scanner and printer acceptance remain owner-pending.
