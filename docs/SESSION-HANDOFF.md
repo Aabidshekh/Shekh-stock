@@ -173,3 +173,9 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Downloaded and reviewed browser smoke artifact for commit `d347ae34e9ebf04d5f7b5885e7d7e95a77ca50c1`; screenshots cover Dashboard, Sale, Purchase, Returns, Damage, Stock Adjustment, Transfer, Stock Out, Suppliers, Product List, Categories, Add Product, Reports, Settings, Backup, Barcode, Locations, Notifications and Sales History.
 - The layout is more structured, but audit found visible SQLite jargon. Replaced customer-facing strings with business terms in `index.html` (commit `9187ff8cdce5e0131b45b4121f2c5193441a70ed`). No form IDs or backend actions changed.
 - Browser #415 passed on previous layout commit. Run latest CI for terminology commit before acceptance. Continue with one consolidated screenshot review and page-specific visual improvement pass; Dashboard and Sale remain protected.
+
+
+### Handoff — operational workspace refinement v3 — 2026-12-23
+- Reviewed real screenshot artifact from browser smoke #416; batch page hierarchy exists but still needs better form grouping. Added another consolidated UI pass in `index.html`: consistent two-column labels/controls, grouped conditional fields, stronger panel hierarchy, step sections, responsive mobile fallback.
+- Commit: `9a44128ec48d063ac5524f12d235dee29d0e7b3c`. No backend/schema/permission changes. Dashboard/Sale excluded.
+- Next: check latest browser and Windows workflows for this exact commit; inspect screenshots. Continue only with targeted improvements revealed by screenshot audit, not broad unverified claims.
