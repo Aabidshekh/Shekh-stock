@@ -283,3 +283,9 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Updated normalized operational forms to a two-column guided layout with aligned labels and controls, full-width step headers, clearer submit actions, responsive mobile fallback; refined reports/supplier KPI cards and history search controls.
 - Commit `d347ae34e9ebf04d5f7b5885e7d7e95a77ca50c1`. Dashboard/Sale excluded. No application logic, data IDs, permissions or schema changed.
 - Browser and Windows CI for this commit must pass before acceptance. Screenshot review of all page groups remains required.
+
+
+### Visual audit / terminology cleanup — 2026-12-22
+- Reviewed actual Playwright screenshots from batch redesign v2. Identified and replaced visible database implementation wording with customer-facing labels across all key operational modules.
+- Commit `9187ff8cdce5e0131b45b4121f2c5193441a70ed`; no business logic, form IDs, schema, or permission changes.
+- Browser #415 passed for preceding layout commit; Windows build #1801 was still running at last check. Latest commit requires new browser/Windows validation. UI is improved but not final; more page-specific design review remains.
