@@ -154,3 +154,10 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Commits: `f3a69bebce4dab2a43675cd6cb65593a5afae4e6`, `648072e39642bb98c4377fa4b199422c49ba012f`.
 - Windows CI #1798 / run `51135724241` and browser smoke #412 / run `51135724284` were triggered by the first commit; confirm final outcomes and ensure the later CSS commit is also covered.
 - Continue with modern, task-specific page redesigns in actual app code. Do not alter Dashboard theme or approved Sale layout. Do not provide an installer for this small UI change.
+
+
+### Handoff — operational UI visual refresh — 2026-12-22
+- Added a shared visual refresh for operational pages outside Dashboard and Sale in `index.html` (commit `5e736cfe730188f696c80857cae94a97366c1954`). Scope: page headings, step cards, form controls/focus, buttons, tables, reports filters, responsive adjustments. Existing product/category/add-product specialized layouts retained.
+- No backend logic, form IDs, database schema or permission behavior changed in this pass. Dashboard and Sale intentionally excluded.
+- Latest design commit CI: Windows build #1800 / `51136219371`; browser smoke #414 / `51136219376`. Check final outcomes. Capture and inspect screenshot artifact before presenting visual as final.
+- Continue page-specific refinements where screenshots show remaining form-heavy layouts; don't claim all pages fully redesigned based on CSS polish alone.
