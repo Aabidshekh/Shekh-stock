@@ -47,6 +47,42 @@ function fakeDialog({ responses = [], recoveryFilePath = null } = {}) {
   };
 }
 
+test("startup automatically recovers and checkpoints a legacy WAL before encrypted migration", async () => {
+  await withTempDirectory(async userDataPath => {
+    const livePath = path.join(userDataPath,"live-source.sqlite");
+    const legacyPath = path.join(userDataPath,"shekh-stock.sqlite");
+    const live = openDatabase(userDataPath,{databasePath:livePath});
+    live.db.pragma("journal_mode = WAL");
+    live.db.pragma("wal_autocheckpoint = 0");
+    live.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("wal-migration-proof","committed-in-wal");
+    await fs.copyFile(livePath,legacyPath);
+    await fs.copyFile(livePath+"-wal",legacyPath+"-wal");
+    try { await fs.copyFile(livePath+"-shm",legacyPath+"-shm"); }
+    catch(error) { if(error.code!=="ENOENT") throw error; }
+    live.close();
+
+    assert.equal(await fs.stat(legacyPath+"-wal").then(info=>info.isFile()),true);
+    const prepared = await prepareEncryptedDatabase({
+      userDataPath,
+      legacyDatabasePath:legacyPath,
+      safeStorage:fakeSafeStorage(),
+      dialog:fakeDialog({responses:[0,0]})
+    });
+
+    assert.equal(prepared.migrationPreview.schemaVersion,38);
+    assert.equal(await verifyEncryptedDatabase(prepared.databasePath,prepared.key),true);
+    const encrypted = openEncryptedDatabase(userDataPath,{key:prepared.key,databasePath:prepared.databasePath});
+    assert.equal(encrypted.db.prepare("SELECT value FROM app_kv WHERE key='wal-migration-proof'").get().value,"committed-in-wal");
+    encrypted.close();
+    for(const suffix of ["-wal","-shm","-journal"]) {
+      await assert.rejects(fs.access(legacyPath+suffix),{code:"ENOENT"});
+    }
+    assert.equal(await fs.stat(legacyPath).then(info=>info.isFile()),true,
+      "the original plaintext database remains available for rollback");
+    prepared.key.fill(0);
+  });
+});
+
 test("fresh installation requires recovery-code confirmation before creating an encrypted database", async () => {
   await withTempDirectory(async userDataPath => {
     const dialog = fakeDialog({ responses:[0] });
