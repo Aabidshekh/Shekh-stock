@@ -875,3 +875,11 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Added a live cart item count and contextual summary hint. Responsive layout moves the summary above the form on narrow screens.
 - Commits: f55788e72c374273358f90ac5556620ba8c0682b (index/UI) and 8bddff97617f77e08edb047d598cb68a7cfa43b1 (cart summary sync).
 - Validation pending: Windows CI #1796 / run 51126913767 and browser UI smoke #410 / run 51126913800. Do not issue a replacement installer until Windows CI is green. Physical PC acceptance remains Owner-pending.
+
+
+### Owner sidebar cleanup and interface design continuation — 2026-12-22
+- Reviewed the owner sidebar controls against `renderer/auth-ui.js`. The SQLite migration controls (Preview SQLite Migration, Stage Catalog in SQLite, Stage Stock in SQLite, Stage Transactions in SQLite) are internal migration/developer tools, not daily shop operations.
+- Removed the migration controls and duplicate backup shortcuts from the visible sidebar. Kept account identity and Sign Out in a compact footer; database backup/restore and automatic-backup controls remain on the dedicated Backup & Restore page.
+- Styled the sidebar account footer to match the existing purple navigation. No migration handlers, database operations, business data, or permissions were deleted.
+- Commits: `f3a69bebce4dab2a43675cd6cb65593a5afae4e6` (sidebar cleanup), `648072e39642bb98c4377fa4b199422c49ba012f` (footer styling).
+- Validation: Windows build and browser UI smoke workflows triggered; check latest run results before claiming verified. Next UI work remains page-by-page, starting with Product & Inventory; preserve Dashboard and Sale design.
