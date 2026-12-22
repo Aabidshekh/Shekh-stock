@@ -271,3 +271,9 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - `renderer/auth-ui.js` review confirmed four SQLite migration actions are maintenance-only; duplicate backup actions were already represented on Backup & Restore. Visible sidebar reduced to signed-in identity + Sign Out; migration logic retained internally, not removed.
 - Sidebar account footer styling updated in `index.html`. Commits: `f3a69bebce4dab2a43675cd6cb65593a5afae4e6`, `648072e39642bb98c4377fa4b199422c49ba012f`.
 - Automated Windows build and browser smoke are pending for the updated branch. Physical Windows PC, scanner and printer acceptance remain owner-pending.
+
+
+### Operational UI visual refresh audit — 2026-12-22
+- Shared visual layer added for all operational sections except Dashboard and approved Sale. Page title hierarchy, step cards, form controls, focus rings, buttons, tables, report filters and mobile responsive layout updated. Product List/Categories/Add Product specialized layouts retained.
+- Commit `5e736cfe730188f696c80857cae94a97366c1954`. No functional/backend or database changes in this pass.
+- Browser smoke #414 / `51136219376` and Windows build #1800 / `51136219371` were queued/running after commit; confirm before acceptance. Need review screenshot artifacts and continue with page-specific work as necessary.
