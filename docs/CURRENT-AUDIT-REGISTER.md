@@ -240,3 +240,13 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Workflow-trigger change commit: `9b19ce8e6fc7b9527b3e92bb70ba8668a02c778d`; Dependabot config commit: `d80ba3512734130769373a8ea630073c35b00a76`.
 - Windows CI run #1791 (`50877055163`) completed SUCCESS with 22/22 steps, including checkout, exact dependency install, security audit, app tests, encrypted storage, installer/upgrade smoke tests, first-run recovery, native SQLite and DPAPI safeStorage. The Dependabot workflow-trigger/guard change is verified.
 - Branch protection is still disabled and cannot be changed with the current GitHub integration; Owner must enable it in repository Settings when ready. `main` remains unchanged.
+
+
+### Legacy SQLite WAL migration defect — code fix added, validation blocked (2026-12-22)
+- Owner PC first-run surfaced the SQLite WAL sidecar migration error. This is an application defect; customers must not be instructed to manually delete database files.
+- Added checkpointPlaintextDatabase() in electron/security/plaintext-migration.cjs: opens the existing plaintext DB through SQLite, allows SQLite to recover pending WAL state, runs wal_checkpoint(TRUNCATE), switches to DELETE journal mode, closes the connection, and verifies journal/WAL/SHM sidecars are gone before backup or encryption copy.
+- Integrated automatic checkpoint into prepareEncryptedDatabase() after Owner consent and recovery-code setup, before source hashing/backup. The original plaintext DB is retained; a busy/failed checkpoint aborts safely with an actionable message.
+- Added regression test in tests/encrypted-startup.test.cjs simulating a legacy DB with committed WAL content and checking that startup migrates it without losing the WAL-only row.
+- Commits: helper 88f0e1bc62a537dfbb809c89ec4d6d9cbacb2b69; startup integration f2f7e906f8bbe1586df4abfcd7df252f502fd845; regression test a0836cf86d6326dc4d8cbe313726e01a6c6cb9fa.
+- CI #1792–#1794 did not reach automated tests/build: the dependency security-audit gate found 7 HIGH advisories in the existing Electron Builder dependency tree (including plist, app-builder-lib, and related packages). Do not mark this fix validated or publish a new installer until dependency audit is resolved and the WAL regression test plus full Windows build pass.
+- Current status: implementation committed on desktop-foundation; automated regression and physical PC re-test pending. main remains untouched.
