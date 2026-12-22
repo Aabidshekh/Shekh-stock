@@ -898,3 +898,10 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Reports/supplier KPI cards and history search surfaces also refined. Dashboard and approved Sale remain excluded; no form IDs, handlers, schema, business rules, or permissions changed.
 - Commit: `d347ae34e9ebf04d5f7b5885e7d7e95a77ca50c1`.
 - CI must be checked for this commit before visual acceptance; capture screenshots and review each group, because CSS/layout changes still require browser validation.
+
+
+### Batch visual audit and customer-facing terminology cleanup — 2026-12-22
+- Reviewed Playwright screenshots for all captured pages from batch redesign v2. Forms are now aligned in guided step sections, but the audit identified visible backend jargon that still leaked into user-facing labels.
+- Replaced visible SQLite/backend wording with shop language across Purchase, Supplier Accounts/Payments, Purchase Return, Stock Adjustment, Stock Transfer, Stock Out, Customer Return, Damage/Replacement, Stock Overview, Invoice History and Backup. Technical IDs and database internals remain unchanged.
+- Commit: `9187ff8cdce5e0131b45b4121f2c5193441a70ed`.
+- Browser smoke #415 on preceding layout commit passed. Latest terminology-only commit must receive its own browser and Windows build validation. The screenshots reviewed show actual app pages, but the visual system still needs further page-specific refinement to meet the desired premium intuitive standard; do not claim final UI acceptance yet.
