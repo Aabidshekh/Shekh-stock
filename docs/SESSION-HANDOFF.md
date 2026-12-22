@@ -161,3 +161,9 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - No backend logic, form IDs, database schema or permission behavior changed in this pass. Dashboard and Sale intentionally excluded.
 - Latest design commit CI: Windows build #1800 / `51136219371`; browser smoke #414 / `51136219376`. Check final outcomes. Capture and inspect screenshot artifact before presenting visual as final.
 - Continue page-specific refinements where screenshots show remaining form-heavy layouts; don't claim all pages fully redesigned based on CSS polish alone.
+
+
+### Handoff — batch workspace redesign v2 — 2026-12-22
+- User requested all pages be improved in a batch rather than one-at-a-time. Applied shared two-column label/control layout to normalized operational forms, full-width step headers, clearer action placement, responsive fallback, improved KPI cards and history search controls.
+- Commit: `d347ae34e9ebf04d5f7b5885e7d7e95a77ca50c1`. Dashboard and Sale excluded. Backend IDs/handlers and database unchanged.
+- Check CI for latest commit and inspect screenshot artifact. Next: review real screenshots for all major page groups and make one consolidated correction pass, not isolated one-page cycles.
