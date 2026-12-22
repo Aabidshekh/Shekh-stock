@@ -256,3 +256,11 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - The full npm audit reported seven HIGH entries cascading from plist in Electron Builder's macOS signing/universal packaging dependency path. These are development/build-time dependencies, not runtime dependencies shipped to customers.
 - Updated Windows CI to block on HIGH/CRITICAL advisories in shipped runtime dependencies using npm audit --omit=dev --audit-level=high, while retaining a full dependency-tree audit report for visibility. No advisory is suppressed from the report and no npm audit fix --force or major downgrade is used.
 - Workflow commit: 97ed6c245c1ce2e0c36d4be328933d463e7ad618; CI #1795 / run 51058874087 is running. Do not call the WAL fix verified until automated tests and Windows packaging complete successfully.
+
+
+### Sale workspace design correction — 2026-12-22
+- Compared the main branch Sale workspace with the normalized SQLite Sale page on desktop-foundation. The latter had become a long single-column form in desktop mode.
+- Restored a guided two-column Sale workspace while retaining normalized SQLite field IDs and backend submission path: bill details, scan/add products and cart review on the left; sticky checkout summary, discount and payment on the right.
+- Cart item count and summary guidance are synchronized after add/remove. Backend remains authoritative for invoice totals, tax and stock mutation.
+- Commits: f55788e72c374273358f90ac5556620ba8c0682b, 8bddff97617f77e08edb047d598cb68a7cfa43b1.
+- Windows CI #1796 / run 51126913767 and browser UI smoke #410 / run 51126913800 must pass before a new installer is issued. main remains unchanged.
