@@ -905,3 +905,10 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Replaced visible SQLite/backend wording with shop language across Purchase, Supplier Accounts/Payments, Purchase Return, Stock Adjustment, Stock Transfer, Stock Out, Customer Return, Damage/Replacement, Stock Overview, Invoice History and Backup. Technical IDs and database internals remain unchanged.
 - Commit: `9187ff8cdce5e0131b45b4121f2c5193441a70ed`.
 - Browser smoke #415 on preceding layout commit passed. Latest terminology-only commit must receive its own browser and Windows build validation. The screenshots reviewed show actual app pages, but the visual system still needs further page-specific refinement to meet the desired premium intuitive standard; do not claim final UI acceptance yet.
+
+
+### Operational workspace refinement v3 — 2026-12-23
+- Reviewed actual Playwright screenshots from the previous batch. The overall page hierarchy and guided step bands are present, but form layout still needs refinement. Applied a consolidated form-grouping pass across normalized operational forms: clearer two-column label/control alignment, grouped conditional fields, stronger workspace panel hierarchy, full-width step sections, and responsive single-column fallback.
+- Customer-facing labels were already cleaned in the preceding commit. Dashboard and Sale remain excluded; no backend IDs, handlers, database schema, or permission rules changed.
+- Commit: `9a44128ec48d063ac5524f12d235dee29d0e7b3c`.
+- Browser smoke and Windows build for this commit must pass and screenshots must be inspected before visual acceptance.
