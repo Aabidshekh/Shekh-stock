@@ -138,3 +138,11 @@ These are approved product-policy decisions and proposed prices, not evidence th
 
 
 - CI follow-up: workflow commit 97ed6c2 scopes the blocking security gate to shipped runtime dependencies (`npm audit --omit=dev --audit-level=high`) and still prints the complete audit report. The seven HIGH entries were in the development Electron Builder/macOS plist build-tool chain; they are visible, not hidden, and no force upgrade was applied. CI #1795 / run 51058874087 is in progress; check its final outcome before declaring the WAL migration fix validated or issuing a new installer.
+
+
+### Sale page visual regression fix — 2026-12-22
+- Compared the approved main Sale page with desktop-foundation's SQLite Sale entry. The desktop branch had hidden the modern legacy-layout shell and rendered the normalized SQLite form as a long single-column form.
+- Rebuilt the normalized SQLite Sale form as a guided, responsive two-column workspace: Bill Details, Scan/Add Products, Bill Items on the left; sticky Bill Summary, discount, payment and checkout on the right. Retained all existing normalized SQLite IDs and submit handler.
+- Cart item count and summary guidance now update when items are added or removed. Existing backend validation remains authoritative for totals and stock deduction.
+- Commits: f55788e72c374273358f90ac5556620ba8c0682b, 8bddff97617f77e08edb047d598cb68a7cfa43b1.
+- CI #1796 (Windows build) and #410 (browser UI smoke) are pending/running. Recheck both before packaging. main is reference-only and remains untouched.
