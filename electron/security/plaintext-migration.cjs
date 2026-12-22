@@ -75,6 +75,44 @@ async function pathExists(filePath, fileSystem = fs) {
   catch (error) { if (error.code === "ENOENT") return false; throw error; }
 }
 
+async function checkpointPlaintextDatabase(filePath, { fileSystem = fs, timeoutMs = 5000 } = {}) {
+  if (typeof filePath !== "string" || !path.isAbsolute(filePath)) {
+    throw new Error("An absolute plaintext database path is required for WAL recovery.");
+  }
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 0 || timeoutMs > 60000) {
+    throw new Error("Invalid SQLite checkpoint timeout.");
+  }
+
+  let database;
+  try {
+    // Opening a writable SQLite connection lets SQLite recover a WAL left by
+    // an interrupted previous session. The database is never deleted or copied
+    // while its committed WAL pages are still outstanding.
+    database = new CipherDatabase(filePath, { fileMustExist:true, timeout:timeoutMs });
+    database.pragma("busy_timeout = " + timeoutMs);
+    const checkpoint = database.pragma("wal_checkpoint(TRUNCATE)");
+    const result = Array.isArray(checkpoint) ? checkpoint[0] : checkpoint;
+    if (!result || Number(result.busy) !== 0 ||
+        Number(result.log) !== Number(result.checkpointed)) {
+      throw new Error("SQLite could not fully checkpoint the existing database WAL. Close other Shekh Stock instances and retry.");
+    }
+    const journalMode = database.pragma("journal_mode = DELETE", { simple:true });
+    if (String(journalMode).toLowerCase() !== "delete") {
+      throw new Error("SQLite could not safely close the legacy database journal before encryption.");
+    }
+  } catch (error) {
+    if (/checkpoint|journal|other Shekh Stock/i.test(error.message)) throw error;
+    throw new Error("Shekh Stock could not safely prepare the existing database for encryption: " + error.message);
+  } finally {
+    if (database) {
+      try { database.close(); } catch {}
+    }
+  }
+
+  await assertNoMigrationSidecars(filePath, fileSystem);
+  return { checkpointed:true, journalMode:"delete" };
+}
+
 async function assertNoMigrationSidecars(filePath, fileSystem) {
   for (const suffix of ["-journal", "-wal", "-shm"]) {
     try {
@@ -466,4 +504,4 @@ async function copyEncryptedDatabaseAtomically({ sourcePath, destinationPath, ke
 
 
 
-module.exports = { encryptPlaintextDatabaseCopy, copyEncryptedDatabaseAtomically, verifyDatabaseContentsMatch, cleanupOrphanedMigrationStaging, cleanupOrphanedMigrationCandidatesInDirectory };
+module.exports = { encryptPlaintextDatabaseCopy, copyEncryptedDatabaseAtomically, verifyDatabaseContentsMatch, checkpointPlaintextDatabase, cleanupOrphanedMigrationStaging, cleanupOrphanedMigrationCandidatesInDirectory };
