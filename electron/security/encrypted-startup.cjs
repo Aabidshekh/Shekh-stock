@@ -6,7 +6,7 @@ const PlainDatabase = require("better-sqlite3-multiple-ciphers");
 const { createDatabaseKeyStore } = require("./database-key-store.cjs");
 const { wrapDatabaseKey, unwrapDatabaseKey } = require("./recovery-key.cjs");
 const { verifyEncryptedDatabase } = require("./encrypted-sqlite.cjs");
-const { encryptPlaintextDatabaseCopy, copyEncryptedDatabaseAtomically, verifyDatabaseContentsMatch, cleanupOrphanedMigrationStaging, cleanupOrphanedMigrationCandidatesInDirectory } = require("./plaintext-migration.cjs");
+const { encryptPlaintextDatabaseCopy, copyEncryptedDatabaseAtomically, verifyDatabaseContentsMatch, checkpointPlaintextDatabase, cleanupOrphanedMigrationStaging, cleanupOrphanedMigrationCandidatesInDirectory } = require("./plaintext-migration.cjs");
 const { recoverInterruptedRestore, validateRestoreJournal } = require("./restore-recovery.cjs");
 
 const SQLITE_HEADER = "SQLite format 3\0";
@@ -442,6 +442,10 @@ async function prepareEncryptedDatabase({
       await ensureRecoveryCode({
         key, recoveryRecordPath, confirmationPath:recoveryConfirmationPath, dialog, fileSystem, clock
       });
+      // Existing installs commonly retain SQLite WAL/SHM sidecars after a
+      // previous run or interrupted shutdown. Recover and checkpoint them
+      // automatically before hashing, backing up, or copying the legacy DB.
+      await checkpointPlaintextDatabase(legacyDatabasePath, { fileSystem });
       await fileSystem.mkdir(backupDirectory, { recursive:true });
       const sourceDigest = await sha256File(legacyDatabasePath);
       const preMigrationBackupPath = path.join(
