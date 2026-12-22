@@ -883,3 +883,11 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Styled the sidebar account footer to match the existing purple navigation. No migration handlers, database operations, business data, or permissions were deleted.
 - Commits: `f3a69bebce4dab2a43675cd6cb65593a5afae4e6` (sidebar cleanup), `648072e39642bb98c4377fa4b199422c49ba012f` (footer styling).
 - Validation: Windows build and browser UI smoke workflows triggered; check latest run results before claiming verified. Next UI work remains page-by-page, starting with Product & Inventory; preserve Dashboard and Sale design.
+
+
+### Operational page visual refresh — 2026-12-22
+- Added a consistent task-first visual system for non-Dashboard, non-Sale workspaces: stronger page titles, purple section markers, clearer helper copy, guided step cards, consistent inputs/focus states, modern buttons, readable responsive tables, and cleaner report/filter surfaces.
+- Targeted operational pages include locations, adjustment, purchase, suppliers, purchase returns, notifications, reports, settings, backup, barcodes, transfer/history, stock in/out, returns, damage, sales history and stock-out history. Existing Product List, Categories and Add Product page-specific styling remains intact.
+- Dashboard and approved Sale workspace are explicitly excluded. No form IDs, database schema, business logic, permissions, or data paths were changed in this CSS pass.
+- Commit: `5e736cfe730188f696c80857cae94a97366c1954`.
+- Browser smoke #414 and Windows build #1800 triggered for this design commit; pending at documentation time. Need inspect actual screenshots/artifact and resolve any visual regressions before calling design complete.
