@@ -146,3 +146,11 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Cart item count and summary guidance now update when items are added or removed. Existing backend validation remains authoritative for totals and stock deduction.
 - Commits: f55788e72c374273358f90ac5556620ba8c0682b, 8bddff97617f77e08edb047d598cb68a7cfa43b1.
 - CI #1796 (Windows build) and #410 (browser UI smoke) are pending/running. Recheck both before packaging. main is reference-only and remains untouched.
+
+
+### Handoff — sidebar cleanup / page design work — 2026-12-22
+- Owner screenshot identified the crowded sidebar footer: backup shortcuts plus internal SQLite migration controls.
+- On `desktop-foundation`, visible sidebar now shows only signed-in owner identity and Sign Out. Backup/restore controls remain in Backup & Restore; internal SQLite migration tools remain in code for controlled maintenance but are no longer exposed in the daily UI.
+- Commits: `f3a69bebce4dab2a43675cd6cb65593a5afae4e6`, `648072e39642bb98c4377fa4b199422c49ba012f`.
+- Windows CI #1798 / run `51135724241` and browser smoke #412 / run `51135724284` were triggered by the first commit; confirm final outcomes and ensure the later CSS commit is also covered.
+- Continue with modern, task-specific page redesigns in actual app code. Do not alter Dashboard theme or approved Sale layout. Do not provide an installer for this small UI change.
