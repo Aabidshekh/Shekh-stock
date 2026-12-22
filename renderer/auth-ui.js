@@ -516,7 +516,10 @@
         });
         const logout=document.createElement("button");logout.textContent="Sign Out";
         logout.addEventListener("click",()=>{window.shekhDesktop.logout(token);location.reload();});
-        tools.append(who,backup,backupStatus,configureBackups,restoreBackup,importButton,migrationPreview,stageCatalog,stageStock,stageTransactions,logout);sidebar.appendChild(tools);
+        tools.classList.add("ss-account-footer");
+        logout.className="ss-signout-button";
+        tools.append(who,logout);
+        sidebar.appendChild(tools);
       }
       window.shekhDesktopSession=Object.freeze({role:"owner",displayName:owner.displayName,token});
       setupStaffManager();
