@@ -277,3 +277,9 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Shared visual layer added for all operational sections except Dashboard and approved Sale. Page title hierarchy, step cards, form controls, focus rings, buttons, tables, report filters and mobile responsive layout updated. Product List/Categories/Add Product specialized layouts retained.
 - Commit `5e736cfe730188f696c80857cae94a97366c1954`. No functional/backend or database changes in this pass.
 - Browser smoke #414 / `51136219376` and Windows build #1800 / `51136219371` were queued/running after commit; confirm before acceptance. Need review screenshot artifacts and continue with page-specific work as necessary.
+
+
+### Batch workspace redesign v2 audit — 2026-12-22
+- Updated normalized operational forms to a two-column guided layout with aligned labels and controls, full-width step headers, clearer submit actions, responsive mobile fallback; refined reports/supplier KPI cards and history search controls.
+- Commit `d347ae34e9ebf04d5f7b5885e7d7e95a77ca50c1`. Dashboard/Sale excluded. No application logic, data IDs, permissions or schema changed.
+- Browser and Windows CI for this commit must pass before acceptance. Screenshot review of all page groups remains required.
