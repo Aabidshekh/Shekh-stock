@@ -891,3 +891,10 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Dashboard and approved Sale workspace are explicitly excluded. No form IDs, database schema, business logic, permissions, or data paths were changed in this CSS pass.
 - Commit: `5e736cfe730188f696c80857cae94a97366c1954`.
 - Browser smoke #414 and Windows build #1800 triggered for this design commit; pending at documentation time. Need inspect actual screenshots/artifact and resolve any visual regressions before calling design complete.
+
+
+### Batch operational workspace redesign v2 — 2026-12-22
+- Applied a second, substantive layout pass across normalized SQLite operational forms (purchase, supplier payments, purchase returns, stock adjustment, stock out, customer returns, damage/replacement, transfers, and related forms). Forms now use aligned label/control columns, full-width guided step bands, clearer action placement, more prominent section hierarchy, and responsive single-column fallback.
+- Reports/supplier KPI cards and history search surfaces also refined. Dashboard and approved Sale remain excluded; no form IDs, handlers, schema, business rules, or permissions changed.
+- Commit: `d347ae34e9ebf04d5f7b5885e7d7e95a77ca50c1`.
+- CI must be checked for this commit before visual acceptance; capture screenshots and review each group, because CSS/layout changes still require browser validation.
