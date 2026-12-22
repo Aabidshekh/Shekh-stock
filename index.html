@@ -1517,6 +1517,106 @@ body.ss-desktop-mode #settings .panel h3:before{content:"";width:7px;height:7px;
  body.ss-desktop-mode #reports>.panel:first-of-type>.row{display:grid;grid-template-columns:1fr}
 }
 
+
+/* Batch workspace redesign v2: turn operational data-entry screens into compact two-column workspaces. */
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]{
+  display:grid!important;grid-template-columns:minmax(150px,205px) minmax(0,1fr)!important;
+  column-gap:18px!important;row-gap:7px!important;align-items:center!important;
+  max-width:100%!important;width:100%!important
+}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>.workspace-step-heading{
+  grid-column:1/-1!important;margin:10px 0 5px!important
+}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>label{
+  grid-column:1!important;align-self:center!important;margin:5px 0!important
+}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>input,
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>select,
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>textarea{
+  grid-column:2!important;margin:0 0 5px!important
+}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>div:not(.workspace-step-heading){
+  grid-column:1/-1!important;min-width:0
+}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>p,
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>button,
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>[type=submit]{
+  grid-column:1/-1!important
+}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>button[type=submit]{
+  justify-self:end!important;width:min(100%,330px)!important;margin-top:12px!important
+}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>div:has(>label){
+  display:grid;grid-template-columns:minmax(150px,205px) minmax(0,1fr);gap:8px 18px;align-items:center
+}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>div:has(>label)>label{
+  grid-column:1;margin:4px 0!important
+}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>div:has(>label)>input,
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>div:has(>label)>select,
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>div:has(>label)>textarea{
+  grid-column:2;margin:0 0 5px!important
+}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>div:has(>label)>p,
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>div:has(>label)>small{
+  grid-column:1/-1
+}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"] .workspace-step-heading+label{margin-top:6px!important}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"] input,
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"] select{max-width:100%}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"] .workspace-step-heading{
+  border-color:#e8e1f6!important;background:linear-gradient(105deg,#f4efff,#fbfaff)!important
+}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"] .workspace-step-heading>span{
+  width:34px!important;height:34px!important;border-radius:10px!important;background:linear-gradient(145deg,#8056d6,#5731a7)!important
+}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"] button[type=submit]{
+  min-height:45px!important;border-radius:10px!important
+}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>h3{
+  padding-bottom:10px;border-bottom:1px solid #eff0f5
+}
+body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>p.muted{
+  max-width:900px!important
+}
+body.ss-desktop-mode #reports .panel .cards>.card,
+body.ss-desktop-mode #suppliers .panel .cards>.card{
+  min-height:92px;padding:16px!important
+}
+body.ss-desktop-mode #reports .panel .cards>.card small,
+body.ss-desktop-mode #suppliers .panel .cards>.card small{
+  color:#7b8496;font-size:10px;font-weight:750
+}
+body.ss-desktop-mode #reports .panel .cards>.card .num,
+body.ss-desktop-mode #suppliers .panel .cards>.card .num{
+  margin-top:8px;color:#252f45;font-size:23px;font-weight:850;letter-spacing:-.5px
+}
+body.ss-desktop-mode #salesHistory .panel>input,
+body.ss-desktop-mode #history .panel>input,
+body.ss-desktop-mode #outHistory .panel>input{
+  max-width:420px!important;min-height:42px!important;margin:0 0 14px!important;padding-left:38px!important;
+  border:1px solid #e3e6ef!important;border-radius:10px!important;background-color:#fafaff!important
+}
+@media(max-width:760px){
+ body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]{
+  grid-template-columns:minmax(0,1fr)!important;row-gap:5px!important
+ }
+ body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>label,
+ body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>input,
+ body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>select,
+ body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>textarea{
+  grid-column:1!important
+ }
+ body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>div:has(>label){
+  grid-template-columns:1fr!important
+ }
+ body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>div:has(>label)>label,
+ body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>div:has(>label)>input,
+ body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>div:has(>label)>select,
+ body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>div:has(>label)>textarea{grid-column:1!important}
+ body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(>form[id^="sqlite"])>form[id^="sqlite"]>button[type=submit]{justify-self:stretch!important;width:100%!important}
+}
+
 </style>
 </head>
 <body>
