@@ -1041,6 +1041,9 @@ function renderSqliteSaleCart(){
  const body=$("sqliteSaleCartRows");if(!body)return;
  body.innerHTML=sqliteSaleCart.map((item,index)=>'<tr><td>'+esc(item.productName)+'</td><td>'+esc(item.imei||String(item.quantity)+" units")+'</td><td>'+formatMoney(item.unitPriceMinor/100)+'</td><td>'+Number(item.gstPercent)+'% '+(item.priceIncludesGst?'Inclusive':'Exclusive')+'</td><td>'+formatMoney(item.quantity*item.unitPriceMinor/100)+'</td><td><button type="button" class="secondary" data-sqlite-sale-remove="'+index+'">Remove</button></td></tr>').join("")||'<tr><td colspan="6">No items added yet.</td></tr>';
  body.querySelectorAll("[data-sqlite-sale-remove]").forEach(button=>button.addEventListener("click",()=>{sqliteSaleCart.splice(Number(button.dataset.sqliteSaleRemove),1);delete $("sqliteSaleEntryForm").dataset.requestKey;renderSqliteSaleCart();}));
+ const count=sqliteSaleCart.reduce((sum,item)=>sum+Number(item.quantity||1),0),countNode=$("sqliteSaleItemCount"),hint=$("sqliteSaleSummaryHint");
+ if(countNode)countNode.textContent=String(count);
+ if(hint)hint.textContent=sqliteSaleCart.length?sqliteSaleCart.length+" product line"+(sqliteSaleCart.length===1?"":"s")+" added. Review the bill items, apply any permitted discount and choose payment.":"Scan a barcode or add a product to begin.";
 }
 function syncSqliteSaleDevicePrice(){const device=sqliteSaleDevices.find(x=>x.id===$("sqliteSaleImei").value);if(device&&Number.isSafeInteger(Number(device.selling_price_minor))&&Number(device.selling_price_minor)>=0)$("sqliteSalePrice").value=(Number(device.selling_price_minor)/100).toFixed(2);}
 async function syncSqliteSaleProduct(){
