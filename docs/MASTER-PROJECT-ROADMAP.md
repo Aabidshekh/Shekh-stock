@@ -866,3 +866,12 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Core stock-management product is the current priority. Do not implement online licence authentication, Control Panel or production enforcement until the current Windows product is complete and tested; retain approved policy/design only. Commercial selling follows core completion, physical acceptance and release preparation.
 - No unaddressed release-critical software-code defect identified by the current audit. Do not invent code changes. Next work is limited to newly reproducible defects, required documentation reconciliation, and release preparation that does not require Owner credentials/hardware.
 - Owner-deferred W01–W12 physical acceptance remains pending. Unsigned installer requires a trusted Authenticode certificate and protected CI secrets. Repo remains Public during testing and should become Private at commercial release. `main` remains unchanged at `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
+
+
+### Sale workspace design restoration — 2026-12-22
+- Owner reported that the Windows/SQLite Sale page had regressed into a plain single-column form and asked to restore the modern, easy-to-understand layout from main as the visual reference.
+- Compared main's approved guided Sale workspace (numbered steps, structured bill details, scan-first product entry, cart review and distinct checkout summary) with the normalized SQLite Sale workflow on desktop-foundation.
+- Restored that guided two-column layout around the existing normalized SQLite form. Existing SQLite field IDs, barcode/IMEI handling, FIFO/batch selection, owner-only price/GST/discount restrictions, idempotency and createSale submission remain wired to the current backend; no legacy sale-write path was substituted.
+- Added a live cart item count and contextual summary hint. Responsive layout moves the summary above the form on narrow screens.
+- Commits: f55788e72c374273358f90ac5556620ba8c0682b (index/UI) and 8bddff97617f77e08edb047d598cb68a7cfa43b1 (cart summary sync).
+- Validation pending: Windows CI #1796 / run 51126913767 and browser UI smoke #410 / run 51126913800. Do not issue a replacement installer until Windows CI is green. Physical PC acceptance remains Owner-pending.
