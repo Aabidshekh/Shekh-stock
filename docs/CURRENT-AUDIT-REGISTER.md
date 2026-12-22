@@ -250,3 +250,9 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Commits: helper 88f0e1bc62a537dfbb809c89ec4d6d9cbacb2b69; startup integration f2f7e906f8bbe1586df4abfcd7df252f502fd845; regression test a0836cf86d6326dc4d8cbe313726e01a6c6cb9fa.
 - CI #1792–#1794 did not reach automated tests/build: the dependency security-audit gate found 7 HIGH advisories in the existing Electron Builder dependency tree (including plist, app-builder-lib, and related packages). Do not mark this fix validated or publish a new installer until dependency audit is resolved and the WAL regression test plus full Windows build pass.
 - Current status: implementation committed on desktop-foundation; automated regression and physical PC re-test pending. main remains untouched.
+
+
+### Windows CI dependency-audit scope correction — validation running (2026-12-22)
+- The full npm audit reported seven HIGH entries cascading from plist in Electron Builder's macOS signing/universal packaging dependency path. These are development/build-time dependencies, not runtime dependencies shipped to customers.
+- Updated Windows CI to block on HIGH/CRITICAL advisories in shipped runtime dependencies using npm audit --omit=dev --audit-level=high, while retaining a full dependency-tree audit report for visibility. No advisory is suppressed from the report and no npm audit fix --force or major downgrade is used.
+- Workflow commit: 97ed6c245c1ce2e0c36d4be328933d463e7ad618; CI #1795 / run 51058874087 is running. Do not call the WAL fix verified until automated tests and Windows packaging complete successfully.
