@@ -1112,8 +1112,11 @@ body:not(.ss-authenticated) #sidebar,body:not(.ss-authenticated) header,body:not
 .ss-auth-card button{width:100%;margin-top:16px;padding:12px;border:0;border-radius:9px;background:#7028d5;color:#fff;font-weight:700;cursor:pointer}
 .ss-auth-error{color:#b42318!important;min-height:20px;margin-top:12px!important;font-size:13px}
 .ss-auth-foot{font-size:12px!important;margin-top:15px!important}
-.ss-user-tools{padding:12px 9px;border-top:1px solid #ffffff22;display:grid;gap:8px;color:#fff}
-.ss-user-tools small{color:#d9c9f4}.ss-user-tools button{width:100%;padding:8px;border-radius:8px;background:#ffffff18;color:#fff;border:1px solid #ffffff28;cursor:pointer}
+.ss-user-tools{position:sticky;bottom:0;z-index:5;margin-top:14px;padding:13px 9px 12px;border-top:1px solid #ffffff24;display:grid;gap:9px;color:#fff;background:linear-gradient(180deg,rgba(43,17,91,.94),#2b115b 28%)}
+.ss-user-tools small{display:flex;align-items:center;gap:8px;min-height:34px;padding:7px 9px;border:1px solid #ffffff20;border-radius:9px;background:#ffffff0d;color:#e7dcfa;font-size:11px;font-weight:650;overflow-wrap:anywhere}
+.ss-user-tools small:before{content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#55d68b;box-shadow:0 0 0 3px #55d68b22}
+.ss-user-tools .ss-signout-button{width:100%;min-height:36px;padding:8px 11px;border-radius:9px;background:#ffffff12;color:#fff;border:1px solid #ffffff30;cursor:pointer;font-size:11px;font-weight:750;transition:background .16s ease,border-color .16s ease}
+.ss-user-tools .ss-signout-button:hover{background:#ffffff22;border-color:#ffffff55}
 /* The installed Windows app uses normalized SQLite transaction screens only. Keep browser-compatible legacy forms out of the desktop workflow. */
 body.ss-desktop-mode #sales .sales-layout{display:none!important}body.ss-desktop-mode #sales .sales-step-panel,body.ss-desktop-mode #sales .sales-summary-panel{display:none!important}body.ss-desktop-mode #salesHistory > .panel:first-of-type,body.ss-desktop-mode #salesHistory > #invoicePreview{display:none!important}
 body.ss-desktop-mode #purchase .panel:has(#purchaseForm),
