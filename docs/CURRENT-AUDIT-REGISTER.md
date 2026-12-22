@@ -289,3 +289,9 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Reviewed actual Playwright screenshots from batch redesign v2. Identified and replaced visible database implementation wording with customer-facing labels across all key operational modules.
 - Commit `9187ff8cdce5e0131b45b4121f2c5193441a70ed`; no business logic, form IDs, schema, or permission changes.
 - Browser #415 passed for preceding layout commit; Windows build #1801 was still running at last check. Latest commit requires new browser/Windows validation. UI is improved but not final; more page-specific design review remains.
+
+
+### UI refinement v3 audit — 2026-12-23
+- Latest screenshot review showed operational forms still felt too plain. Applied further consolidated form layout refinement across normalized operational workspaces: aligned columns, conditional group layout, panel hierarchy, step sections, responsive fallback.
+- Commit `9a44128ec48d063ac5524f12d235dee29d0e7b3c`. No business logic or DB changes; Dashboard/Sale excluded.
+- Awaiting CI and screenshot verification for this commit. UI is not yet accepted as final.
