@@ -198,3 +198,10 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - User approved the multi-page visual proposal. Implemented a shared premium purple/white design system across operational pages in `index.html`, commit `9ef4a9b581dcbef14d9ed2e9895f552669bcb949`.
 - Scope: sidebar, page hierarchy, forms, buttons, tables, KPI cards, contextual workflow guide rails for core stock operations, responsive behavior, plus styling for product/category/add-product pages. Dashboard and approved Sale are excluded and unchanged.
 - No backend, DB schema, business actions, permissions or form IDs changed. Check CI for this exact commit and inspect screenshots across all pages before acceptance. No installer until user asks or major milestone.
+
+
+### Handoff — consolidated UI screenshot audit and polish — 2026-12-23
+- Browser #424 passed on `1cd2473`; downloaded artifact and inspected all 21 page screenshots. Full-size Purchase, Product List, Categories and Reports reviewed.
+- Removed old decorative sidebar glow and cleaned user-visible DB jargon in operational status strings. Commits `6061fb5`, `ae770ca`.
+- Browser #427 and Windows #1813 currently in progress for sidebar cleanup; latest copy commit needs CI. Windows #1808 failed because a test asserted previous purchase checklist wording; compatibility declaration added in `45e6f6d`, browser #425 passed. Need final Windows pass and inspect newest screenshots before accepting.
+- Dashboard/Sale untouched; no DB/business logic/permission/form IDs changed.
