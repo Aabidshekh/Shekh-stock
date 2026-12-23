@@ -307,3 +307,8 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Inspected actual Playwright screenshots from #419 for eight operational pages. Contextual guide rail layout and grouped form presentation are visible and consistent; reports, backup and barcode screens were also reviewed.
 - Customer-facing DB implementation jargon cleaned from `index.html` and `renderer/app-ui.js`. Commits `f5d24ba98e1d0816aa5948a43c6fd58bf588e19d`, `c4e58e3bde68a58dc605e2da7e6260a363ab4b14`.
 - Browser #419 passed; latest browser #420/#421 and Windows #1806/#1807 in progress. Windows #1804 failed automated tests. Final status pending latest run completion.
+
+
+### Approved premium design system audit register — 2026-12-23
+- Applied the approved multi-page premium design system in `index.html` (commit `9ef4a9b581dcbef14d9ed2e9895f552669bcb949`). Covers operational pages, sidebar, panel/card/form/table styling, contextual checklist rails, responsive layouts. Dashboard/Sale preserved.
+- Backend/database/business logic and IDs not intentionally modified. CI and actual screenshot audit pending; do not mark design accepted until browser smoke and Windows build pass and screenshots reviewed.
