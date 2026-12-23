@@ -312,3 +312,9 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 ### Approved premium design system audit register — 2026-12-23
 - Applied the approved multi-page premium design system in `index.html` (commit `9ef4a9b581dcbef14d9ed2e9895f552669bcb949`). Covers operational pages, sidebar, panel/card/form/table styling, contextual checklist rails, responsive layouts. Dashboard/Sale preserved.
 - Backend/database/business logic and IDs not intentionally modified. CI and actual screenshot audit pending; do not mark design accepted until browser smoke and Windows build pass and screenshots reviewed.
+
+
+### Screenshot audit and latest design polish — 2026-12-23
+- Reviewed actual browser smoke #424 artifact with 21 screenshots; full-size Purchase, Product List, Categories and Reports inspected. Design system is visible across the app and pages have improved hierarchy, but no final acceptance until latest test and screenshot verification.
+- Sidebar decorative wave removed; operational status copy cleaned of internal SQLite/normalized terms. Commits `6061fb5`, `ae770ca`.
+- Browser #427 and Windows #1813 running on sidebar commit. Latest renderer wording commit requires fresh CI. Windows #1808 failed only on purchase checklist copy compatibility assertion; corrected in `45e6f6d` and browser #425 passed. Latest Windows result still pending.
