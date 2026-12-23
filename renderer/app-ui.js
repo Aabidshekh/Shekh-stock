@@ -322,7 +322,7 @@ function clearSalesDateFilter(){salesHistoryDateFilter="";if($("dashboardDateLoo
 function renderDashboardSummary(){
  if(document.body.classList.contains("ss-desktop-mode")&&window.shekhDesktopSession?.token){
   for(const id of ["dashTodaySales","dashTotalStock","dashStockValue","dashTodayProfit","analyticsPurchaseValue","analyticsSellingValue","analyticsPotentialProfit","donutTotal"]){if($(id))$(id).textContent="—";}
-  if($("dashboardSubline"))$("dashboardSubline").textContent="Loading local SQLite dashboard…";
+  if($("dashboardSubline"))$("dashboardSubline").textContent="Loading business summary…";
   if($("dashboardDate"))$("dashboardDate").textContent="";
   if($("stockLocationLegend"))$("stockLocationLegend").innerHTML="";
   if($("dashboardStockHead"))$("dashboardStockHead").innerHTML="";
@@ -410,18 +410,18 @@ async function refreshNormalizedDashboardSummary(){
    const salesLabel=document.querySelector(".kpi-sales small"),profitLabel=document.querySelector(".kpi-profit small"),profitNote=document.querySelector(".kpi-profit em");
    if(salesLabel)salesLabel.textContent=rangeTitle+" Sales";
    if(profitLabel)profitLabel.textContent=rangeTitle+" Profit";
-   if(profitNote)profitNote.textContent="No normalized sales recorded · Damage loss (separate): "+formatMoney(0);
+   if(profitNote)profitNote.textContent="No sales recorded · Damage loss (separate): "+formatMoney(0);
    $("dashTodaySales").textContent=formatMoney(0);$("dashTotalStock").textContent="0";$("dashStockValue").textContent=formatMoney(0);$("dashTodayProfit").textContent=formatMoney(0);
    $("dashboardSubline").textContent=activeLocation+" • "+today.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short",year:"numeric"});
    $("dashboardDate").textContent=today.toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
    for(const id of ["analyticsPurchaseValue","analyticsSellingValue","analyticsPotentialProfit"])if($(id))$(id).textContent=formatMoney(0);
    if($("donutTotal"))$("donutTotal").textContent="0";
    if($("stockLocationDonut")){$("stockLocationDonut").style.background="conic-gradient(#e9e1f4 0deg 360deg)";$("stockLocationDonut").style.border="1px solid #e4d9f4";}
-   if($("stockLocationLegend"))$("stockLocationLegend").innerHTML='<p class="muted">No normalized stock locations yet.</p>';
+   if($("stockLocationLegend"))$("stockLocationLegend").innerHTML='<p class="muted">No stock locations yet.</p>';
    if($("dashboardStockHead"))$("dashboardStockHead").innerHTML="<tr><th>Product</th><th>Category</th><th>Type</th><th>Total</th></tr>";
-   if($("dashboardStockRows"))$("dashboardStockRows").innerHTML='<tr><td colspan="4">No normalized products with stock yet</td></tr>';
-   if($("dashboardStockHint"))$("dashboardStockHint").textContent="Stock shown here is read directly from the local SQLite database.";
-   if($("lowStockRows"))$("lowStockRows").innerHTML='<p class="muted">No normalized stock records yet.</p>';
+   if($("dashboardStockRows"))$("dashboardStockRows").innerHTML='<tr><td colspan="4">No products with available stock yet</td></tr>';
+   if($("dashboardStockHint"))$("dashboardStockHint").textContent="Stock shown here is read from the local inventory database.";
+   if($("lowStockRows"))$("lowStockRows").innerHTML='<p class="muted">No stock records yet.</p>';
    if($("dashboardTopProducts"))$("dashboardTopProducts").innerHTML='<p class="muted">No sales recorded in this period yet.</p>';
    if($("dashboardRecentTransactions"))$("dashboardRecentTransactions").innerHTML='<p class="muted">No recent sales yet.</p>';
    if($("salesProfitChart"))$("salesProfitChart").innerHTML='<div class="dashboard-empty-state">Sales and profit trend will appear here after transactions are recorded.</div>';
@@ -534,7 +534,7 @@ async function refreshNormalizedDashboardSummary(){
   if(pv.some(value=>value===null)&&$("salesProfitChart"))$("salesProfitChart").insertAdjacentHTML("beforeend",'<p class="muted">Profit line has gaps where purchase cost is unverified.</p>');
   if(!sv.some(value=>value>0)&&$("salesProfitChart"))$("salesProfitChart").insertAdjacentHTML("beforeend",'<div class="dashboard-empty-state">Sales and profit trend will appear here after transactions are recorded.</div>');
  }catch(error){
-  if(requestId===normalizedDashboardRequestId)console.warn("Normalized SQLite dashboard refresh failed:",error);
+  if(requestId===normalizedDashboardRequestId)console.warn("Business summary refresh failed:",error);
  }
 }
 
@@ -772,7 +772,7 @@ function show(id){
  // Start every workspace at its heading instead of preserving the previous page scroll.
  window.scrollTo(0,0);
  render();
- if(id==="productList"||id==="barcodes")void refreshSqliteCatalogCache().then(()=>render()).catch(error=>console.warn("SQLite catalog refresh failed:",error));
+ if(id==="productList"||id==="barcodes")void refreshSqliteCatalogCache().then(()=>render()).catch(error=>console.warn("Product catalogue refresh failed:",error));
 }
 function setActiveLocation(location){if(!locations.includes(location))return;activeLocation=location;localStorage.setItem(ACTIVE_LOCATION_KEY,location);render()}
 
@@ -874,7 +874,7 @@ function renderSupplierAccounts(){
 function renderSuppliers(){
  if(document.body.classList.contains("ss-desktop-mode")&&window.shekhDesktopSession?.role==="owner"&&!sqliteSuppliersLoaded){
   sqliteSuppliersLoaded=true;
-  void refreshSqliteSuppliers().then(()=>renderSuppliers()).catch(error=>{sqliteSuppliersLoaded=false;appNotify(error.message||"SQLite supplier list could not be loaded.");});
+  void refreshSqliteSuppliers().then(()=>renderSuppliers()).catch(error=>{sqliteSuppliersLoaded=false;appNotify(error.message||"Supplier list could not be loaded.");});
   return;
  }
  const q=($("supplierSearch")?.value||"").toLowerCase(),rows=db.suppliers.filter(s=>(s.name+" "+(s.phone||"")+" "+(s.gstin||"")+" "+(s.address||"")).toLowerCase().includes(q));
@@ -893,7 +893,7 @@ async function editSupplier(id){
  if(gstin.trim()&&!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/i.test(gstin.trim()))return appNotify("Enter a valid 15-character GSTIN");
  const address=prompt("Address:",s.address||"");if(address===null)return;
  if(document.body.classList.contains("ss-desktop-mode")&&window.shekhDesktopSession?.role==="owner"){
-  try{await window.shekhDesktop.updateSupplier({token:window.shekhDesktopSession.token,supplier:{supplierId:id,name:name.trim(),phone:phone.trim(),gstin:gstin.trim().toUpperCase(),address:address.trim(),note:s.note||""}});sqliteSuppliersLoaded=false;await refreshSqliteSuppliers();renderSuppliers();appNotify("Supplier details updated in SQLite.");}
+  try{await window.shekhDesktop.updateSupplier({token:window.shekhDesktopSession.token,supplier:{supplierId:id,name:name.trim(),phone:phone.trim(),gstin:gstin.trim().toUpperCase(),address:address.trim(),note:s.note||""}});sqliteSuppliersLoaded=false;await refreshSqliteSuppliers();renderSuppliers();appNotify("Supplier details updated.");}
   catch(error){appNotify(error.message||"Supplier could not be updated.");}
   return;
  }
@@ -919,13 +919,13 @@ $("purchaseReturnRows").innerHTML=db.purchaseReturns.slice().reverse().filter(x=
 async function renderSqlitePurchaseHistory(){
  const body=$("sqlitePurchaseRows"),status=$("sqlitePurchaseHistoryStatus");
  if(!body||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
- body.innerHTML="<tr><td colspan='10'>Loading SQLite purchases…</td></tr>";
+ body.innerHTML="<tr><td colspan='10'>Loading purchase records…</td></tr>";
  try{
   const rows=await window.shekhDesktop.getPurchaseHistory({token:window.shekhDesktopSession.token});
   const q=String($("purchaseSearch")?.value||"").trim().toLowerCase();
   const filtered=rows.filter(p=>(String(p.purchase_number||"")+" "+String(p.supplier_name||"")+" "+String(p.location_name||"")).toLowerCase().includes(q));
-  body.innerHTML=filtered.map(p=>"<tr><td>"+esc(p.purchase_number)+"</td><td>"+date(p.created_at)+"</td><td>"+esc(p.supplier_name||"—")+"</td><td>"+esc(p.location_name)+"</td><td>"+Number(p.item_count||0)+"</td><td>"+Number(p.total_units||0)+"</td><td>"+formatMoney(p.subtotal_minor/100)+"</td><td>"+formatMoney(p.tax_minor/100)+"</td><td><strong>"+formatMoney(p.total_minor/100)+"</strong></td><td><button type='button' class='secondary' data-sqlite-purchase-id='"+esc(p.id)+"'>View</button></td></tr>").join("")||"<tr><td colspan='10'>No normalized SQLite purchases found.</td></tr>";
-  status.textContent=filtered.length+" normalized SQLite purchase(s). Owner-only read-only view; legacy records are unchanged.";
+  body.innerHTML=filtered.map(p=>"<tr><td>"+esc(p.purchase_number)+"</td><td>"+date(p.created_at)+"</td><td>"+esc(p.supplier_name||"—")+"</td><td>"+esc(p.location_name)+"</td><td>"+Number(p.item_count||0)+"</td><td>"+Number(p.total_units||0)+"</td><td>"+formatMoney(p.subtotal_minor/100)+"</td><td>"+formatMoney(p.tax_minor/100)+"</td><td><strong>"+formatMoney(p.total_minor/100)+"</strong></td><td><button type='button' class='secondary' data-sqlite-purchase-id='"+esc(p.id)+"'>View</button></td></tr>").join("")||"<tr><td colspan='10'>No purchase records found.</td></tr>";
+  status.textContent=filtered.length+" purchase record(s). Owner-only read-only view.";
   body.querySelectorAll("button[data-sqlite-purchase-id]").forEach(button=>button.addEventListener("click",()=>showSqlitePurchaseDetails(button.dataset.sqlitePurchaseId)));
  }catch(error){body.innerHTML="<tr><td colspan='10'>Could not load SQLite purchases.</td></tr>";status.textContent=error.message||"SQLite purchase history could not be loaded.";}
 }
@@ -946,7 +946,7 @@ function bindSqlitePurchaseHistory(){
 async function renderSqliteSupplierSummary(){
  const body=$("sqliteSupplierSummaryRows"),status=$("sqliteSupplierSummaryStatus");
  if(!body||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
- body.innerHTML="<tr><td colspan='5'>Loading normalized supplier accounts…</td></tr>";
+ body.innerHTML="<tr><td colspan='5'>Loading supplier accounts…</td></tr>";
  try{
   const rows=await window.shekhDesktop.getSupplierAccountSummary({token:window.shekhDesktopSession.token});
   body.innerHTML=rows.map(s=>{
@@ -1176,7 +1176,7 @@ async function renderSqliteOperationalHistory(){
  const filters={from:$("reportFrom")?.value||null,to:$("reportTo")?.value||null};
  try{
   const data=await window.shekhDesktop.getOperationalHistory({token:window.shekhDesktopSession.token,filters});
-  const rows=(id,items,columns,empty)=>{const el=$(id);if(!el)return;el.innerHTML=items.map(item=>"<tr>"+columns(item)+"</tr>").join("")||"<tr><td colspan='"+empty+"'>No normalized records found.</td></tr>";};
+  const rows=(id,items,columns,empty)=>{const el=$(id);if(!el)return;el.innerHTML=items.map(item=>"<tr>"+columns(item)+"</tr>").join("")||"<tr><td colspan='"+empty+"'>No records found.</td></tr>";};
   rows("sqliteCustomerReturnRows",data.customerReturns||[],r=>"<td>"+esc(r.return_number)+"</td><td>"+date(r.created_at)+"</td><td>"+esc(r.invoice_number)+"</td><td>"+esc(r.location_name)+"</td><td>"+Number(r.item_count)+"</td><td>"+Number(r.total_units)+"</td><td>"+formatMoney(r.cost_credit_minor/100)+"</td><td>"+esc(r.reason||"—")+"</td>",8);
   rows("sqlitePurchaseReturnRows",data.purchaseReturns||[],r=>"<td>"+esc(r.return_number)+"</td><td>"+date(r.created_at)+"</td><td>"+esc(r.supplier_name_snapshot||"—")+"</td><td>"+esc(r.location_name)+"</td><td>"+Number(r.item_count)+"</td><td>"+Number(r.total_units)+"</td><td>"+formatMoney(r.credit_minor/100)+"</td><td>"+esc(r.reference||"—")+"</td>",8);
   rows("sqliteDamageRows",data.damages||[],r=>"<td>"+esc(r.damage_number)+"</td><td>"+date(r.created_at)+"</td><td>"+esc(r.product_name)+"</td><td>"+esc(r.imei||"—")+"</td><td>"+esc(r.location_name)+"</td><td>"+Number(r.quantity)+"</td><td>"+formatMoney(r.loss_minor/100)+"</td><td>"+esc(r.reason||"—")+"</td>",8);
