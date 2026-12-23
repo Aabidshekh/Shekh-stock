@@ -301,3 +301,9 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Full screenshot contact sheet reviewed for 19 pages. Previous browser smoke #417 and Windows build #1803 succeeded.
 - Added page-specific helper/quick-guide panels to core stock operations and returns workflows; verified transfer panel ID against actual markup and corrected selector.
 - Commits `be79421aaf9244cb4723d4216fcaf9bfd9c30a3d`, `5664e63aebfa955fb460e263540385c6d266b99e`. Latest CI/screenshot review pending.
+
+
+### Consolidated visual audit / copy cleanup — 2026-12-23
+- Inspected actual Playwright screenshots from #419 for eight operational pages. Contextual guide rail layout and grouped form presentation are visible and consistent; reports, backup and barcode screens were also reviewed.
+- Customer-facing DB implementation jargon cleaned from `index.html` and `renderer/app-ui.js`. Commits `f5d24ba98e1d0816aa5948a43c6fd58bf588e19d`, `c4e58e3bde68a58dc605e2da7e6260a363ab4b14`.
+- Browser #419 passed; latest browser #420/#421 and Windows #1806/#1807 in progress. Windows #1804 failed automated tests. Final status pending latest run completion.
