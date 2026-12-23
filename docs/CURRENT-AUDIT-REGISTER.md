@@ -295,3 +295,9 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Latest screenshot review showed operational forms still felt too plain. Applied further consolidated form layout refinement across normalized operational workspaces: aligned columns, conditional group layout, panel hierarchy, step sections, responsive fallback.
 - Commit `9a44128ec48d063ac5524f12d235dee29d0e7b3c`. No business logic or DB changes; Dashboard/Sale excluded.
 - Awaiting CI and screenshot verification for this commit. UI is not yet accepted as final.
+
+
+### UI screenshot audit and workflow guide checkpoint — 2026-12-23
+- Full screenshot contact sheet reviewed for 19 pages. Previous browser smoke #417 and Windows build #1803 succeeded.
+- Added page-specific helper/quick-guide panels to core stock operations and returns workflows; verified transfer panel ID against actual markup and corrected selector.
+- Commits `be79421aaf9244cb4723d4216fcaf9bfd9c30a3d`, `5664e63aebfa955fb460e263540385c6d266b99e`. Latest CI/screenshot review pending.
