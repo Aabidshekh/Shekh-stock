@@ -179,3 +179,9 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Reviewed real screenshot artifact from browser smoke #416; batch page hierarchy exists but still needs better form grouping. Added another consolidated UI pass in `index.html`: consistent two-column labels/controls, grouped conditional fields, stronger panel hierarchy, step sections, responsive mobile fallback.
 - Commit: `9a44128ec48d063ac5524f12d235dee29d0e7b3c`. No backend/schema/permission changes. Dashboard/Sale excluded.
 - Next: check latest browser and Windows workflows for this exact commit; inspect screenshots. Continue only with targeted improvements revealed by screenshot audit, not broad unverified claims.
+
+
+### Handoff — contextual workflow guides — 2026-12-23
+- Completed screenshot review of the prior full page artifact (19 page screenshots). Browser #417 and Windows #1803 both passed for `9a44128`.
+- Added contextual guide rails for Purchase, Purchase Return, Stock Adjustment, Stock Out, Transfer, Customer Return and Damage. Corrected transfer panel ID selector after verifying source markup. Commits `be79421` and `5664e63`.
+- No backend/database/business logic changes. Await latest CI for the two commits and inspect screenshots. Continue batch improvements across remaining screens; Dashboard and Sale stay unchanged.
