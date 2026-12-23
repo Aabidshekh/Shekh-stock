@@ -912,3 +912,11 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Customer-facing labels were already cleaned in the preceding commit. Dashboard and Sale remain excluded; no backend IDs, handlers, database schema, or permission rules changed.
 - Commit: `9a44128ec48d063ac5524f12d235dee29d0e7b3c`.
 - Browser smoke and Windows build for this commit must pass and screenshots must be inspected before visual acceptance.
+
+
+### Contextual workflow guidance and screenshot audit — 2026-12-23
+- Browser smoke #417 and Windows build #1803 passed for `9a44128ec48d063ac5524f12d235dee29d0e7b3c`.
+- Reviewed the full 19-page screenshot contact sheet plus full-resolution Stock Adjustment screenshot. Existing form alignment/step bands are materially clearer, but the screens still need stronger task guidance and page-specific layout hierarchy.
+- Added page-specific contextual workflow guide panels to Purchase, Purchase Return, Stock Adjustment, Stock Out, Transfer, Customer Return and Damage/Replacement. Corrected Transfer panel selectors against actual markup after checking exact IDs. These are informational UI additions only; no business data or action handlers changed.
+- Commits: `be79421aaf9244cb4723d4216fcaf9bfd9c30a3d` (guides), `5664e63aebfa955fb460e263540385c6d266b99e` (transfer selector correction).
+- Latest commits require browser/Windows CI and screenshot review. Do not claim final UI acceptance until the actual new screenshots are reviewed.
