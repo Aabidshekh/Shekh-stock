@@ -920,3 +920,11 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Added page-specific contextual workflow guide panels to Purchase, Purchase Return, Stock Adjustment, Stock Out, Transfer, Customer Return and Damage/Replacement. Corrected Transfer panel selectors against actual markup after checking exact IDs. These are informational UI additions only; no business data or action handlers changed.
 - Commits: `be79421aaf9244cb4723d4216fcaf9bfd9c30a3d` (guides), `5664e63aebfa955fb460e263540385c6d266b99e` (transfer selector correction).
 - Latest commits require browser/Windows CI and screenshot review. Do not claim final UI acceptance until the actual new screenshots are reviewed.
+
+
+### Consolidated UI audit and remaining terminology cleanup — 2026-12-23
+- Reviewed actual screenshots from browser smoke #419 for Adjustment, Purchase, Transfer, Damage, Reports, Backup, Barcode and Suppliers. The operational pages now have clearer hierarchy, guided form steps and contextual checklists; screenshot contact sheet generated locally for owner review.
+- Replaced remaining visible internal database wording in `index.html` and user-facing inventory/history status strings in `renderer/app-ui.js` with shop language. Internal implementation identifiers remain unchanged.
+- Commits: `f5d24ba98e1d0816aa5948a43c6fd58bf588e19d` (renderer copy), `c4e58e3bde68a58dc605e2da7e6260a363ab4b14` (page copy).
+- Browser #419 passed for `5664e63`; latest browser #420/#421 and Windows #1806/#1807 are in progress. Windows #1804 failed automated tests on prior guide commit; latest runs are required to determine current branch health. Do not mark release-ready until latest Windows test passes.
+- Dashboard and approved Sale design untouched. No DB schema or business operation changes in these UI/copy commits.
