@@ -952,8 +952,8 @@ async function renderSqliteSupplierSummary(){
   body.innerHTML=rows.map(s=>{
    const balance=Number(s.purchases_minor||0)-Number(s.returns_minor||0)-Number(s.payments_minor||0);
    return "<tr><td>"+esc(s.name)+"</td><td>"+formatMoney(Number(s.purchases_minor||0)/100)+"</td><td>"+formatMoney(Number(s.returns_minor||0)/100)+"</td><td>"+formatMoney(Number(s.payments_minor||0)/100)+"</td><td><strong>"+formatMoney(Math.abs(balance)/100)+(balance<0?" Advance":" Due")+"</strong></td></tr>";
-  }).join("")||"<tr><td colspan='5'>No normalized suppliers found. Stage the supplier catalog and transaction history first.</td></tr>";
-  status.textContent=rows.length+" normalized supplier account(s). Purchases − returns − payments; read-only owner view.";
+  }).join("")||"<tr><td colspan='5'>No supplier accounts found yet. Add a supplier and record a purchase to begin.</td></tr>";
+  status.textContent=rows.length+" supplier account(s). Purchases − returns − payments; owner view.";
  }catch(error){
   body.innerHTML="<tr><td colspan='5'>Could not load normalized supplier accounts.</td></tr>";
   status.textContent=error.message||"SQLite supplier accounts could not be loaded.";
@@ -1172,7 +1172,7 @@ function renderPurchases(){const body=$("purchaseRows");if(!body)return;let q=($
 async function renderSqliteOperationalHistory(){
  const status=$("sqliteOperationalHistoryStatus");
  if(!status||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
- status.textContent="Loading normalized operational records…";
+ status.textContent="Loading stock activity…";
  const filters={from:$("reportFrom")?.value||null,to:$("reportTo")?.value||null};
  try{
   const data=await window.shekhDesktop.getOperationalHistory({token:window.shekhDesktopSession.token,filters});
@@ -1689,13 +1689,13 @@ function bindSqliteSalesHistory(){
 async function renderSqliteInventoryOverview(){
  const body=$("sqliteInventoryRows"),status=$("sqliteInventoryStatus");
  if(!body||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
- body.innerHTML="<tr><td colspan='6'>Loading normalized stock…</td></tr>";
+ body.innerHTML="<tr><td colspan='6'>Loading inventory…</td></tr>";
  try{
   await refreshSqliteCatalogCache();
   const all=await window.shekhDesktop.getInventoryOverview({token:window.shekhDesktopSession.token});
   const rows=all.filter(row=>isGodownView()||row.location_name===activeLocation);
-  body.innerHTML=rows.map(row=>"<tr><td>"+esc(row.name)+"</td><td>"+esc(row.category||"Uncategorized")+"</td><td>"+esc(row.product_type)+"</td><td>"+esc(row.location_name)+"</td><td><strong>"+Number(row.quantity||0)+"</strong></td><td>"+(row.is_low_stock?"<span style='color:#b77908;font-weight:750'>Low</span>":"<span style='color:#16813a'>OK</span>")+"</td></tr>").join("")||"<tr><td colspan='6'>No normalized products or active locations found.</td></tr>";
-  status.textContent=rows.length+" product/location rows from SQLite. "+(isGodownView()?"Godown view: all active locations are shown.":"Shop view: only "+activeLocation+" is shown.")+" Legacy stock has not been merged.";
+  body.innerHTML=rows.map(row=>"<tr><td>"+esc(row.name)+"</td><td>"+esc(row.category||"Uncategorized")+"</td><td>"+esc(row.product_type)+"</td><td>"+esc(row.location_name)+"</td><td><strong>"+Number(row.quantity||0)+"</strong></td><td>"+(row.is_low_stock?"<span style='color:#b77908;font-weight:750'>Low</span>":"<span style='color:#16813a'>OK</span>")+"</td></tr>").join("")||"<tr><td colspan='6'>No products or active locations found.</td></tr>";
+  status.textContent=rows.length+" product/location rows from SQLite. "+(isGodownView()?"Godown view: all active locations are shown.":"Shop view: only "+activeLocation+" is shown.")+" Only current location stock is shown.";
  }catch(error){body.innerHTML="<tr><td colspan='6'>Could not load normalized stock.</td></tr>";status.textContent=error.message||"SQLite inventory could not be loaded.";}
 }
 function bindSqliteInventoryOverview(){
