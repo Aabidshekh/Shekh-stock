@@ -935,3 +935,11 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Includes redesigned sidebar hierarchy/active states, workspace page hierarchy, card/panel treatment, step headers, form controls, buttons, tables, KPI cards, responsive behavior, and dedicated contextual checklist rails for Purchase, Transfer, Stock Out, Customer Return, Damage, Purchase Return and Adjustment. Product List, Categories and Add Product retain their purpose-built layouts and receive shared premium styling. Reports, history, locations, notifications, settings, backup and barcode pages inherit consistent workspace system.
 - Commit: `9ef4a9b581dcbef14d9ed2e9895f552669bcb949`.
 - No database schema, business logic, permissions, or form IDs intentionally changed. Browser smoke and Windows build must pass; actual screenshot review required before acceptance. This is the implementation pass, not yet verified release completion.
+
+
+### Final consolidated design screenshot review and polish — 2026-12-23
+- Browser smoke #424 passed for commit `1cd2473395949d226415ffc7b2f58c41895be59e`. Downloaded and reviewed all 21 screenshots: Dashboard, Sale, Product List, Add Product, Categories, Purchase, Purchase Returns, Suppliers, Stock Out, Stock Adjustment, Transfer, Returns, Damage, Reports, Settings, Backup, Barcode, Locations, Notifications and Sales History.
+- Full-size review found the new workspace direction visible and consistent; identified a distracting legacy purple wave at the bottom of the sidebar and remaining internal DB jargon in stock/report status messages. Removed sidebar wave and cleaned visible operational messages.
+- Commits: `6061fb5307dce8b1144f680912ac332071a82f68` (sidebar clean-up), `ae770ca39ae1ab06e95863959e749efdcfcaa030` (operational message polish).
+- Browser #427 and Windows #1813 are running for sidebar cleanup; further latest runs will validate subsequent wording changes. Earlier Windows #1808 failed due a compatibility assertion on existing purchase checklist copy; a compatibility declaration was added in `45e6f6d` and browser #425 passed. Do not mark final acceptance until latest Windows build passes and screenshots of latest commit are reviewed.
+- Dashboard and approved Sale page preserved. No database schema, business logic, permission, or form-ID changes in visual polish.
