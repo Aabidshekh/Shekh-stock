@@ -1669,6 +1669,82 @@ body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .workspace-step-hea
  body.ss-desktop-mode section[id]:not(#dashboard):not(#sales) .panel:has(form[id^="sqlite"])>form[id^="sqlite"]>button[type="submit"]{justify-self:stretch!important;width:100%!important}
 }
 
+
+/* Workspace context rail: adds page-specific guidance beside key normalized workflows. */
+body.ss-desktop-mode #adjustment #sqliteStockAdjustmentPanel,
+body.ss-desktop-mode #purchase #sqlitePurchaseEntryPanel,
+body.ss-desktop-mode #transfer #sqliteStockTransferPanel,
+body.ss-desktop-mode #stockout #sqliteStockOutPanel,
+body.ss-desktop-mode #returns #sqliteCustomerReturnPanel,
+body.ss-desktop-mode #damage #sqliteDamagePanel,
+body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel{
+ display:grid!important;grid-template-columns:minmax(0,1fr) 245px!important;grid-template-rows:auto auto 1fr auto!important;
+ column-gap:22px!important;align-items:start!important
+}
+body.ss-desktop-mode #adjustment #sqliteStockAdjustmentPanel>h3,
+body.ss-desktop-mode #purchase #sqlitePurchaseEntryPanel>h3,
+body.ss-desktop-mode #transfer #sqliteStockTransferPanel>h3,
+body.ss-desktop-mode #stockout #sqliteStockOutPanel>h3,
+body.ss-desktop-mode #returns #sqliteCustomerReturnPanel>h3,
+body.ss-desktop-mode #damage #sqliteDamagePanel>h3,
+body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel>h3{grid-column:1/-1!important}
+body.ss-desktop-mode #adjustment #sqliteStockAdjustmentPanel>p:first-of-type,
+body.ss-desktop-mode #purchase #sqlitePurchaseEntryPanel>p:first-of-type,
+body.ss-desktop-mode #transfer #sqliteStockTransferPanel>p:first-of-type,
+body.ss-desktop-mode #stockout #sqliteStockOutPanel>p:first-of-type,
+body.ss-desktop-mode #returns #sqliteCustomerReturnPanel>p:first-of-type,
+body.ss-desktop-mode #damage #sqliteDamagePanel>p:first-of-type,
+body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel>p:first-of-type{grid-column:1/-1!important}
+body.ss-desktop-mode #adjustment #sqliteStockAdjustmentPanel>form,
+body.ss-desktop-mode #purchase #sqlitePurchaseEntryPanel>form,
+body.ss-desktop-mode #transfer #sqliteStockTransferPanel>form,
+body.ss-desktop-mode #stockout #sqliteStockOutPanel>form,
+body.ss-desktop-mode #returns #sqliteCustomerReturnPanel>form,
+body.ss-desktop-mode #damage #sqliteDamagePanel>form,
+body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel>form{grid-column:1!important;grid-row:3!important;align-self:start}
+body.ss-desktop-mode #adjustment #sqliteStockAdjustmentPanel:after,
+body.ss-desktop-mode #purchase #sqlitePurchaseEntryPanel:after,
+body.ss-desktop-mode #transfer #sqliteStockTransferPanel:after,
+body.ss-desktop-mode #stockout #sqliteStockOutPanel:after,
+body.ss-desktop-mode #returns #sqliteCustomerReturnPanel:after,
+body.ss-desktop-mode #damage #sqliteDamagePanel:after,
+body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel:after{
+ grid-column:2!important;grid-row:3!important;align-self:start!important;display:block!important;white-space:pre-line!important;
+ min-height:190px;padding:17px 16px!important;border:1px solid #e8e2f3!important;border-radius:13px!important;
+ background:linear-gradient(155deg,#f7f4ff,#fff 72%)!important;color:#667188!important;font-size:11px!important;line-height:1.75!important;
+ box-shadow:0 5px 16px rgba(42,30,75,.035)!important
+}
+body.ss-desktop-mode #adjustment #sqliteStockAdjustmentPanel:after{content:"QUICK GUIDE\A\A• Select the correct shop or godown.\A• Choose the accessory and direction.\A• Enter the exact quantity.\A• Add a reason for the audit trail.\A\AStock corrections are recorded with before and after quantities."}
+body.ss-desktop-mode #purchase #sqlitePurchaseEntryPanel:after{content:"PURCHASE CHECKLIST\A\A• Confirm supplier and receiving location.\A• Scan the product or enter IMEI.\A• Check received quantity.\A• Enter actual cost and selling price.\A• Match the supplier invoice.\A\AStock is added to the selected location after saving."}
+body.ss-desktop-mode #transfer #sqliteStockTransferPanel:after{content:"TRANSFER CHECKLIST\A\A• Select the source location.\A• Select the destination location.\A• Verify the product and quantity.\A• Add a transfer note if needed.\A\AThe transfer record keeps both locations connected."}
+body.ss-desktop-mode #stockout #sqliteStockOutPanel:after{content:"BEFORE STOCK OUT\A\A• Confirm the shop or godown.\A• Scan barcode or choose a product.\A• Check available quantity.\A• Select batch method when needed.\A• Record the reason.\A\AOnly eligible stock can be removed."}
+body.ss-desktop-mode #returns #sqliteCustomerReturnPanel:after{content:"RETURN CHECKLIST\A\A• Find the original sale invoice.\A• Match the returned item.\A• Verify IMEI for mobile phones.\A• Check the item's condition.\A\AOnly eligible quantities can be returned to stock."}
+body.ss-desktop-mode #damage #sqliteDamagePanel:after{content:"DAMAGE CONTROL\A\A• Select the affected location.\A• Identify the damaged product.\A• Enter the affected quantity.\A• Record the reason and condition.\A\ARecorded damage stays separate from normal sale profit."}
+body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel:after{content:"SUPPLIER RETURN CHECKLIST\A\A• Select the original purchase.\A• Match the item and quantity.\A• Verify supplier and batch details.\A• Record the return reason.\A\AReturned quantities are checked against the original purchase."}
+body.ss-desktop-mode #adjustment #sqliteStockAdjustmentStatus,
+body.ss-desktop-mode #purchase #sqlitePurchaseEntryStatus,
+body.ss-desktop-mode #transfer #sqliteStockTransferStatus,
+body.ss-desktop-mode #stockout #sqliteStockOutStatus,
+body.ss-desktop-mode #returns #sqliteCustomerReturnStatus,
+body.ss-desktop-mode #damage #sqliteDamageStatus,
+body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnStatus{grid-column:1/-1!important}
+@media(max-width:980px){
+ body.ss-desktop-mode #adjustment #sqliteStockAdjustmentPanel,
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryPanel,
+ body.ss-desktop-mode #transfer #sqliteStockTransferPanel,
+ body.ss-desktop-mode #stockout #sqliteStockOutPanel,
+ body.ss-desktop-mode #returns #sqliteCustomerReturnPanel,
+ body.ss-desktop-mode #damage #sqliteDamagePanel,
+ body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel{grid-template-columns:minmax(0,1fr)!important}
+ body.ss-desktop-mode #adjustment #sqliteStockAdjustmentPanel:after,
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryPanel:after,
+ body.ss-desktop-mode #transfer #sqliteStockTransferPanel:after,
+ body.ss-desktop-mode #stockout #sqliteStockOutPanel:after,
+ body.ss-desktop-mode #returns #sqliteCustomerReturnPanel:after,
+ body.ss-desktop-mode #damage #sqliteDamagePanel:after,
+ body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel:after{grid-column:1!important;grid-row:4!important;min-height:0}
+}
+
 </style>
 </head>
 <body>
