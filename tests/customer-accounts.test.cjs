@@ -81,3 +81,40 @@ test("Credit / Due sales require a named customer and valid mobile number",async
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sales").get().n,0);
   db.close();
 });
+
+test("customer returns post an idempotent invoice-value credit using cumulative paise rounding",async()=>{
+  const {db,auth,accounts}=setup(),owner=await ownerSession(auth);
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('return-credit-product','Return Credit Product','accessory',18)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[
+    {productId:"return-credit-product",quantity:3,unitCostMinor:1,unitSellingPriceMinor:1}
+  ]});
+  const sale=commerce.createSale(owner,{locationId:"shop-a",customerName:"Aamir Mobile",customerPhone:"9876543210",paymentMethod:"Credit / Due",idempotencyKey:"return-credit-sale",items:[
+    {productId:"return-credit-product",quantity:3,unitPriceMinor:1}
+  ]});
+  assert.equal(sale.totalMinor,4);
+  const saved=db.prepare("SELECT customer_id FROM sales WHERE id=?").get(sale.saleId);
+  const saleItem=db.prepare("SELECT id,line_total_minor FROM sale_items WHERE sale_id=?").get(sale.saleId);
+  assert.equal(saleItem.line_total_minor,4);
+  const credits=[];
+  for(let index=0;index<3;index++){
+    const input={saleId:sale.saleId,idempotencyKey:"return-credit-"+index,reason:"Customer return",items:[
+      {saleItemId:saleItem.id,quantity:1,condition:"good"}
+    ]};
+    const returned=commerce.createReturn(owner,input);
+    credits.push(db.prepare("SELECT amount_minor FROM customer_account_entries WHERE source_id=?").get(returned.returnId)?.amount_minor??0);
+    if(index===0){
+      const replay=commerce.createReturn(owner,input);
+      assert.equal(replay.returnId,returned.returnId);
+      assert.equal(replay.replayed,true);
+    }
+  }
+  assert.deepEqual(credits,[1,2,1]);
+  const ledger=accounts.getCustomerLedger(owner,saved.customer_id);
+  assert.equal(ledger.balanceMinor,0);
+  assert.deepEqual(ledger.entries.filter(entry=>entry.entry_type==="sale_return").map(entry=>entry.amount_minor),[1,2,1]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM customer_account_entries WHERE entry_type='sale_return' AND source_type='sale_return'").get().n,3);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='return-credit-product' AND location_id='shop-a'").get().quantity,3);
+  db.close();
+});
