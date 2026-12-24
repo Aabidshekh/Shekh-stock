@@ -943,3 +943,19 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Commits: `6061fb5307dce8b1144f680912ac332071a82f68` (sidebar clean-up), `ae770ca39ae1ab06e95863959e749efdcfcaa030` (operational message polish).
 - Browser #427 and Windows #1813 are running for sidebar cleanup; further latest runs will validate subsequent wording changes. Earlier Windows #1808 failed due a compatibility assertion on existing purchase checklist copy; a compatibility declaration was added in `45e6f6d` and browser #425 passed. Do not mark final acceptance until latest Windows build passes and screenshots of latest commit are reviewed.
 - Dashboard and approved Sale page preserved. No database schema, business logic, permission, or form-ID changes in visual polish.
+
+
+## Owner-approved design direction — 25 December 2026
+
+### Visual standard
+- Owner approved one consistent premium, clean purple/white workspace design language across ALL operational pages, using Zoho Books (visual hierarchy/reporting), Vyapar (retail workflow), Khatabook (simple ledger entry), TallyPrime/Marg ERP (ledger accuracy/outstanding reporting), and myBillBook (easy billing) as references.
+- Dashboard and Sale layouts are already approved and MUST remain unchanged. Other pages should share consistent typography, spacing, navigation, KPI cards, form grouping, buttons, tables, empty/loading/error states and responsive behavior. Preserve each page's purpose-specific workflow; do not flatten every page into identical layouts.
+- Earlier consolidated workspace styling is implemented in the renderer; latest Windows/browser verification and screenshot review remain required after the latest copy/polish changes. Do not claim a new redesign is complete without fresh evidence.
+
+### Customer Accounts — approved scope, implementation NOT YET VERIFIED
+- Keep Customer Accounts fully separate from Supplier Accounts; separate navigation, ledgers, totals, transactions and reports. Never net customer receivables against supplier payables.
+- Customer ledger sources: (1) sale-linked outstanding automatically created from partial/unpaid sales; (2) direct/manual udhaar entry without creating a sale or changing stock; (3) independent payment receipt without creating a sale; (4) opening balance and controlled adjustment with audit trail; (5) advance received and later allocation.
+- Support partial receipts, due dates, payment mode/reference, notes, customer statement/print, outstanding/overdue reports, search/filter and shop-wise scope. Each ledger row must show source and reference; sale-linked dues retain original invoice link.
+- Direct udhaar/payment must NOT create an invoice, alter stock, or mutate sales totals. Sale payment and ledger updates must be atomic/idempotent to prevent duplicate balances. Define refund/return/credit-note effects before implementation.
+- Customer and Supplier ledgers remain isolated in data model and UI. Customer receivable = opening balance + direct credit + sale balances - receipts - credits/returns/adjustments; validate exact accounting treatment against existing sale/payment model before coding.
+- Proposed UI: customer summary cards, searchable customer list, customer detail ledger, separate Add Udhaar and Receive Payment actions, transaction source labels, due/overdue filters, statement export/print. This is a design/requirements checkpoint, not a claim that the module has been implemented.
