@@ -9,7 +9,7 @@ const ui=fs.readFileSync(path.join(root,"renderer","customer-accounts-ui.js"),"u
 const preload=fs.readFileSync(path.join(root,"electron","preload.cjs"),"utf8");
 const main=fs.readFileSync(path.join(root,"electron","main.cjs"),"utf8");
 test("Customer Accounts page provides separate customer directory, udhaar, receipt, opening balance and statement workspaces",()=>{
- for(const id of ["customerAccounts","customerAccountRows","customerCreateForm","customerUdhaarForm","customerPaymentForm","customerOpeningForm","customerLedgerRows","customerTotalReceivable","customerTotalAdvance"])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const id of ["customerAccounts","customerAccountRows","customerCreateForm","customerUdhaarForm","customerPaymentForm","customerOpeningForm","customerLedgerRows","customerTotalReceivable","customerTotalAdvance","customerStatementPanel","customerStatementPrintHeading","customerStatementPrintMeta","customerStatementToolbar","printCustomerStatement","exportCustomerStatementCsv","customerStatementExportStatus"])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/data-ui-page="customerAccounts"/);
  assert.match(html,/renderer\/customer-accounts-ui\.js/);
  assert.match(html,/Record a customer amount due without creating a sale or changing stock/);
@@ -20,6 +20,7 @@ test("Customer Accounts UI uses the owner-only trusted desktop APIs and integer 
  assert.match(ui,/allowAdvance:\$\("customerAllowAdvance"\)\.checked/);
  assert.match(ui,/role==="owner"/);
  assert.match(ui,/Demo preview only/);
+ assert.match(ui,/window\.print\(\)/);\n assert.match(ui,/shekhCustomerStatementExport\?\.buildCsv/);\n assert.match(ui,/URL\.createObjectURL/);\n assert.match(ui,/currentLedger/);\n assert.match(ui,/#customerStatementPanel/);
  assert.match(ui,/el\?\.closest\("\.panel"\)/);
  for(const channel of ["customers:list","customers:create","customers:update","customer-accounts:summary","customer-accounts:ledger","customer-accounts:udhaar:create","customer-accounts:payment:create","customer-accounts:opening-balance:create"])assert.ok(main.includes('handleTrusted("'+channel+'"'),channel);
  assert.match(preload,/createCustomerUdhaar/);
