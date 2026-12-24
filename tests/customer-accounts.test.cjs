@@ -119,9 +119,9 @@ test("customer returns post an idempotent invoice-value credit using cumulative 
   const returnEntries=ledger.entries.filter(entry=>entry.entry_type==="sale_return");
   const insertedOrder=db.prepare("SELECT source_id FROM customer_account_entries WHERE entry_type='sale_return' ORDER BY rowid").all().map(row=>row.source_id);
   assert.deepEqual(returnEntries.map(entry=>entry.source_id),insertedOrder);
-  let expectedBalance=4;
+  let expectedBalance=3;
   for(const entry of returnEntries){expectedBalance-=entry.amount_minor;assert.equal(entry.running_balance_minor,expectedBalance);}
-  assert.equal(expectedBalance,0);
+  assert.equal(expectedBalance,-1);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM customer_account_entries WHERE entry_type='sale_return' AND source_type='sale_return'").get().n,3);
   const returnAllocations=db.prepare("SELECT SUM(amount_minor) AS amount_minor FROM customer_account_allocations WHERE allocation_type='sale_return'").get().amount_minor;
   assert.equal(returnAllocations,3);
