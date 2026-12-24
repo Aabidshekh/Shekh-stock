@@ -266,3 +266,12 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Latest Windows CI: run `51663936613` IN PROGRESS. Latest browser smoke: run `51663936536` IN PROGRESS. Poll these exact runs and inspect logs. Do not claim success or release readiness until green.
 - Next: fix any latest CI/browser failures; add explicit return tests for unpaid, partially paid and already-paid invoices; inspect return-credit excess behavior and statement display; then review final diff and write exact CI evidence into roadmap/audit/handoff.
 - Do not send an installer for this incremental work. Owner has deferred physical PC acceptance W01–W12; do not ask for it yet.
+
+
+## Active work — Customer invoice allocations (25 December 2026)
+- Branch: desktop-foundation; live work at schema v40. Re-fetch branch head before edits. main remains untouched.
+- Implemented allocation ledger migration, FIFO receipt allocation, shop-specific scope, all-location receipt behavior, unapplied advance handling, idempotency, rollback safety, sale-return credit allocation to the original invoice, trusted invoice-balance API and Customer Accounts invoice table.
+- Added tests for partial FIFO, replay, location scope, all-location settlement, excess advance and rollback. Return-credit aggregate preservation test added.
+- Browser smoke #439 / run 51663936536 passed on app commit e927653f4f831231fa7c7999d32cb944394aab1f. Dashboard and Sale renderer remain unchanged.
+- Latest Windows failure was caused by encrypted migration fixture still expecting schema v39. Updated security-prototype/plaintext-migration-check.cjs to expect v40 in commit 0968b39724226aa1020172692118c00e52944e26. Windows CI run 51665392991 is running; check its job/logs before claiming completion.
+- Next: resolve remaining Windows CI failures, confirm browser smoke on final app commit if application code changes, then update exact test counts and close plan. Do not issue installer until full Windows workflow passes. Do not begin physical W01–W12 until Owner resumes.
