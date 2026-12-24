@@ -36,7 +36,7 @@ function setOwnerAccess(){
   if(heading)heading.textContent=available?"Owner access required":"Open the installed Windows app";
   if(description)description.textContent=available?"Customer financial records are restricted to the owner account.":"Customer Accounts connects to the encrypted local database in the installed Windows app. Demo preview does not connect to customer financial records.";
  }
- ["customerCreateForm","customerUdhaarForm","customerPaymentForm","customerOpeningForm"].forEach(id=>{const el=$(id);if(el)el.style.display=available&&owner?"":"none";});
+ ["customerCreateForm","customerUdhaarForm","customerPaymentForm","customerOpeningForm","customerLedgerCustomer"].forEach(id=>{const el=$(id),panel=el?.closest(".panel");if(panel)panel.style.display=available&&owner?"":"none";});
  return available&&owner;
 }
 function renderCustomerRows(){
@@ -48,7 +48,12 @@ function renderCustomerRows(){
 }
 async function refresh(){
  if(loading)return;setDates();const token=window.shekhDesktopSession?.token;
- if(!setOwnerAccess()){setStatus("customerAccountsStatus",typeof window.shekhDesktop?.getCustomerAccountSummary==="function"?"Sign in with the owner account to access customer financial records.":"Demo preview only. Customer balances and entries are available in the installed Windows app.");return;}
+ if(!setOwnerAccess()){
+  const demoOnly=typeof window.shekhDesktop?.getCustomerAccountSummary!=="function";
+  setStatus("customerAccountsStatus",demoOnly?"Demo preview only. Customer balances and entries are available in the installed Windows app.":"Sign in with the owner account to access customer financial records.");
+  const body=$("customerAccountRows");if(body){body.replaceChildren();const row=document.createElement("tr");const message=cell(row,demoOnly?"Customer records are available in the installed Windows app.":"Owner sign-in is required to view customer records.");message.colSpan=5;body.appendChild(row);}
+  return;
+ }
  if(!token)return;
  loading=true;setStatus("customerAccountsStatus","Refreshing customer accounts…");
  try{

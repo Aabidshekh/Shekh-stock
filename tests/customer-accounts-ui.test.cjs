@@ -20,6 +20,7 @@ test("Customer Accounts UI uses the owner-only trusted desktop APIs and integer 
  assert.match(ui,/allowAdvance:\$\("customerAllowAdvance"\)\.checked/);
  assert.match(ui,/role==="owner"/);
  assert.match(ui,/Demo preview only/);
+ assert.match(ui,/el\?\.closest\("\.panel"\)/);
  for(const channel of ["customers:list","customers:create","customers:update","customer-accounts:summary","customer-accounts:ledger","customer-accounts:udhaar:create","customer-accounts:payment:create","customer-accounts:opening-balance:create"])assert.ok(main.includes('handleTrusted("'+channel+'"'),channel);
  assert.match(preload,/createCustomerUdhaar/);
 });
