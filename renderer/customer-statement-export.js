@@ -3,7 +3,7 @@
 const HEADER=["Customer","Mobile","Date","Entry","Details","Location","Debit (INR)","Credit (INR)","Running Balance (INR)"];
 function csvText(value){
  const raw=String(value??"");
- const safe=/^[=+\-@\t\r]/.test(raw)?"'"+raw:raw;
+ const safe=/^[\u0000-\u0020]*[=+\-@]/.test(raw)?"'"+raw:raw;
  return '"'+safe.replace(/"/g,'""')+'"';
 }
 function rupees(minor){
