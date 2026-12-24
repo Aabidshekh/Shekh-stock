@@ -143,9 +143,9 @@ test("customer receipts allocate FIFO to the oldest open sale invoices within th
   assert.equal(receipt.balanceMinor,400);
   const replay=accounts.receivePayment(owner,{customerId,locationId:"shop-a",amountMinor:600,paymentMode:"UPI",reference:"UPI-FIFO-600",idempotencyKey:"allocation-receipt-1"});
   assert.equal(replay.replayed,true);
-  const allocations=db.prepare("SELECT d.source_id AS sale_id,a.amount_minor FROM customer_account_allocations a JOIN customer_account_entries d ON d.id=a.debit_entry_id WHERE a.credit_entry_id=(SELECT id FROM customer_account_entries WHERE idempotency_key='allocation-receipt-1') ORDER BY a.created_at,a.id").all();
+  const allocations=db.prepare("SELECT d.source_id AS sale_id,a.amount_minor FROM customer_account_allocations a JOIN customer_account_entries d ON d.id=a.debit_entry_id WHERE a.credit_entry_id=(SELECT id FROM customer_account_entries WHERE idempotency_key='allocation-receipt-1') ORDER BY d.rowid").all();
   assert.deepEqual(allocations,[{sale_id:first.saleId,amount_minor:500},{sale_id:second.saleId,amount_minor:100}]);
-  const remaining=db.prepare("SELECT d.source_id AS sale_id,d.amount_minor-COALESCE(SUM(a.amount_minor),0) AS due_minor FROM customer_account_entries d LEFT JOIN customer_account_allocations a ON a.debit_entry_id=d.id WHERE d.entry_type='sale' GROUP BY d.id ORDER BY d.entry_date,d.created_at,d.id").all();
+  const remaining=db.prepare("SELECT d.source_id AS sale_id,d.amount_minor-COALESCE(SUM(a.amount_minor),0) AS due_minor FROM customer_account_entries d LEFT JOIN customer_account_allocations a ON a.debit_entry_id=d.id WHERE d.entry_type='sale' GROUP BY d.id ORDER BY d.entry_date,d.created_at,d.rowid").all();
   assert.deepEqual(remaining.map(row=>row.due_minor),[0,400]);
   const invoiceBalances=accounts.getCustomerInvoiceBalances(owner,customerId,{locationId:"shop-a"});
   assert.deepEqual(invoiceBalances.map(row=>[row.invoice_number,row.original_minor,row.allocated_minor,row.outstanding_minor]),[[first.invoiceNumber,500,500,0],[second.invoiceNumber,500,100,400]]);
