@@ -67,7 +67,7 @@ function renderCustomerRows(){
  if(!rows.length){const tr=document.createElement("tr");const td=cell(tr,q?"No matching customers":"No customers yet");td.colSpan=5;body.appendChild(tr);}
 }
 async function refresh(){
- if(loading)return;setDates();const token=window.shekhDesktopSession?.token;
+ if(loading)return;currentLedger=null;updateStatementActions();setDates();const token=window.shekhDesktopSession?.token;
  if(!setOwnerAccess()){
   currentLedger=null;updateStatementActions();
   const demoOnly=typeof window.shekhDesktop?.getCustomerAccountSummary!=="function";
