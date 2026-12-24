@@ -10,7 +10,7 @@ function setup(){
   const db=new Database(":memory:");db.pragma("foreign_keys = ON");
   db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/schema.sql"),"utf8"));
   const directory=path.join(__dirname,"../electron/database/migrations");
-  for(const file of fs.readdirSync(directory).filter(name=>/^\\d{3}_.+\\.sql$/.test(name)).sort())db.exec(fs.readFileSync(path.join(directory,file),"utf8"));
+  for(const file of fs.readdirSync(directory).filter(name=>/^[0-9]{3}_.+\.sql$/.test(name)).sort())db.exec(fs.readFileSync(path.join(directory,file),"utf8"));
   const auth=createAuthService(db);return {db,auth,accounts:createCustomerAccountsService(db,auth)};
 }
 async function ownerSession(auth){await auth.setupFirstOwner({username:"customer-owner",displayName:"Owner",password:PASSWORD});return (await auth.login({username:"customer-owner",password:PASSWORD})).token;}
