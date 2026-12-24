@@ -5,8 +5,8 @@
 - Active branch: `desktop-foundation`; current development schema: **v39**. Keep `main` untouched.
 - Customer Accounts is now a separate module from Supplier Accounts, with a dedicated customer receivables ledger, direct Udhaar, receipts, opening balances, shop-specific balances and a running statement.
 - New `Credit / Due` sales are linked to a customer and create an invoice-referenced receivable; later receipts are entered in Customer Accounts. Sale and Dashboard layouts are preserved.
-- Browser smoke #431/#432 passed and Customer Accounts screenshots were reviewed. Windows CI #1821 and #1822 are still running; the new backend/migration/sale-linkage changes are not yet declared Windows-CI verified.
-- Remaining customer-account work includes invoice-level allocation, returns/refunds, aging reports, statement export/print and installed-Windows acceptance.
+- Browser smoke #431/#432 passed and Customer Accounts screenshots were reviewed. Windows CI #1823 passed 420/420 app tests, 1/1 fixture and 29/29 encrypted-storage checks with all Windows installer/recovery gates. Latest statement Print/CSV changes are under Windows CI #1838.
+- Remaining customer-account work includes invoice-level allocation, returns/refunds, aging reports, customer edit/archive and installed-Windows acceptance. Statement Print/CSV Export is implemented and browser-smoke verified.
 
 
 Shekh Stock is an offline-first Windows desktop inventory application for mobile shops and retail inventory. Current development stays on `desktop-foundation`; keep `main` untouched until the desktop release is complete and explicitly approved.

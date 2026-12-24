@@ -245,3 +245,14 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - CI #1821 / run `51658985936` validates schema v39 tests, renderer script list and legacy migration fixtures. CI #1822 / run `51659325054` validates Credit / Due integration. Both are IN PROGRESS at this checkpoint. Inspect exact results before claiming success.
 - Next: (1) poll #1821 and #1822; (2) fix any failed tests; (3) add customer return/refund credit entries and safe payment allocation; (4) add due/overdue aging and statement export/print; (5) final screenshots and docs update. Keep Dashboard and Sale layout untouched.
 - Physical PC acceptance W01–W12 remains Owner-deferred. Do not ask the Owner to test yet. No installer is needed for this incremental batch.
+
+
+## Exact continuation point — 25 December 2026
+- Branch: `desktop-foundation`; latest code at this checkpoint: `3d9b48567216cb8cadb0bf67e2dd906cfafe6185`. Keep `main` untouched.
+- Dashboard and Sale page section markup remains identical to the approved version. Do not change their layout or theme.
+- Windows CI #1823 / run `51659669686` is fully SUCCESS: 420/420 app tests, 1/1 licence fixture, 29/29 encrypted-storage checks and all Windows build/upgrade/recovery/native/DPAPI gates.
+- Customer Accounts includes schema v39, dedicated receivables ledger, owner-only service/IPC, UI, direct udhaar, receipt, opening balances, shop-specific balances, Credit / Due sale linkage and partial receipt entry.
+- Customer statement Print and CSV Export are integrated; formula-like values with leading whitespace are escaped, UTF-8 BOM is included, and cached statements are invalidated before refresh. Browser smoke #439 passed and screenshots were reviewed.
+- Latest Windows CI #1838 / run `51660791455` is IN PROGRESS for the final statement/export changes. Check the exact conclusion before claiming the latest head is Windows-CI verified.
+- Next: (1) complete #1838; (2) fix any failure and rerun full Windows CI; (3) add return/refund integration; (4) decide/implement invoice-level payment allocation and due aging; (5) complete customer edit/archive; (6) update all project docs with final CI SHA.
+- Physical PC acceptance W01–W12 remains Owner-deferred. Do not ask for PC testing yet; no installer should be sent for this incremental batch.
