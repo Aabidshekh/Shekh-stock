@@ -31,6 +31,7 @@ test("Customer statement print and CSV export use the selected ledger without ch
  assert.match(ui,/shekhCustomerStatementExport\?\.buildCsv/);
  assert.match(ui,/URL\.createObjectURL/);
  assert.match(ui,/currentLedger/);
+ assert.match(ui,/async function refresh\(\)\{\s*if\(loading\)return;currentLedger=null;updateStatementActions\(\);/);
  assert.match(ui,/currentLedger=null;updateStatementActions\(\)/);
  assert.match(ui,/#customerStatementPanel/);
  assert.match(html,/<section id="dashboard"/);
