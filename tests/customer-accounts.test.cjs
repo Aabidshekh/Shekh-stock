@@ -121,6 +121,10 @@ test("customer returns post an idempotent invoice-value credit using cumulative 
   for(const entry of returnEntries){expectedBalance-=entry.amount_minor;assert.equal(entry.running_balance_minor,expectedBalance);}
   assert.equal(expectedBalance,0);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM customer_account_entries WHERE entry_type='sale_return' AND source_type='sale_return'").get().n,3);
+  const returnAllocations=db.prepare("SELECT SUM(amount_minor) AS amount_minor FROM customer_account_allocations WHERE allocation_type='sale_return'").get().amount_minor;
+  assert.equal(returnAllocations,4);
+  const invoice=accounts.getCustomerInvoiceBalances(owner,saved.customer_id)[0];
+  assert.deepEqual([invoice.original_minor,invoice.allocated_minor,invoice.outstanding_minor],[4,4,0]);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='return-credit-product' AND location_id='shop-a'").get().quantity,3);
   db.close();
 });
@@ -137,9 +141,13 @@ test("customer receipts allocate FIFO to the oldest open sale invoices within th
   const customerId=db.prepare("SELECT customer_id FROM sales WHERE id=?").get(first.saleId).customer_id;
   const receipt=accounts.receivePayment(owner,{customerId,locationId:"shop-a",amountMinor:600,paymentMode:"UPI",reference:"UPI-FIFO-600",idempotencyKey:"allocation-receipt-1"});
   assert.equal(receipt.balanceMinor,400);
+  const replay=accounts.receivePayment(owner,{customerId,locationId:"shop-a",amountMinor:600,paymentMode:"UPI",reference:"UPI-FIFO-600",idempotencyKey:"allocation-receipt-1"});
+  assert.equal(replay.replayed,true);
   const allocations=db.prepare("SELECT d.source_id AS sale_id,a.amount_minor FROM customer_account_allocations a JOIN customer_account_entries d ON d.id=a.debit_entry_id WHERE a.credit_entry_id=(SELECT id FROM customer_account_entries WHERE idempotency_key='allocation-receipt-1') ORDER BY a.created_at,a.id").all();
   assert.deepEqual(allocations,[{sale_id:first.saleId,amount_minor:500},{sale_id:second.saleId,amount_minor:100}]);
   const remaining=db.prepare("SELECT d.source_id AS sale_id,d.amount_minor-COALESCE(SUM(a.amount_minor),0) AS due_minor FROM customer_account_entries d LEFT JOIN customer_account_allocations a ON a.debit_entry_id=d.id WHERE d.entry_type='sale' GROUP BY d.id ORDER BY d.entry_date,d.created_at,d.id").all();
   assert.deepEqual(remaining.map(row=>row.due_minor),[0,400]);
+  const invoiceBalances=accounts.getCustomerInvoiceBalances(owner,customerId,{locationId:"shop-a"});
+  assert.deepEqual(invoiceBalances.map(row=>[row.invoice_number,row.original_minor,row.allocated_minor,row.outstanding_minor]),[[first.invoiceNumber,500,500,0],[second.invoiceNumber,500,100,400]]);
   db.close();
 });
