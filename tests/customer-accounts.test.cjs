@@ -165,3 +165,92 @@ test("customer receipt allocations stay within the selected shop and leave confi
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM customer_account_allocations WHERE debit_entry_id=?").get(b.entryId).n,0);
   db.close();
 });
+
+
+test("shop-scoped receipts never allocate to another shop",async()=>{
+  const {db,auth,accounts}=setup(),owner=await ownerSession(auth);
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('scope-product','Scope Product','accessory',0)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"scope-product",quantity:1,unitCostMinor:100,unitSellingPriceMinor:500}]});
+  commerce.createPurchase(owner,{locationId:"shop-b",supplierName:"Supplier B",items:[{productId:"scope-product",quantity:1,unitCostMinor:100,unitSellingPriceMinor:500}]});
+  const saleA=commerce.createSale(owner,{locationId:"shop-a",customerName:"Aamir Mobile",customerPhone:"9876543210",paymentMethod:"Credit / Due",idempotencyKey:"scope-sale-a",items:[{productId:"scope-product",quantity:1,unitPriceMinor:500}]});
+  const saleB=commerce.createSale(owner,{locationId:"shop-b",customerName:"Aamir Mobile",customerPhone:"9876543210",paymentMethod:"Credit / Due",idempotencyKey:"scope-sale-b",items:[{productId:"scope-product",quantity:1,unitPriceMinor:500}]});
+  const customerId=db.prepare("SELECT customer_id FROM sales WHERE id=?").get(saleA.saleId).customer_id;
+  const receipt=accounts.receivePayment(owner,{customerId,locationId:"shop-a",amountMinor:500,paymentMode:"UPI",reference:"shop-a-only",idempotencyKey:"scope-receipt"});
+  assert.equal(receipt.balanceMinor,500);
+  const allocations=db.prepare("SELECT d.source_id AS sale_id,a.amount_minor FROM customer_account_allocations a JOIN customer_account_entries d ON d.id=a.debit_entry_id WHERE a.credit_entry_id=(SELECT id FROM customer_account_entries WHERE idempotency_key='scope-receipt')").all();
+  assert.deepEqual(allocations,[{sale_id:saleA.saleId,amount_minor:500}]);
+  const balances=accounts.getCustomerInvoiceBalances(owner,customerId);
+  assert.deepEqual(balances.map(row=>row.outstanding_minor).sort((a,b)=>a-b),[0,500]);
+  assert.ok(balances.some(row=>row.sale_id===saleB.saleId&&row.outstanding_minor===500));
+  db.close();
+});
+
+test("all-location receipts allocate FIFO across shops and keep confirmed excess as an advance",async()=>{
+  const {db,auth,accounts}=setup(),owner=await ownerSession(auth);
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('all-location-product','All Location Product','accessory',0)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"all-location-product",quantity:1,unitCostMinor:100,unitSellingPriceMinor:500}]});
+  commerce.createPurchase(owner,{locationId:"shop-b",supplierName:"Supplier B",items:[{productId:"all-location-product",quantity:1,unitCostMinor:100,unitSellingPriceMinor:500}]});
+  const first=commerce.createSale(owner,{locationId:"shop-a",customerName:"Aamir Mobile",customerPhone:"9876543210",paymentMethod:"Credit / Due",idempotencyKey:"all-location-sale-a",items:[{productId:"all-location-product",quantity:1,unitPriceMinor:500}]});
+  const second=commerce.createSale(owner,{locationId:"shop-b",customerName:"Aamir Mobile",customerPhone:"9876543210",paymentMethod:"Credit / Due",idempotencyKey:"all-location-sale-b",items:[{productId:"all-location-product",quantity:1,unitPriceMinor:500}]});
+  const customerId=db.prepare("SELECT customer_id FROM sales WHERE id=?").get(first.saleId).customer_id;
+  assert.throws(()=>accounts.receivePayment(owner,{customerId,amountMinor:1200,paymentMode:"UPI",idempotencyKey:"all-location-receipt"}),/greater than the outstanding balance/i);
+  const receipt=accounts.receivePayment(owner,{customerId,amountMinor:1200,paymentMode:"UPI",allowAdvance:true,idempotencyKey:"all-location-receipt"});
+  assert.equal(receipt.balanceMinor,-200);
+  const allocations=db.prepare("SELECT d.source_id AS sale_id,a.amount_minor FROM customer_account_allocations a JOIN customer_account_entries d ON d.id=a.debit_entry_id WHERE a.credit_entry_id=(SELECT id FROM customer_account_entries WHERE idempotency_key='all-location-receipt') ORDER BY d.rowid").all();
+  assert.deepEqual(allocations,[{sale_id:first.saleId,amount_minor:500},{sale_id:second.saleId,amount_minor:500}]);
+  const credit=db.prepare("SELECT id,amount_minor FROM customer_account_entries WHERE idempotency_key='all-location-receipt'").get();
+  const allocated=db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS amount_minor FROM customer_account_allocations WHERE credit_entry_id=?").get(credit.id).amount_minor;
+  assert.equal(credit.amount_minor-allocated,200);
+  db.close();
+});
+
+test("receipt and allocation writes roll back together when allocation persistence fails",async()=>{
+  const {db,auth,accounts}=setup(),owner=await ownerSession(auth);
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('rollback-product','Rollback Product','accessory',0)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"rollback-product",quantity:1,unitCostMinor:100,unitSellingPriceMinor:500}]});
+  const sale=commerce.createSale(owner,{locationId:"shop-a",customerName:"Aamir Mobile",customerPhone:"9876543210",paymentMethod:"Credit / Due",idempotencyKey:"rollback-sale",items:[{productId:"rollback-product",quantity:1,unitPriceMinor:500}]});
+  const customerId=db.prepare("SELECT customer_id FROM sales WHERE id=?").get(sale.saleId).customer_id;
+  db.exec("CREATE TRIGGER reject_customer_allocation BEFORE INSERT ON customer_account_allocations BEGIN SELECT RAISE(ABORT,'forced allocation failure'); END;");
+  assert.throws(()=>accounts.receivePayment(owner,{customerId,locationId:"shop-a",amountMinor:500,paymentMode:"UPI",idempotencyKey:"rollback-receipt"}),/forced allocation failure/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM customer_account_entries WHERE idempotency_key='rollback-receipt'").get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM customer_account_allocations").get().n,0);
+  assert.equal(accounts.getCustomerLedger(owner,customerId).balanceMinor,500);
+  db.close();
+});
+
+test("partial and fully-paid returns allocate only to their original invoice; excess becomes advance",async()=>{
+  const {db,auth,accounts}=setup(),owner=await ownerSession(auth);
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('return-allocation-product','Return Allocation Product','accessory',0)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"return-allocation-product",quantity:5,unitCostMinor:100,unitSellingPriceMinor:250}]});
+  const first=commerce.createSale(owner,{locationId:"shop-a",customerName:"Aamir Mobile",customerPhone:"9876543210",paymentMethod:"Credit / Due",idempotencyKey:"return-allocation-sale-1",items:[{productId:"return-allocation-product",quantity:2,unitPriceMinor:250}]});
+  const second=commerce.createSale(owner,{locationId:"shop-a",customerName:"Aamir Mobile",customerPhone:"9876543210",paymentMethod:"Credit / Due",idempotencyKey:"return-allocation-sale-2",items:[{productId:"return-allocation-product",quantity:2,unitPriceMinor:250}]});
+  const customerId=db.prepare("SELECT customer_id FROM sales WHERE id=?").get(first.saleId).customer_id;
+  accounts.receivePayment(owner,{customerId,locationId:"shop-a",amountMinor:200,paymentMode:"UPI",idempotencyKey:"return-allocation-payment-1"});
+  const firstItem=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(first.saleId);
+  const partialReturn=commerce.createReturn(owner,{saleId:first.saleId,idempotencyKey:"return-allocation-partial",reason:"Partial return",items:[{saleItemId:firstItem.id,quantity:1,condition:"good"}]});
+  const partialCredit=db.prepare("SELECT id FROM customer_account_entries WHERE source_id=? AND entry_type='sale_return'").get(partialReturn.returnId);
+  const partialAllocation=db.prepare("SELECT d.source_id AS sale_id,a.amount_minor FROM customer_account_allocations a JOIN customer_account_entries d ON d.id=a.debit_entry_id WHERE a.credit_entry_id=?").get(partialCredit.id);
+  assert.deepEqual(partialAllocation,{sale_id:first.saleId,amount_minor:250});
+  let balances=accounts.getCustomerInvoiceBalances(owner,customerId);
+  assert.deepEqual(balances.map(row=>[row.sale_id,row.outstanding_minor]),[[first.saleId,50],[second.saleId,500]]);
+  accounts.receivePayment(owner,{customerId,locationId:"shop-a",amountMinor:550,paymentMode:"UPI",idempotencyKey:"return-allocation-payment-2"});
+  const third=commerce.createSale(owner,{locationId:"shop-a",customerName:"Aamir Mobile",customerPhone:"9876543210",paymentMethod:"Credit / Due",idempotencyKey:"return-allocation-sale-3",items:[{productId:"return-allocation-product",quantity:1,unitPriceMinor:500}]});
+  const secondItem=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(second.saleId);
+  const paidReturn=commerce.createReturn(owner,{saleId:second.saleId,idempotencyKey:"return-allocation-paid",reason:"Damaged return",items:[{saleItemId:secondItem.id,quantity:1,condition:"damaged"}]});
+  const paidCredit=db.prepare("SELECT id FROM customer_account_entries WHERE source_id=? AND entry_type='sale_return'").get(paidReturn.returnId);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM customer_account_allocations WHERE credit_entry_id=? AND allocation_type='sale_return'").get(paidCredit.id).n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM damage_records WHERE sale_return_id=?").get(paidReturn.returnId).n,1);
+  balances=accounts.getCustomerInvoiceBalances(owner,customerId);
+  assert.deepEqual(balances.map(row=>[row.sale_id,row.outstanding_minor]),[[first.saleId,0],[second.saleId,0],[third.saleId,500]]);
+  assert.equal(accounts.getCustomerLedger(owner,customerId).balanceMinor,250);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='return-allocation-product' AND location_id='shop-a'").get().quantity,1);
+  db.close();
+});
