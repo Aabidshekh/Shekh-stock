@@ -72,7 +72,7 @@ function createCustomerAccountsService(db,auth){
     requireOwner(token);const customer=customerById.get(customerId);if(!customer)throw new Error("Select an active customer.");
     const locationId=filters.locationId?String(filters.locationId):null;
     if(locationId&&!db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(locationId))throw new Error("Select a valid active shop or godown.");
-    const rows=db.prepare("SELECT e.*,l.name AS location_name,u.display_name AS created_by_name FROM customer_account_entries e LEFT JOIN locations l ON l.id=e.location_id LEFT JOIN users u ON u.id=e.created_by WHERE e.customer_id=? AND (? IS NULL OR e.location_id=?) ORDER BY e.entry_date,e.created_at,e.id").all(customer.id,locationId,locationId);
+    const rows=db.prepare("SELECT e.*,l.name AS location_name,u.display_name AS created_by_name FROM customer_account_entries e LEFT JOIN locations l ON l.id=e.location_id LEFT JOIN users u ON u.id=e.created_by WHERE e.customer_id=? AND (? IS NULL OR e.location_id=?) ORDER BY e.entry_date,e.created_at,e.rowid").all(customer.id,locationId,locationId);
     let running=0;const entries=rows.map(row=>{running+=row.direction==="debit"?row.amount_minor:-row.amount_minor;return {...row,running_balance_minor:running};});
     return {customer:{id:customer.id,name:customer.name,phone:customer.phone,address:customer.address,note:customer.note},openingBalanceMinor:0,balanceMinor:running,entries};
   }
