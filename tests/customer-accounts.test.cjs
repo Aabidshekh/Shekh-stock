@@ -1,0 +1,46 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const Database=require("better-sqlite3-multiple-ciphers");
+const {createAuthService}=require("../electron/security/auth.cjs");
+const {createCustomerAccountsService}=require("../electron/commerce/customer-accounts.cjs");
+const PASSWORD="CustomerAccount-Test-123!";
+function setup(){
+  const db=new Database(":memory:");db.pragma("foreign_keys = ON");
+  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/schema.sql"),"utf8"));
+  const directory=path.join(__dirname,"../electron/database/migrations");
+  for(const file of fs.readdirSync(directory).filter(name=>/^\\d{3}_.+\\.sql$/.test(name)).sort())db.exec(fs.readFileSync(path.join(directory,file),"utf8"));
+  const auth=createAuthService(db);return {db,auth,accounts:createCustomerAccountsService(db,auth)};
+}
+async function ownerSession(auth){await auth.setupFirstOwner({username:"customer-owner",displayName:"Owner",password:PASSWORD});return (await auth.login({username:"customer-owner",password:PASSWORD})).token;}
+async function staffSession(auth,owner){await auth.createStaff(owner,{username:"customer-staff",displayName:"Staff",password:"CustomerStaff-123!",locationId:"shop-a"});const first=await auth.login({username:"customer-staff",password:"CustomerStaff-123!"});await auth.changePassword(first.token,"CustomerStaff-123!","CustomerStaff-Changed-123!");return (await auth.login({username:"customer-staff",password:"CustomerStaff-Changed-123!"})).token;}
+
+test("direct udhaar and receipts update a separate customer ledger without sales or stock movement",async()=>{
+  const {db,auth,accounts}=setup(),owner=await ownerSession(auth);db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  const customer=accounts.createCustomer(owner,{name:"Aamir Mobile",phone:"9876543210"}),sales=db.prepare("SELECT COUNT(*) AS n FROM sales").get().n,moves=db.prepare("SELECT COUNT(*) AS n FROM stock_movements").get().n;
+  const input={customerId:customer.customerId,locationId:"shop-a",amountMinor:125000,entryDate:"2026-12-25",dueDate:"2027-01-05",note:"Accessories udhaar",idempotencyKey:"udhaar-1"};
+  const debt=accounts.createUdhaar(owner,input),replay=accounts.createUdhaar(owner,input);assert.equal(debt.balanceMinor,125000);assert.equal(replay.entryId,debt.entryId);assert.equal(replay.replayed,true);
+  const payment=accounts.receivePayment(owner,{customerId:customer.customerId,locationId:"shop-a",amountMinor:25000,paymentMode:"UPI",reference:"UPI-100",idempotencyKey:"receipt-1"});
+  assert.equal(payment.balanceMinor,100000);assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sales").get().n,sales);assert.equal(db.prepare("SELECT COUNT(*) AS n FROM stock_movements").get().n,moves);
+  const ledger=accounts.getCustomerLedger(owner,customer.customerId);assert.equal(ledger.entries.length,2);assert.equal(ledger.balanceMinor,100000);assert.equal(ledger.entries[1].running_balance_minor,100000);assert.equal(accounts.getSummary(owner).totalReceivableMinor,100000);db.close();
+});
+test("excess payment requires explicit advance confirmation and advances remain visible",async()=>{
+  const {db,auth,accounts}=setup(),owner=await ownerSession(auth);db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  const customer=accounts.createCustomer(owner,{name:"Rizwan"});accounts.createUdhaar(owner,{customerId:customer.customerId,locationId:"shop-a",amountMinor:50000});
+  const input={customerId:customer.customerId,locationId:"shop-a",amountMinor:70000,paymentMode:"Cash"};assert.throws(()=>accounts.receivePayment(owner,input),/greater than the outstanding balance/i);
+  const payment=accounts.receivePayment(owner,{...input,allowAdvance:true,idempotencyKey:"advance-payment"});assert.equal(payment.balanceMinor,-20000);
+  const summary=accounts.getSummary(owner);assert.equal(summary.totalReceivableMinor,0);assert.equal(summary.totalAdvanceMinor,20000);db.close();
+});
+test("opening balances, owner-only permissions and validation are audited",async()=>{
+  const {db,auth,accounts}=setup(),owner=await ownerSession(auth);db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();const staff=await staffSession(auth,owner);
+  const customer=accounts.createCustomer(owner,{name:"Sana"}),opening=accounts.recordOpeningBalance(owner,{customerId:customer.customerId,locationId:"shop-a",amountMinor:9999,direction:"debit",entryDate:"2026-12-01",note:"Opening due",idempotencyKey:"opening-1"});
+  assert.equal(opening.balanceMinor,9999);assert.throws(()=>accounts.createUdhaar(staff,{customerId:customer.customerId,amountMinor:100}),/owner only/i);assert.throws(()=>accounts.receivePayment(staff,{customerId:customer.customerId,amountMinor:100}),/owner only/i);assert.throws(()=>accounts.createCustomer(staff,{name:"Forbidden"}),/owner only/i);
+  assert.throws(()=>accounts.createUdhaar(owner,{customerId:customer.customerId,amountMinor:1,entryDate:"2026-02-31"}),/valid YYYY-MM-DD/i);assert.throws(()=>accounts.createCustomer(owner,{name:"S"}),/2 to 120/i);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE entity_type='customer_account_entry'").get().n,1);db.close();
+});
+test("customer list and ledger filters preserve shop-specific balances",async()=>{
+  const {db,auth,accounts}=setup(),owner=await ownerSession(auth);db.exec("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')");
+  const customer=accounts.createCustomer(owner,{name:"Shop Scope Customer"});accounts.createUdhaar(owner,{customerId:customer.customerId,locationId:"shop-a",amountMinor:10000});accounts.createUdhaar(owner,{customerId:customer.customerId,locationId:"shop-b",amountMinor:20000});
+  assert.equal(accounts.listCustomers(owner,{locationId:"shop-a"})[0].balance_minor,10000);assert.equal(accounts.getCustomerLedger(owner,customer.customerId,{locationId:"shop-b"}).balanceMinor,20000);assert.equal(accounts.getSummary(owner,{locationId:"shop-a"}).totalReceivableMinor,10000);db.close();
+});
