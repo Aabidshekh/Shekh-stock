@@ -40,6 +40,16 @@ const text=(node,value)=>{if(node)node.textContent=String(value??"");};
 const cell=(row,value)=>{const td=document.createElement("td");td.textContent=String(value??"");row.appendChild(td);return td;};
 const setStatus=(id,message)=>text($(id),message);
 let locations=[],customers=[],loading=false,currentLedger=null;
+function setStatementPlaceholder(message){
+ currentLedger=null;updateStatementActions();
+ const invoiceBody=$("customerInvoiceBalanceRows");
+ if(invoiceBody){invoiceBody.replaceChildren();const row=document.createElement("tr");cell(row,message).colSpan=6;invoiceBody.appendChild(row);}
+ const ledgerBody=$("customerLedgerRows");
+ if(ledgerBody){ledgerBody.replaceChildren();const row=document.createElement("tr");cell(row,message).colSpan=7;ledgerBody.appendChild(row);}
+ text($("customerStatementPrintHeading"),"Customer Statement");
+ text($("customerStatementPrintMeta"),message);
+ setStatus("customerLedgerBalance",message);
+}
 function amountMinor(value){const n=Number(value);if(!Number.isFinite(n)||n<=0||n>Number.MAX_SAFE_INTEGER/100)throw new Error("Enter a valid amount greater than zero.");const minor=Math.round(n*100);if(!Number.isSafeInteger(minor)||minor<=0)throw new Error("Amount is outside the supported range.");return minor;}
 function option(select,value,label){const o=document.createElement("option");o.value=value;o.textContent=label;select.appendChild(o);}
 function fillLocationSelect(id,includeAll=false){const el=$(id);if(!el)return;const old=el.value;el.replaceChildren();if(includeAll)option(el,"","All locations");else option(el,"","Select location");for(const l of locations)option(el,l.id,l.name+(l.type==="godown"?" · Godown":""));if([...el.options].some(o=>o.value===old))el.value=old;}
@@ -67,15 +77,16 @@ function renderCustomerRows(){
  if(!rows.length){const tr=document.createElement("tr");const td=cell(tr,q?"No matching customers":"No customers yet");td.colSpan=5;body.appendChild(tr);}
 }
 async function refresh(){
- if(loading)return;currentLedger=null;updateStatementActions();setDates();const token=window.shekhDesktopSession?.token;
+ if(loading)return;currentLedger=null;updateStatementActions();setStatementPlaceholder("Refreshing customer accounts…");setDates();const token=window.shekhDesktopSession?.token;
  if(!setOwnerAccess()){
-  currentLedger=null;updateStatementActions();
+  setStatementPlaceholder("Sign in with the owner account to view customer statements.");
   const demoOnly=typeof window.shekhDesktop?.getCustomerAccountSummary!=="function";
   setStatus("customerAccountsStatus",demoOnly?"Demo preview only. Customer balances and entries are available in the installed Windows app.":"Sign in with the owner account to access customer financial records.");
+  setStatementPlaceholder(demoOnly?"Customer statements are available in the installed Windows app.":"Owner sign-in is required to view customer statements.");
   const body=$("customerAccountRows");if(body){body.replaceChildren();const row=document.createElement("tr");const message=cell(row,demoOnly?"Customer records are available in the installed Windows app.":"Owner sign-in is required to view customer records.");message.colSpan=5;body.appendChild(row);}
   return;
  }
- if(!token)return;
+ if(!token){setStatementPlaceholder("Owner sign-in is required to view customer statements.");return;}
  loading=true;setStatus("customerAccountsStatus","Refreshing customer accounts…");
  try{
   const locationId=$("customerAccountLocationFilter")?.value||null,search=$("customerAccountSearch")?.value||"";
@@ -87,15 +98,15 @@ async function refresh(){
   text($("customerTotalReceivable"),money(summary.totalReceivableMinor));text($("customerTotalAdvance"),money(summary.totalAdvanceMinor));text($("customerOutstandingCount"),summary.outstandingCustomers);text($("customerCount"),summary.customerCount);
   renderCustomerRows();setStatus("customerAccountsStatus",customers.length+" customer record(s). Customer due and advance balances are shown separately.");
   setDates();
-  if($("customerLedgerCustomer")?.value)await renderLedger();
- }catch(error){setStatus("customerAccountsStatus",error.message||"Customer accounts could not be loaded.");}
+  if($("customerLedgerCustomer")?.value)await renderLedger();else setStatementPlaceholder("Select a customer to view the statement.");
+ }catch(error){setStatus("customerAccountsStatus",error.message||"Customer accounts could not be loaded.");setStatementPlaceholder(error.message||"Customer accounts could not be loaded.");}
  finally{loading=false;}
 }
 async function renderLedger(){
  const token=window.shekhDesktopSession?.token,id=$("customerLedgerCustomer")?.value;
- if(!token||!id){currentLedger=null;updateStatementActions();text($("customerStatementPrintHeading"),"Customer Statement");text($("customerStatementPrintMeta"),"Select a customer to view the statement.");setStatus("customerLedgerBalance","Select a customer to view the statement.");const body=$("customerInvoiceBalanceRows");if(body){body.replaceChildren();const tr=document.createElement("tr");cell(tr,"Select a customer.").colSpan=6;body.appendChild(tr);}return;}
+ if(!token||!id){setStatementPlaceholder("Select a customer to view the statement.");return;}
  const locationId=$("customerLedgerLocation")?.value||null;
- currentLedger=null;updateStatementActions();
+ setStatementPlaceholder("Loading customer statement…");
  try{
   const result=await window.shekhDesktop.getCustomerLedger({token,customerId:id,filters:{locationId}});
   const invoices=await window.shekhDesktop.getCustomerInvoiceBalances({token,customerId:id,filters:{locationId}});
@@ -105,7 +116,7 @@ async function renderLedger(){
    invoiceBody.replaceChildren();
    for(const invoice of invoices){
     const tr=document.createElement("tr");
-    cell(tr,String(invoice.created_at||"").slice(0,10));
+    cell(tr,invoice.entry_date||"—");
     cell(tr,invoice.invoice_number||invoice.sale_id);
     cell(tr,invoice.location_name||"—");
     cell(tr,money(invoice.original_minor));
@@ -122,7 +133,7 @@ async function renderLedger(){
   const body=$("customerLedgerRows");body.replaceChildren();
   for(const entry of result.entries){const tr=document.createElement("tr");cell(tr,entry.entry_date);cell(tr,entry.entry_type.replaceAll("_"," "));cell(tr,entry.note||entry.reference||"—");cell(tr,entry.location_name||"All locations");cell(tr,entry.direction==="debit"?money(entry.amount_minor):"—");cell(tr,entry.direction==="credit"?money(entry.amount_minor):"—");cell(tr,entry.running_balance_minor>0?money(entry.running_balance_minor)+" Due":entry.running_balance_minor<0?money(-entry.running_balance_minor)+" Advance":"Settled");body.appendChild(tr);}
   if(!result.entries.length){const tr=document.createElement("tr");cell(tr,"No account entries yet.").colSpan=7;body.appendChild(tr);}
- }catch(error){currentLedger=null;updateStatementActions();setStatus("customerLedgerBalance",error.message||"Customer statement could not be loaded.");}
+ }catch(error){setStatementPlaceholder(error.message||"Customer statement could not be loaded.");}
 }
 function bindForm(id,handler){
  const form=$(id);if(!form||form.dataset.bound)return;form.dataset.bound="1";
