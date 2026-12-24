@@ -469,6 +469,7 @@ test("database migrations reach version 40 and app data survives reopening", () 
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
   assert.equal(opened.schemaVersion,40);
+  assert.ok(opened.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='customer_account_allocations'").get());
   assert.ok(opened.db.pragma("table_info(sale_items)").some(column=>column.name==="cost_total_minor"));
   assert.ok(opened.db.pragma("table_info(sale_items)").some(column=>column.name==="cost_layers_json"));
   assert.ok(opened.db.pragma("table_info(sale_return_items)").some(column=>column.name==="cost_total_minor"));
