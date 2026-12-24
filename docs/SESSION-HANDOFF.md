@@ -256,3 +256,13 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Windows CI #1838 / run `51660791455` completed SUCCESS: 424/424 application tests, 1/1 licence fixture, 29/29 encrypted-storage tests, 0 known dependency vulnerabilities, installer upgrade/reinstall/uninstall, first-run Owner recovery, native SQLite and DPAPI. Browser smoke #439 passed.
 - Next: (1) design and implement invoice-level payment allocations (FIFO within the same shop/location; unapplied excess remains advance); (2) link customer returns/credits to originating sale and distinguish cash refunds; (3) add due/overdue aging; (4) complete customer edit/archive and legacy reconciliation. Preserve Dashboard and Sale layouts.
 - Physical PC acceptance W01–W12 remains Owner-deferred. Do not ask for PC testing yet; no installer should be sent for this incremental batch.
+
+
+## Exact continuation checkpoint — invoice-level customer payment allocation (25 December 2026)
+- Active branch: `desktop-foundation`; current head at checkpoint `e927653f4f831231fa7c7999d32cb944394aab1f`. `main` must remain untouched.
+- Preserve Dashboard and Sale pages exactly. Renderer `renderer/app-ui.js` is byte-for-byte unchanged against pre-allocation baseline `3d9b48567216cb8cadb0bf67e2dd906cfafe6185`.
+- Implemented schema v40 / migration 040 allocation table; FIFO receipt allocations; location-specific allocation; unapplied advances; original-sale return credit allocation; invoice balance trusted API and Customer Accounts table.
+- Tests added/expanded for FIFO partial receipt, idempotent replay, per-invoice totals, shop scope, advance and return credit. Older v39 schema expectations and IPC count were updated; earlier CI exposed stale test assertions and one malformed test commit, all corrected in subsequent commits.
+- Latest Windows CI: run `51663936613` IN PROGRESS. Latest browser smoke: run `51663936536` IN PROGRESS. Poll these exact runs and inspect logs. Do not claim success or release readiness until green.
+- Next: fix any latest CI/browser failures; add explicit return tests for unpaid, partially paid and already-paid invoices; inspect return-credit excess behavior and statement display; then review final diff and write exact CI evidence into roadmap/audit/handoff.
+- Do not send an installer for this incremental work. Owner has deferred physical PC acceptance W01–W12; do not ask for it yet.
