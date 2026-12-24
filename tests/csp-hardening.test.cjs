@@ -31,7 +31,8 @@ test("renderer scripts use a strict non-inline script policy", () => {
     "renderer/storage-bridge.js",
     "renderer/auth-ui.js",
     "renderer/dashboard-chart.js",
-    "renderer/app-ui.js"
+    "renderer/app-ui.js",
+    "renderer/customer-accounts-ui.js"
   ]);
 });
 
@@ -41,7 +42,8 @@ test("external renderer scripts parse without syntax errors", () => {
     "renderer/storage-bridge.js",
     "renderer/auth-ui.js",
     "renderer/dashboard-chart.js",
-    "renderer/app-ui.js"
+    "renderer/app-ui.js",
+    "renderer/customer-accounts-ui.js"
   ]) {
     const source = fs.readFileSync(path.join(root, relativePath), "utf8");
     assert.doesNotThrow(() => new vm.Script(source, { filename: relativePath }), relativePath);
