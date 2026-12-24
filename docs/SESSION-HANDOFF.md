@@ -205,3 +205,13 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Removed old decorative sidebar glow and cleaned user-visible DB jargon in operational status strings. Commits `6061fb5`, `ae770ca`.
 - Browser #427 and Windows #1813 currently in progress for sidebar cleanup; latest copy commit needs CI. Windows #1808 failed because a test asserted previous purchase checklist wording; compatibility declaration added in `45e6f6d`, browser #425 passed. Need final Windows pass and inspect newest screenshots before accepting.
 - Dashboard/Sale untouched; no DB/business logic/permission/form IDs changed.
+
+
+## Session handoff — 25 December 2026 (owner-approved design and accounts scope)
+
+- Work only on desktop-foundation; keep main untouched.
+- Owner approved premium purple/white consistent styling for every operational page, with Zoho Books + Vyapar + Khatabook + TallyPrime/Marg ERP + myBillBook as references. Dashboard and Sale are approved exceptions and must not be redesigned. Earlier all-pages workspace styling is already implemented; review latest screenshots and CI before calling it accepted.
+- Owner approved separate Customer Accounts and Supplier Accounts. Customer Accounts requirements: sale-linked partial dues; direct udhaar entry without sale; direct receive-payment entry without sale; opening balances/advances; partial payments; due dates; payment modes/references; customer ledger and statements; outstanding/overdue reports; shop-wise scoping; clear source links. Direct entries must not create sales/invoices or affect inventory. Keep customer receivables and supplier payables fully separate. Do not claim implementation until verified in source/schema/tests.
+- Current engineering priority remains stabilizing latest Windows CI and completing UI verification. CI #1814 (run 51319048637) had 410/411 pass; sole failure was a stale text assertion in tests/ipc-contract.test.cjs for Sales History. Updated the assertion to current text in commit a957c74129d656dfb59e173e3f363101db24a718; await/check CI for this exact commit. No app behavior was changed by that fix.
+- Next: (1) inspect CI for a957c741...; (2) if green, audit current customer/sale payment schema + services + IPC + renderer and define gap; (3) implement customer ledger safely with migrations, atomic/idempotent sale-linked balances and separate direct entries/payments; (4) add regression and E2E tests; (5) run Windows CI and inspect screenshots; (6) update these three project records after each meaningful batch.
+- Physical PC/scanner/printer/second-drive/LAN tests remain Owner-deferred. No installer for this small fix. Preserve all existing business data and approved Dashboard/Sale layouts.
