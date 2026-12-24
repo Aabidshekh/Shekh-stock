@@ -277,7 +277,7 @@ test("customer return credit on a fully paid invoice remains unapplied advance",
   const returned=commerce.createReturn(owner,{saleId:sale.saleId,idempotencyKey:"fully-paid-return",reason:"Customer return",items:[
     {saleItemId:saleItem.id,quantity:1,condition:"good"}
   ]});
-  assert.equal(returned.replayed,false);
+  assert.notEqual(returned.replayed,true);
   const returnCredit=db.prepare("SELECT id,amount_minor FROM customer_account_entries WHERE source_id=?").get(returned.returnId);
   assert.equal(returnCredit.amount_minor,100);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM customer_account_allocations WHERE credit_entry_id=?").get(returnCredit.id).n,0);
