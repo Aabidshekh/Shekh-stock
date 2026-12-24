@@ -151,3 +151,17 @@ test("customer receipts allocate FIFO to the oldest open sale invoices within th
   assert.deepEqual(invoiceBalances.map(row=>[row.invoice_number,row.original_minor,row.allocated_minor,row.outstanding_minor]),[[first.invoiceNumber,500,500,0],[second.invoiceNumber,500,100,400]]);
   db.close();
 });
+
+test("customer receipt allocations stay within the selected shop and leave confirmed excess unapplied",async()=>{
+  const {db,auth,accounts}=setup(),owner=await ownerSession(auth);
+  db.exec("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')");
+  const customer=accounts.createCustomer(owner,{name:"Location Allocation Customer"});
+  const a=accounts.createUdhaar(owner,{customerId:customer.customerId,locationId:"shop-a",amountMinor:1000,entryDate:"2026-12-24"});
+  const b=accounts.createUdhaar(owner,{customerId:customer.customerId,locationId:"shop-b",amountMinor:2000,entryDate:"2026-12-24"});
+  const receipt=accounts.receivePayment(owner,{customerId:customer.customerId,locationId:"shop-a",amountMinor:1500,entryDate:"2026-12-25",allowAdvance:true,idempotencyKey:"location-allocation-receipt"});
+  assert.equal(receipt.balanceMinor,1500);
+  const allocation=db.prepare("SELECT debit_entry_id,amount_minor FROM customer_account_allocations WHERE credit_entry_id=?").get(db.prepare("SELECT id FROM customer_account_entries WHERE idempotency_key='location-allocation-receipt'").get().id);
+  assert.deepEqual(allocation,{debit_entry_id:a.entryId,amount_minor:1000});
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM customer_account_allocations WHERE debit_entry_id=?").get(b.entryId).n,0);
+  db.close();
+});
