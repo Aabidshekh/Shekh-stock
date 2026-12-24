@@ -2129,10 +2129,13 @@ body.ss-desktop-mode #sidebar:after{display:none!important;content:none!importan
       </form>
     </div>
   </div>
-  <div class="panel">
+  <div class="panel" id="customerStatementPanel">
     <div class="workspace-step-heading"><span>06</span><div><strong>Customer statement</strong><small>Review udhaar, receipts and running balance in date order</small></div></div>
+    <div class="ca-statement-print-heading"><h3 id="customerStatementPrintHeading">Customer Statement</h3><p id="customerStatementPrintMeta" class="muted">Select a customer to view the statement.</p></div>
     <div class="ca-form-grid"><div><label for="customerLedgerCustomer">Customer</label><select id="customerLedgerCustomer"><option value="">Select customer</option></select></div><div><label for="customerLedgerLocation">Location filter</label><select id="customerLedgerLocation"><option value="">All locations</option></select></div></div>
     <p id="customerLedgerBalance" class="muted">Select a customer to view the statement.</p>
+    <div class="ca-statement-toolbar" id="customerStatementToolbar" style="display:none"><button type="button" class="secondary" id="printCustomerStatement" disabled>Print Statement</button><button type="button" class="secondary" id="exportCustomerStatementCsv" disabled>Export CSV</button></div>
+    <p id="customerStatementExportStatus" class="muted" role="status" aria-live="polite"></p>
     <div class="tablewrap"><table><thead><tr><th>Date</th><th>Entry</th><th>Details</th><th>Location</th><th>Due</th><th>Received</th><th>Running Balance</th></tr></thead><tbody id="customerLedgerRows"><tr><td colspan="7">Select a customer.</td></tr></tbody></table></div>
   </div>
 </section>
@@ -2442,6 +2445,7 @@ body.ss-desktop-mode #sidebar:after{display:none!important;content:none!importan
 </main>
 <script src="renderer/dashboard-chart.js"></script>
 <script src="renderer/app-ui.js"></script>
+<script src="renderer/customer-statement-export.js"></script>
 <script src="renderer/customer-accounts-ui.js"></script>
 
 </body>
