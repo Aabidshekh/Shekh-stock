@@ -378,3 +378,13 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Added regression tests for FIFO, partial allocation, replay, shop scope, advance and return-credit allocation. Several older schema-v39 and IPC-count test fixtures were updated to v40/94 channels after CI exposed stale expectations.
 - Windows CI `51663936613` and browser smoke `51663936536` are IN PROGRESS at this checkpoint. Earlier runs failed on stale v39/IPC test expectations and a test-file syntax issue; fixes are committed, but the latest run must be checked before any pass claim.
 - `renderer/app-ui.js` is unchanged relative to pre-allocation baseline; Dashboard and Sale remain locked. Physical acceptance W01–W12 deferred; no release claim.
+
+
+## Invoice-level Customer Accounts allocation — 25 December 2026
+- Schema v40 adds auditable allocation links between customer credits and outstanding debits.
+- Receipts allocate oldest-first; location-specific receipts cannot cross locations. All-location receipts allocate across the customer's outstanding debits. Excess stays as advance after explicit confirmation.
+- Sale-return credits are applied to their originating invoice first; any excess remains customer credit.
+- Owner-only trusted invoice-balance API and Customer Accounts invoice table added.
+- Regression tests cover FIFO partial payment, idempotent replay, location scope, all-location allocation, overpayment advance and atomic rollback. Return-credit test confirms aggregate credit preservation.
+- Browser smoke #439 / run 51663936536 passed for the application commit. Windows CI failures were narrowed to stale v39 assertions and an IPC test count; these have been corrected. Encrypted migration fixture v39 expectation corrected in 0968b39724226aa1020172692118c00e52944e26. Latest Windows run 51665392991 is pending; no v40 installer acceptance claim yet.
+- Dashboard and Sale remain unchanged; main remains untouched. Physical PC acceptance remains deferred.
