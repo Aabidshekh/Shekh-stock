@@ -237,3 +237,32 @@ test("partial and fully-paid returns allocate only to their original invoice; ex
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='return-allocation-product' AND location_id='shop-a'").get().quantity,1);
   db.close();
 });
+
+test("customer return credit on a fully paid invoice remains unapplied advance",async()=>{
+  const {db,auth,accounts}=setup(),owner=await ownerSession(auth);
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('fully-paid-return-product','Fully Paid Return Product','accessory',0)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[
+    {productId:"fully-paid-return-product",quantity:1,unitCostMinor:50,unitSellingPriceMinor:100}
+  ]});
+  const sale=commerce.createSale(owner,{locationId:"shop-a",customerName:"Fully Paid Customer",customerPhone:"9876543211",paymentMethod:"Credit / Due",idempotencyKey:"fully-paid-return-sale",items:[
+    {productId:"fully-paid-return-product",quantity:1,unitPriceMinor:100}
+  ]});
+  const customerId=db.prepare("SELECT customer_id FROM sales WHERE id=?").get(sale.saleId).customer_id;
+  const paid=accounts.receivePayment(owner,{customerId,locationId:"shop-a",amountMinor:100,paymentMode:"UPI",idempotencyKey:"fully-paid-return-receipt"});
+  assert.equal(paid.balanceMinor,0);
+  const saleItem=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(sale.saleId);
+  const returned=commerce.createReturn(owner,{saleId:sale.saleId,idempotencyKey:"fully-paid-return",reason:"Customer return",items:[
+    {saleItemId:saleItem.id,quantity:1,condition:"good"}
+  ]});
+  assert.equal(returned.replayed,false);
+  const returnCredit=db.prepare("SELECT id,amount_minor FROM customer_account_entries WHERE source_id=?").get(returned.returnId);
+  assert.equal(returnCredit.amount_minor,100);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM customer_account_allocations WHERE credit_entry_id=?").get(returnCredit.id).n,0);
+  assert.equal(db.prepare("SELECT SUM(amount_minor) AS amount FROM customer_account_allocations WHERE allocation_type='receipt'").get().amount,100);
+  assert.equal(accounts.getCustomerLedger(owner,customerId).balanceMinor,-100);
+  const invoice=accounts.getCustomerInvoiceBalances(owner,customerId)[0];
+  assert.deepEqual([invoice.original_minor,invoice.allocated_minor,invoice.outstanding_minor],[100,100,0]);
+  db.close();
+});
