@@ -959,3 +959,10 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Direct udhaar/payment must NOT create an invoice, alter stock, or mutate sales totals. Sale payment and ledger updates must be atomic/idempotent to prevent duplicate balances. Define refund/return/credit-note effects before implementation.
 - Customer and Supplier ledgers remain isolated in data model and UI. Customer receivable = opening balance + direct credit + sale balances - receipts - credits/returns/adjustments; validate exact accounting treatment against existing sale/payment model before coding.
 - Proposed UI: customer summary cards, searchable customer list, customer detail ledger, separate Add Udhaar and Receive Payment actions, transaction source labels, due/overdue filters, statement export/print. This is a design/requirements checkpoint, not a claim that the module has been implemented.
+
+
+## Customer Accounts implementation kickoff — source audit checkpoint, 25 December 2026
+- Existing normalized schema includes a customers directory (migration 014) with name, phone, address, note and active status. This is a customer master only, not a receivables ledger.
+- Existing normalized sales persist customer name/phone snapshots and payment method/reference. The reviewed create-sale contract has no actual amount-received field or customer foreign key; no independent customer payment/udhaar IPC methods or Customer Accounts page were found in the reviewed preload/renderer paths.
+- Therefore Customer Accounts is a genuine current-version development item, not a completed module. Do not retrofit balances by guessing from payment method; design explicit transaction records and backfill/legacy handling carefully.
+- Technical discovery must cover sales schema and all payment flows, returns/credits, customer master identity/duplicates, role and shop scope, transaction idempotency, migrations and reports before coding. Preserve existing sale history and customer snapshots.
