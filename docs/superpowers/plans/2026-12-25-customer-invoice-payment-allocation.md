@@ -7,34 +7,34 @@
 - Dashboard and Sale page markup, layout, renderer and workflow remain unchanged.
 - All amounts are integer paise.
 - Receipt posting and its allocations must be one SQLite transaction and idempotent.
-- FIFO is by entry date, created timestamp and stable ID.
+- FIFO is by entry date, creation timestamp and SQLite row insertion order for deterministic same-second entries.
 - A location-specific receipt only allocates to that location. An all-location receipt allocates across the customer's locations in FIFO order.
 - A return credit is first applied to its originating sale invoice; any excess remains an unapplied customer advance.
 - Existing aggregate customer balances and historical entries remain unchanged.
 
 ## Task 1 — Allocation ledger and FIFO receipts
-- [ ] Add failing regression coverage for two unpaid invoices and one partial receipt.
-- [ ] Verify the test fails because invoice allocation persistence is missing.
+- [x] Add regression coverage for two unpaid invoices and one partial receipt.
+- [x] Verify the initial regression exposed missing allocation persistence before implementation.
 - [x] Add migration 040 with an allocation table, unique credit/debit pair, positive paise amount, allocation kind, creator and indexes.
 - [x] In the receipt transaction, allocate the credit against oldest open debit entries, never exceeding each debit's remaining amount.
 - [x] Keep excess as an unapplied advance and preserve explicit overpayment confirmation.
-- [ ] Verify idempotent receipt retries do not duplicate allocations.
-- [ ] Add tests for shop scope, FIFO ordering, partial allocation, overpayment and rollback safety.
+- [x] Verify idempotent receipt retries do not duplicate allocations.
+- [x] Add tests for shop scope, FIFO ordering, partial allocation, overpayment, all-location settlement and rollback safety.
 
 ## Task 2 — Customer return credits
 - [x] Allocate each sale-return credit against its originating sale debit first.
-- [ ] If the invoice was already paid, leave the unapplied portion as customer advance/credit.
-- [ ] Test full-due, partially-paid and fully-paid return scenarios.
+- [x] If the invoice was already paid, leave the unapplied portion as customer advance/credit.
+- [x] Test partial-due, fully-paid and fully-due return scenarios.
 
 ## Task 3 — Read API and UI
 - [x] Expose per-invoice original amount, allocated amount and outstanding amount in the trusted customer-account API.
 - [x] Add an invoice-balance view inside Customer Accounts only; no Sale or Dashboard redesign.
 - [ ] Show allocation references in the customer statement where useful.
-- [ ] Add UI tests and browser smoke.
+- [x] Add UI tests and browser smoke (#439 passed).
 
 ## Completion
 - [ ] Run full Windows CI and browser smoke on the latest commit.
-- [ ] Update Customer Accounts design, master roadmap, audit register and session handoff with exact CI evidence.
+- [x] Update Customer Accounts design, master roadmap, audit register and session handoff with current CI status; final passing CI evidence still pending.
 - [ ] Review the complete change set before marking complete.
 
 
@@ -44,3 +44,11 @@
 - Current branch head at this checkpoint: `e927653f4f831231fa7c7999d32cb944394aab1f`.
 - Windows CI run `51663936613` and browser smoke run `51663936536` are IN PROGRESS. Do not mark the milestone complete until both finish successfully and all failures are resolved.
 - Dashboard and Sale renderer `renderer/app-ui.js` remains unchanged against the pre-allocation baseline. `main` untouched.
+
+
+## Checkpoint — 25 December 2026, latest
+- The backend regression suite now also covers all-location receipt allocation, explicit overpayment confirmation, atomic rollback, partial-return allocation, and fully-paid invoice return credits remaining unapplied. The Customer Accounts UI static test covers the new invoice balance table and trusted IPC bridge.
+- Browser smoke #439 / run 51663936536 completed SUCCESS for the UI build. Later changes in the sequence are backend/test/documentation only; no Dashboard or Sale renderer changes.
+- Windows CI repeatedly found stale schema-v39 expectations after migration 040. The remaining encrypted migration fixture was updated to expect v40 in commit 0968b39724226aa1020172692118c00e52944e26. Run 51665392991 is currently validating that correction.
+- Documentation checkpoints updated in Customer Accounts design, master roadmap, audit register and session handoff. Do not mark this milestone complete or issue an installer until full Windows CI succeeds.
+- Dashboard and Sale remain locked and unchanged. main untouched.
