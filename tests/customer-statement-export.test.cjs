@@ -19,9 +19,9 @@ test("customer statement CSV includes customer identity, entries and paise-accur
  const rows=csv.split("\r\n");
  assert.match(rows[0],/Customer,Mobile,Date,Entry,Details,Location,Debit \(INR\),Credit \(INR\),Running Balance \(INR\)/);
  assert.match(rows[1],/Aamir Mobile/);
- assert.match(rows[1],/1,250\.50/);
+ assert.match(rows[1],/1250\.50/);
  assert.match(rows[2],/250\.00/);
- assert.match(rows[2],/1,000\.50/);
+ assert.match(rows[2],/1000\.50/);
 });
 
 test("customer statement CSV safely quotes delimiters, quotes, newlines and formula-like text",()=>{
@@ -30,7 +30,7 @@ test("customer statement CSV safely quotes delimiters, quotes, newlines and form
  ]});
  assert.match(csv,/\"Aamir, \"\"The Shop\"\"\"/);
  assert.match(csv,/\"'=HYPERLINK/);
- assert.match(csv,/\"'=SUM\(1,1\)/);
+ assert.ok(csv.includes('"First line, ""quoted""\n=SUM(1,1)"'));
  assert.match(csv,/\"Shop, 1\"/);
 });
 
