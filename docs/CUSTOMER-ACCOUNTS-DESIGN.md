@@ -1,6 +1,6 @@
 # Shekh Stock — Customer Accounts Design Specification
 
-Status: Owner-approved requirements; implementation pending source audit and engineering.
+Status: Owner-approved requirements; backend foundation committed, renderer and sale settlement integration pending.
 Date: 25 December 2026
 Branch: desktop-foundation
 
@@ -40,3 +40,11 @@ Build a dedicated Customer Accounts / Receivables module. It is not part of Supp
 - Migration 014 creates a customers directory with name, phone, address, note and active status.
 - Current normalized sales store customer name/phone snapshots and payment method/reference. The reviewed sale creation contract has no amount-received field and no normalized customer_id link.
 - No dedicated customer ledger IPC methods or normalized Customer Accounts page were found in the reviewed source. This is a planned module, not a completed feature.
+
+
+## Implementation checkpoint — 25 December 2026
+- Backend commit `8504e7967a6766c7f20dbd4001e3931bdac48c05` adds migration 039 (schema v39), a separate customer-account ledger, owner-only customer account service methods, trusted IPC/preload methods and four regression tests.
+- Supported now in backend: customer create/update/list, shop-filtered balance summary, chronological ledger with running balance, direct udhaar, receipts, opening due/advance, idempotency, audit events and explicit advance confirmation for receipts above outstanding.
+- Direct udhaar and receipts are independent of sales and inventory. Supplier accounts remain separate. Existing customer/invoice snapshots are preserved.
+- CI #1815 passed for the prior test-only fix; CI #1816 for this backend commit is still IN PROGRESS. Do not mark the new tests or migration verified until it passes.
+- Still pending: Customer Accounts page/navigation, premium UI, browser E2E/screenshots, sale-linked unpaid balance and partial received amount integration, invoice allocations, return/refund linkage, due/overdue allocation reporting and legacy customer reconciliation. Dashboard and Sale pages remain locked and unchanged.

@@ -336,3 +336,14 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Status: customer directory exists; customer receivable ledger and direct udhaar/payment workflow are NOT IMPLEMENTED / NOT VERIFIED. This corrects any earlier broad assumption that the customer ledger was already present.
 - Design constraint: don't infer a payment amount from payment method or legacy localStorage. New ledger must use explicit integer minor-unit amounts, immutable source-linked transactions, atomic sale/payment writes, idempotency, audit log, owner/staff authorization and location scope. Determine whether staff can record collections or only owner before implementation; preserve owner-control defaults until reviewed.
 - Windows CI #1815 / run 51656707698 for test-only assertion fix commit a957c74129d656dfb59e173e3f363101db24a718 was IN PROGRESS at checkpoint time; no pass/fail claim.
+
+
+## Customer Accounts backend checkpoint — 25 December 2026
+- CI #1815 / run `51656707698` passed on `a957c74129d656dfb59e173e3f363101db24a718`: 411/411 application tests, 1/1 offline licence fixture, 29/29 encrypted-storage tests and all Windows packaging/recovery/native/DPAPI gates.
+- New Customer Accounts backend commit: `8504e7967a6766c7f20dbd4001e3931bdac48c05`; CI #1816 / run `51657479411` is IN PROGRESS. Its result is not yet known.
+- Migration 039 advances schema to v39, adds nullable sales.customer_id, and creates a separate integer-paise customer debit/credit ledger with idempotency, dates, optional due date, location, payment mode, reference/note, source metadata and creator.
+- Owner-only service methods added for customer create/update/list, shop-filtered balance summary, customer statement with running balance, direct udhaar, receipts and opening due/advance. IPC endpoints are registered through trusted main and preload.
+- Four Customer Accounts regression tests added. They have not yet been verified by CI #1816.
+- Safety boundary: direct customer ledger entries are independent of sales and stock; advance receipts require explicit confirmation; Supplier Accounts remain separate. Historical sales snapshots are untouched.
+- NOT DONE: renderer page/navigation, sale-time customer identity and amount-received integration, partial invoice allocation, returns/refunds integration, overdue allocation reporting, legacy data reconciliation, browser screenshots/E2E. The Dashboard and Sale renderer are intentionally unchanged.
+- Next gate: CI #1816. Then build the customer page and test full workflows. Keep owner-only controls until role policy is explicitly reviewed.

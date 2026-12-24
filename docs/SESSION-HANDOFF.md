@@ -222,3 +222,14 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Build this as a real ledger, not a fake sale or a derived guess: sale-linked unpaid amount, direct udhaar without sale/stock changes, direct receipt without sale creation, partial receipts, advances, opening balances, due dates, notes/reference, source-linked statements and outstanding reports. Keep supplier accounts entirely separate.
 - Before schema changes, finish a full audit of existing sales, returns, payment-method UI, customer master identity and legacy data. Then design a migration and transaction service with integer minor units, atomicity, idempotency, audit events, permission/location scoping and tests. Never rewrite historical invoices or assume existing payment method equals amount paid.
 - Test-only stale assertion fix commit a957c74129d656dfb59e173e3f363101db24a718 is running in Windows CI #1815 / run 51656707698; check its result before next code batch.
+
+
+## Exact continuation checkpoint — 25 December 2026
+- Work branch: `desktop-foundation`; latest code commit: `8504e7967a6766c7f20dbd4001e3931bdac48c05`. Keep `main` untouched.
+- Approved design lock: Dashboard and Sale pages remain exactly as approved. All other operational pages follow the approved premium purple/white workspace style. Customer Accounts is a separate module from Supplier Accounts.
+- Previous test-fix CI #1815 / run `51656707698` passed 411/411 application tests, 1/1 licence fixture, 29/29 encryption tests and all Windows build/recovery/native/DPAPI steps.
+- Current Customer Accounts backend CI #1816 / run `51657479411` is IN PROGRESS. Check its exact result before claiming the new schema/service/tests pass.
+- Added schema v39 / migration 039, dedicated customer_account_entries ledger, customerAccounts service, trusted IPC/preload methods and tests/customer-accounts.test.cjs. The new service is owner-only. Direct udhaar and receipts do not create sales or stock movements; overpayment requires explicit advance confirmation; shop filters preserve location-specific balances.
+- UI and sale integration are not complete. Do not mistake the backend foundation for a finished Customer Accounts module. Next: (1) poll CI #1816; (2) fix any regression and rerun full Windows CI; (3) implement Customer Accounts navigation/page in the approved operational style; (4) add browser E2E/screenshots; (5) integrate new-sale credit and received amounts with ledger atomically, including partial receipts and return/refund linkage. Do not infer old payments from payment method or rewrite old invoice snapshots.
+- No Dashboard or Sale renderer files changed in the backend commit. Preserve them during all next work.
+- Physical PC acceptance W01–W12 remains deferred; do not ask Owner to begin testing. No installer is needed for this backend batch.
