@@ -264,7 +264,7 @@ test("Windows sales history shows only normalized SQLite invoices and filters th
   assert.match(renderer,/id="sqliteSalesSearch"[^>]*data-ui-event="input"[^>]*data-ui-action="renderSqliteSalesHistory"/);
   assert.match(renderer,/getSalesHistory\(\{token,filters\}\)/);
   assert.match(renderer,/filtered\.reduce\(\(sum,row\)=>sum\+Number\(row\.total_minor\|\|0\)\/100,0\)/);
-  assert.match(renderer,/Read-only authoritative Windows invoice history/);
+  assert.match(renderer,/Records are read-only to protect completed sales/);
 });
 
 
