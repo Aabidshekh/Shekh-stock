@@ -1,4 +1,5 @@
 const { randomUUID } = require("node:crypto");
+const { allocateCustomerCreditTx } = require("./customer-accounts.cjs");
 
 function normalizeBatchBarcode(value) {
   const code=String(value||"").trim().toUpperCase();
@@ -468,6 +469,8 @@ function createCommerceService(db, auth) {
       const entryFingerprint=JSON.stringify({saleReturnId:returnId,saleId:sale.id,customerId:sale.customer_id,locationId:sale.location_id,amountMinor:returnCreditMinor});
       db.prepare("INSERT INTO customer_account_entries(id,customer_id,location_id,entry_type,direction,amount_minor,entry_date,reference,note,source_type,source_id,idempotency_key,request_fingerprint,created_by) VALUES (?,?,?,'sale_return','credit',?,?,?,?,?,?,?,?,?)")
         .run(entryId,sale.customer_id,sale.location_id,returnCreditMinor,entryDate,returnNumber,"Credit note for returned items on invoice "+sale.invoice_number,"sale_return",returnId,"sale-return:"+returnId,entryFingerprint,user.id);
+      const saleDebit=db.prepare("SELECT id FROM customer_account_entries WHERE source_type='sale' AND source_id=? AND entry_type='sale' AND direction='debit'").get(sale.id);
+      if(saleDebit)allocateCustomerCreditTx(db,{creditEntryId:entryId,debitEntryId:saleDebit.id,amountMinor:returnCreditMinor,allocationType:"sale_return",createdBy:user.id});
       audit.run(randomUUID(),user.id,"customer_sale_return_credit_created","customer_account_entry",entryId,JSON.stringify({customerId:sale.customer_id,saleId:sale.id,returnId,returnNumber,amountMinor:returnCreditMinor}));
     }
     audit.run(randomUUID(),user.id,"customer_return_received","sale_return",returnId,JSON.stringify({saleId:sale.id,itemCount:normalizedItems.length,goodItemCount,damagedItemCount,customerCreditMinor:returnCreditMinor}));
