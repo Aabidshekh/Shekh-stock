@@ -188,6 +188,21 @@ test("all-location receipts allocate FIFO across shops and keep confirmed excess
   const credit=db.prepare("SELECT id,amount_minor FROM customer_account_entries WHERE idempotency_key='all-location-receipt'").get();
   const allocated=db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS amount_minor FROM customer_account_allocations WHERE credit_entry_id=?").get(credit.id).amount_minor;
   assert.equal(credit.amount_minor-allocated,200);
+  const shopALedger=accounts.getCustomerLedger(owner,customerId,{locationId:"shop-a"});
+  const shopBLedger=accounts.getCustomerLedger(owner,customerId,{locationId:"shop-b"});
+  assert.equal(shopALedger.balanceMinor,0);
+  assert.equal(shopBLedger.balanceMinor,0);
+  assert.equal(shopALedger.entries.filter(entry=>entry.entry_type==="receipt_allocation").reduce((sum,entry)=>sum+entry.amount_minor,0),500);
+  assert.equal(shopBLedger.entries.filter(entry=>entry.entry_type==="receipt_allocation").reduce((sum,entry)=>sum+entry.amount_minor,0),500);
+  const shopSummary=accounts.getSummary(owner,{locationId:"shop-a"});
+  assert.equal(shopSummary.totalReceivableMinor,0);
+  assert.equal(shopSummary.totalAdvanceMinor,0);
+  assert.equal(shopSummary.netBalanceMinor,0);
+  assert.equal(shopSummary.customers[0].balance_minor,0);
+  const overallSummary=accounts.getSummary(owner);
+  assert.equal(overallSummary.totalReceivableMinor,0);
+  assert.equal(overallSummary.totalAdvanceMinor,200);
+  assert.equal(overallSummary.netBalanceMinor,-200);
   db.close();
 });
 
@@ -234,6 +249,12 @@ test("partial and fully-paid returns allocate only to their original invoice; ex
   balances=accounts.getCustomerInvoiceBalances(owner,customerId);
   assert.deepEqual(balances.map(row=>[row.sale_id,row.outstanding_minor]),[[first.saleId,0],[second.saleId,0],[third.saleId,500]]);
   assert.equal(accounts.getCustomerLedger(owner,customerId).balanceMinor,250);
+  const summary=accounts.getSummary(owner,{locationId:"shop-a"});
+  assert.equal(summary.totalReceivableMinor,500);
+  assert.equal(summary.totalAdvanceMinor,250);
+  assert.equal(summary.netBalanceMinor,250);
+  assert.equal(summary.customers[0].receivable_minor,500);
+  assert.equal(summary.customers[0].advance_minor,250);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='return-allocation-product' AND location_id='shop-a'").get().quantity,1);
   db.close();
 });
