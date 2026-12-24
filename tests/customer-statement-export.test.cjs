@@ -25,11 +25,11 @@ test("customer statement CSV includes customer identity, entries and paise-accur
 });
 
 test("customer statement CSV safely quotes delimiters, quotes, newlines and formula-like text",()=>{
- const csv=buildCsv({customer:{name:"Aamir, \"The Shop\"",phone:"=HYPERLINK(\"x\")"},entries:[
+ const csv=buildCsv({customer:{name:"Aamir, \"The Shop\"",phone:"  =HYPERLINK(\"x\")"},entries:[
   {entry_date:"2026-12-25",entry_type:"udhaar",note:"First line, \"quoted\"\n=SUM(1,1)",location_name:"Shop, 1",direction:"debit",amount_minor:100,running_balance_minor:100}
  ]});
  assert.match(csv,/\"Aamir, \"\"The Shop\"\"\"/);
- assert.match(csv,/\"'=HYPERLINK/);
+ assert.match(csv,/"\x27  =HYPERLINK/);
  assert.ok(csv.includes('"First line, ""quoted""\n=SUM(1,1)"'));
  assert.match(csv,/\"Shop, 1\"/);
 });
