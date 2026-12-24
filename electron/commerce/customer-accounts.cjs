@@ -8,6 +8,18 @@ function validDate(value,label,optional=false){
   if(!ISO_DATE.test(date)||new Date(date+"T00:00:00.000Z").toISOString().slice(0,10)!==date)throw new Error(label+" must be a valid YYYY-MM-DD date.");
   return date;
 }
+function allocateCustomerCreditTx(db,{creditEntryId,debitEntryId,amountMinor,allocationType,createdBy}) {
+  const credit=db.prepare("SELECT id,customer_id,direction FROM customer_account_entries WHERE id=?").get(creditEntryId);
+  const debit=db.prepare("SELECT id,customer_id,direction,amount_minor FROM customer_account_entries WHERE id=?").get(debitEntryId);
+  if(!credit||credit.direction!=="credit"||!debit||debit.direction!=="debit"||credit.customer_id!==debit.customer_id)throw new Error("Customer invoice allocation entries are invalid.");
+  if(!Number.isSafeInteger(amountMinor)||amountMinor<=0)throw new Error("Customer invoice allocation must be a positive whole number of paise.");
+  const already=db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS amount_minor FROM customer_account_allocations WHERE debit_entry_id=?").get(debitEntryId).amount_minor;
+  const creditUsed=db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS amount_minor FROM customer_account_allocations WHERE credit_entry_id=?").get(creditEntryId).amount_minor;
+  const amount=Math.min(amountMinor,debit.amount_minor-already,credit.amount_minor-creditUsed);
+  if(amount<=0)return 0;
+  db.prepare("INSERT INTO customer_account_allocations(id,credit_entry_id,debit_entry_id,amount_minor,allocation_type,created_by) VALUES (?,?,?,?,?,?)").run(randomUUID(),creditEntryId,debitEntryId,amount,allocationType,createdBy||null);
+  return amount;
+}
 function createCustomerAccountsService(db,auth){
   const requireOwner=token=>{const user=auth.requireSession(token);if(user.role!=="owner")throw new Error("Customer accounts are available to the owner only.");return user;};
   const customerById=db.prepare("SELECT * FROM customers WHERE id=? AND is_active=1");
@@ -57,6 +69,17 @@ function createCustomerAccountsService(db,auth){
     const id=randomUUID();
     db.prepare("INSERT INTO customer_account_entries(id,customer_id,location_id,entry_type,direction,amount_minor,entry_date,due_date,payment_mode,reference,note,source_type,idempotency_key,request_fingerprint,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
       .run(id,customer.id,locationId,entryType,direction,amountMinor,entryDate,dueDate,paymentMode,reference,note,"manual",idempotencyKey||null,idempotencyKey?fingerprint:null,user.id);
+    if(direction==="credit"&&entryType==="receipt"){
+      let remaining=amountMinor;
+      const debits=db.prepare("SELECT d.id,d.amount_minor,COALESCE((SELECT SUM(a.amount_minor) FROM customer_account_allocations a WHERE a.debit_entry_id=d.id),0) AS allocated_minor FROM customer_account_entries d WHERE d.customer_id=? AND d.direction='debit' AND d.id<>? AND (? IS NULL OR d.location_id=?) ORDER BY d.entry_date,d.created_at,d.id").all(customer.id,id,locationId,locationId);
+      for(const debit of debits){
+        if(remaining<=0)break;
+        const open=debit.amount_minor-debit.allocated_minor;
+        if(open<=0)continue;
+        const applied=allocateCustomerCreditTx(db,{creditEntryId:id,debitEntryId:debit.id,amountMinor:Math.min(remaining,open),allocationType:"receipt",createdBy:user.id});
+        remaining-=applied;
+      }
+    }
     audit(user,"customer_"+entryType+"_recorded",id,{customerId:customer.id,locationId,amountMinor,direction,entryDate,dueDate,paymentMode,reference,allowAdvance:input.allowAdvance===true});
     return {entryId:id,customerId:customer.id,amountMinor,entryType,direction,balanceMinor:balanceFor(customer.id),replayed:false};
   });
@@ -77,10 +100,17 @@ function createCustomerAccountsService(db,auth){
     let running=0;const entries=rows.map(row=>{running+=row.direction==="debit"?row.amount_minor:-row.amount_minor;return {...row,running_balance_minor:running};});
     return {customer:{id:customer.id,name:customer.name,phone:customer.phone,address:customer.address,note:customer.note},openingBalanceMinor:0,balanceMinor:running,entries};
   }
+  function getCustomerInvoiceBalances(token,customerId,filters={}){
+    requireOwner(token);const customer=customerById.get(customerId);if(!customer)throw new Error("Select an active customer.");
+    const locationId=filters.locationId?String(filters.locationId):null;
+    if(locationId&&!db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(locationId))throw new Error("Select a valid active shop or godown.");
+    const sql="SELECT s.id AS sale_id,s.invoice_number,s.created_at,s.location_id,l.name AS location_name,s.total_minor AS original_minor,COALESCE(SUM(a.amount_minor),0) AS allocated_minor,MAX(0,s.total_minor-COALESCE(SUM(a.amount_minor),0)) AS outstanding_minor FROM sales s JOIN customer_account_entries d ON d.source_type='sale' AND d.source_id=s.id AND d.entry_type='sale' AND d.direction='debit' LEFT JOIN customer_account_allocations a ON a.debit_entry_id=d.id LEFT JOIN locations l ON l.id=s.location_id WHERE s.customer_id=? AND s.status='completed' AND (? IS NULL OR s.location_id=?) GROUP BY s.id,d.id ORDER BY s.created_at,s.id";
+    return db.prepare(sql).all(customer.id,locationId,locationId);
+  }
   function getSummary(token,filters={}){const customers=listCustomers(token,filters),balances=customers.map(row=>Number(row.balance_minor||0));return {customerCount:customers.length,outstandingCustomers:balances.filter(v=>v>0).length,totalReceivableMinor:balances.reduce((s,v)=>s+Math.max(0,v),0),totalAdvanceMinor:balances.reduce((s,v)=>s+Math.max(0,-v),0),customers};}
   function createUdhaar(token,input={}){return createEntryTx(requireOwner(token),input,"udhaar","debit");}
   function receivePayment(token,input={}){return createEntryTx(requireOwner(token),input,"receipt","credit");}
   function recordOpeningBalance(token,input={}){const user=requireOwner(token),direction=input.direction==="credit"?"credit":input.direction==="debit"?"debit":null;if(!direction)throw new Error("Choose whether the opening balance is due or advance.");return createEntryTx(user,input,"opening_balance",direction);}
-  return {createCustomer,updateCustomer,listCustomers,getCustomerLedger,getSummary,createUdhaar,receivePayment,recordOpeningBalance};
+  return {createCustomer,updateCustomer,listCustomers,getCustomerLedger,getCustomerInvoiceBalances,getSummary,createUdhaar,receivePayment,recordOpeningBalance};
 }
-module.exports={createCustomerAccountsService};
+module.exports={createCustomerAccountsService,allocateCustomerCreditTx};
