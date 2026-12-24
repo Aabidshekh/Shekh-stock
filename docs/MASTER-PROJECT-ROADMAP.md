@@ -1000,3 +1000,13 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Windows CI #1838 / run `51660791455` completed SUCCESS: **424/424 application tests**, **1/1 signed licence fixture**, **29/29 encrypted-storage tests**, **0 known dependency vulnerabilities**, Windows installer build, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI checks all passed.
 - Remaining Customer Accounts work: invoice-level payment allocation, return/refund credit integration, due/overdue aging, customer edit/archive UI and installed-Windows owner acceptance. Current owner-only access is deliberate until staff financial permissions are reviewed.
 - Physical PC acceptance W01–W12 remains deferred; CI does not replace actual shop hardware/LAN/scanner/printer/backup tests. `main` remains untouched; active work is `desktop-foundation`.
+
+
+## Invoice-level customer payment allocation — 25 December 2026 (in progress)
+- Schema v40 / migration 040 adds an auditable customer credit-to-debit allocation ledger with positive integer-paise amounts, unique entry pairs and indexes.
+- Customer receipts now allocate oldest-first to outstanding debit entries, constrained to the selected location when a shop is selected. Excess remains unapplied advance; explicit overpayment confirmation and receipt idempotency are retained.
+- Sale-return customer credits allocate to their originating sale debit first; any unallocated remainder remains customer credit. Existing stock return processing is unchanged.
+- Customer Accounts now has an invoice-wise table showing invoice total, amount allocated/received and outstanding amount, via owner-only trusted API.
+- Added regression coverage for FIFO partial receipt, replay, invoice balances, shop-scoped allocation and return-credit allocation. Test hardcoded schema/IPC fixtures were updated for v40/new trusted channel.
+- Current branch head: `e927653f4f831231fa7c7999d32cb944394aab1f`; `main` untouched. Windows CI run `51663936613` and browser smoke run `51663936536` are IN PROGRESS; do not claim pass yet.
+- Dashboard and Sale renderer `renderer/app-ui.js` compares unchanged with the pre-allocation baseline. Remaining: complete CI, explicit partial/full/fully-paid return cases, inspect allocation display and statements, review all diffs, then update exact test evidence. Physical PC acceptance W01–W12 remains deferred.
