@@ -66,3 +66,14 @@ Build a dedicated Customer Accounts / Receivables module. It is not part of Supp
 - Windows CI #1838 / run `51660791455` completed SUCCESS: 424/424 application tests, 1/1 licence fixture, 29/29 encrypted-storage tests, zero known dependency vulnerabilities and all Windows installer/recovery/native SQLite/DPAPI gates. Browser smoke #439 passed.
 - Remaining Customer Accounts work: invoice-level payment allocation, return/refund credit integration, due/overdue aging, customer edit/archive UI and installed-Windows owner acceptance. Current owner-only access is deliberate until staff financial permissions are reviewed.
 - Physical PC acceptance W01–W12 remains deferred; CI does not replace actual shop hardware/LAN/scanner/printer/backup tests. `main` remains untouched; active work is `desktop-foundation`.
+
+
+## Invoice allocation implementation checkpoint — 25 December 2026
+- Schema v40 adds customer_account_allocations to persist credit-to-debit settlement links in integer paise.
+- Receipt allocations are FIFO by entry date, creation timestamp and stable row insertion order. A shop-specific receipt is restricted to that location; an all-location receipt can settle across the customer's locations.
+- Allocations are written in the same transaction as the receipt. Idempotent receipt replay does not create a second credit or allocation set. Confirmed excess remains unapplied advance.
+- Sale-return credits are linked to the originating sale debit first; any amount above that invoice's outstanding amount remains an unapplied customer credit.
+- Trusted owner-only invoice balance API and Customer Accounts table display invoice date, invoice number, location, original amount, allocated amount and outstanding amount.
+- Regression coverage includes FIFO partial allocation, receipt replay, shop scope, all-location allocation, confirmed overpayment advance, transactional rollback and return-credit aggregate preservation.
+- Browser smoke #439 / run 51663936536 passed on the application commit before subsequent test-only fixes. Windows CI is being rerun after correcting schema-v40 expectations in the encrypted migration fixture. Do not mark v40 release gates green until the latest Windows run succeeds.
+- Dashboard and Sale renderer remain unchanged; main remains untouched.
