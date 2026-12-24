@@ -9,7 +9,7 @@ function validDate(value,label,optional=false){
   return date;
 }
 function allocateCustomerCreditTx(db,{creditEntryId,debitEntryId,amountMinor,allocationType,createdBy}) {
-  const credit=db.prepare("SELECT id,customer_id,direction FROM customer_account_entries WHERE id=?").get(creditEntryId);
+  const credit=db.prepare("SELECT id,customer_id,direction,amount_minor FROM customer_account_entries WHERE id=?").get(creditEntryId);
   const debit=db.prepare("SELECT id,customer_id,direction,amount_minor FROM customer_account_entries WHERE id=?").get(debitEntryId);
   if(!credit||credit.direction!=="credit"||!debit||debit.direction!=="debit"||credit.customer_id!==debit.customer_id)throw new Error("Customer invoice allocation entries are invalid.");
   if(!Number.isSafeInteger(amountMinor)||amountMinor<=0)throw new Error("Customer invoice allocation must be a positive whole number of paise.");
