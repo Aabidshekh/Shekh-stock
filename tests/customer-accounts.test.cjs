@@ -97,6 +97,8 @@ test("customer returns post an idempotent invoice-value credit using cumulative 
   const saved=db.prepare("SELECT customer_id FROM sales WHERE id=?").get(sale.saleId);
   const saleItem=db.prepare("SELECT id,line_total_minor FROM sale_items WHERE sale_id=?").get(sale.saleId);
   assert.equal(saleItem.line_total_minor,4);
+  const partialReceipt=accounts.receivePayment(owner,{customerId:saved.customer_id,locationId:"shop-a",amountMinor:1,paymentMode:"Cash",reference:"Partial invoice payment",idempotencyKey:"return-credit-partial-payment"});
+  assert.equal(partialReceipt.balanceMinor,3);
   const credits=[];
   for(let index=0;index<3;index++){
     const input={saleId:sale.saleId,idempotencyKey:"return-credit-"+index,reason:"Customer return",items:[
@@ -113,7 +115,7 @@ test("customer returns post an idempotent invoice-value credit using cumulative 
   assert.equal(credits.reduce((sum,amount)=>sum+amount,0),4);
   assert.ok(credits.every(amount=>Number.isSafeInteger(amount)&&amount>0));
   const ledger=accounts.getCustomerLedger(owner,saved.customer_id);
-  assert.equal(ledger.balanceMinor,0);
+  assert.equal(ledger.balanceMinor,-1);
   const returnEntries=ledger.entries.filter(entry=>entry.entry_type==="sale_return");
   const insertedOrder=db.prepare("SELECT source_id FROM customer_account_entries WHERE entry_type='sale_return' ORDER BY rowid").all().map(row=>row.source_id);
   assert.deepEqual(returnEntries.map(entry=>entry.source_id),insertedOrder);
@@ -122,9 +124,10 @@ test("customer returns post an idempotent invoice-value credit using cumulative 
   assert.equal(expectedBalance,0);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM customer_account_entries WHERE entry_type='sale_return' AND source_type='sale_return'").get().n,3);
   const returnAllocations=db.prepare("SELECT SUM(amount_minor) AS amount_minor FROM customer_account_allocations WHERE allocation_type='sale_return'").get().amount_minor;
-  assert.equal(returnAllocations,4);
+  assert.equal(returnAllocations,3);
   const invoice=accounts.getCustomerInvoiceBalances(owner,saved.customer_id)[0];
   assert.deepEqual([invoice.original_minor,invoice.allocated_minor,invoice.outstanding_minor],[4,4,0]);
+  assert.equal(db.prepare("SELECT amount_minor FROM customer_account_entries WHERE idempotency_key='return-credit-partial-payment'").get().amount_minor,1);
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='return-credit-product' AND location_id='shop-a'").get().quantity,3);
   db.close();
 });
