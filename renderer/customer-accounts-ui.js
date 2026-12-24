@@ -13,6 +13,24 @@ style.textContent=`
 #customerAccounts .workspace-step-heading{margin-bottom:14px}
 #customerAccounts .panel{min-width:0}
 @media(max-width:760px){#customerAccounts .ca-two-col,#customerAccounts .ca-form-grid{grid-template-columns:1fr}}
+#customerAccounts .ca-statement-print-heading h3{margin:0 0 4px}
+#customerAccounts .ca-statement-print-heading p{margin:0 0 10px}
+#customerAccounts .ca-statement-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+@media print{
+ body{display:block!important;min-height:0!important;background:#fff!important;color:#111!important}
+ #sidebar,header,nav{display:none!important}
+ main{display:block!important;max-width:none!important;padding:0!important;margin:0!important}
+ main>section{display:none!important}
+ main>#customerAccounts{display:block!important}
+ #customerAccounts>*:not(#customerStatementPanel){display:none!important}
+ #customerStatementPanel{display:block!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+ #customerStatementPanel .workspace-step-heading,#customerStatementPanel .ca-statement-toolbar,#customerStatementPanel .ca-statement-filters,#customerStatementExportStatus{display:none!important}
+ #customerStatementPrintHeading,#customerStatementPrintMeta{display:block!important}
+ #customerStatementPanel .tablewrap{overflow:visible!important;border:0!important}
+ #customerStatementPanel table{min-width:0!important;width:100%!important;color:#111!important}
+ #customerStatementPanel th{position:static!important;background:#eee!important;color:#111!important}
+ #customerStatementPanel td{color:#111!important}
+}
 `;
 document.head.appendChild(style);
 const money=minor=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format((Number(minor)||0)/100);
@@ -21,15 +39,17 @@ const key=()=>globalThis.crypto?.randomUUID?.()||("cust-"+Date.now().toString(36
 const text=(node,value)=>{if(node)node.textContent=String(value??"");};
 const cell=(row,value)=>{const td=document.createElement("td");td.textContent=String(value??"");row.appendChild(td);return td;};
 const setStatus=(id,message)=>text($(id),message);
-let locations=[],customers=[],loading=false;
+let locations=[],customers=[],loading=false,currentLedger=null;
 function amountMinor(value){const n=Number(value);if(!Number.isFinite(n)||n<=0||n>Number.MAX_SAFE_INTEGER/100)throw new Error("Enter a valid amount greater than zero.");const minor=Math.round(n*100);if(!Number.isSafeInteger(minor)||minor<=0)throw new Error("Amount is outside the supported range.");return minor;}
 function option(select,value,label){const o=document.createElement("option");o.value=value;o.textContent=label;select.appendChild(o);}
 function fillLocationSelect(id,includeAll=false){const el=$(id);if(!el)return;const old=el.value;el.replaceChildren();if(includeAll)option(el,"","All locations");else option(el,"","Select location");for(const l of locations)option(el,l.id,l.name+(l.type==="godown"?" · Godown":""));if([...el.options].some(o=>o.value===old))el.value=old;}
 function fillCustomerSelect(id){const el=$(id);if(!el)return;const old=el.value;el.replaceChildren();option(el,"","Select customer");for(const c of customers)option(el,c.id,c.name+(c.phone?" · "+c.phone:""));if(customers.some(c=>c.id===old))el.value=old;}
 function setDates(){for(const id of ["customerUdhaarDate","customerPaymentDate","customerOpeningDate"]){const el=$(id);if(el&&!el.value)el.value=today();}}
+function updateStatementActions(){const enabled=Boolean(currentLedger);for(const id of ["printCustomerStatement","exportCustomerStatementCsv"]){const button=$(id);if(button)button.disabled=!enabled;}}
 function setOwnerAccess(){
  const panel=$("customerAccountsAccessPanel"),owner=window.shekhDesktopSession?.role==="owner";
  const available=typeof window.shekhDesktop?.getCustomerAccountSummary==="function";
+ const toolbar=$("customerStatementToolbar");if(toolbar)toolbar.style.display=available&&owner?"flex":"none";
  if(panel){
   panel.style.display=available&&owner?"none":"block";
   const heading=panel.querySelector("h3"),description=panel.querySelector("p");
@@ -49,6 +69,7 @@ function renderCustomerRows(){
 async function refresh(){
  if(loading)return;setDates();const token=window.shekhDesktopSession?.token;
  if(!setOwnerAccess()){
+  currentLedger=null;updateStatementActions();
   const demoOnly=typeof window.shekhDesktop?.getCustomerAccountSummary!=="function";
   setStatus("customerAccountsStatus",demoOnly?"Demo preview only. Customer balances and entries are available in the installed Windows app.":"Sign in with the owner account to access customer financial records.");
   const body=$("customerAccountRows");if(body){body.replaceChildren();const row=document.createElement("tr");const message=cell(row,demoOnly?"Customer records are available in the installed Windows app.":"Owner sign-in is required to view customer records.");message.colSpan=5;body.appendChild(row);}
@@ -71,21 +92,29 @@ async function refresh(){
  finally{loading=false;}
 }
 async function renderLedger(){
- const token=window.shekhDesktopSession?.token,id=$("customerLedgerCustomer")?.value;if(!token||!id){setStatus("customerLedgerBalance","Select a customer to view the statement.");return;}
+ const token=window.shekhDesktopSession?.token,id=$("customerLedgerCustomer")?.value;
+ if(!token||!id){currentLedger=null;updateStatementActions();text($("customerStatementPrintHeading"),"Customer Statement");text($("customerStatementPrintMeta"),"Select a customer to view the statement.");setStatus("customerLedgerBalance","Select a customer to view the statement.");return;}
  const locationId=$("customerLedgerLocation")?.value||null;
  try{
   const result=await window.shekhDesktop.getCustomerLedger({token,customerId:id,filters:{locationId}});
+  currentLedger=result;updateStatementActions();
+  text($("customerStatementPrintHeading"),result.customer.name+" — Customer Statement");
+  const locationLabel=$("customerLedgerLocation")?.selectedOptions?.[0]?.textContent||"All locations";
+  text($("customerStatementPrintMeta"),(result.customer.phone?"Mobile: "+result.customer.phone+" · ":"")+"Location: "+locationLabel+" · Generated: "+today());
   text($("customerLedgerBalance"),result.customer.name+" · "+(result.balanceMinor>0?money(result.balanceMinor)+" Due":result.balanceMinor<0?money(-result.balanceMinor)+" Advance":"Settled"));
   const body=$("customerLedgerRows");body.replaceChildren();
   for(const entry of result.entries){const tr=document.createElement("tr");cell(tr,entry.entry_date);cell(tr,entry.entry_type.replaceAll("_"," "));cell(tr,entry.note||entry.reference||"—");cell(tr,entry.location_name||"All locations");cell(tr,entry.direction==="debit"?money(entry.amount_minor):"—");cell(tr,entry.direction==="credit"?money(entry.amount_minor):"—");cell(tr,entry.running_balance_minor>0?money(entry.running_balance_minor)+" Due":entry.running_balance_minor<0?money(-entry.running_balance_minor)+" Advance":"Settled");body.appendChild(tr);}
   if(!result.entries.length){const tr=document.createElement("tr");cell(tr,"No account entries yet.").colSpan=7;body.appendChild(tr);}
- }catch(error){setStatus("customerLedgerBalance",error.message||"Customer statement could not be loaded.");}
+ }catch(error){currentLedger=null;updateStatementActions();setStatus("customerLedgerBalance",error.message||"Customer statement could not be loaded.");}
 }
 function bindForm(id,handler){
  const form=$(id);if(!form||form.dataset.bound)return;form.dataset.bound="1";
  form.addEventListener("submit",async event=>{event.preventDefault();const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;try{await handler();}catch(error){const status=form.querySelector('[role="status"]');if(status)status.textContent=error.message||"The request could not be saved.";}finally{if(button)button.disabled=false;}});
 }
 function bind(){
+ const printButton=$("printCustomerStatement");if(printButton&&!printButton.dataset.bound){printButton.dataset.bound="1";printButton.addEventListener("click",()=>{if(!currentLedger)return;window.print();});}
+ const exportButton=$("exportCustomerStatementCsv");if(exportButton&&!exportButton.dataset.bound){exportButton.dataset.bound="1";exportButton.addEventListener("click",()=>{try{if(!currentLedger)throw new Error("Select a customer before exporting a statement.");const formatter=window.shekhCustomerStatementExport?.buildCsv;if(typeof formatter!=="function")throw new Error("Statement export is unavailable. Restart Shekh Stock and try again.");const csv=formatter(currentLedger),blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),anchor=document.createElement("a");const slug=String(currentLedger.customer.name||"customer").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"customer";anchor.href=url;anchor.download="Shekh-Stock-"+slug+"-statement-"+today()+".csv";anchor.style.display="none";document.body.appendChild(anchor);anchor.click();anchor.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);setStatus("customerStatementExportStatus","CSV statement export started.");}catch(error){setStatus("customerStatementExportStatus",error.message||"Could not export the customer statement.");}});}
+ updateStatementActions();
  const refreshButton=$("refreshCustomerAccounts");if(refreshButton&&!refreshButton.dataset.bound){refreshButton.dataset.bound="1";refreshButton.addEventListener("click",()=>void refresh());}
  const search=$("customerAccountSearch");if(search&&!search.dataset.bound){search.dataset.bound="1";search.addEventListener("input",()=>void refresh());}
  const filter=$("customerAccountLocationFilter");if(filter&&!filter.dataset.bound){filter.dataset.bound="1";filter.addEventListener("change",()=>void refresh());}
