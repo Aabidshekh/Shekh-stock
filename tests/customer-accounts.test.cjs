@@ -118,3 +118,22 @@ test("customer returns post an idempotent invoice-value credit using cumulative 
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='return-credit-product' AND location_id='shop-a'").get().quantity,3);
   db.close();
 });
+
+
+test("customer receipts allocate FIFO to the oldest open sale invoices within the same shop",async()=>{
+  const {db,auth,accounts}=setup(),owner=await ownerSession(auth);
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('allocation-product','Allocation Product','accessory',0)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"allocation-product",quantity:3,unitCostMinor:100,unitSellingPriceMinor:500}]});
+  const first=commerce.createSale(owner,{locationId:"shop-a",customerName:"Aamir Mobile",customerPhone:"9876543210",paymentMethod:"Credit / Due",idempotencyKey:"allocation-sale-1",items:[{productId:"allocation-product",quantity:1,unitPriceMinor:500}]});
+  const second=commerce.createSale(owner,{locationId:"shop-a",customerName:"Aamir Mobile",customerPhone:"9876543210",paymentMethod:"Credit / Due",idempotencyKey:"allocation-sale-2",items:[{productId:"allocation-product",quantity:1,unitPriceMinor:500}]});
+  const customerId=db.prepare("SELECT customer_id FROM sales WHERE id=?").get(first.saleId).customer_id;
+  const receipt=accounts.receivePayment(owner,{customerId,locationId:"shop-a",amountMinor:600,paymentMode:"UPI",reference:"UPI-FIFO-600",idempotencyKey:"allocation-receipt-1"});
+  assert.equal(receipt.balanceMinor,400);
+  const allocations=db.prepare("SELECT d.source_id AS sale_id,a.amount_minor FROM customer_account_allocations a JOIN customer_account_entries d ON d.id=a.debit_entry_id WHERE a.credit_entry_id=(SELECT id FROM customer_account_entries WHERE idempotency_key='allocation-receipt-1') ORDER BY a.created_at,a.id").all();
+  assert.deepEqual(allocations,[{sale_id:first.saleId,amount_minor:500},{sale_id:second.saleId,amount_minor:100}]);
+  const remaining=db.prepare("SELECT d.source_id AS sale_id,d.amount_minor-COALESCE(SUM(a.amount_minor),0) AS due_minor FROM customer_account_entries d LEFT JOIN customer_account_allocations a ON a.debit_entry_id=d.id WHERE d.entry_type='sale' GROUP BY d.id ORDER BY d.entry_date,d.created_at,d.id").all();
+  assert.deepEqual(remaining.map(row=>row.due_minor),[0,400]);
+  db.close();
+});
