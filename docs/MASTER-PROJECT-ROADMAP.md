@@ -1010,3 +1010,11 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Added regression coverage for FIFO partial receipt, replay, invoice balances, shop-scoped allocation and return-credit allocation. Test hardcoded schema/IPC fixtures were updated for v40/new trusted channel.
 - Current branch head: `e927653f4f831231fa7c7999d32cb944394aab1f`; `main` untouched. Windows CI run `51663936613` and browser smoke run `51663936536` are IN PROGRESS; do not claim pass yet.
 - Dashboard and Sale renderer `renderer/app-ui.js` compares unchanged with the pre-allocation baseline. Remaining: complete CI, explicit partial/full/fully-paid return cases, inspect allocation display and statements, review all diffs, then update exact test evidence. Physical PC acceptance W01–W12 remains deferred.
+
+
+## Customer invoice allocation checkpoint — 25 December 2026
+- Implemented schema v40 allocation ledger, FIFO receipt allocation, shop-scoped and all-location settlement, unapplied advances, idempotency, transaction rollback protection, return-credit application to original invoice, trusted invoice-balance API and Customer Accounts invoice table.
+- Added regression tests for partial FIFO payments, receipt replay, location scope, all-location receipts, confirmed overpayment, rollback and return-credit preservation.
+- Browser smoke #439 / run 51663936536 passed for application commit e927653f4f831231fa7c7999d32cb944394aab1f. Later commits in this sequence are test/docs only.
+- Windows CI failures traced to stale schema-v39 expectations, IPC count and one malformed test assertion. These were corrected. The encrypted migration fixture's remaining v39 assertion was corrected in commit 0968b39724226aa1020172692118c00e52944e26; Windows CI run 51665392991 is now in progress.
+- Do not mark invoice allocation milestone complete until the latest Windows CI, encrypted migration and installer gates pass. Physical W01–W12 acceptance remains deferred. Dashboard and Sale pages remain locked; main untouched.
