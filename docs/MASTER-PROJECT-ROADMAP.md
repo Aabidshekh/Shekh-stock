@@ -1,6 +1,6 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 25 December 2026 — Customer Accounts foundation/UI and Credit / Due sale linkage committed; Windows CI #1821 and #1822 are running. See latest checkpoint below.
+Last updated: 25 December 2026 — Customer Accounts statement print/CSV milestone verified by Windows CI #1838 / run `51660791455`; next focus is invoice-level payment allocation and return/refund accounting.
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
@@ -997,6 +997,6 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Customer Accounts now includes a dedicated v39 customer receivables ledger; owner-only master/list/summary/statement/udhaar/receipt/opening-balance APIs; shop-scoped balances; and the premium Customer Accounts workspace. New Credit / Due sales require customer name/mobile, link/create the customer and create one invoice-referenced receivable atomically. Later partial receipts can be recorded from Customer Accounts.
 - Customer statement Print and CSV Export controls are integrated. CSV export includes UTF-8 BOM, quoted values, formula-injection protection (including leading whitespace), and safe paise formatting. Statement cache is cleared before refresh so stale data cannot be printed/exported.
 - Browser smoke #439 / run `51660791471` passed for the latest statement/export build; screenshots were reviewed. Dashboard and Sale sections were compared with the approved pre-Customer-Accounts version and are byte-for-byte identical in their section markup. No Dashboard/Sale layout changes.
-- Latest Windows CI #1838 / run `51660791455` is IN PROGRESS for final statement-export/security regressions. Do not mark this latest statement-export code fully Windows-CI verified until #1838 passes all gates.
+- Windows CI #1838 / run `51660791455` completed SUCCESS: **424/424 application tests**, **1/1 signed licence fixture**, **29/29 encrypted-storage tests**, **0 known dependency vulnerabilities**, Windows installer build, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI checks all passed.
 - Remaining Customer Accounts work: invoice-level payment allocation, return/refund credit integration, due/overdue aging, customer edit/archive UI and installed-Windows owner acceptance. Current owner-only access is deliberate until staff financial permissions are reviewed.
 - Physical PC acceptance W01–W12 remains deferred; CI does not replace actual shop hardware/LAN/scanner/printer/backup tests. `main` remains untouched; active work is `desktop-foundation`.

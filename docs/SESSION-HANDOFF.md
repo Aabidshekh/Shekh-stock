@@ -2,7 +2,7 @@
 
 > Single source of truth: `docs/MASTER-PROJECT-ROADMAP.md`. Detailed evidence: `docs/CURRENT-AUDIT-REGISTER.md`. Owner blockers: `docs/OWNER-RELEASE-DECISIONS.md` and `docs/LICENCE-INTEGRATION-READINESS.md`.
 
-Last updated: 25 December 2026 — Customer Accounts backend/UI and Credit / Due linkage committed; Windows CI #1821 and #1822 are running.
+Last updated: 25 December 2026 — Customer Accounts statement print/CSV milestone completed; Windows CI #1838 passed all gates.
 
 ## Live repository checkpoint — 21 December 2026
 
@@ -253,6 +253,6 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Windows CI #1823 / run `51659669686` is fully SUCCESS: 420/420 app tests, 1/1 licence fixture, 29/29 encrypted-storage checks and all Windows build/upgrade/recovery/native/DPAPI gates.
 - Customer Accounts includes schema v39, dedicated receivables ledger, owner-only service/IPC, UI, direct udhaar, receipt, opening balances, shop-specific balances, Credit / Due sale linkage and partial receipt entry.
 - Customer statement Print and CSV Export are integrated; formula-like values with leading whitespace are escaped, UTF-8 BOM is included, and cached statements are invalidated before refresh. Browser smoke #439 passed and screenshots were reviewed.
-- Latest Windows CI #1838 / run `51660791455` is IN PROGRESS for the final statement/export changes. Check the exact conclusion before claiming the latest head is Windows-CI verified.
-- Next: (1) complete #1838; (2) fix any failure and rerun full Windows CI; (3) add return/refund integration; (4) decide/implement invoice-level payment allocation and due aging; (5) complete customer edit/archive; (6) update all project docs with final CI SHA.
+- Windows CI #1838 / run `51660791455` completed SUCCESS: 424/424 application tests, 1/1 licence fixture, 29/29 encrypted-storage tests, 0 known dependency vulnerabilities, installer upgrade/reinstall/uninstall, first-run Owner recovery, native SQLite and DPAPI. Browser smoke #439 passed.
+- Next: (1) design and implement invoice-level payment allocations (FIFO within the same shop/location; unapplied excess remains advance); (2) link customer returns/credits to originating sale and distinguish cash refunds; (3) add due/overdue aging; (4) complete customer edit/archive and legacy reconciliation. Preserve Dashboard and Sale layouts.
 - Physical PC acceptance W01–W12 remains Owner-deferred. Do not ask for PC testing yet; no installer should be sent for this incremental batch.

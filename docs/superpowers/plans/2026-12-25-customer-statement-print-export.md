@@ -40,10 +40,10 @@
 - Input: `{ customer: { name, phone }, entries: [{ entry_date, entry_type, note, reference, location_name, direction, amount_minor, running_balance_minor }] }`.
 - Output: UTF-8 CSV string with customer identity, statement rows, debit, credit and running balance in INR.
 
-- [ ] Write tests for valid CSV, escaping, formula-injection-safe text and negative advance balances.
-- [ ] Run the focused test and confirm it fails because the formatter does not exist.
-- [ ] Implement the smallest pure formatter.
-- [ ] Run the focused test and confirm it passes.
+- [x] Write tests for valid CSV, escaping, formula-injection-safe text and negative advance balances.
+- [x] Run the focused test and confirm it fails because the formatter does not exist.
+- [x] Implement the smallest pure formatter.
+- [x] Run the focused test and confirm it passes.
 
 ### Task 2: Customer Accounts print/export controls
 
@@ -59,12 +59,16 @@
 - Print only the Customer Accounts statement area; keep all other application sections hidden in print media.
 - Export the CSV through the pure formatter and a local download.
 
-- [ ] Add UI regression tests for controls, current-ledger scoping and print isolation.
-- [ ] Run focused tests and confirm the new assertions fail.
-- [ ] Implement controls, statement heading, print-only layout and local CSV download.
-- [ ] Run focused tests and the full application test suite.
-- [ ] Run browser smoke and inspect the Customer Accounts page; confirm Dashboard and Sale source/layout are unchanged.
+- [x] Add UI regression tests for controls, current-ledger scoping and print isolation.
+- [x] Run focused tests and confirm the new assertions fail.
+- [x] Implement controls, statement heading, print-only layout and local CSV download.
+- [x] Run focused tests and the full application test suite.
+- [x] Run browser smoke and inspect the Customer Accounts page; confirm Dashboard and Sale source/layout are unchanged.
+
+### Review result
+- Read-only review of `01d634f`..`3d9b485` found no critical or important issues in the scoped statement print/CSV change. Export is read-only, owner-only, local and formula-safe; stale ledger state is invalidated before refresh. No schema changes were required.
+- Headless browser smoke verifies the page loads; the native print dialog and physical printer remain part of the deferred installed-Windows acceptance.
 
 ### Completion
-- [ ] Update Customer Accounts design, roadmap, audit register and session handoff with exact commit and CI evidence.
-- [ ] Request a code review of the complete branch changes before calling the milestone complete.
+- [x] Update Customer Accounts design, roadmap, audit register and session handoff with exact commit and CI evidence.
+- [x] Request a code review of the complete branch changes before calling the milestone complete.
