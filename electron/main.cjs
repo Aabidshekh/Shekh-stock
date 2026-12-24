@@ -480,6 +480,7 @@ function registerHandlers() {
   handleTrusted("customers:update", (_event, input) => customerAccounts.updateCustomer(input.token,input.customer));
   handleTrusted("customer-accounts:summary", (_event, input) => customerAccounts.getSummary(input.token,input.filters));
   handleTrusted("customer-accounts:ledger", (_event, input) => customerAccounts.getCustomerLedger(input.token,input.customerId,input.filters));
+  handleTrusted("customer-accounts:invoice-balances", (_event, input) => customerAccounts.getCustomerInvoiceBalances(input.token,input.customerId,input.filters));
   handleTrusted("customer-accounts:udhaar:create", (_event, input) => customerAccounts.createUdhaar(input.token,input.entry));
   handleTrusted("customer-accounts:payment:create", (_event, input) => customerAccounts.receivePayment(input.token,input.payment));
   handleTrusted("customer-accounts:opening-balance:create", (_event, input) => customerAccounts.recordOpeningBalance(input.token,input.entry));
