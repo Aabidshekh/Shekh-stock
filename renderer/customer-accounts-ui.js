@@ -1,0 +1,91 @@
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const style=document.createElement("style");
+style.textContent=`
+#customerAccounts .ca-page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:4px 0 18px}
+#customerAccounts .ca-page-head .eyebrow{font-size:11px;font-weight:800;letter-spacing:.12em;color:#7652a6;margin:0 0 5px}
+#customerAccounts .ca-page-head h2{margin:0 0 5px}
+#customerAccounts .ca-two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#customerAccounts .ca-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#customerAccounts .ca-check-row{display:flex;align-items:center;gap:9px;margin:12px 0;font-weight:600}
+#customerAccounts .ca-check-row input{width:auto;margin:0}
+#customerAccounts .workspace-step-heading{margin-bottom:14px}
+#customerAccounts .panel{min-width:0}
+@media(max-width:760px){#customerAccounts .ca-two-col,#customerAccounts .ca-form-grid{grid-template-columns:1fr}}
+`;
+document.head.appendChild(style);
+const money=minor=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format((Number(minor)||0)/100);
+const today=()=>new Date(Date.now()+330*60000).toISOString().slice(0,10);
+const key=()=>globalThis.crypto?.randomUUID?.()||("cust-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
+const text=(node,value)=>{if(node)node.textContent=String(value??"");};
+const cell=(row,value)=>{const td=document.createElement("td");td.textContent=String(value??"");row.appendChild(td);return td;};
+const setStatus=(id,message)=>text($(id),message);
+let locations=[],customers=[],loading=false;
+function amountMinor(value){const n=Number(value);if(!Number.isFinite(n)||n<=0||n>Number.MAX_SAFE_INTEGER/100)throw new Error("Enter a valid amount greater than zero.");const minor=Math.round(n*100);if(!Number.isSafeInteger(minor)||minor<=0)throw new Error("Amount is outside the supported range.");return minor;}
+function option(select,value,label){const o=document.createElement("option");o.value=value;o.textContent=label;select.appendChild(o);}
+function fillLocationSelect(id,includeAll=false){const el=$(id);if(!el)return;const old=el.value;el.replaceChildren();if(includeAll)option(el,"","All locations");else option(el,"","Select location");for(const l of locations)option(el,l.id,l.name+(l.type==="godown"?" · Godown":""));if([...el.options].some(o=>o.value===old))el.value=old;}
+function fillCustomerSelect(id){const el=$(id);if(!el)return;const old=el.value;el.replaceChildren();option(el,"","Select customer");for(const c of customers)option(el,c.id,c.name+(c.phone?" · "+c.phone:""));if(customers.some(c=>c.id===old))el.value=old;}
+function setDates(){for(const id of ["customerUdhaarDate","customerPaymentDate","customerOpeningDate"]){const el=$(id);if(el&&!el.value)el.value=today();}}
+function setOwnerAccess(){
+ const panel=$("customerAccountsAccessPanel"),owner=window.shekhDesktopSession?.role==="owner";
+ if(panel)panel.style.display=owner?"none":"block";
+ ["customerAccounts","customerCreateForm","customerUdhaarForm","customerPaymentForm","customerOpeningForm"].forEach(id=>{const el=$(id);if(el&&id!=="customerAccounts")el.style.display=owner?"":"none";});
+ return owner;
+}
+function renderCustomerRows(){
+ const body=$("customerAccountRows");if(!body)return;body.replaceChildren();
+ const q=($("customerAccountSearch")?.value||"").trim().toLowerCase();
+ const rows=customers.filter(c=>(c.name+" "+(c.phone||"")).toLowerCase().includes(q));
+ for(const c of rows){const tr=document.createElement("tr");cell(tr,c.name);cell(tr,c.phone||"—");cell(tr,c.entry_count);const balance=Number(c.balance_minor||0);cell(tr,balance>0?money(balance)+" Due":balance<0?money(-balance)+" Advance":"Settled");const action=cell(tr,"");const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent="View Ledger";button.dataset.customerId=c.id;button.addEventListener("click",()=>{const select=$("customerLedgerCustomer");select.value=c.id;void renderLedger();});action.appendChild(button);body.appendChild(tr);}
+ if(!rows.length){const tr=document.createElement("tr");const td=cell(tr,q?"No matching customers":"No customers yet");td.colSpan=5;body.appendChild(tr);}
+}
+async function refresh(){
+ if(loading)return;const token=window.shekhDesktopSession?.token;if(!token||!window.shekhDesktop)return;
+ if(!setOwnerAccess()){setStatus("customerAccountsStatus","Sign in with the owner account to access customer financial records.");return;}
+ loading=true;setStatus("customerAccountsStatus","Refreshing customer accounts…");
+ try{
+  const locationId=$("customerAccountLocationFilter")?.value||null,search=$("customerAccountSearch")?.value||"";
+  const [summary,shopList]=await Promise.all([window.shekhDesktop.getCustomerAccountSummary({token,filters:{locationId,search}}),locations.length?Promise.resolve(locations):window.shekhDesktop.getLocations({token})]);
+  locations=shopList||[];customers=summary.customers||[];
+  for(const id of ["customerAccountLocationFilter","customerUdhaarLocation","customerPaymentLocation","customerOpeningLocation","customerLedgerLocation"])fillLocationSelect(id,id==="customerAccountLocationFilter"||id==="customerLedgerLocation");
+  for(const id of ["customerUdhaarCustomer","customerPaymentCustomer","customerOpeningCustomer","customerLedgerCustomer"])fillCustomerSelect(id);
+  if(locationId&&$("customerAccountLocationFilter"))$("customerAccountLocationFilter").value=locationId;
+  text($("customerTotalReceivable"),money(summary.totalReceivableMinor));text($("customerTotalAdvance"),money(summary.totalAdvanceMinor));text($("customerOutstandingCount"),summary.outstandingCustomers);text($("customerCount"),summary.customerCount);
+  renderCustomerRows();setStatus("customerAccountsStatus",customers.length+" customer record(s). Customer due and advance balances are shown separately.");
+  setDates();
+  if($("customerLedgerCustomer")?.value)await renderLedger();
+ }catch(error){setStatus("customerAccountsStatus",error.message||"Customer accounts could not be loaded.");}
+ finally{loading=false;}
+}
+async function renderLedger(){
+ const token=window.shekhDesktopSession?.token,id=$("customerLedgerCustomer")?.value;if(!token||!id){setStatus("customerLedgerBalance","Select a customer to view the statement.");return;}
+ const locationId=$("customerLedgerLocation")?.value||null;
+ try{
+  const result=await window.shekhDesktop.getCustomerLedger({token,customerId:id,filters:{locationId}});
+  text($("customerLedgerBalance"),result.customer.name+" · "+(result.balanceMinor>0?money(result.balanceMinor)+" Due":result.balanceMinor<0?money(-result.balanceMinor)+" Advance":"Settled"));
+  const body=$("customerLedgerRows");body.replaceChildren();
+  for(const entry of result.entries){const tr=document.createElement("tr");cell(tr,entry.entry_date);cell(tr,entry.entry_type.replaceAll("_"," "));cell(tr,entry.note||entry.reference||"—");cell(tr,entry.location_name||"All locations");cell(tr,entry.direction==="debit"?money(entry.amount_minor):"—");cell(tr,entry.direction==="credit"?money(entry.amount_minor):"—");cell(tr,entry.running_balance_minor>0?money(entry.running_balance_minor)+" Due":entry.running_balance_minor<0?money(-entry.running_balance_minor)+" Advance":"Settled");body.appendChild(tr);}
+  if(!result.entries.length){const tr=document.createElement("tr");cell(tr,"No account entries yet.").colSpan=7;body.appendChild(tr);}
+ }catch(error){setStatus("customerLedgerBalance",error.message||"Customer statement could not be loaded.");}
+}
+function bindForm(id,handler){
+ const form=$(id);if(!form||form.dataset.bound)return;form.dataset.bound="1";
+ form.addEventListener("submit",async event=>{event.preventDefault();const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;try{await handler();}catch(error){const status=form.querySelector('[role="status"]');if(status)status.textContent=error.message||"The request could not be saved.";}finally{if(button)button.disabled=false;}});
+}
+function bind(){
+ const refreshButton=$("refreshCustomerAccounts");if(refreshButton&&!refreshButton.dataset.bound){refreshButton.dataset.bound="1";refreshButton.addEventListener("click",()=>void refresh());}
+ const search=$("customerAccountSearch");if(search&&!search.dataset.bound){search.dataset.bound="1";search.addEventListener("input",()=>void refresh());}
+ const filter=$("customerAccountLocationFilter");if(filter&&!filter.dataset.bound){filter.dataset.bound="1";filter.addEventListener("change",()=>void refresh());}
+ const ledgerCustomer=$("customerLedgerCustomer");if(ledgerCustomer&&!ledgerCustomer.dataset.bound){ledgerCustomer.dataset.bound="1";ledgerCustomer.addEventListener("change",()=>void renderLedger());}
+ const ledgerLocation=$("customerLedgerLocation");if(ledgerLocation&&!ledgerLocation.dataset.bound){ledgerLocation.dataset.bound="1";ledgerLocation.addEventListener("change",()=>void renderLedger());}
+ bindForm("customerCreateForm",async()=>{const token=window.shekhDesktopSession.token;const result=await window.shekhDesktop.createCustomer({token,customer:{name:$("customerNewName").value,phone:$("customerNewPhone").value,address:$("customerNewAddress").value,note:$("customerNewNote").value}});$("customerCreateForm").reset();setStatus("customerCreateStatus","Customer saved successfully.");await refresh();$("customerLedgerCustomer").value=result.customerId;await renderLedger();});
+ bindForm("customerUdhaarForm",async()=>{const token=window.shekhDesktopSession.token;const result=await window.shekhDesktop.createCustomerUdhaar({token,entry:{customerId:$("customerUdhaarCustomer").value,locationId:$("customerUdhaarLocation").value,amountMinor:amountMinor($("customerUdhaarAmount").value),entryDate:$("customerUdhaarDate").value,dueDate:$("customerUdhaarDueDate").value||null,reference:$("customerUdhaarReference").value,note:$("customerUdhaarNote").value,idempotencyKey:key()}});$("customerUdhaarForm").reset();setDates();setStatus("customerUdhaarStatus","Udhaar saved. Updated balance: "+money(result.balanceMinor));await refresh();$("customerLedgerCustomer").value=result.customerId;await renderLedger();});
+ bindForm("customerPaymentForm",async()=>{const token=window.shekhDesktopSession.token;const result=await window.shekhDesktop.receiveCustomerPayment({token,payment:{customerId:$("customerPaymentCustomer").value,locationId:$("customerPaymentLocation").value,amountMinor:amountMinor($("customerPaymentAmount").value),entryDate:$("customerPaymentDate").value,paymentMode:$("customerPaymentMode").value,reference:$("customerPaymentReference").value,note:$("customerPaymentNote").value,allowAdvance:$("customerAllowAdvance").checked,idempotencyKey:key()}});$("customerPaymentForm").reset();setDates();setStatus("customerPaymentStatus","Payment saved. Updated balance: "+money(result.balanceMinor));await refresh();$("customerLedgerCustomer").value=result.customerId;await renderLedger();});
+ bindForm("customerOpeningForm",async()=>{const token=window.shekhDesktopSession.token;const result=await window.shekhDesktop.recordCustomerOpeningBalance({token,entry:{customerId:$("customerOpeningCustomer").value,locationId:$("customerOpeningLocation").value,direction:$("customerOpeningDirection").value,amountMinor:amountMinor($("customerOpeningAmount").value),entryDate:$("customerOpeningDate").value,note:$("customerOpeningNote").value,idempotencyKey:key()}});$("customerOpeningForm").reset();setDates();setStatus("customerOpeningStatus","Opening balance saved. Updated balance: "+money(result.balanceMinor));await refresh();$("customerLedgerCustomer").value=result.customerId;await renderLedger();});
+}
+bind();
+document.addEventListener("click",event=>{const page=event.target.closest('[data-ui-page="customerAccounts"]');if(page)void refresh();});
+document.addEventListener("DOMContentLoaded",()=>{bind();});
+window.addEventListener("shekh-stock-session-ready",()=>{if(document.querySelector("#customerAccounts.active"))void refresh();});
+})();

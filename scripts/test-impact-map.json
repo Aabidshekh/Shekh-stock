@@ -37,7 +37,8 @@
         "tests/notifications.test.cjs",
         "tests/demo-mode.test.cjs",
         "tests/csp-hardening.test.cjs",
-        "tests/dashboard-chart.test.cjs"
+        "tests/dashboard-chart.test.cjs",
+        "tests/customer-accounts-ui.test.cjs"
       ],
       "workflows": [
         ".github/workflows/ui-check.yml"
