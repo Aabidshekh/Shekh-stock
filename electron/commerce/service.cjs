@@ -226,6 +226,22 @@ function createCommerceService(db, auth) {
     if(customerStateCode&&!/^[0-9]{2}$/.test(customerStateCode)) throw new Error("Customer state code must contain exactly two digits.");
     const paymentMethod=String(input.paymentMethod||"").trim();
     if(paymentMethod&&!["Cash","UPI","Card","Bank Transfer","Credit / Due"].includes(paymentMethod)) throw new Error("Choose a valid payment method.");
+    let linkedCustomerId=null;
+    if(paymentMethod==="Credit / Due"){
+      const customerName=String(input.customerName||"").trim();
+      const customerPhone=String(input.customerPhone||"").trim();
+      if(customerName.length<2||customerName.length>120)throw new Error("Enter the customer's name to create a credit sale.");
+      if(customerPhone.length<7||customerPhone.length>20||!/^[+0-9() -]{7,20}$/.test(customerPhone))throw new Error("Enter a valid customer mobile number for a credit sale.");
+      const existingCustomer=db.prepare("SELECT id,is_active FROM customers WHERE phone=?").get(customerPhone);
+      if(existingCustomer){
+        if(!existingCustomer.is_active)throw new Error("This mobile number belongs to an inactive customer. Ask the owner to review that customer record.");
+        linkedCustomerId=existingCustomer.id;
+      }else{
+        linkedCustomerId=randomUUID();
+        db.prepare("INSERT INTO customers(id,name,phone,note) VALUES (?,?,?,?)").run(linkedCustomerId,customerName,customerPhone,"Created from a credit sale");
+        audit.run(randomUUID(),user.id,"customer_created_from_credit_sale","customer",linkedCustomerId,JSON.stringify({name:customerName,phone:customerPhone}));
+      }
+    }
     const paymentReference=String(input.paymentReference||"").trim();
     if(paymentReference.length>120) throw new Error("Payment reference is too long.");
     if(invoiceType==="non_gst") for(const item of prepared){item.gst=0;item.priceIncludesGst=false;}
@@ -259,6 +275,7 @@ function createCommerceService(db, auth) {
     db.prepare(`INSERT INTO sales(id,invoice_number,location_id,customer_name,customer_phone,subtotal_minor,discount_minor,tax_minor,total_minor,taxable_total_minor,status,created_by,idempotency_key,request_fingerprint,completed_at,invoice_type,seller_gstin_snapshot,seller_state_code,customer_state_code,payment_method,payment_reference)
       VALUES (?,?,?,?,?,?,?,?,?,?,'draft',?,?,?,CURRENT_TIMESTAMP,?,?,?,?,?,?)`)
       .run(saleId,invoiceNumber,locationId,String(input.customerName||""),String(input.customerPhone||""),subtotal,discount,tax,total,taxableTotal,user.id,idempotencyKey||null,idempotencyKey?requestFingerprint:null,invoiceType,invoiceType==="gst"?sellerGstin:null,sellerStateCode||null,customerStateCode||null,paymentMethod||null,paymentReference||null);
+    if(linkedCustomerId)db.prepare("UPDATE sales SET customer_id=? WHERE id=?").run(linkedCustomerId,saleId);
     for (const [itemIndex,item] of prepared.entries()) {
       const current=balance.get(item.productId,locationId)?.quantity||0;
       if (current<item.quantity) throw new Error("Insufficient stock for product: "+product.get(item.productId).name);
@@ -311,6 +328,13 @@ function createCommerceService(db, auth) {
       movement.run(randomUUID(),item.productId,locationId,null,item.quantity,"sale","sale",saleId,user.id,"Sale completed");
     }
     db.prepare("UPDATE sales SET status='completed' WHERE id=?").run(saleId);
+    if(linkedCustomerId&&total>0){
+      const entryId=randomUUID(),entryDate=new Date(Date.now()+330*60*1000).toISOString().slice(0,10);
+      const entryFingerprint=JSON.stringify({saleId,customerId:linkedCustomerId,locationId,amountMinor:total});
+      db.prepare("INSERT INTO customer_account_entries(id,customer_id,location_id,entry_type,direction,amount_minor,entry_date,reference,note,source_type,source_id,idempotency_key,request_fingerprint,created_by) VALUES (?,?,?,'sale','debit',?,?,?,?,?,?,?,?,?)")
+        .run(entryId,linkedCustomerId,locationId,total,entryDate,invoiceNumber,"Unpaid sale invoice "+invoiceNumber,"sale",saleId,"sale:"+saleId,entryFingerprint,user.id);
+      audit.run(randomUUID(),user.id,"customer_sale_due_created","customer_account_entry",entryId,JSON.stringify({customerId:linkedCustomerId,saleId,invoiceNumber,amountMinor:total}));
+    }
     audit.run(randomUUID(),user.id,"sale_completed","sale",saleId,JSON.stringify({invoiceNumber,itemCount:prepared.length,totalMinor:total}));
     return {saleId,invoiceNumber,subtotalMinor:subtotal,discountMinor:discount,taxMinor:tax,totalMinor:total};
   });

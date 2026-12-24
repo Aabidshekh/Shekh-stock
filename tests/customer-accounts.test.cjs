@@ -5,6 +5,7 @@ const path=require("node:path");
 const Database=require("better-sqlite3-multiple-ciphers");
 const {createAuthService}=require("../electron/security/auth.cjs");
 const {createCustomerAccountsService}=require("../electron/commerce/customer-accounts.cjs");
+const {createCommerceService}=require("../electron/commerce/service.cjs");
 const PASSWORD="CustomerAccount-Test-123!";
 function setup(){
   const db=new Database(":memory:");db.pragma("foreign_keys = ON");
@@ -43,4 +44,40 @@ test("customer list and ledger filters preserve shop-specific balances",async()=
   const {db,auth,accounts}=setup(),owner=await ownerSession(auth);db.exec("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')");
   const customer=accounts.createCustomer(owner,{name:"Shop Scope Customer"});accounts.createUdhaar(owner,{customerId:customer.customerId,locationId:"shop-a",amountMinor:10000});accounts.createUdhaar(owner,{customerId:customer.customerId,locationId:"shop-b",amountMinor:20000});
   assert.equal(accounts.listCustomers(owner,{locationId:"shop-a"})[0].balance_minor,10000);assert.equal(accounts.getCustomerLedger(owner,customer.customerId,{locationId:"shop-b"}).balanceMinor,20000);assert.equal(accounts.getSummary(owner,{locationId:"shop-a"}).totalReceivableMinor,10000);db.close();
+});
+
+test("Credit / Due sales create one invoice-linked customer receivable and later receipts reduce it",async()=>{
+  const {db,auth,accounts}=setup(),owner=await ownerSession(auth);
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('credit-product','Power Bank','accessory',0)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",idempotencyKey:"credit-purchase-1",items:[{productId:"credit-product",quantity:2,unitCostMinor:200,unitSellingPriceMinor:500}]});
+  const input={locationId:"shop-a",customerName:"Aamir Mobile",customerPhone:"9876543210",paymentMethod:"Credit / Due",idempotencyKey:"credit-sale-1",items:[{productId:"credit-product",quantity:1,unitPriceMinor:500}]};
+  const sale=commerce.createSale(owner,input);
+  assert.equal(sale.totalMinor,500);
+  const saved=db.prepare("SELECT customer_id FROM sales WHERE id=?").get(sale.saleId);
+  assert.ok(saved.customer_id);
+  const ledger=accounts.getCustomerLedger(owner,saved.customer_id);
+  assert.equal(ledger.balanceMinor,500);
+  assert.equal(ledger.entries.length,1);
+  assert.equal(ledger.entries[0].entry_type,"sale");
+  assert.equal(ledger.entries[0].reference,sale.invoiceNumber);
+  const replay=commerce.createSale(owner,input);
+  assert.equal(replay.replayed,true);
+  assert.equal(accounts.getCustomerLedger(owner,saved.customer_id).entries.length,1);
+  const receipt=accounts.receivePayment(owner,{customerId:saved.customer_id,locationId:"shop-a",amountMinor:200,paymentMode:"UPI",reference:"UPI-PARTIAL",idempotencyKey:"credit-receipt-1"});
+  assert.equal(receipt.balanceMinor,300);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM customer_account_entries WHERE source_id=?").get(sale.saleId).n,1);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='credit-product' AND location_id='shop-a'").get().quantity,1);
+  db.close();
+});
+test("Credit / Due sales require a named customer and valid mobile number",async()=>{
+  const {db,auth}=setup(),owner=await ownerSession(auth);
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('credit-product','Power Bank','accessory',0)").run();
+  const commerce=createCommerceService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier",items:[{productId:"credit-product",quantity:1,unitCostMinor:200}]});
+  assert.throws(()=>commerce.createSale(owner,{locationId:"shop-a",paymentMethod:"Credit / Due",items:[{productId:"credit-product",quantity:1,unitPriceMinor:500}]}),/customer's name/i);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sales").get().n,0);
+  db.close();
 });
