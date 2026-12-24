@@ -29,7 +29,7 @@ test("direct udhaar and receipts update a separate customer ledger without sales
 test("excess payment requires explicit advance confirmation and advances remain visible",async()=>{
   const {db,auth,accounts}=setup(),owner=await ownerSession(auth);db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop')").run();
   const customer=accounts.createCustomer(owner,{name:"Rizwan"});accounts.createUdhaar(owner,{customerId:customer.customerId,locationId:"shop-a",amountMinor:50000});
-  const input={customerId:customer.customerId,locationId:"shop-a",amountMinor:70000,paymentMode:"Cash"};assert.throws(()=>accounts.receivePayment(owner,input),/greater than the outstanding balance/i);
+  const input={customerId:customer.customerId,locationId:"shop-a",amountMinor:70000,paymentMode:"Cash"};assert.throws(()=>accounts.receivePayment(owner,input),/exceeds the outstanding balance/i);
   const payment=accounts.receivePayment(owner,{...input,allowAdvance:true,idempotencyKey:"advance-payment"});assert.equal(payment.balanceMinor,-20000);
   const summary=accounts.getSummary(owner);assert.equal(summary.totalReceivableMinor,0);assert.equal(summary.totalAdvanceMinor,20000);db.close();
 });

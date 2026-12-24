@@ -79,7 +79,6 @@ function renderCustomerRows(){
 async function refresh(){
  if(loading)return;currentLedger=null;updateStatementActions();setStatementPlaceholder("Refreshing customer accounts…");setDates();const token=window.shekhDesktopSession?.token;
  if(!setOwnerAccess()){
-  setStatementPlaceholder("Sign in with the owner account to view customer statements.");
   const demoOnly=typeof window.shekhDesktop?.getCustomerAccountSummary!=="function";
   setStatus("customerAccountsStatus",demoOnly?"Demo preview only. Customer balances and entries are available in the installed Windows app.":"Sign in with the owner account to access customer financial records.");
   setStatementPlaceholder(demoOnly?"Customer statements are available in the installed Windows app.":"Owner sign-in is required to view customer statements.");
