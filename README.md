@@ -1,5 +1,14 @@
 # Shekh Stock
 
+## Current development checkpoint — 25 December 2026
+
+- Active branch: `desktop-foundation`; current development schema: **v39**. Keep `main` untouched.
+- Customer Accounts is now a separate module from Supplier Accounts, with a dedicated customer receivables ledger, direct Udhaar, receipts, opening balances, shop-specific balances and a running statement.
+- New `Credit / Due` sales are linked to a customer and create an invoice-referenced receivable; later receipts are entered in Customer Accounts. Sale and Dashboard layouts are preserved.
+- Browser smoke #431/#432 passed and Customer Accounts screenshots were reviewed. Windows CI #1821 and #1822 are still running; the new backend/migration/sale-linkage changes are not yet declared Windows-CI verified.
+- Remaining customer-account work includes invoice-level allocation, returns/refunds, aging reports, statement export/print and installed-Windows acceptance.
+
+
 Shekh Stock is an offline-first Windows desktop inventory application for mobile shops and retail inventory. Current development stays on `desktop-foundation`; keep `main` untouched until the desktop release is complete and explicitly approved.
 
 ## Release target and project rules
@@ -41,7 +50,7 @@ The Windows UI and backend currently include:
 
 The approved Dashboard design is retained. Windows desktop mode reads Dashboard KPIs, sales/profit trends, inventory and invoice history from normalized SQLite. Damage loss is reported separately from profit, and profit is not guessed when purchase-cost data is unverified.
 
-## Latest verified Windows build and code-side test baseline
+## Historical Windows build and code-side test baseline (schema v38; superseded for current development by the checkpoint above)
 
 Latest successful Windows GitHub Actions run **#1789**, run ID `50786160245`, verified commit `1e4b1493450e8f6e980ca35cd3843038cdb8daa6` on `desktop-foundation` (21 December 2026). This includes the Windows installer resource fix from `aef23cc35e1c962605a95aca002e8a3adc7eaa62` and its regression test.
 

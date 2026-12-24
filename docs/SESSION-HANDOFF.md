@@ -2,7 +2,7 @@
 
 > Single source of truth: `docs/MASTER-PROJECT-ROADMAP.md`. Detailed evidence: `docs/CURRENT-AUDIT-REGISTER.md`. Owner blockers: `docs/OWNER-RELEASE-DECISIONS.md` and `docs/LICENCE-INTEGRATION-READINESS.md`.
 
-Last updated: 22 December 2026 — Windows CI #1791 / run `50877055163` SUCCESS (22/22 workflow steps); latest application/package baseline remains CI #1789. All post-package changes are documentation-only.
+Last updated: 25 December 2026 — Customer Accounts backend/UI and Credit / Due linkage committed; Windows CI #1821 and #1822 are running.
 
 ## Live repository checkpoint — 21 December 2026
 
@@ -233,3 +233,15 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - UI and sale integration are not complete. Do not mistake the backend foundation for a finished Customer Accounts module. Next: (1) poll CI #1816; (2) fix any regression and rerun full Windows CI; (3) implement Customer Accounts navigation/page in the approved operational style; (4) add browser E2E/screenshots; (5) integrate new-sale credit and received amounts with ledger atomically, including partial receipts and return/refund linkage. Do not infer old payments from payment method or rewrite old invoice snapshots.
 - No Dashboard or Sale renderer files changed in the backend commit. Preserve them during all next work.
 - Physical PC acceptance W01–W12 remains deferred; do not ask Owner to begin testing. No installer is needed for this backend batch.
+
+
+## Exact continuation checkpoint — 25 December 2026
+- Work branch: `desktop-foundation`; latest code commit: `14466729543b85e945ec75b56bb6fce1b04205a3`. Keep `main` untouched.
+- Preserve Dashboard and Sale page layouts exactly. Sale renderer was not changed; only backend Credit / Due behavior was added. All other operational pages follow the approved premium purple/white workspace design.
+- CI #1815 / run `51656707698` passed 411/411 application tests, 1/1 licence fixture, 29/29 encrypted-storage tests and all 22 Windows build/recovery/native/DPAPI gates.
+- Schema v39 Customer Accounts foundation: migration 039, owner-only customer account service, trusted IPC/preload and regression tests. Direct Udhaar, receipt and opening balance are separate from supplier accounts and don't change sales/stock.
+- Customer Accounts page/navigation and browser-safe demo notice are implemented. Browser smoke #431 and #432 passed and screenshots reviewed. Demo mode hides all real financial entry forms.
+- Credit / Due sale integration is committed: require customer name/mobile, link/create customer, attach sales.customer_id, and create one invoice-referenced receivable in the same transaction as the sale. Partial payments are entered in Customer Accounts; current ledger reduces total customer balance, not invoice-level allocation.
+- CI #1821 / run `51658985936` validates schema v39 tests, renderer script list and legacy migration fixtures. CI #1822 / run `51659325054` validates Credit / Due integration. Both are IN PROGRESS at this checkpoint. Inspect exact results before claiming success.
+- Next: (1) poll #1821 and #1822; (2) fix any failed tests; (3) add customer return/refund credit entries and safe payment allocation; (4) add due/overdue aging and statement export/print; (5) final screenshots and docs update. Keep Dashboard and Sale layout untouched.
+- Physical PC acceptance W01–W12 remains Owner-deferred. Do not ask the Owner to test yet. No installer is needed for this incremental batch.

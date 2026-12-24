@@ -1,6 +1,6 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 22 December 2026 — Windows CI #1791 / run `50877055163` SUCCESS (22/22 workflow steps); latest app/package test baseline remains CI #1789. Owner-approved commercial policies and licensing-after-core sequencing are recorded below.
+Last updated: 25 December 2026 — Customer Accounts foundation/UI and Credit / Due sale linkage committed; Windows CI #1821 and #1822 are running. See latest checkpoint below.
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
@@ -978,3 +978,15 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Windows CI #1816 / run `51657479411` for the Customer Accounts backend commit is IN PROGRESS at this checkpoint. Do not claim migration or tests passed until the run completes.
 - Not yet implemented: Customer Accounts renderer page/navigation, UI/browser E2E, sale-time customer selection and actual amount-received integration, invoice-linked partial allocations, return/refund receivable linkage, due/overdue allocation reporting and legacy customer reconciliation. The Dashboard and Sale renderer files were not changed in this batch.
 - Next: complete CI #1816; fix any migration/test failures; then implement the Customer Accounts page using the approved workspace style while leaving Dashboard and Sale untouched. Add explicit sale-linked due/receipt integration as a separately tested backend step; do not infer historical amounts from payment method.
+
+
+## Customer Accounts delivery checkpoint — 25 December 2026
+- Owner reaffirmed: keep the approved Dashboard and Sale page layouts exactly as they are. No Dashboard or Sale renderer redesign was made. All other operational pages use the approved premium purple/white workspace design.
+- CI #1815 / run `51656707698` passed on test-fix commit `a957c74129d656dfb59e173e3f363101db24a718`: 411/411 application tests, 1/1 licence fixture, 29/29 encrypted-storage tests and all 22 Windows workflow gates.
+- Customer Accounts foundation commit `8504e7967a6766c7f20dbd4001e3931bdac48c05`: schema v39 / migration 039, separate receivable ledger, owner-only service, trusted IPC/preload, shop-scoped balances and regression tests.
+- Customer Accounts workspace added on `83dc6501b126237a4e39127fe96a0cbf1b4bfd3b`; browser smoke #429 passed. Demo fallback was refined and screenshots reviewed in browser smoke #431 / run `51658878828` and #432 / run `51658985926`, both SUCCESS. In browser demo mode, forms are hidden and a clear notice explains that real customer financial data is available only in the installed Windows app.
+- Customer Accounts workspace includes directory/search, receivable/advance summary, add customer, direct Udhaar, receive payment, opening balance, shop filter and running customer statement. Direct udhaar and receipts do not create sales or change stock. Extra receipts require explicit advance confirmation.
+- Credit / Due sale linkage committed in `14466729543b85e945ec75b56bb6fce1b04205a3`: new Credit / Due sales require customer name and valid mobile number, reuse/create the customer master, link `sales.customer_id`, and create one invoice-referenced debit in the customer ledger inside the sale transaction. Existing Sale UI/layout is unchanged. Subsequent partial receipts can be recorded from Customer Accounts; payments currently reduce the customer-level balance and are not allocated to individual invoice lines.
+- Regression fixtures were updated for schema v39, the IPC surface, renderer script registration and legacy migration simulation. CI #1821 / run `51658985936` validates these fixes; CI #1822 / run `51659325054` validates the Credit / Due integration. Both are IN PROGRESS at this checkpoint; do not claim Windows tests/build passed for these latest changes yet.
+- Still pending: invoice-level payment allocations, return/refund credit integration, due/overdue aging, customer edit/deactivation UI, statement export/print, full installed-Windows app testing and physical acceptance W01–W12. No production installer is being issued for this incremental batch.
+- Next: verify #1821 and #1822; fix any failures; then implement return/refund accounting and finish the remaining Customer Accounts workflows without altering Dashboard or Sale presentation.

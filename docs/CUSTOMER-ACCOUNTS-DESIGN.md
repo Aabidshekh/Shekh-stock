@@ -1,6 +1,6 @@
 # Shekh Stock — Customer Accounts Design Specification
 
-Status: Owner-approved requirements; backend foundation committed, renderer and sale settlement integration pending.
+Status: Backend, Customer Accounts workspace and initial Credit / Due sale linkage committed; latest Windows CI pending.
 Date: 25 December 2026
 Branch: desktop-foundation
 
@@ -48,3 +48,11 @@ Build a dedicated Customer Accounts / Receivables module. It is not part of Supp
 - Direct udhaar and receipts are independent of sales and inventory. Supplier accounts remain separate. Existing customer/invoice snapshots are preserved.
 - CI #1815 passed for the prior test-only fix; CI #1816 for this backend commit is still IN PROGRESS. Do not mark the new tests or migration verified until it passes.
 - Still pending: Customer Accounts page/navigation, premium UI, browser E2E/screenshots, sale-linked unpaid balance and partial received amount integration, invoice allocations, return/refund linkage, due/overdue allocation reporting and legacy customer reconciliation. Dashboard and Sale pages remain locked and unchanged.
+
+
+## UI and Credit / Due integration checkpoint — 25 December 2026
+- Customer Accounts page is implemented in `renderer/customer-accounts-ui.js` and added to the sidebar. It includes the customer directory, receivable/advance cards, direct Udhaar, receipts, opening balance and running statement.
+- Browser smoke #431 / run `51658878828` and #432 / run `51658985926` passed. Screenshots were reviewed. Demo preview explicitly says customer financial records require the installed Windows app and hides financial entry forms when the desktop API is unavailable.
+- Credit / Due sales now require a customer name and valid mobile number, link/create the customer, set sales.customer_id and add a single invoice-referenced debit in the same database transaction. Sale page layout and renderer remain unchanged. Partial receipts can reduce the customer balance from Customer Accounts; individual invoice allocation is not yet implemented.
+- Windows CI #1815 passed; #1821 and #1822 are running for schema v39/customer UI and sale-linkage changes. Do not mark latest code CI-verified until both complete successfully.
+- Pending: invoice allocation, return/refund credits, aging reports, customer edit/archive, statement export/print, legacy customer reconciliation and installed-Windows acceptance.
