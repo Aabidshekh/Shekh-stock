@@ -93,12 +93,28 @@ async function refresh(){
 }
 async function renderLedger(){
  const token=window.shekhDesktopSession?.token,id=$("customerLedgerCustomer")?.value;
- if(!token||!id){currentLedger=null;updateStatementActions();text($("customerStatementPrintHeading"),"Customer Statement");text($("customerStatementPrintMeta"),"Select a customer to view the statement.");setStatus("customerLedgerBalance","Select a customer to view the statement.");return;}
+ if(!token||!id){currentLedger=null;updateStatementActions();text($("customerStatementPrintHeading"),"Customer Statement");text($("customerStatementPrintMeta"),"Select a customer to view the statement.");setStatus("customerLedgerBalance","Select a customer to view the statement.");const body=$("customerInvoiceBalanceRows");if(body){body.replaceChildren();const tr=document.createElement("tr");cell(tr,"Select a customer.").colSpan=6;body.appendChild(tr);}return;}
  const locationId=$("customerLedgerLocation")?.value||null;
  currentLedger=null;updateStatementActions();
  try{
   const result=await window.shekhDesktop.getCustomerLedger({token,customerId:id,filters:{locationId}});
+  const invoices=await window.shekhDesktop.getCustomerInvoiceBalances({token,customerId:id,filters:{locationId}});
   currentLedger=result;updateStatementActions();
+  const invoiceBody=$("customerInvoiceBalanceRows");
+  if(invoiceBody){
+   invoiceBody.replaceChildren();
+   for(const invoice of invoices){
+    const tr=document.createElement("tr");
+    cell(tr,String(invoice.created_at||"").slice(0,10));
+    cell(tr,invoice.invoice_number||invoice.sale_id);
+    cell(tr,invoice.location_name||"—");
+    cell(tr,money(invoice.original_minor));
+    cell(tr,money(invoice.allocated_minor));
+    cell(tr,money(invoice.outstanding_minor));
+    invoiceBody.appendChild(tr);
+   }
+   if(!invoices.length){const tr=document.createElement("tr");cell(tr,"No linked sale invoices.").colSpan=6;invoiceBody.appendChild(tr);}
+  }
   text($("customerStatementPrintHeading"),result.customer.name+" — Customer Statement");
   const locationLabel=$("customerLedgerLocation")?.selectedOptions?.[0]?.textContent||"All locations";
   text($("customerStatementPrintMeta"),(result.customer.phone?"Mobile: "+result.customer.phone+" · ":"")+"Location: "+locationLabel+" · Generated: "+today());
