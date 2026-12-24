@@ -368,3 +368,13 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Windows CI #1838 / run `51660791455` completed SUCCESS: 424/424 application tests, 1/1 licence fixture, 29/29 encrypted-storage tests, zero known dependency vulnerabilities, installer/upgrade/reinstall/uninstall, first-run Owner recovery, native SQLite and DPAPI all passed. Browser smoke #439 also passed.
 - Remaining Customer Accounts work: invoice-level payment allocation, return/refund credit integration, due/overdue aging, customer edit/archive UI and installed-Windows owner acceptance. Current owner-only access is deliberate until staff financial permissions are reviewed.
 - Physical PC acceptance W01–W12 remains deferred; CI does not replace actual shop hardware/LAN/scanner/printer/backup tests. `main` remains untouched; active work is `desktop-foundation`.
+
+
+## Invoice-level customer payment allocation audit — 25 December 2026 (verification pending)
+- Current branch head: `e927653f4f831231fa7c7999d32cb944394aab1f` on `desktop-foundation`; `main` untouched.
+- Migration 040 / schema v40 introduces `customer_account_allocations`, with positive paise amounts, unique credit/debit pairs and creator/type metadata.
+- Receipt allocations are FIFO across open customer debits and shop-scoped when a location is selected. Overpayment still requires explicit advance confirmation; unapplied amount remains as customer credit. Receipt retry must not duplicate allocations.
+- Return credit entries are applied to the originating sale debit first. Customer Accounts invoice balances expose original, allocated and outstanding amounts through trusted owner-only IPC and renderer.
+- Added regression tests for FIFO, partial allocation, replay, shop scope, advance and return-credit allocation. Several older schema-v39 and IPC-count test fixtures were updated to v40/94 channels after CI exposed stale expectations.
+- Windows CI `51663936613` and browser smoke `51663936536` are IN PROGRESS at this checkpoint. Earlier runs failed on stale v39/IPC test expectations and a test-file syntax issue; fixes are committed, but the latest run must be checked before any pass claim.
+- `renderer/app-ui.js` is unchanged relative to pre-allocation baseline; Dashboard and Sale remain locked. Physical acceptance W01–W12 deferred; no release claim.
