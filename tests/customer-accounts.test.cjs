@@ -167,26 +167,6 @@ test("customer receipt allocations stay within the selected shop and leave confi
 });
 
 
-test("shop-scoped receipts never allocate to another shop",async()=>{
-  const {db,auth,accounts}=setup(),owner=await ownerSession(auth);
-  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
-  db.prepare("INSERT INTO products(id,name,product_type,gst_percent) VALUES ('scope-product','Scope Product','accessory',0)").run();
-  const commerce=createCommerceService(db,auth);
-  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"scope-product",quantity:1,unitCostMinor:100,unitSellingPriceMinor:500}]});
-  commerce.createPurchase(owner,{locationId:"shop-b",supplierName:"Supplier B",items:[{productId:"scope-product",quantity:1,unitCostMinor:100,unitSellingPriceMinor:500}]});
-  const saleA=commerce.createSale(owner,{locationId:"shop-a",customerName:"Aamir Mobile",customerPhone:"9876543210",paymentMethod:"Credit / Due",idempotencyKey:"scope-sale-a",items:[{productId:"scope-product",quantity:1,unitPriceMinor:500}]});
-  const saleB=commerce.createSale(owner,{locationId:"shop-b",customerName:"Aamir Mobile",customerPhone:"9876543210",paymentMethod:"Credit / Due",idempotencyKey:"scope-sale-b",items:[{productId:"scope-product",quantity:1,unitPriceMinor:500}]});
-  const customerId=db.prepare("SELECT customer_id FROM sales WHERE id=?").get(saleA.saleId).customer_id;
-  const receipt=accounts.receivePayment(owner,{customerId,locationId:"shop-a",amountMinor:500,paymentMode:"UPI",reference:"shop-a-only",idempotencyKey:"scope-receipt"});
-  assert.equal(receipt.balanceMinor,500);
-  const allocations=db.prepare("SELECT d.source_id AS sale_id,a.amount_minor FROM customer_account_allocations a JOIN customer_account_entries d ON d.id=a.debit_entry_id WHERE a.credit_entry_id=(SELECT id FROM customer_account_entries WHERE idempotency_key='scope-receipt')").all();
-  assert.deepEqual(allocations,[{sale_id:saleA.saleId,amount_minor:500}]);
-  const balances=accounts.getCustomerInvoiceBalances(owner,customerId);
-  assert.deepEqual(balances.map(row=>row.outstanding_minor).sort((a,b)=>a-b),[0,500]);
-  assert.ok(balances.some(row=>row.sale_id===saleB.saleId&&row.outstanding_minor===500));
-  db.close();
-});
-
 test("all-location receipts allocate FIFO across shops and keep confirmed excess as an advance",async()=>{
   const {db,auth,accounts}=setup(),owner=await ownerSession(auth);
   db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
