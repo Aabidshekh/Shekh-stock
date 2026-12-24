@@ -37,3 +37,14 @@ test("Customer statement print and CSV export use the selected ledger without ch
  assert.match(html,/<section id="dashboard"/);
  assert.match(html,/<section id="sales"/);
 });
+
+test("Customer Accounts shows invoice-wise original, allocated and outstanding amounts",()=>{
+ assert.match(html,/id="customerInvoiceBalanceRows"/);
+ assert.match(html,/Invoice-wise outstanding/);
+ assert.match(ui,/getCustomerInvoiceBalances/);
+ assert.match(ui,/invoice\.original_minor/);
+ assert.match(ui,/invoice\.allocated_minor/);
+ assert.match(ui,/invoice\.outstanding_minor/);
+ assert.match(main,/handleTrusted\("customer-accounts:invoice-balances"/);
+ assert.match(preload,/getCustomerInvoiceBalances/);
+});
