@@ -24,6 +24,18 @@ function generateBatchBarcode(db) {
   throw new Error("A unique batch barcode could not be generated. Please try again.");
 }
 
+function proportionalMinor(totalMinor, numerator, denominator) {
+  if(!Number.isSafeInteger(totalMinor)||totalMinor<0||!Number.isSafeInteger(numerator)||numerator<0||
+     !Number.isSafeInteger(denominator)||denominator<=0||numerator>denominator) {
+    throw new Error("Customer return invoice amount cannot be safely allocated.");
+  }
+  const scaled=BigInt(totalMinor)*BigInt(numerator);
+  const rounded=(scaled*2n+BigInt(denominator))/(2n*BigInt(denominator));
+  const result=Number(rounded);
+  if(!Number.isSafeInteger(result))throw new Error("Customer return credit exceeds the supported money limit.");
+  return result;
+}
+
 function createCommerceService(db, auth) {
   // SQLite CURRENT_TIMESTAMP is UTC; the shop UI defines business days in Asia/Kolkata.
   const businessDate = expression => `date(${expression}, '+330 minutes')`;
@@ -370,7 +382,7 @@ function createCommerceService(db, auth) {
     const returnId=randomUUID(), returnNumber=String(input.returnNumber||"").trim()||"RET-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
     db.prepare("INSERT INTO sale_returns(id,return_number,sale_id,location_id,reason,created_by,legacy_source_id,legacy_metadata_json) VALUES (?,?,?,?,?,?,?,?)")
       .run(returnId,returnNumber,sale.id,sale.location_id,String(input.reason||""),user.id,idempotencyKey||null,JSON.stringify({requestFingerprint}));
-    let goodItemCount=0,damagedItemCount=0;
+    let goodItemCount=0,damagedItemCount=0,returnCreditMinor=0;
     for(const entry of normalizedItems){
       const sold=db.prepare("SELECT si.*,p.product_type FROM sale_items si JOIN products p ON p.id=si.product_id WHERE si.id=? AND si.sale_id=?").get(entry.saleItemId,sale.id);
       if(!sold||!Number.isSafeInteger(entry.quantity)||entry.quantity<=0) throw new Error("Invalid return item or quantity.");
@@ -378,6 +390,13 @@ function createCommerceService(db, auth) {
       ensureCatalogCategory(user,sale.location_id,product.get(sold.product_id).category||"Uncategorized");
       const already=db.prepare("SELECT COALESCE(SUM(quantity),0) AS q FROM sale_return_items WHERE sale_item_id=?").get(sold.id).q;
       if(!Number.isSafeInteger(already+entry.quantity)||already+entry.quantity>sold.quantity) throw new Error("Return quantity cannot exceed the quantity sold.");
+      if(sale.customer_id){
+        if(!Number.isSafeInteger(sold.line_total_minor)||sold.line_total_minor<0)throw new Error("Original invoice line amount is invalid for customer return credit.");
+        const priorCredit=proportionalMinor(sold.line_total_minor,already,sold.quantity);
+        const cumulativeCredit=proportionalMinor(sold.line_total_minor,already+entry.quantity,sold.quantity);
+        returnCreditMinor+=cumulativeCredit-priorCredit;
+        if(!Number.isSafeInteger(returnCreditMinor))throw new Error("Customer return credit exceeds the supported money limit.");
+      }
       const damaged=entry.condition==="damaged";
       let saleCostLayers=[];
       try{saleCostLayers=JSON.parse(sold.cost_layers_json||"[]");}catch{}
@@ -444,8 +463,15 @@ function createCommerceService(db, auth) {
         goodItemCount++;
       }
     }
-    audit.run(randomUUID(),user.id,"customer_return_received","sale_return",returnId,JSON.stringify({saleId:sale.id,itemCount:normalizedItems.length,goodItemCount,damagedItemCount}));
-    return {returnId,returnNumber,status:"recorded",goodItemCount,damagedItemCount};
+    if(sale.customer_id&&returnCreditMinor>0){
+      const entryId=randomUUID(),entryDate=new Date(Date.now()+330*60*1000).toISOString().slice(0,10);
+      const entryFingerprint=JSON.stringify({saleReturnId:returnId,saleId:sale.id,customerId:sale.customer_id,locationId:sale.location_id,amountMinor:returnCreditMinor});
+      db.prepare("INSERT INTO customer_account_entries(id,customer_id,location_id,entry_type,direction,amount_minor,entry_date,reference,note,source_type,source_id,idempotency_key,request_fingerprint,created_by) VALUES (?,?,?,'sale_return','credit',?,?,?,?,?,?,?,?,?)")
+        .run(entryId,sale.customer_id,sale.location_id,returnCreditMinor,entryDate,returnNumber,"Credit note for returned items on invoice "+sale.invoice_number,"sale_return",returnId,"sale-return:"+returnId,entryFingerprint,user.id);
+      audit.run(randomUUID(),user.id,"customer_sale_return_credit_created","customer_account_entry",entryId,JSON.stringify({customerId:sale.customer_id,saleId:sale.id,returnId,returnNumber,amountMinor:returnCreditMinor}));
+    }
+    audit.run(randomUUID(),user.id,"customer_return_received","sale_return",returnId,JSON.stringify({saleId:sale.id,itemCount:normalizedItems.length,goodItemCount,damagedItemCount,customerCreditMinor:returnCreditMinor}));
+    return {returnId,returnNumber,status:"recorded",goodItemCount,damagedItemCount,customerCreditMinor:returnCreditMinor};
   });
 
   const createDamageTx = db.transaction((user,input) => {
