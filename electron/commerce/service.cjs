@@ -955,16 +955,17 @@ function createCommerceService(db, auth) {
     if(locationId&&!db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(locationId))throw new Error("Select a valid active location.");
     const rows=db.prepare(`SELECT b.id,b.location_id,l.name AS location_name,b.batch_number,b.quantity_received,b.quantity_remaining,
       b.unit_cost_minor,b.unit_selling_price_minor,b.received_at,b.reference_id,b.source_batch_id,b.source_purchase_id,
-      b.source_supplier_name,b.source_batch_number,b.source_received_at,purchase.id AS direct_purchase_id,
+      b.source_supplier_name,b.source_batch_number,b.source_received_at,COALESCE(source_batch.quantity_received,b.quantity_received) AS source_original_quantity,purchase.id AS direct_purchase_id,
       purchase.purchase_number AS direct_purchase_number,purchase.created_at AS direct_purchase_date,
       source_purchase.purchase_number AS source_purchase_number,source_purchase.created_at AS source_purchase_date,
       COALESCE(b.source_supplier_name,b.supplier_name,purchase.supplier_name,source_purchase.supplier_name) AS resolved_supplier_name,
       CASE WHEN purchase.id IS NOT NULL THEN 'purchase' WHEN b.source_batch_id IS NOT NULL THEN 'transfer' WHEN b.reference_id IS NULL THEN 'legacy/opening' ELSE 'other' END AS source_type
       FROM batches b JOIN locations l ON l.id=b.location_id LEFT JOIN purchases purchase ON purchase.id=b.reference_id
       LEFT JOIN purchases source_purchase ON source_purchase.id=b.source_purchase_id
+      LEFT JOIN batches source_batch ON source_batch.id=b.source_batch_id
       WHERE b.product_id=? AND (? IS NULL OR b.location_id=?) ORDER BY b.received_at,b.rowid`).all(selected.id,locationId,locationId);
     return {product:selected,batches:rows.map(row=>({batchId:row.id,locationId:row.location_id,locationName:row.location_name,
-      batchNumber:row.batch_number||"",originalQuantity:row.quantity_received,remainingQuantity:row.quantity_remaining,receivedAt:row.received_at,
+      batchNumber:row.source_batch_number||row.batch_number||"",originalQuantity:row.source_original_quantity??row.quantity_received,receivedQuantity:row.quantity_received,remainingQuantity:row.quantity_remaining,receivedAt:row.received_at,
       supplierName:row.resolved_supplier_name||"Legacy / Unknown",purchaseNumber:row.direct_purchase_number||row.source_purchase_number||null,
       purchaseDate:row.direct_purchase_date||row.source_purchase_date||row.source_received_at||row.received_at,sourceType:row.source_type,
       sourceBatchId:row.source_batch_id||null,sourcePurchaseId:row.source_purchase_id||row.direct_purchase_id||null,

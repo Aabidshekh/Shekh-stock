@@ -1942,13 +1942,14 @@ async function viewProductHistory(productId){
  if(!dialog||!body)return;
  const close=$("closeProductHistoryDialog");if(close&&!close.dataset.bound){close.dataset.bound="1";close.addEventListener("click",()=>dialog.close());}
  const p=product(productId);if(title)title.textContent=(p?pname(p):"Product")+" · Batch History";
- body.innerHTML='<tr><td colspan="8">Loading batch history…</td></tr>';if(status)status.textContent="";
+ body.innerHTML='<tr><td colspan="9">Loading batch history…</td></tr>';if(status)status.textContent="";
  try{
-  const result=await window.shekhDesktop.getProductBatchHistory({token:window.shekhDesktopSession.token,productId,filters:{locationId:activeLocation}});
-  body.innerHTML=(result.batches||[]).map(b=>'<tr><td>'+esc(b.locationName)+'</td><td>'+esc(b.receivedAt||"—")+'</td><td>'+esc(b.batchNumber||"—")+'</td><td>'+esc(b.supplierName||"Legacy / Unknown")+'</td><td>'+esc(b.purchaseNumber||b.sourceType||"—")+'</td><td>'+esc(b.originalQuantity)+'</td><td>'+esc(b.remainingQuantity)+'</td><td>'+(b.purchaseRateMinor==null?"—":formatMoney(b.purchaseRateMinor/100))+'</td></tr>').join("")||'<tr><td colspan="8">No batch history found.</td></tr>';
+  const token=window.shekhDesktopSession.token,locations=await window.shekhDesktop.getLocations({token}),selectedLocation=locations.find(location=>location.name===activeLocation||location.id===activeLocation);
+  const result=await window.shekhDesktop.getProductBatchHistory({token,productId,filters:{locationId:selectedLocation?.id}});
+  body.innerHTML=(result.batches||[]).map(b=>'<tr><td>'+esc(b.locationName)+'</td><td>'+esc(b.purchaseDate||b.receivedAt||"—")+'</td><td>'+esc(b.batchNumber||"—")+'</td><td>'+esc(b.supplierName||"Legacy / Unknown")+'</td><td>'+esc(b.purchaseNumber||b.sourceType||"—")+'</td><td>'+esc(b.originalQuantity)+'</td><td>'+esc(b.receivedQuantity)+'</td><td>'+esc(b.remainingQuantity)+'</td><td>'+(b.purchaseRateMinor==null?"—":formatMoney(b.purchaseRateMinor/100))+'</td></tr>').join("")||'<tr><td colspan="9">No batch history found.</td></tr>';
   if(status)status.textContent=(result.batches||[]).length+" batch record(s), including depleted batches. Purchase cost is visible only to the owner.";
   if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
- }catch(error){body.innerHTML='<tr><td colspan="8">Could not load batch history.</td></tr>';if(status)status.textContent=error.message||"Product history could not be loaded.";if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");}
+ }catch(error){body.innerHTML='<tr><td colspan="9">Could not load batch history.</td></tr>';if(status)status.textContent=error.message||"Product history could not be loaded.";if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");}
 }
 function renderProducts(){
  if(!$("productRows"))return;
