@@ -1018,3 +1018,11 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Browser smoke #439 / run 51663936536 passed for application commit e927653f4f831231fa7c7999d32cb944394aab1f. Later commits in this sequence are test/docs only.
 - Windows CI failures traced to stale schema-v39 expectations, IPC count and one malformed test assertion. These were corrected. The encrypted migration fixture's remaining v39 assertion was corrected in commit 0968b39724226aa1020172692118c00e52944e26; Windows CI run 51665392991 is now in progress.
 - Do not mark invoice allocation milestone complete until the latest Windows CI, encrypted migration and installer gates pass. Physical W01–W12 acceptance remains deferred. Dashboard and Sale pages remain locked; main untouched.
+
+
+## Customer invoice allocation — verified milestone, 25 December 2026
+- Schema v40 allocation ledger, FIFO receipts, shop-scoped and all-location allocation, confirmed unapplied advances, idempotent replay, transaction rollback, sale-return credit against original invoice, owner-only invoice-balance API and Customer Accounts invoice table are implemented.
+- Regression coverage includes FIFO partial receipts, replay, location scope, all-location receipts, overpayment advance, atomic rollback and return-credit behavior.
+- Windows CI #1878 / run `51665392991` on `0968b39724226aa1020172692118c00e52944e26`: SUCCESS; 431/431 application tests, 1/1 signed offline licence fixture, 29/29 encrypted-storage tests, 0 known dependency vulnerabilities, and all Windows installer/upgrade/reinstall/uninstall/Owner recovery/native SQLite/DPAPI gates passed.
+- Browser smoke #443 / run `51663936536` passed for the Customer Accounts UI build. Current branch head after that tested SHA contains documentation-only changes. `main` remains untouched.
+- Dashboard and Sale renderer remain unchanged. Physical PC acceptance W01–W12 remains deferred; CI does not substitute for shop hardware/LAN/scanner/printer/backup validation. No installer is being distributed for this incremental milestone.
