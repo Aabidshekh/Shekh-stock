@@ -93,6 +93,7 @@ contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
   recordSupplierPayment: input => ipcRenderer.invoke("supplier-payment:create", input),
   getInventoryOverview: input => ipcRenderer.invoke("inventory:overview", input),
   getBatchInventoryOverview: input => ipcRenderer.invoke("inventory:batch-overview", input),
+  getProductBatchHistory: input => ipcRenderer.invoke("product:batch-history", input),
   getDashboardSummary: input => ipcRenderer.invoke("dashboard:summary", input),
   previewLegacyMigration: token => ipcRenderer.invoke("migration:preview-legacy", token),
   commitLegacyCatalog: token => ipcRenderer.invoke("migration:commit-catalog", token),

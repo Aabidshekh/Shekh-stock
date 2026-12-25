@@ -1937,6 +1937,18 @@ function backToProductCategories(){
  if($("productCategoryFilter"))$("productCategoryFilter").value="All Categories";
  renderProducts();
 }
+async function viewProductHistory(productId){
+ const dialog=$("productHistoryDialog"),body=$("productHistoryRows"),title=$("productHistoryTitle"),status=$("productHistoryStatus");
+ if(!dialog||!body)return;
+ const p=product(productId);if(title)title.textContent=(p?pname(p):"Product")+" · Batch History";
+ body.innerHTML='<tr><td colspan="8">Loading batch history…</td></tr>';if(status)status.textContent="";
+ try{
+  const result=await window.shekhDesktop.getProductBatchHistory({token:window.shekhDesktopSession.token,productId,filters:{locationId:activeLocation}});
+  body.innerHTML=(result.batches||[]).map(b=>'<tr><td>'+esc(b.locationName)+'</td><td>'+esc(b.receivedAt||"—")+'</td><td>'+esc(b.batchNumber||"—")+'</td><td>'+esc(b.supplierName||"Legacy / Unknown")+'</td><td>'+esc(b.purchaseNumber||b.sourceType||"—")+'</td><td>'+esc(b.originalQuantity)+'</td><td>'+esc(b.remainingQuantity)+'</td><td>'+(b.purchaseRateMinor==null?"—":formatMoney(b.purchaseRateMinor/100))+'</td></tr>').join("")||'<tr><td colspan="8">No batch history found.</td></tr>';
+  if(status)status.textContent=(result.batches||[]).length+" batch record(s), including depleted batches. Purchase cost is visible only to the owner.";
+  if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+ }catch(error){body.innerHTML='<tr><td colspan="8">Could not load batch history.</td></tr>';if(status)status.textContent=error.message||"Product history could not be loaded.";if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");}
+}
 function renderProducts(){
  if(!$("productRows"))return;
  const loc=activeLocation,q=($("productSearch").value||"").trim().toLowerCase(),selectedCategory=$("productCategoryFilter")?.value||"All Categories";
@@ -1974,7 +1986,7 @@ function renderProducts(){
   const subtitle=[p.brand,p.model].filter(Boolean).join(" · ")||productCategory(p);
   const kind=mobile?"Mobile":p.type==="accessory"?"Accessory":"Other",kindIcon=mobile?"📱":p.type==="accessory"?"🎧":"📦";
   const extra='<small class="product-card-meta">'+kindIcon+" "+kind+" · "+esc(p.brand||"General")+'</small>';
-  return '<article class="product-item-card"><div class="product-item-icon">'+iconMarkup(p.icon)+'</div><div class="product-item-info"><strong class="product-item-name">'+esc(pname(p))+'</strong>'+extra+'<small class="product-item-subtitle">'+esc(subtitle)+(p.barcode?' · '+esc(p.barcode):'')+'</small><div class="product-item-prices"><span>Purchase: <b>'+money(p.purchasePrice)+'</b></span><i></i><span>Selling: <b>'+money(p.salePrice)+'</b></span></div></div><div class="product-item-stock"><strong>'+stockLabel+'</strong>'+status+'</div><button type="button" class="product-item-edit" title="Edit product" data-ui-event="click" data-ui-action="editProduct" data-record-id="'+esc(p.id)+'">✎</button></article>';
+  return '<article class="product-item-card"><div class="product-item-icon">'+iconMarkup(p.icon)+'</div><div class="product-item-info"><strong class="product-item-name">'+esc(pname(p))+'</strong>'+extra+'<small class="product-item-subtitle">'+esc(subtitle)+(p.barcode?' · '+esc(p.barcode):'')+'</small><div class="product-item-prices"><span>Purchase: <b>'+money(p.purchasePrice)+'</b></span><i></i><span>Selling: <b>'+money(p.salePrice)+'</b></span></div></div><div class="product-item-stock"><strong>'+stockLabel+'</strong>'+status+'</div><button type="button" class="secondary" title="View supplier and batch history" data-ui-event="click" data-ui-action="viewProductHistory" data-record-id="'+esc(p.id)+'">History</button><button type="button" class="product-item-edit" title="Edit product" data-ui-event="click" data-ui-action="editProduct" data-record-id="'+esc(p.id)+'">✎</button></article>';
  });
  $("productRows").innerHTML=rows.join("")||'<div class="inventory-empty-row">No products match this search in '+esc(loc)+'.</div>';
  const meta=$("productList").querySelector(".product-table-meta small");
@@ -2551,6 +2563,7 @@ const staticUiActions = {
  markTotalLoss: el => markTotalLoss(el.dataset.recordId),
  viewSale: el => showInvoice(db.sales.find(x => x.id === el.dataset.saleId)),
  editProduct: el => editProduct(el.dataset.recordId),
+ viewProductHistory: el => void viewProductHistory(el.dataset.recordId),
  deleteProduct: el => deleteProduct(el.dataset.recordId),
  startCategoryEdit: el => startCategoryEdit(decodeURIComponent(el.dataset.category)),
  deleteCategory: el => deleteCategoryByName(decodeURIComponent(el.dataset.category)),

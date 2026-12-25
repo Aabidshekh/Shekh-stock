@@ -42,7 +42,7 @@ test("accessory transfer preserves FIFO batch cost and selling-price layers acro
   commerce.createPurchase(owner, { locationId: "shop-a", supplierName: "Supplier A", items: [
     { productId: "cable", quantity: 2, unitCostMinor: 100, unitSellingPriceMinor: 150 }
   ] });
-  commerce.createPurchase(owner, { locationId: "shop-a", supplierName: "Supplier A", items: [
+  commerce.createPurchase(owner, { locationId: "shop-a", supplierName: "Supplier B", items: [
     { productId: "cable", quantity: 2, unitCostMinor: 200, unitSellingPriceMinor: 250 }
   ] });
 
@@ -70,6 +70,12 @@ test("accessory transfer preserves FIFO batch cost and selling-price layers acro
     { quantity_received: 2, quantity_remaining: 2, unit_cost_minor: 100, unit_selling_price_minor: 150 },
     { quantity_received: 1, quantity_remaining: 1, unit_cost_minor: 200, unit_selling_price_minor: 250 }
   ]);
+  const supplierHistory=db.prepare("SELECT supplier_name,source_supplier_name,source_purchase_id,source_batch_id FROM batches WHERE reference_id=? ORDER BY unit_cost_minor").all(transfer.transferId);
+  const sourcePurchases=db.prepare("SELECT id FROM purchases WHERE location_id='shop-a' ORDER BY created_at,rowid").all();
+  assert.deepEqual(supplierHistory.map(row=>row.supplier_name),["Supplier A","Supplier B"]);
+  assert.deepEqual(supplierHistory.map(row=>row.source_supplier_name),["Supplier A","Supplier B"]);
+  assert.deepEqual(supplierHistory.map(row=>row.source_purchase_id),sourcePurchases.map(row=>row.id));
+  assert.ok(supplierHistory.every(row=>row.source_batch_id));
 
   inventory.receiveTransfer(owner, transfer.transferId, [{ itemId: item.id, quantity: 1 }]);
   assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(transfer.transferId).status, "received");

@@ -947,6 +947,30 @@ function createCommerceService(db, auth) {
     return {batches,devices,scopes};
   }
 
+  function getProductBatchHistory(token,productId,filters={}) {
+    const user=auth.requireSession(token),selected=db.prepare("SELECT id,name,product_type FROM products WHERE id=?").get(productId);
+    if(!selected)throw new Error("Product not found.");
+    let locationId=filters.locationId?String(filters.locationId):null;
+    if(user.role!=="owner"){if(locationId&&locationId!==user.locationId)throw new Error("Staff can view product history only for their assigned shop.");locationId=user.locationId;}
+    if(locationId&&!db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(locationId))throw new Error("Select a valid active location.");
+    const rows=db.prepare(`SELECT b.id,b.location_id,l.name AS location_name,b.batch_number,b.quantity_received,b.quantity_remaining,
+      b.unit_cost_minor,b.unit_selling_price_minor,b.received_at,b.reference_id,b.source_batch_id,b.source_purchase_id,
+      b.source_supplier_name,b.source_batch_number,b.source_received_at,purchase.id AS direct_purchase_id,
+      purchase.purchase_number AS direct_purchase_number,purchase.created_at AS direct_purchase_date,
+      source_purchase.purchase_number AS source_purchase_number,source_purchase.created_at AS source_purchase_date,
+      COALESCE(b.source_supplier_name,b.supplier_name,purchase.supplier_name,source_purchase.supplier_name) AS resolved_supplier_name,
+      CASE WHEN purchase.id IS NOT NULL THEN 'purchase' WHEN b.source_batch_id IS NOT NULL THEN 'transfer' WHEN b.reference_id IS NULL THEN 'legacy/opening' ELSE 'other' END AS source_type
+      FROM batches b JOIN locations l ON l.id=b.location_id LEFT JOIN purchases purchase ON purchase.id=b.reference_id
+      LEFT JOIN purchases source_purchase ON source_purchase.id=b.source_purchase_id
+      WHERE b.product_id=? AND (? IS NULL OR b.location_id=?) ORDER BY b.received_at,b.rowid`).all(selected.id,locationId,locationId);
+    return {product:selected,batches:rows.map(row=>({batchId:row.id,locationId:row.location_id,locationName:row.location_name,
+      batchNumber:row.batch_number||"",originalQuantity:row.quantity_received,remainingQuantity:row.quantity_remaining,receivedAt:row.received_at,
+      supplierName:row.resolved_supplier_name||"Legacy / Unknown",purchaseNumber:row.direct_purchase_number||row.source_purchase_number||null,
+      purchaseDate:row.direct_purchase_date||row.source_purchase_date||row.source_received_at||row.received_at,sourceType:row.source_type,
+      sourceBatchId:row.source_batch_id||null,sourcePurchaseId:row.source_purchase_id||row.direct_purchase_id||null,
+      ...(user.role==="owner"?{purchaseRateMinor:row.unit_cost_minor}:{}),sellingRateMinor:row.unit_selling_price_minor}))};
+  }
+
   function getDashboardSummary(token,filters={}) {
     const user=auth.requireSession(token);
     const validDate=value=>{
@@ -1228,6 +1252,6 @@ function createCommerceService(db, auth) {
         WHERE sp.supplier_id=s.id OR (sp.supplier_id IS NULL AND lower(trim(sp.supplier_name_snapshot))=lower(trim(s.name)))) AS payment_count
       FROM suppliers s WHERE s.is_active=1 ORDER BY lower(s.name),s.id`).all();
   }
-  return {createLocation,deactivateLocation,updateLocationGstin,createProduct,updateProduct,deactivateProduct,createProductWithOpeningStock,listCatalogCategories,syncCatalogCategories,createCatalogCategory,renameCatalogCategory,deleteCatalogCategory,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,createReplacement,getSalesHistory,getInventoryOverview,getBatchInventoryOverview,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
+  return {createLocation,deactivateLocation,updateLocationGstin,createProduct,updateProduct,deactivateProduct,createProductWithOpeningStock,listCatalogCategories,syncCatalogCategories,createCatalogCategory,renameCatalogCategory,deleteCatalogCategory,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,createReplacement,getSalesHistory,getInventoryOverview,getBatchInventoryOverview,getProductBatchHistory,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
 }
 module.exports={createCommerceService};

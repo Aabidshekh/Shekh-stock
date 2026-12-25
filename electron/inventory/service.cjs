@@ -198,7 +198,13 @@ function createInventoryService(db, auth) {
         db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(take,batch.id);
         costTotal+=take*(batch.unit_cost_minor||0);
         if(!Number.isSafeInteger(costTotal)) throw new Error("Transfer cost total exceeds the supported money limit.");
-        layers.push({quantity:take,unitCostMinor:batch.unit_cost_minor,unitSellingPriceMinor:batch.unit_selling_price_minor});
+        const purchaseSource=db.prepare("SELECT p.id FROM purchase_items pi JOIN purchases p ON p.id=pi.purchase_id WHERE pi.batch_id=?").get(batch.id);
+        layers.push({quantity:take,unitCostMinor:batch.unit_cost_minor,unitSellingPriceMinor:batch.unit_selling_price_minor,
+          sourceBatchId:batch.source_batch_id||batch.id,
+          sourcePurchaseId:batch.source_purchase_id||purchaseSource?.id||(db.prepare("SELECT id FROM purchases WHERE id=?").get(batch.reference_id)?batch.reference_id:null),
+          sourceSupplierName:batch.source_supplier_name||batch.supplier_name||null,
+          sourceBatchNumber:batch.source_batch_number||batch.batch_number||null,
+          sourceReceivedAt:batch.source_received_at||batch.received_at||null});
         remaining-=take;
       }
       if(remaining>0) throw new Error("Stock batches are missing at the sending location. Reconcile stock before transfer.");
@@ -249,8 +255,11 @@ function createInventoryService(db, auth) {
             const device=db.prepare("SELECT * FROM devices WHERE id=? AND status='transferred' AND location_id IS NULL").get(deviceId);
             if(!device)throw new Error("Selected mobile IMEI is not in transit.");
             const batchId=randomUUID();
-            db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode)
-              VALUES (?,?,?,'TRANSFER-IMEI',1,1,?,?,?,?)`).run(batchId,item.product_id,transfer.to_location_id,device.purchase_price_minor,device.selling_price_minor,transferId,generateBatchBarcode(db));
+            const sourceBatch=device.batch_id?db.prepare("SELECT * FROM batches WHERE id=?").get(device.batch_id):null;
+            const sourcePurchase=sourceBatch?db.prepare("SELECT p.id FROM purchase_items pi JOIN purchases p ON p.id=pi.purchase_id WHERE pi.batch_id=?").get(sourceBatch.id):null;
+            const sourcePurchaseId=sourceBatch?.source_purchase_id||sourcePurchase?.id||(sourceBatch&&db.prepare("SELECT id FROM purchases WHERE id=?").get(sourceBatch.reference_id)?sourceBatch.reference_id:null);
+            db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode,supplier_name,source_batch_id,source_purchase_id,source_supplier_name,source_batch_number,source_received_at)
+              VALUES (?,?,?,'TRANSFER-IMEI',1,1,?,?,?,?,?,?,?,?,?,?)`).run(batchId,item.product_id,transfer.to_location_id,device.purchase_price_minor,device.selling_price_minor,transferId,generateBatchBarcode(db),sourceBatch?.source_supplier_name||sourceBatch?.supplier_name||null,sourceBatch?.source_batch_id||sourceBatch?.id||null,sourcePurchaseId||null,sourceBatch?.source_supplier_name||sourceBatch?.supplier_name||null,sourceBatch?.source_batch_number||sourceBatch?.batch_number||null,sourceBatch?.source_received_at||sourceBatch?.received_at||null);
             db.prepare("UPDATE devices SET location_id=?,batch_id=?,status='in_stock',updated_at=CURRENT_TIMESTAMP WHERE id=?").run(transfer.to_location_id,batchId,deviceId);
             db.prepare("UPDATE transfer_device_items SET status='received' WHERE transfer_item_id=? AND device_id=?").run(item.id,deviceId);
           }
@@ -264,8 +273,8 @@ function createInventoryService(db, auth) {
             if(skipReceived>=layerQuantity){skipReceived-=layerQuantity;continue;}
             const available=layerQuantity-skipReceived,take=Math.min(remainingToReceive,available);
             if(take>0){
-              db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode)
-                VALUES (?,?,?,'TRANSFER',?,?,?,?,?,?)`).run(randomUUID(),item.product_id,transfer.to_location_id,take,take,layer.unitCostMinor,layer.unitSellingPriceMinor,transferId,generateBatchBarcode(db));
+              db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode,supplier_name,source_batch_id,source_purchase_id,source_supplier_name,source_batch_number,source_received_at)
+                VALUES (?,?,?,'TRANSFER',?,?,?,?,?,?,?,?,?,?,?,?)`).run(randomUUID(),item.product_id,transfer.to_location_id,take,take,layer.unitCostMinor,layer.unitSellingPriceMinor,transferId,generateBatchBarcode(db),layer.sourceSupplierName||null,layer.sourceBatchId||null,layer.sourcePurchaseId||null,layer.sourceSupplierName||null,layer.sourceBatchNumber||null,layer.sourceReceivedAt||null);
               remainingToReceive-=take;
             }
             skipReceived=0;
@@ -274,8 +283,8 @@ function createInventoryService(db, auth) {
           if(remainingToReceive>0)throw new Error("Transfer batch layers do not cover the received quantity.");
         }else{
           const product=getProduct.get(item.product_id);
-          db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode)
-            VALUES (?,?,?,'TRANSFER',?,?,?,?,?,?)`).run(randomUUID(),item.product_id,transfer.to_location_id,qty,qty,item.unit_cost_minor,product.selling_price_minor,transferId,generateBatchBarcode(db));
+          db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode,supplier_name,source_batch_id,source_purchase_id,source_supplier_name,source_batch_number,source_received_at)
+            VALUES (?,?,?,'TRANSFER',?,?,?,?,?,?,?,?,?,?,?,?)`).run(randomUUID(),item.product_id,transfer.to_location_id,qty,qty,item.unit_cost_minor,product.selling_price_minor,transferId,generateBatchBarcode(db),null,null,null,null,null,null);
         }
         db.prepare("UPDATE transfer_items SET received_quantity=received_quantity+? WHERE id=?").run(qty,item.id);
       }

@@ -494,6 +494,7 @@ function registerHandlers() {
   handleTrusted("supplier-payment:create", (_event, input) => supplierLedger.recordSupplierPayment(input.token,input.payment));
   handleTrusted("inventory:overview", (_event, input) => commerce.getInventoryOverview(input.token));
   handleTrusted("inventory:batch-overview", (_event, input) => commerce.getBatchInventoryOverview(input.token));
+  handleTrusted("product:batch-history", (_event, input) => commerce.getProductBatchHistory(input.token,input.productId,input.filters));
   handleTrusted("dashboard:summary", (_event, input) => commerce.getDashboardSummary(input.token,input.filters));
 
   handleTrusted("migration:commit-catalog", async (_event, token) => {
