@@ -1026,3 +1026,11 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Windows CI #1878 / run `51665392991` on `0968b39724226aa1020172692118c00e52944e26`: SUCCESS; 431/431 application tests, 1/1 signed offline licence fixture, 29/29 encrypted-storage tests, 0 known dependency vulnerabilities, and all Windows installer/upgrade/reinstall/uninstall/Owner recovery/native SQLite/DPAPI gates passed.
 - Browser smoke #443 / run `51663936536` passed for the Customer Accounts UI build. Current branch head after that tested SHA contains documentation-only changes. `main` remains untouched.
 - Dashboard and Sale renderer remain unchanged. Physical PC acceptance W01–W12 remains deferred; CI does not substitute for shop hardware/LAN/scanner/printer/backup validation. No installer is being distributed for this incremental milestone.
+
+
+## Statement allocation-reference polish — 25 December 2026 (IMPLEMENTED, VERIFICATION PENDING)
+- After the v40 invoice-allocation milestone passed CI #1878, a focused follow-up adds invoice/account allocation references to each applicable customer credit row returned by the statement service.
+- Customer statement UI and CSV export now display the linked invoice/reference, applied amount and location, so a receipt allocated FIFO across multiple invoices can be reconciled from the statement.
+- Added service, UI-contract and CSV regression assertions. Code/test commits: `593c6197b57c317dafe529e11b16b1ccc6e7b70e`, `964e2f251b18f861bdf9aaed0c86e17eed7724f2`, `db0520689bd766ef4109fc4e344e05f737490f5a`, `7790b728bf4b289bdd60b7fc9b847c7f09f33124`, `0cecd98679241e1fe135872886605692563387e0`, `0e8fd3ded181de6693f5fa001267502230fb1e7c`.
+- GitHub Actions has not reported a workflow run or commit status for these commits through the connected integration. These changes are NOT CI-VERIFIED and must not be called complete for release until the focused tests and full Windows CI pass.
+- Next: obtain a workflow run for the current work commit and inspect test/build results; fix any failures. Then continue the final software-only core audit. Preserve Dashboard, Sale, `main`, customer/supplier ledger separation and physical W01–W12 pending status.
