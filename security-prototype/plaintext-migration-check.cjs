@@ -79,14 +79,14 @@ test("plaintext v29 database is copied, encrypted and retains schema/data withou
 });
 
 
-test("full production schema v40 survives encrypted migration with every table row count", async () => {
+test("full production schema v42 survives encrypted migration with every table row count", async () => {
   await withTempDirectory(async directory => {
     const userData = path.join(directory, "profile");
     const opened = openDatabase(userData);
     const sourcePath = opened.databasePath;
     const source = opened.db;
     assert.equal(opened.schemaVersion, SCHEMA_VERSION);
-    assert.equal(SCHEMA_VERSION, 40);
+    assert.equal(SCHEMA_VERSION, 42);
 
     const schemaSnapshot = source.prepare(
       "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name"
@@ -114,7 +114,7 @@ test("full production schema v40 survives encrypted migration with every table r
       return [name, encrypted.prepare("SELECT COUNT(*) AS count FROM " + safeName).get().count];
     });
     assert.deepEqual(migratedCounts, rowCounts);
-    assert.equal(encrypted.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version, 40);
+    assert.equal(encrypted.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version, 42);
     encrypted.close();
     key.fill(0);
   });
