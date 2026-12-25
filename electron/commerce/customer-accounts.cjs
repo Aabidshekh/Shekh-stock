@@ -113,7 +113,9 @@ function createCustomerAccountsService(db,auth){
     for(const row of rows){
       if(row.direction!=="credit"||!["receipt","receipt_allocation","sale_return"].includes(row.entry_type))continue;
       const scope=row.location_id||null;
-      row.allocation_references=allocationDetails.all(row.source_id,scope,scope).map(item=>({reference:item.reference,amount_minor:item.amount_minor,location_name:item.location_name}));
+      // Persisted ledger rows use their entry id as the allocation credit key; all-location synthetic rows carry the original credit id in source_id.
+      const creditEntryId=row.entry_type==="receipt_allocation"?row.source_id:row.id;
+      row.allocation_references=allocationDetails.all(creditEntryId,scope,scope).map(item=>({reference:item.reference,amount_minor:item.amount_minor,location_name:item.location_name}));
     }
     rows.sort((a,b)=>a.entry_date.localeCompare(b.entry_date)||a.created_at.localeCompare(b.created_at)||a.ledger_sequence-b.ledger_sequence||a.ledger_subsequence-b.ledger_subsequence);
     let running=0;const entries=rows.map(({ledger_sequence,ledger_subsequence,...row})=>{running+=row.direction==="debit"?row.amount_minor:-row.amount_minor;return {...row,running_balance_minor:running};});
