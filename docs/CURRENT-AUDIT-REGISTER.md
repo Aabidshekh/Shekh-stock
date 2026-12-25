@@ -412,3 +412,11 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Transfer lineage must retain the original supplier/purchase reference. Returns, replacement, damage and adjustments require explicit provenance rules. Missing legacy supplier data must be labeled Legacy/Unknown, never guessed.
 - Purchase cost remains Owner/permission controlled and hidden from staff by default.
 - Not implemented yet. Acceptance tests to cover multi-supplier batches, partial depletion, transfers, returns and missing legacy links. Keep separate from the active Customer Accounts CI closeout; Dashboard/Sale unchanged.
+
+
+## Supplier/batch provenance — initial technical audit (25 December 2026)
+- Source inspection confirms purchase creation already stores supplier identity on `purchases`, stores supplier name and purchase reference on the received `batches` row, and links each batch through `purchase_items`. Migration 026 backfills `purchases.supplier_id` from normalized supplier names when reliable matches exist.
+- `getAvailableBatches` currently returns only active batch/quantity/price/date fields; it omits supplier and purchase number. Purchase details already expose supplier and batch-linked line items, but that API is owner-only.
+- Transfer dispatch currently snapshots only quantity, unit cost and selling price in `batch_layers_json`. Transfer receipt creates new batches with the transfer ID and loses original supplier/purchase references for accessory batches. This is a confirmed provenance gap to fix before calling transfer traceability complete.
+- Product list cards currently expose Edit but no dedicated Product Details / history surface was found in the inspected renderer section. The feature therefore needs both a trusted product-history API and a new details entry point, not just extra labels in the purchase list.
+- Next implementation sequence: define permission-safe product history response; add tests for multiple suppliers and depleted batches; extend transfer layer snapshots and receipt batches to preserve source batch/purchase/supplier lineage (with backward-compatible fallback for old JSON); add details UI; test purchase returns and legacy/opening-stock gaps. No code implementation is claimed yet.
