@@ -36,6 +36,8 @@ test("Customer statement print and CSV export use selected data without changing
   assert.ok(ui.includes("currentLedger"));
   assert.ok(ui.includes("function setStatementPlaceholder"));
   assert.ok(ui.includes("invoice.entry_date"));
+  assert.ok(ui.includes("allocation_references"));
+  assert.ok(ui.includes("Applied: "));
   assert.ok(ui.includes("currentLedger=null;updateStatementActions()"));
   assert.ok(ui.includes("#customerStatementPanel"));
   assert.ok(html.includes('<section id="dashboard"'));
