@@ -404,3 +404,11 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Added service, UI-contract and CSV regression assertions. Code/test commits: `593c6197b57c317dafe529e11b16b1ccc6e7b70e`, `964e2f251b18f861bdf9aaed0c86e17eed7724f2`, `db0520689bd766ef4109fc4e344e05f737490f5a`, `7790b728bf4b289bdd60b7fc9b847c7f09f33124`, `0cecd98679241e1fe135872886605692563387e0`, `0e8fd3ded181de6693f5fa001267502230fb1e7c`.
 - GitHub Actions has not reported a workflow run or commit status for these commits through the connected integration. These changes are NOT CI-VERIFIED and must not be called complete for release until the focused tests and full Windows CI pass.
 - Next: obtain a workflow run for the current work commit and inspect test/build results; fix any failures. Then continue the final software-only core audit. Preserve Dashboard, Sale, `main`, customer/supplier ledger separation and physical W01–W12 pending status.
+
+
+## Product supplier/batch provenance — roadmap addition (25 December 2026)
+- Owner approved a new Product Details capability: show supplier and purchase provenance per batch, allowing one product to have multiple suppliers.
+- Planned fields: supplier, purchase/reference number and date, batch number, original quantity, remaining quantity and permission-controlled purchase rate; depleted batches remain in history.
+- Transfer lineage must retain the original supplier/purchase reference. Returns, replacement, damage and adjustments require explicit provenance rules. Missing legacy supplier data must be labeled Legacy/Unknown, never guessed.
+- Purchase cost remains Owner/permission controlled and hidden from staff by default.
+- Not implemented yet. Acceptance tests to cover multi-supplier batches, partial depletion, transfers, returns and missing legacy links. Keep separate from the active Customer Accounts CI closeout; Dashboard/Sale unchanged.
