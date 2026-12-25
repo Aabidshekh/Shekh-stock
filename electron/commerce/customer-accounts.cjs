@@ -139,7 +139,7 @@ function createCustomerAccountsService(db,auth){
     return {customer:{id:customer.id,name:customer.name,phone:customer.phone,address:customer.address,note:customer.note},openingBalanceMinor:0,balanceMinor:running,entries};
   }
   function getCustomerInvoiceBalances(token,customerId,filters={}){
-    requireOwner(token);const customer=customerById.get(customerId);if(!customer)throw new Error("Select an active customer.");
+    requireOwner(token);const customer=customerByIdAny.get(customerId);if(!customer)throw new Error("Customer record not found.");
     const locationId=filters.locationId?String(filters.locationId):null;
     if(locationId&&!db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(locationId))throw new Error("Select a valid active shop or godown.");
     const sql="SELECT s.id AS sale_id,s.invoice_number,d.entry_date,s.location_id,l.name AS location_name,s.total_minor AS original_minor,COALESCE(SUM(a.amount_minor),0) AS allocated_minor,MAX(0,s.total_minor-COALESCE(SUM(a.amount_minor),0)) AS outstanding_minor FROM sales s JOIN customer_account_entries d ON d.source_type='sale' AND d.source_id=s.id AND d.entry_type='sale' AND d.direction='debit' LEFT JOIN customer_account_allocations a ON a.debit_entry_id=d.id LEFT JOIN locations l ON l.id=s.location_id WHERE s.customer_id=? AND s.status='completed' AND (? IS NULL OR s.location_id=?) GROUP BY s.id,d.id ORDER BY d.entry_date,d.created_at,d.rowid";

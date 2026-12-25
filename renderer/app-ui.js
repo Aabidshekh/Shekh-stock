@@ -1940,6 +1940,7 @@ function backToProductCategories(){
 async function viewProductHistory(productId){
  const dialog=$("productHistoryDialog"),body=$("productHistoryRows"),title=$("productHistoryTitle"),status=$("productHistoryStatus");
  if(!dialog||!body)return;
+ const close=$("closeProductHistoryDialog");if(close&&!close.dataset.bound){close.dataset.bound="1";close.addEventListener("click",()=>dialog.close());}
  const p=product(productId);if(title)title.textContent=(p?pname(p):"Product")+" · Batch History";
  body.innerHTML='<tr><td colspan="8">Loading batch history…</td></tr>';if(status)status.textContent="";
  try{

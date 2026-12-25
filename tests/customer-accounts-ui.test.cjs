@@ -10,7 +10,7 @@ const preload=fs.readFileSync(path.join(root,"electron","preload.cjs"),"utf8");
 const main=fs.readFileSync(path.join(root,"electron","main.cjs"),"utf8");
 
 test("Customer Accounts page provides separate customer directory, udhaar, receipt, opening balance and statement workspaces",()=>{
-  for(const id of ["customerAccounts","customerAccountRows","customerCreateForm","customerUdhaarForm","customerPaymentForm","customerOpeningForm","customerLedgerRows","customerTotalReceivable","customerTotalAdvance","customerStatementPanel","customerStatementPrintHeading","customerStatementPrintMeta","customerStatementToolbar","customerInvoiceBalanceRows","printCustomerStatement","exportCustomerStatementCsv","customerStatementExportStatus"])assert.ok(html.includes('id="'+id+'"'),id);
+  for(const id of ["customerAccounts","customerAccountRows","customerCreateForm","customerEditDialog","customerEditForm","customerShowArchived","customerAgingRows","customerOverdueTotal","customerUdhaarForm","customerPaymentForm","customerOpeningForm","customerLedgerRows","customerTotalReceivable","customerTotalAdvance","customerStatementPanel","customerStatementPrintHeading","customerStatementPrintMeta","customerStatementToolbar","customerInvoiceBalanceRows","printCustomerStatement","exportCustomerStatementCsv","customerStatementExportStatus"])assert.ok(html.includes('id="'+id+'"'),id);
   assert.ok(html.includes('data-ui-page="customerAccounts"'));
   assert.ok(html.includes("renderer/customer-statement-export.js"));
   assert.ok(html.includes("renderer/customer-accounts-ui.js"));
@@ -20,12 +20,12 @@ test("Customer Accounts page provides separate customer directory, udhaar, recei
 });
 
 test("Customer Accounts UI uses owner-only trusted desktop APIs and integer paise conversion",()=>{
-  for(const method of ["createCustomer","getCustomerAccountSummary","getCustomerLedger","getCustomerInvoiceBalances","createCustomerUdhaar","receiveCustomerPayment","recordCustomerOpeningBalance"])assert.ok(ui.includes("shekhDesktop."+method),method);
+  for(const method of ["createCustomer","updateCustomer","archiveCustomer","restoreCustomer","listCustomers","getCustomerAccountSummary","getCustomerLedger","getCustomerInvoiceBalances","createCustomerUdhaar","receiveCustomerPayment","recordCustomerOpeningBalance"])assert.ok(ui.includes("shekhDesktop."+method),method);
   assert.match(ui,/Math\.round\(n\*100\)/);
   assert.match(ui,/allowAdvance:\$\("customerAllowAdvance"\)\.checked/);
   assert.ok(ui.includes('role==="owner"'));
   assert.ok(ui.includes("Demo preview only"));
-  for(const channel of ["customers:list","customers:create","customers:update","customer-accounts:summary","customer-accounts:ledger","customer-accounts:invoice-balances","customer-accounts:udhaar:create","customer-accounts:payment:create","customer-accounts:opening-balance:create"])assert.ok(main.includes('handleTrusted("'+channel+'"'),channel);
+  for(const channel of ["customers:list","customers:create","customers:update","customers:archive","customers:restore","customer-accounts:summary","customer-accounts:ledger","customer-accounts:invoice-balances","customer-accounts:udhaar:create","customer-accounts:payment:create","customer-accounts:opening-balance:create"])assert.ok(main.includes('handleTrusted("'+channel+'"'),channel);
   assert.ok(preload.includes("getCustomerInvoiceBalances"));
 });
 
