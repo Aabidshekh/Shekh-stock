@@ -152,6 +152,9 @@ test("customer receipts allocate FIFO to the oldest open sale invoices within th
   assert.deepEqual(remaining.map(row=>row.due_minor),[0,400]);
   const invoiceBalances=accounts.getCustomerInvoiceBalances(owner,customerId,{locationId:"shop-a"});
   assert.deepEqual(invoiceBalances.map(row=>[row.invoice_number,row.original_minor,row.allocated_minor,row.outstanding_minor]),[[first.invoiceNumber,500,500,0],[second.invoiceNumber,500,100,400]]);
+  const statement=accounts.getCustomerLedger(owner,customerId,{locationId:"shop-a"});
+  const receiptRow=statement.entries.find(row=>row.entry_type==="receipt");
+  assert.deepEqual(receiptRow.allocation_references.map(row=>[row.reference,row.amount_minor]),[[first.invoiceNumber,500],[second.invoiceNumber,100]]);
   db.close();
 });
 
