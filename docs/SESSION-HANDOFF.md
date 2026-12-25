@@ -300,3 +300,11 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Preserve source supplier/purchase lineage across godown/shop transfers; do not relabel transfers as purchases. Define return/replacement/damage/adjustment behavior and show depleted batches in historical records.
 - For opening/legacy batches without trustworthy supplier linkage, display Legacy/Unknown or source type; never fabricate a supplier. Add reliable backfill only when evidence exists.
 - This is approved backlog scope, not yet implemented. Begin after the active statement allocation-reference follow-up passes full verification, unless Owner reprioritizes. Keep Dashboard and Sale designs locked.
+
+
+## Supplier/batch history — technical discovery checkpoint (25 December 2026)
+- Roadmap feature approved and recorded in Master Roadmap + Audit Register. It is backlog scope and should be worked after the current Customer Accounts verification is green, unless the Owner reprioritizes.
+- Confirmed data path: `purchases.supplier_id/supplier_name` -> `batches.supplier_name/reference_id` (purchase ID) -> `purchase_items.batch_id`. Purchase creation already creates one batch per purchase line, so one product can naturally have multiple supplier batches.
+- Confirmed gaps: active-batch API omits supplier/purchase fields; transfer layer JSON currently preserves cost/selling-price only and transfer-received batches lose original supplier/purchase lineage; renderer product cards currently show Edit but no dedicated product details/history surface in inspected code.
+- Implementation plan: permission-safe Product Details API and UI; multi-supplier + historical/depleted batch timeline; carry original source batch/purchase/supplier identifiers through transfer layer JSON and received batches; backward-compatible handling for old transfers; clear Legacy/Unknown labels when provenance is absent; regression tests for multi-supplier, partial depletion, partial transfer, return/damage and staff cost redaction.
+- Do not start schema migration until the transfer lineage model and backward compatibility are tested. Purchase costs remain owner/permission restricted. Dashboard/Sale unchanged; `main` untouched.
