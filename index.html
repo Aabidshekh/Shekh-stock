@@ -1409,6 +1409,52 @@ body.ss-desktop-mode #suppliers .cards .card{min-height:66px!important;padding:1
  body.ss-desktop-mode #suppliers>.panel:has(#supplierLedgerRows){grid-column:1!important}
 }
 
+
+
+/* Stock Transfer: compact route + item selection layout; retain request/approve/dispatch/receipt controls. */
+body.ss-desktop-mode #transfer #sqliteTransferPanel{padding:17px!important}
+body.ss-desktop-mode #transfer #sqliteTransferPanel>form#sqliteTransferForm{
+ display:grid!important;grid-template-columns:minmax(105px,140px) minmax(0,1fr) minmax(105px,140px) minmax(0,1fr)!important;
+ gap:8px 12px!important;align-items:center!important;max-width:none!important
+}
+body.ss-desktop-mode #transfer #sqliteTransferForm>.workspace-step-heading{
+ grid-column:1/-1!important;margin:5px 0 2px!important;padding:8px 11px!important
+}
+body.ss-desktop-mode #transfer #sqliteTransferForm>label:nth-of-type(1){grid-column:1!important}
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferFrom{grid-column:2!important}
+body.ss-desktop-mode #transfer #sqliteTransferForm>label:nth-of-type(2){grid-column:3!important}
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferTo{grid-column:4!important}
+body.ss-desktop-mode #transfer #sqliteTransferForm>label:nth-of-type(3){grid-column:1!important}
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferProduct{grid-column:2!important}
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferQtyWrap,
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferImeiWrap{
+ grid-column:3/5!important;display:grid!important;grid-template-columns:minmax(90px,120px) minmax(0,1fr)!important;gap:8px!important;align-items:center!important
+}
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferQtyWrap>label,
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferImeiWrap>label{grid-column:1!important;margin:0!important}
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferQtyWrap>input,
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferImeiWrap>select{grid-column:2!important;min-width:0!important}
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferImeiWrap>p{grid-column:1/-1!important}
+body.ss-desktop-mode #transfer #sqliteTransferForm>button[type=submit]{
+ grid-column:1/-1!important;justify-self:end!important;width:min(100%,270px)!important;min-height:38px!important;margin:4px 0 0!important
+}
+body.ss-desktop-mode #transfer #sqliteTransferForm>label{margin:2px 0!important;font-size:10px!important}
+body.ss-desktop-mode #transfer #sqliteTransferForm>input,
+body.ss-desktop-mode #transfer #sqliteTransferForm>select{min-height:35px!important;height:35px!important;margin:0!important;padding:6px 9px!important;font-size:11px!important}
+body.ss-desktop-mode #transfer #sqliteTransferActions{
+ margin-top:10px!important;padding:12px!important;border:1px solid #e8e2f2!important;border-radius:10px!important;background:#faf8fd!important
+}
+body.ss-desktop-mode #transfer #sqliteTransferActions>button{margin:5px 6px 0 0!important}
+@media(max-width:850px){
+ body.ss-desktop-mode #transfer #sqliteTransferPanel>form#sqliteTransferForm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+ body.ss-desktop-mode #transfer #sqliteTransferForm>label,
+ body.ss-desktop-mode #transfer #sqliteTransferForm>select,
+ body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferQtyWrap,
+ body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferImeiWrap{grid-column:1/-1!important}
+ body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferQtyWrap,
+ body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferImeiWrap{grid-template-columns:120px minmax(0,1fr)!important}
+}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
