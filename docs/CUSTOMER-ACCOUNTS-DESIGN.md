@@ -77,3 +77,11 @@ Build a dedicated Customer Accounts / Receivables module. It is not part of Supp
 - Regression coverage includes FIFO partial allocation, receipt replay, shop scope, all-location allocation, confirmed overpayment advance, transactional rollback and return-credit aggregate preservation.
 - Browser smoke #439 / run 51663936536 passed on the application commit before subsequent test-only fixes. Windows CI is being rerun after correcting schema-v40 expectations in the encrypted migration fixture. Do not mark v40 release gates green until the latest Windows run succeeds.
 - Dashboard and Sale renderer remain unchanged; main remains untouched.
+
+
+## Verified invoice allocation milestone — 25 December 2026
+- Schema v40 persists customer credit-to-debit allocations in integer paise.
+- FIFO receipt allocations settle the oldest open debit first. Shop receipts remain within the selected location; all-location receipts can settle across locations. Excess stays as an unapplied advance after confirmation.
+- Allocations are atomic with receipt posting and protected by idempotent replay. Sale-return credits are allocated to the originating invoice first; excess remains unapplied customer credit.
+- The owner-only Customer Accounts invoice table shows date, invoice number, location, original amount, allocated amount and outstanding amount. Sale and Dashboard pages were not changed.
+- Verified by Windows CI #1878 / run `51665392991`: 431/431 app tests, 1/1 signed licence fixture, 29/29 encrypted-storage tests, zero known dependency vulnerabilities, and all Windows installer/recovery/native SQLite/DPAPI gates passed. Browser smoke #443 / run `51663936536` passed for the UI build. Physical W01–W12 acceptance remains separate and pending.
