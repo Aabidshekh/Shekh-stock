@@ -1099,6 +1099,147 @@ main>section#productList .product-category-browser .product-category-grid button
 .dashboard-date-lookup{display:flex;align-items:center;gap:6px;flex:0 0 auto}
 .dashboard-date-lookup input{width:150px!important;min-width:150px!important;height:38px!important;min-height:38px!important;padding:6px 9px!important;margin:0!important;font-size:12px!important;border:1px solid #e6e1ef!important;border-radius:10px!important;background:#fff!important;color:#30234b!important;cursor:pointer}
 .dashboard-date-lookup button{height:38px!important;min-height:38px!important;padding:7px 11px!important;border:1px solid #e6e1ef!important;border-radius:10px!important;background:#f8f4ff!important;color:#7022c9!important;font-size:11px!important;font-weight:750!important;cursor:pointer}
+
+
+/* Batch visual alignment pass — all operational workspaces share the approved reference language.
+   Dashboard and Sale are deliberately excluded. Layout/data behavior is unchanged. */
+:root{
+ --ss-ref-purple:#5b259f;--ss-ref-purple-2:#7137bd;--ss-ref-ink:#202033;
+ --ss-ref-muted:#70738a;--ss-ref-border:#e4e1ed;--ss-ref-surface:#fff;
+ --ss-ref-canvas:#f6f5fa;--ss-ref-lavender:#f1ebfa;
+}
+body.ss-desktop-mode{font-family:Inter,"Segoe UI",Arial,sans-serif}
+body.ss-desktop-mode #sidebar{
+ background:linear-gradient(180deg,#321064 0%,#3d1378 58%,#2d0c58 100%)!important;
+ box-shadow:3px 0 16px rgba(38,15,72,.10)!important;
+}
+body.ss-desktop-mode #sidebar:before,
+body.ss-desktop-mode #sidebar:after,
+body.ss-desktop-mode #sidebar .side-footer:before,
+body.ss-desktop-mode #sidebar .side-footer:after{display:none!important;content:none!important}
+body.ss-desktop-mode .topbar{
+ background:#fff!important;border-bottom:1px solid #ebe8f1!important;
+ box-shadow:0 2px 9px rgba(35,20,65,.035)!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales){
+ color:var(--ss-ref-ink)!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales)>h2{
+ margin:0 0 5px!important;font-size:22px!important;line-height:1.25!important;
+ font-weight:800!important;letter-spacing:-.35px!important;color:#202033!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales)>p.muted{
+ margin:0 0 16px!important;color:var(--ss-ref-muted)!important;font-size:11px!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales)>.panel,
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel{
+ background:var(--ss-ref-surface)!important;border:1px solid var(--ss-ref-border)!important;
+ border-radius:11px!important;box-shadow:0 2px 8px rgba(35,20,65,.035)!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales)>.panel{
+ padding:16px!important;margin:0 0 12px!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel h3{
+ color:#242238!important;font-size:13px!important;font-weight:800!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel label{
+ color:#45445a!important;font-size:10px!important;font-weight:750!important;margin:7px 0 4px!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel input:not([type=checkbox]):not([type=radio]):not([type=file]),
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel select,
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel textarea{
+ min-height:36px!important;padding:8px 10px!important;border:1px solid #dedbe7!important;
+ border-radius:7px!important;background:#fff!important;color:#26243a!important;
+ font-size:11px!important;box-shadow:none!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel textarea{min-height:66px!important}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel input:focus,
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel select:focus,
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel textarea:focus{
+ border-color:#9874cb!important;box-shadow:0 0 0 2px rgba(113,55,189,.10)!important;outline:0!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button:not(.secondary):not(.text-link){
+ min-height:35px!important;padding:8px 13px!important;border:1px solid var(--ss-ref-purple-2)!important;
+ border-radius:7px!important;background:linear-gradient(135deg,#7137bd,#57239d)!important;
+ color:#fff!important;font-size:10px!important;font-weight:800!important;box-shadow:none!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button.secondary,
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button.text-link{
+ min-height:33px!important;padding:7px 11px!important;border:1px solid #ddd6eb!important;
+ border-radius:7px!important;background:#fff!important;color:#5b398c!important;
+ font-size:10px!important;font-weight:750!important;box-shadow:none!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .workspace-step-heading{
+ display:flex!important;align-items:center!important;gap:9px!important;
+ margin:5px 0 8px!important;padding:9px 11px!important;
+ border:1px solid #e6dff0!important;border-radius:8px!important;background:#f7f3fb!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .workspace-step-heading>span{
+ width:25px!important;height:25px!important;border-radius:7px!important;
+ background:#642aa8!important;color:#fff!important;font-size:9px!important;box-shadow:none!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .tablewrap{
+ border:1px solid #e6e3ed!important;border-radius:8px!important;overflow:auto!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) table thead th{
+ padding:9px 10px!important;background:#f5f2f9!important;color:#57536a!important;
+ font-size:9px!important;font-weight:800!important;border-bottom:1px solid #e6e3ed!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) table tbody td{
+ padding:8px 10px!important;color:#302d42!important;font-size:10px!important;
+ border-bottom:1px solid #efedf3!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .product-category-grid{
+ display:grid!important;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))!important;gap:10px!important;
+}
+body.ss-desktop-mode #productList .product-category-card{
+ min-height:82px!important;padding:12px!important;border:1px solid #e7e1ef!important;
+ border-radius:9px!important;background:#fff!important;box-shadow:0 2px 6px rgba(35,20,65,.035)!important;
+}
+body.ss-desktop-mode #productList .product-category-card-icon{
+ width:42px!important;height:42px!important;border-radius:9px!important;
+ background:#f2ecfa!important;color:#6733a8!important;
+}
+body.ss-desktop-mode #productList .product-category-card-info strong{
+ color:#29243b!important;font-size:12px!important;font-weight:800!important;
+}
+body.ss-desktop-mode #productList .product-category-card-info small,
+body.ss-desktop-mode #productList .product-category-card-info em{
+ color:#777187!important;font-size:9px!important;
+}
+body.ss-desktop-mode #productList .product-section-kicker,
+body.ss-desktop-mode #productList .product-eyebrow{color:#7040ae!important}
+body.ss-desktop-mode #productList .product-table-meta>span{color:#7040ae!important}
+body.ss-desktop-mode #productList .product-item-card{
+ border:1px solid #e8e4ef!important;border-radius:8px!important;
+ box-shadow:none!important;background:#fff!important;
+}
+body.ss-desktop-mode #productList .product-item-icon{
+ width:42px!important;height:42px!important;border-radius:8px!important;
+ background:#f3eef9!important;color:#6733a8!important;
+}
+body.ss-desktop-mode #productList .product-item-name{font-size:11px!important;color:#28243a!important}
+body.ss-desktop-mode #productList .product-item-subtitle,
+body.ss-desktop-mode #productList .product-card-meta{font-size:9px!important;color:#777187!important}
+body.ss-desktop-mode #productList .product-item-edit{
+ border:1px solid #e3dced!important;border-radius:7px!important;background:#f7f3fb!important;color:#62339b!important;
+}
+body.ss-desktop-mode #productList .product-summary-grid{gap:9px!important}
+body.ss-desktop-mode #productList .product-summary-card{min-height:72px!important;padding:11px!important}
+body.ss-desktop-mode #productList .product-summary-icon{width:35px!important;height:35px!important}
+body.ss-desktop-mode #addProduct .add-product-form-card,
+body.ss-desktop-mode #purchase .sqlite-purchase-panel,
+body.ss-desktop-mode #customerAccounts .panel,
+body.ss-desktop-mode #suppliers .panel,
+body.ss-desktop-mode #salesHistory .panel,
+body.ss-desktop-mode #reports .panel,
+body.ss-desktop-mode #settings .panel,
+body.ss-desktop-mode #backup .panel{border-radius:10px!important}
+@media(max-width:900px){
+ body.ss-desktop-mode main>section:not(#dashboard):not(#sales)>.panel{padding:13px!important}
+ body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .product-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
