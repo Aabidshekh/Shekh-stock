@@ -1034,3 +1034,15 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Added service, UI-contract and CSV regression assertions. Code/test commits: `593c6197b57c317dafe529e11b16b1ccc6e7b70e`, `964e2f251b18f861bdf9aaed0c86e17eed7724f2`, `db0520689bd766ef4109fc4e344e05f737490f5a`, `7790b728bf4b289bdd60b7fc9b847c7f09f33124`, `0cecd98679241e1fe135872886605692563387e0`, `0e8fd3ded181de6693f5fa001267502230fb1e7c`.
 - GitHub Actions has not reported a workflow run or commit status for these commits through the connected integration. These changes are NOT CI-VERIFIED and must not be called complete for release until the focused tests and full Windows CI pass.
 - Next: obtain a workflow run for the current work commit and inspect test/build results; fix any failures. Then continue the final software-only core audit. Preserve Dashboard, Sale, `main`, customer/supplier ledger separation and physical W01–W12 pending status.
+
+
+## Product Details — supplier and batch provenance (APPROVED FOR ROADMAP, 25 December 2026)
+- Owner approved adding a supplier/batch history capability to the roadmap. Keep it in the Windows core backlog; do not displace the active Customer Accounts verification unless reprioritized.
+- Product Details should show each purchase batch separately, including supplier, purchase/reference number and date, batch number, original received quantity, remaining quantity and purchase rate (purchase cost remains Owner/permission controlled).
+- Support products purchased from multiple suppliers without collapsing their provenance into one product-level supplier. Include depleted batches in historical purchase provenance where records exist.
+- Preserve original supplier and purchase lineage when stock is transferred between godown/shops. Transfers must not rewrite the source supplier as the receiving location or create false new purchases.
+- For legacy/opening-stock batches with no reliable supplier reference, display an honest “Legacy / Unknown” or source-type label; never infer a supplier.
+- Audit returns, replacements, damage and adjustments for provenance behavior; retain traceability where source data supports it. Add migration/backfill only where evidence is reliable.
+- Access control: purchase rates and supplier cost details must follow Owner/staff permissions; do not expose purchase cost to staff by default.
+- Acceptance: a single product can show multiple supplier batches; batch quantity and purchase details reconcile to stock/purchase history; transferred stock retains source provenance; legacy gaps are clearly labeled; tests cover mixed suppliers, partial depletion, transfer, returns and missing legacy links.
+- Design/development begins after the current Customer Accounts statement-allocation-reference fix is verified, unless Owner changes priority. Dashboard and Sale layouts remain locked.
