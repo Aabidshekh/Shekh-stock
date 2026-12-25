@@ -1,6 +1,6 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 25 December 2026 — Customer Accounts statement print/CSV milestone verified by Windows CI #1838 / run `51660791455`; next focus is invoice-level payment allocation and return/refund accounting.
+Last updated: 25 December 2026 — Customer Accounts invoice-level payment allocation milestone verified by Windows CI #1878 / run `51665392991`; next focus is final software-only core audit and non-blocking statement allocation-reference polish.
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
