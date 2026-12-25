@@ -293,3 +293,10 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Commits: `593c6197b57c317dafe529e11b16b1ccc6e7b70e`, `964e2f251b18f861bdf9aaed0c86e17eed7724f2`, `db0520689bd766ef4109fc4e344e05f737490f5a`, `7790b728bf4b289bdd60b7fc9b847c7f09f33124`, `0cecd98679241e1fe135872886605692563387e0`, `0e8fd3ded181de6693f5fa001267502230fb1e7c`.
 - Verification status: pending. Connected GitHub Actions lookup returned no workflow runs/statuses for these commits. Do not claim these changes pass until the focused tests and full Windows CI are run and inspected.
 - Next: obtain CI for the current branch head; review/fix any failures; continue final software-only core audit. Dashboard/Sale remain locked and `main` untouched. Physical W01–W12 remain Owner-deferred.
+
+
+## Next feature backlog — Product supplier/batch history (25 December 2026)
+- Owner approved adding supplier provenance to Product Details. A single product may have multiple purchase batches from different suppliers; show each batch separately with supplier, purchase/reference number/date, batch number, original and remaining quantities, and purchase rate subject to Owner/staff permissions.
+- Preserve source supplier/purchase lineage across godown/shop transfers; do not relabel transfers as purchases. Define return/replacement/damage/adjustment behavior and show depleted batches in historical records.
+- For opening/legacy batches without trustworthy supplier linkage, display Legacy/Unknown or source type; never fabricate a supplier. Add reliable backfill only when evidence exists.
+- This is approved backlog scope, not yet implemented. Begin after the active statement allocation-reference follow-up passes full verification, unless Owner reprioritizes. Keep Dashboard and Sale designs locked.
