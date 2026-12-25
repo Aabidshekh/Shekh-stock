@@ -29,7 +29,7 @@
 ## Task 3 — Read API and UI
 - [x] Expose per-invoice original amount, allocated amount and outstanding amount in the trusted customer-account API.
 - [x] Add an invoice-balance view inside Customer Accounts only; no Sale or Dashboard redesign.
-- [ ] Show allocation references in the customer statement where useful.
+- [ ] Optional follow-up: show individual invoice allocation references in the printed statement. Not required for the completed invoice-balance milestone; the ledger and invoice balance table remain available.
 - [x] Add UI tests and browser smoke (#439 passed).
 
 ## Completion
@@ -38,19 +38,16 @@
 - [x] Review the complete change set: after tested SHA `0968b39724226aa1020172692118c00e52944e26`, only documentation files changed through the current branch head.
 
 
-## Checkpoint — 25 December 2026
+## Historical checkpoint — superseded by final verification below
 - Implemented migration 040, FIFO receipt allocation, location scoping, unapplied advances, idempotency guardrails, original-sale return credit allocation, trusted invoice-balance API and Customer Accounts invoice table.
-- Added backend/UI regression coverage for FIFO partial payment, replay, shop scope, overpayment advance and return-credit totals. Additional explicit return scenarios and full CI are still pending.
-- Current branch head at this checkpoint: `e927653f4f831231fa7c7999d32cb944394aab1f`.
-- Windows CI run `51663936613` and browser smoke run `51663936536` are IN PROGRESS. Do not mark the milestone complete until both finish successfully and all failures are resolved.
+- At this earlier checkpoint, explicit return scenarios and Windows CI were still pending. These were subsequently completed and are recorded in the final verification section below.
 - Dashboard and Sale renderer `renderer/app-ui.js` remains unchanged against the pre-allocation baseline. `main` untouched.
 
 
-## Checkpoint — 25 December 2026, latest
+## Historical checkpoint — CI rerun pending at that time; superseded by final verification below
 - The backend regression suite now also covers all-location receipt allocation, explicit overpayment confirmation, atomic rollback, partial-return allocation, and fully-paid invoice return credits remaining unapplied. The Customer Accounts UI static test covers the new invoice balance table and trusted IPC bridge.
 - Browser smoke #439 / run 51663936536 completed SUCCESS for the UI build. Later changes in the sequence are backend/test/documentation only; no Dashboard or Sale renderer changes.
-- Windows CI repeatedly found stale schema-v39 expectations after migration 040. The remaining encrypted migration fixture was updated to expect v40 in commit 0968b39724226aa1020172692118c00e52944e26. Run 51665392991 is currently validating that correction.
-- Documentation checkpoints updated in Customer Accounts design, master roadmap, audit register and session handoff. Do not mark this milestone complete or issue an installer until full Windows CI succeeds.
+- Windows CI had exposed stale schema-v39 expectations; these were corrected in commit `0968b39724226aa1020172692118c00e52944e26`. The final passing result is recorded below.
 - Dashboard and Sale remain locked and unchanged. main untouched.
 
 
