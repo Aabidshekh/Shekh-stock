@@ -1945,7 +1945,8 @@ async function viewProductHistory(productId){
  body.innerHTML='<tr><td colspan="9">Loading batch history…</td></tr>';if(status)status.textContent="";
  try{
   const token=window.shekhDesktopSession.token,locations=await window.shekhDesktop.getLocations({token}),selectedLocation=locations.find(location=>location.name===activeLocation||location.id===activeLocation);
-  const result=await window.shekhDesktop.getProductBatchHistory({token,productId,filters:{locationId:selectedLocation?.id}});
+  if(!selectedLocation)throw new Error("The selected shop or godown could not be identified. Refresh locations and try again.");
+  const result=await window.shekhDesktop.getProductBatchHistory({token,productId,filters:{locationId:selectedLocation.id}});
   body.innerHTML=(result.batches||[]).map(b=>'<tr><td>'+esc(b.locationName)+'</td><td>'+esc(b.purchaseDate||b.receivedAt||"—")+'</td><td>'+esc(b.batchNumber||"—")+'</td><td>'+esc(b.supplierName||"Legacy / Unknown")+'</td><td>'+esc(b.purchaseNumber||b.sourceType||"—")+'</td><td>'+esc(b.originalQuantity)+'</td><td>'+esc(b.receivedQuantity)+'</td><td>'+esc(b.remainingQuantity)+'</td><td>'+(b.purchaseRateMinor==null?"—":formatMoney(b.purchaseRateMinor/100))+'</td></tr>').join("")||'<tr><td colspan="9">No batch history found.</td></tr>';
   if(status)status.textContent=(result.batches||[]).length+" batch record(s), including depleted batches. Purchase cost is visible only to the owner.";
   if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");

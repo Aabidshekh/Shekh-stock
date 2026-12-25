@@ -93,20 +93,24 @@ function createCustomerAccountsService(db,auth){
   function createCustomer(token,input={}){return createCustomerTx(requireOwner(token),input);}
   function updateCustomer(token,input={}){return updateCustomerTx(requireOwner(token),input);}
   function archiveCustomer(token,customerId){
-    const user=requireOwner(token),customer=customerById.get(customerId);
-    if(!customer)throw new Error("Select an active customer.");
-    db.prepare("UPDATE customers SET is_active=0,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(customer.id);
-    audit(user,"customer_archived",customer.id,{name:customer.name});
-    return {customerId:customer.id,archived:true};
+    const user=requireOwner(token);
+    return db.transaction(()=>{
+      const customer=customerById.get(customerId);if(!customer)throw new Error("Select an active customer.");
+      db.prepare("UPDATE customers SET is_active=0,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(customer.id);
+      audit(user,"customer_archived",customer.id,{name:customer.name});
+      return {customerId:customer.id,archived:true};
+    })();
   }
   function restoreCustomer(token,customerId){
-    const user=requireOwner(token),customer=customerByIdAny.get(customerId);
-    if(!customer)throw new Error("Customer record not found.");
-    if(customer.is_active)return {customerId:customer.id,archived:false,replayed:true};
-    if(customer.phone&&db.prepare("SELECT id FROM customers WHERE phone=? AND is_active=1 AND id<>?").get(customer.phone,customer.id))throw new Error("Another active customer already uses this phone number.");
-    db.prepare("UPDATE customers SET is_active=1,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(customer.id);
-    audit(user,"customer_restored",customer.id,{name:customer.name});
-    return {customerId:customer.id,archived:false};
+    const user=requireOwner(token);
+    return db.transaction(()=>{
+      const customer=customerByIdAny.get(customerId);if(!customer)throw new Error("Customer record not found.");
+      if(customer.is_active)return {customerId:customer.id,archived:false,replayed:true};
+      if(customer.phone&&db.prepare("SELECT id FROM customers WHERE phone=? AND is_active=1 AND id<>?").get(customer.phone,customer.id))throw new Error("Another active customer already uses this phone number.");
+      db.prepare("UPDATE customers SET is_active=1,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(customer.id);
+      audit(user,"customer_restored",customer.id,{name:customer.name});
+      return {customerId:customer.id,archived:false};
+    })();
   }
   function listCustomers(token,filters={}){
     requireOwner(token);const locationId=filters.locationId?String(filters.locationId):null;
