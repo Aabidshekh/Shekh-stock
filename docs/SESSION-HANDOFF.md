@@ -275,3 +275,13 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Browser smoke #439 / run 51663936536 passed on app commit e927653f4f831231fa7c7999d32cb944394aab1f. Dashboard and Sale renderer remain unchanged.
 - Latest Windows failure was caused by encrypted migration fixture still expecting schema v39. Updated security-prototype/plaintext-migration-check.cjs to expect v40 in commit 0968b39724226aa1020172692118c00e52944e26. Windows CI run 51665392991 is running; check its job/logs before claiming completion.
 - Next: resolve remaining Windows CI failures, confirm browser smoke on final app commit if application code changes, then update exact test counts and close plan. Do not issue installer until full Windows workflow passes. Do not begin physical W01–W12 until Owner resumes.
+
+
+## Verified handoff — Customer invoice allocations, 25 December 2026
+- Current branch: `desktop-foundation`; re-fetch live HEAD before edits. Latest Windows-tested application SHA: `0968b39724226aa1020172692118c00e52944e26`; current branch head after checkpoint docs: `a180052b0f91a32c63245f21b3927c5fbf8a21d6`. Changes after the tested SHA are documentation-only. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
+- Windows CI #1878 / run `51665392991`: SUCCESS, 22/22 steps; 431/431 app tests, signed licence fixture 1/1, encrypted-storage tests 29/29, zero known dependency vulnerabilities. Installer build, upgrade/reinstall/uninstall, Owner recovery, native SQLite and Windows DPAPI checks passed.
+- Browser smoke #443 / run `51663936536`: SUCCESS for Customer Accounts UI build. The post-smoke application change was backend-only FIFO/validation; UI static checks passed in Windows CI.
+- Customer Accounts schema v40 includes FIFO receipt allocation, shop-scoped/all-location settlement, excess advance, idempotency, atomic rollback, original-invoice return credits, owner-only invoice balance API and invoice balance table.
+- Dashboard and Sale are locked and their shared renderer `renderer/app-ui.js` is unchanged. Do not alter either unless Owner explicitly asks.
+- No installer distribution for this incremental milestone. Physical W01–W12 acceptance remains deferred; do not claim scanner, printer, LAN, second-drive backup or real shop-PC validation.
+- Next software-only task: continue the remaining core Windows release audit / unresolved non-blocking Customer Accounts statement allocation-reference polish; do not start Android, Repairing Workspace or commercial licensing until current Windows core is closed and Owner authorizes the next phase.
