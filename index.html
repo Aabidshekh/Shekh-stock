@@ -1240,6 +1240,47 @@ body.ss-desktop-mode #backup .panel{border-radius:10px!important}
  body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .product-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 
+
+/* Operational density refinement: compact forms without hiding controls. */
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales)>.panel,
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel{
+  padding:15px!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales)>.panel{
+  margin:0 0 12px!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .workspace-step-heading,
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .add-product-section-heading{
+  min-height:0!important;margin:9px 0 7px!important;padding:8px 10px!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel form>label,
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel>label{
+  margin:8px 0 4px!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel input:not([type=checkbox]):not([type=radio]):not([type=file]),
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel select{
+  min-height:36px!important;padding:8px 10px!important;margin-top:3px!important;margin-bottom:8px!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel textarea{
+  min-height:62px!important;padding:8px 10px!important;margin-top:3px!important;margin-bottom:8px!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button:not(.secondary):not(.text-link){
+  min-height:36px!important;padding:8px 13px!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) table thead th{
+  padding:9px 10px!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) table tbody td{
+  padding:8px 10px!important;
+}
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .tablewrap{
+  border-radius:8px!important;
+}
+@media(max-width:760px){
+  body.ss-desktop-mode main>section:not(#dashboard):not(#sales)>.panel,
+  body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel{padding:12px!important}
+}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
