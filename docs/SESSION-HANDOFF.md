@@ -2,7 +2,7 @@
 
 > Single source of truth: `docs/MASTER-PROJECT-ROADMAP.md`. Detailed evidence: `docs/CURRENT-AUDIT-REGISTER.md`. Owner blockers: `docs/OWNER-RELEASE-DECISIONS.md` and `docs/LICENCE-INTEGRATION-READINESS.md`.
 
-Last updated: 25 December 2026 — Customer Accounts invoice-level allocation milestone completed; Windows CI #1878 passed all gates (431/431 app tests).
+Last updated: 25 December 2026 — Software pending-work closeout verified by Windows CI #1902 (437/437 app tests, schema v42, full Windows installer/recovery/native SQLite/DPAPI gates).
 
 ## Live repository checkpoint — 21 December 2026
 
@@ -308,3 +308,14 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Confirmed gaps: active-batch API omits supplier/purchase fields; transfer layer JSON currently preserves cost/selling-price only and transfer-received batches lose original supplier/purchase lineage; renderer product cards currently show Edit but no dedicated product details/history surface in inspected code.
 - Implementation plan: permission-safe Product Details API and UI; multi-supplier + historical/depleted batch timeline; carry original source batch/purchase/supplier identifiers through transfer layer JSON and received batches; backward-compatible handling for old transfers; clear Legacy/Unknown labels when provenance is absent; regression tests for multi-supplier, partial depletion, partial transfer, return/damage and staff cost redaction.
 - Do not start schema migration until the transfer lineage model and backward compatibility are tested. Purchase costs remain owner/permission restricted. Dashboard/Sale unchanged; `main` untouched.
+
+
+## Latest handoff — 25 December 2026 (verified closeout)
+
+- Repository: `Aabidshekh/Shekh-stock`; work branch: `desktop-foundation`; latest app/UI SHA: `b82ad125dc88236acf5506f42da0827ad233c93d`. Never modify `main`; it remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
+- Schema v42. Windows CI #1902 / run `51788000285` SUCCESS: 437/437 app tests, 1/1 signed licence fixture, 29/29 encrypted-storage tests, 0 known dependency vulnerabilities, Windows installer/upgrade/reinstall/uninstall, Owner recovery, native SQLite and DPAPI all passed. Browser smoke #452 / run `51788000229` passed.
+- Completed software work: Customer Accounts invoice allocation, statement references, returns credit, due ageing, edit/archive/restore; Product Supplier & Batch History; supplier lineage across transfers, returns, damage and replacements. Product history purchase rates remain Owner-only; staff are shop-scoped. Legacy unknown sources are never guessed.
+- Dashboard and Sale layouts remain protected and unchanged.
+- **Next task: Owner PC acceptance W01–W12.** Install the test build on the intended Windows PC(s); verify first-run Owner setup, staff/shop access, shop/godown stock totals, real purchases/sales/returns/transfers, barcode scanner/printer, LAN, backup to the second drive, restore and upgrade/reinstall/uninstall data preservation. Record PASS/FAIL evidence; do not infer physical success from CI.
+- The user wants PC testing completed before future features. Android, Repairing Workspace, iPhone and multi-business remain FUTURE and must wait until PC acceptance.
+- Owner-only commercial blockers remain separate: repository privacy, Authenticode certificate/signing secrets, production licence policy/key custody and final pricing. The uploaded CI installer is unsigned and only an Owner test artifact.

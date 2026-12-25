@@ -2,13 +2,13 @@
 
 ## Current development checkpoint — 25 December 2026
 
-- Active branch: `desktop-foundation`; current development schema: **v40**. Keep `main` untouched.
-- Latest verified Windows CI: #1878 / run `51665392991` on `0968b39724226aa1020172692118c00e52944e26` (431/431 app tests, 1/1 signed fixture, 29/29 encrypted-storage checks; all installer/recovery gates passed).
-- A follow-up customer-statement allocation-reference change is committed after that CI but is awaiting verification; see the latest roadmap/handoff. Do not treat it as CI-passed.
-- Customer Accounts is now a separate module from Supplier Accounts, with a dedicated customer receivables ledger, direct Udhaar, receipts, opening balances, shop-specific balances and a running statement.
-- New `Credit / Due` sales are linked to a customer and create an invoice-referenced receivable; later receipts are entered in Customer Accounts. Sale and Dashboard layouts are preserved.
-- Browser smoke #431/#432 passed and Customer Accounts screenshots were reviewed. Windows CI #1823 passed 420/420 app tests, 1/1 fixture and 29/29 encrypted-storage checks with all Windows installer/recovery gates. Latest statement Print/CSV changes are under Windows CI #1838.
-- Remaining customer-account work includes invoice-level allocation, returns/refunds, aging reports, customer edit/archive and installed-Windows acceptance. Statement Print/CSV Export is implemented and browser-smoke verified.
+- Active branch: `desktop-foundation`; current development schema: **v42**. Keep `main` untouched.
+- Latest Windows CI: #1902 / run `51788000285` on `b82ad125dc88236acf5506f42da0827ad233c93d` — SUCCESS, 18/18 primary steps; 437/437 app tests, 1/1 signed licence fixture, 29/29 encrypted-storage checks, zero known dependency vulnerabilities and all installer/recovery/native SQLite/DPAPI gates passed.
+- Browser smoke #452 / run `51788000229` passed. Dashboard and Sale layouts remain unchanged.
+- Customer Accounts is separate from Supplier Accounts and now includes invoice-level FIFO receipt allocation, statement allocation references, return-credit handling, due ageing, customer edit/archive/restore and archived-customer statements.
+- Product Details includes supplier/batch history with purchase references/dates, quantities and Owner-only purchase rate. Supplier lineage is retained across transfers, customer returns, damage and replacements where source data exists; legacy unknown data is never guessed.
+- Software-side pending work is complete and CI-verified. Next is Owner PC acceptance W01–W12 on actual Windows PCs, LAN, backup drive, scanner and printer. Android, Repairing Workspace, iPhone and multi-business remain future phases after PC testing.
+- The installer is an unsigned Owner test artifact, not a signed commercial release. Repository privacy, Authenticode signing and production licensing/pricing remain separate Owner decisions.
 
 
 Shekh Stock is an offline-first Windows desktop inventory application for mobile shops and retail inventory. Current development stays on `desktop-foundation`; keep `main` untouched until the desktop release is complete and explicitly approved.

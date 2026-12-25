@@ -1,6 +1,6 @@
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
-Last updated: 25 December 2026 — Customer Accounts invoice-level payment allocation milestone verified by Windows CI #1878 / run `51665392991`; next focus is final software-only core audit and non-blocking statement allocation-reference polish.
+Last updated: 25 December 2026 — Software pending-work closeout verified by Windows CI #1902 / run `51788000285` (437/437 app tests; schema v42; all Windows installer/recovery/native SQLite/DPAPI gates passed). Next: Owner PC acceptance W01–W12.
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
@@ -1046,3 +1046,16 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Access control: purchase rates and supplier cost details must follow Owner/staff permissions; do not expose purchase cost to staff by default.
 - Acceptance: a single product can show multiple supplier batches; batch quantity and purchase details reconcile to stock/purchase history; transferred stock retains source provenance; legacy gaps are clearly labeled; tests cover mixed suppliers, partial depletion, transfer, returns and missing legacy links.
 - Design/development begins after the current Customer Accounts statement-allocation-reference fix is verified, unless Owner changes priority. Dashboard and Sale layouts remain locked.
+
+
+## Latest software pending-work closeout — 25 December 2026
+
+- Latest application/test/UI commit: `b82ad125dc88236acf5506f42da0827ad233c93d` on `desktop-foundation`; database schema is v42. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
+- Windows CI #1902 / run `51788000285`: SUCCESS, 18/18 primary workflow steps. Automated app tests 437/437; signed offline licence fixture 1/1; encrypted SQLite/WAL/wrong-key/backup tests 29/29; dependency audit 0 known vulnerabilities. Previous/current Windows installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage all passed.
+- Browser smoke #452 / run `51788000229`: PASS for the latest Product History and Customer Accounts UI. Dashboard and Sale approved layouts remain unchanged.
+- Customer Accounts closeout: invoice-level FIFO receipt allocation and statement references; return-credit allocation; due/overdue ageing buckets; customer edit/archive/restore; archived customer statements remain accessible. Owner-only financial access is retained pending a separate staff-permission decision.
+- Product supplier/batch history: Product Details shows supplier, purchase/reference number and date, source batch, original quantity, quantity received at the current location, remaining quantity and Owner-only purchase rate. Depleted batches remain visible; staff are limited to their assigned shop and do not receive purchase cost.
+- Supplier/purchase lineage is preserved through shop/godown transfers, good customer returns, damage records and company replacements where source data exists. Legacy records without reliable provenance remain labelled Legacy / Unknown; no supplier is guessed.
+- Software-side pending tasks are DONE + CI. Next release gate is Owner physical acceptance W01–W12 on the actual Windows PC(s), LAN, backup drive, barcode scanner and printer. Do not mark physical acceptance complete from CI alone.
+- After PC acceptance, proceed to future phases: Android app, Repairing Workspace, iPhone and multi-business support. Do not start these before the PC test phase is complete.
+- Separate Owner commercial blockers remain: repository privacy decision, trusted Authenticode certificate/protected signing secrets, production licensing policy/key custody and final pricing. Current installer is an unsigned Owner test artifact, not a signed commercial release.

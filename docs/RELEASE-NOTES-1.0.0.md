@@ -3,9 +3,9 @@
 **Release channel:** Owner test build  
 **Application version:** 1.0.0  
 **Target:** Windows x64 / Electron desktop  
-**Verified Windows package/test commit:** `1e4b1493450e8f6e980ca35cd3843038cdb8daa6` (includes package fix `aef23cc35e1c962605a95aca002e8a3adc7eaa62`)  
-**Windows CI:** #1789 / run `50786160245` — SUCCESS, 22/22 steps  
-**Database schema:** v38
+**Verified Windows package/test commit:** `b82ad125dc88236acf5506f42da0827ad233c93d` (schema v42; includes Product History and Customer Accounts closeout)  
+**Windows CI:** #1902 / run `51788000285` — SUCCESS, 18/18 primary steps  
+**Database schema:** v42
 
 > **Distribution warning:** This is an unsigned test build, not a signed commercial/customer release. Repository visibility is Public and the Owner-approved CI artifact is publicly downloadable while retained. Do not use this release note as proof of Authenticode signing, commercial licence enforcement or physical shop acceptance.
 
@@ -54,3 +54,13 @@ CI verification is not a substitute for physical testing on the Owner's intended
 - Engineering work remains on `desktop-foundation`; `main` is unchanged.
 - Preserve the approved Dashboard theme/layout.
 - Do not enable production licence enforcement, change repository visibility, delete artifacts or distribute a commercial installer without the required Owner approval.
+
+
+## Additional functionality in the verified schema v42 test build
+
+- Customer Accounts invoice-level FIFO receipt allocation, statement allocation references, return-credit application, due ageing and customer edit/archive/restore.
+- Product Supplier & Batch History: supplier, purchase reference/date, batch, original quantity, received quantity, remaining quantity and Owner-only purchase rate.
+- Supplier/purchase lineage preserved across shop/godown transfers, customer returns, damage records and company replacements where source data exists. Unknown legacy provenance is labelled, never inferred.
+- Windows CI #1902: 437/437 application tests, 1/1 signed licence fixture, 29/29 encrypted-storage tests, zero known dependency vulnerabilities; Windows installer, upgrade/reinstall/uninstall, Owner recovery, native SQLite and DPAPI gates passed. Browser smoke #452 passed.
+
+> Physical W01–W12 PC/LAN/scanner/printer/backup acceptance remains pending. This test build remains unsigned and is not a commercial release.
