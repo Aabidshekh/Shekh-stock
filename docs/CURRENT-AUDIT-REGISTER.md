@@ -388,3 +388,11 @@ Continue the bounded release audit in this order: sales/invoice/GST/profit edge 
 - Regression tests cover FIFO partial payment, idempotent replay, location scope, all-location allocation, overpayment advance and atomic rollback. Return-credit test confirms aggregate credit preservation.
 - Browser smoke #439 / run 51663936536 passed for the application commit. Windows CI failures were narrowed to stale v39 assertions and an IPC test count; these have been corrected. Encrypted migration fixture v39 expectation corrected in 0968b39724226aa1020172692118c00e52944e26. Latest Windows run 51665392991 is pending; no v40 installer acceptance claim yet.
 - Dashboard and Sale remain unchanged; main remains untouched. Physical PC acceptance remains deferred.
+
+
+## Invoice allocation verification closeout — 25 December 2026
+- Schema v40 customer-account allocation implementation passed Windows CI #1878 / run `51665392991` on `0968b39724226aa1020172692118c00e52944e26`: 22/22 workflow steps; 431/431 app tests; signed offline licence fixture 1/1; encrypted-storage suite 29/29; dependency audit 0 known vulnerabilities.
+- Windows installer build, previous-version upgrade, reinstall, uninstall/data-preservation, first-run Owner recovery, Electron native SQLite and Windows DPAPI safeStorage checks all passed.
+- Browser smoke #443 / run `51663936536` passed on the Customer Accounts UI build. Only documentation changed after the Windows-tested SHA through current branch head. `main` remains unchanged.
+- Customer invoice allocation behavior: FIFO receipts; location-scoped and all-location settlement; unapplied advances; idempotent replay; atomic receipt/allocation writes; sale-return credit applied to originating invoice; invoice totals/allocated/outstanding visible to Owner.
+- Dashboard and Sale renderer remain unchanged. Physical W01–W12 acceptance remains pending and Owner-deferred; no physical hardware or commercial release readiness is claimed.
