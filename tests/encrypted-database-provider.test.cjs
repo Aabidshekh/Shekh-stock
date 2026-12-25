@@ -21,8 +21,8 @@ test("production database provider creates and reopens a fully encrypted schema 
     const opened = openEncryptedDatabase(directory, { key, databasePath });
     assert.equal(opened.encrypted, true);
     assert.equal(opened.schemaVersion, SCHEMA_VERSION);
-    assert.equal(opened.schemaVersion,40);
-    assert.equal(opened.db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version,40);
+    assert.equal(opened.schemaVersion,41);
+    assert.equal(opened.db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version,41);
     opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("encryption-probe", "protected");
     opened.close();
 
