@@ -43,3 +43,21 @@ test("staff product batch history is restricted to assigned shop and hides purch
  assert.throws(()=>commerce.getProductBatchHistory(staff,"history-product",{locationId:"shop-b"}),/assigned shop/i);
  db.close();
 });
+
+test("customer-returned accessory batches retain original supplier and purchase lineage",async()=>{
+ const {db,commerce,owner}=await setup();
+ commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier Return",purchaseNumber:"PO-RETURN",items:[{productId:"history-product",quantity:2,unitCostMinor:100,unitSellingPriceMinor:150}]});
+ const sale=commerce.createSale(owner,{locationId:"shop-a",customerName:"Return Customer",paymentMethod:"Cash",items:[{productId:"history-product",quantity:1,unitPriceMinor:150,gstPercent:0}]});
+ const saleItem=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(sale.saleId);
+ const returned=commerce.createReturn(owner,{saleId:sale.saleId,idempotencyKey:"history-return",reason:"Good return",items:[{saleItemId:saleItem.id,quantity:1,condition:"good"}]});
+ const returnBatch=db.prepare("SELECT supplier_name,source_supplier_name,source_purchase_id,source_batch_id FROM batches WHERE reference_id=?").get(returned.returnId);
+ assert.equal(returnBatch.supplier_name,"Supplier Return");
+ assert.equal(returnBatch.source_supplier_name,"Supplier Return");
+ assert.equal(returnBatch.source_purchase_id,db.prepare("SELECT id FROM purchases WHERE purchase_number='PO-RETURN'").get().id);
+ assert.ok(returnBatch.source_batch_id);
+ const history=commerce.getProductBatchHistory(owner,"history-product",{locationId:"shop-a"});
+ const returnedHistory=history.batches.find(row=>row.sourceType==="customer_return");
+ assert.equal(returnedHistory.supplierName,"Supplier Return");
+ assert.equal(returnedHistory.purchaseNumber,"PO-RETURN");
+ db.close();
+});

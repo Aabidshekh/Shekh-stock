@@ -299,7 +299,13 @@ function createCommerceService(db, auth) {
         if (!device) throw new Error("Selected IMEI is not available at this shop.");
         unitCost=device.purchase_price_minor;
         costTotalMinor=unitCost;
-        costLayers.push({quantity:1,unitCostMinor:unitCost});
+        const sourceBatch=device.batch_id?db.prepare("SELECT * FROM batches WHERE id=?").get(device.batch_id):null;
+        const sourcePurchase=sourceBatch?db.prepare("SELECT p.id FROM purchase_items pi JOIN purchases p ON p.id=pi.purchase_id WHERE pi.batch_id=?").get(sourceBatch.id):null;
+        costLayers.push({quantity:1,unitCostMinor:unitCost,sourceBatchId:sourceBatch?.source_batch_id||sourceBatch?.id||null,
+          sourcePurchaseId:sourceBatch?.source_purchase_id||sourcePurchase?.id||(sourceBatch&&db.prepare("SELECT id FROM purchases WHERE id=?").get(sourceBatch.reference_id)?sourceBatch.reference_id:null),
+          sourceSupplierName:sourceBatch?.source_supplier_name||sourceBatch?.supplier_name||null,
+          sourceBatchNumber:sourceBatch?.source_batch_number||sourceBatch?.batch_number||null,
+          sourceReceivedAt:sourceBatch?.source_received_at||sourceBatch?.received_at||null});
         db.prepare("UPDATE devices SET status='sold',location_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(device.id);
         if (device.batch_id) db.prepare("UPDATE batches SET quantity_remaining=MAX(0,quantity_remaining-1) WHERE id=?").run(device.batch_id);
       } else {
@@ -324,7 +330,12 @@ function createCommerceService(db, auth) {
           const layerCost=take*batch.unit_cost_minor;
           costTotalMinor+=layerCost;
           if(!Number.isSafeInteger(costTotalMinor))throw new Error("Sale cost total exceeds the supported money limit.");
-          costLayers.push({quantity:take,unitCostMinor:batch.unit_cost_minor});
+          const purchaseSource=db.prepare("SELECT p.id FROM purchase_items pi JOIN purchases p ON p.id=pi.purchase_id WHERE pi.batch_id=?").get(batch.id);
+          costLayers.push({quantity:take,unitCostMinor:batch.unit_cost_minor,sourceBatchId:batch.source_batch_id||batch.id,
+            sourcePurchaseId:batch.source_purchase_id||purchaseSource?.id||(db.prepare("SELECT id FROM purchases WHERE id=?").get(batch.reference_id)?batch.reference_id:null),
+            sourceSupplierName:batch.source_supplier_name||batch.supplier_name||null,
+            sourceBatchNumber:batch.source_batch_number||batch.batch_number||null,
+            sourceReceivedAt:batch.source_received_at||batch.received_at||null});
           remaining -= take;
         }
         if (remaining>0) {
@@ -419,7 +430,9 @@ function createCommerceService(db, auth) {
           const layerCost=take*layer.unitCostMinor;
           returnCostTotalMinor+=layerCost;
           if(!Number.isSafeInteger(returnCostTotalMinor))throw new Error(damaged?"Customer return damage cost exceeds the supported money limit.":"Customer return cost exceeds the supported money limit.");
-          returnCostLayers.push({quantity:take,unitCostMinor:layer.unitCostMinor});
+          returnCostLayers.push({quantity:take,unitCostMinor:layer.unitCostMinor,sourceBatchId:layer.sourceBatchId||null,
+            sourcePurchaseId:layer.sourcePurchaseId||null,sourceSupplierName:layer.sourceSupplierName||null,
+            sourceBatchNumber:layer.sourceBatchNumber||null,sourceReceivedAt:layer.sourceReceivedAt||null});
           remainingCostQuantity-=take;
         }
         skipQuantity=0;
@@ -441,8 +454,8 @@ function createCommerceService(db, auth) {
       } else if(!damaged){
         for(const layer of returnCostLayers){
           const batchId=randomUUID();
-          db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode)
-            VALUES (?,?,?,'RETURN',?,?,?,?,?,?)`).run(batchId,sold.product_id,sale.location_id,layer.quantity,layer.quantity,layer.unitCostMinor,sold.unit_price_minor,returnId,generateBatchBarcode(db));
+          db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,reference_id,barcode,supplier_name,source_batch_id,source_purchase_id,source_supplier_name,source_batch_number,source_received_at)
+            VALUES (?,?,?,'RETURN',?,?,?,?,?,?,?,?,?,?,?,?)`).run(batchId,sold.product_id,sale.location_id,layer.quantity,layer.quantity,layer.unitCostMinor,sold.unit_price_minor,returnId,generateBatchBarcode(db),layer.sourceSupplierName||null,layer.sourceBatchId||null,layer.sourcePurchaseId||null,layer.sourceSupplierName||null,layer.sourceBatchNumber||null,layer.sourceReceivedAt||null);
         }
       }
       const returnItemId=randomUUID();
@@ -959,9 +972,10 @@ function createCommerceService(db, auth) {
       purchase.purchase_number AS direct_purchase_number,purchase.created_at AS direct_purchase_date,
       source_purchase.purchase_number AS source_purchase_number,source_purchase.created_at AS source_purchase_date,
       COALESCE(b.source_supplier_name,b.supplier_name,purchase.supplier_name,source_purchase.supplier_name) AS resolved_supplier_name,
-      CASE WHEN purchase.id IS NOT NULL THEN 'purchase' WHEN b.source_batch_id IS NOT NULL THEN 'transfer' WHEN b.reference_id IS NULL THEN 'legacy/opening' ELSE 'other' END AS source_type
+      CASE WHEN purchase.id IS NOT NULL THEN 'purchase' WHEN sale_return.id IS NOT NULL THEN 'customer_return' WHEN b.source_batch_id IS NOT NULL THEN 'transfer' WHEN b.reference_id IS NULL THEN 'legacy/opening' ELSE 'other' END AS source_type
       FROM batches b JOIN locations l ON l.id=b.location_id LEFT JOIN purchases purchase ON purchase.id=b.reference_id
       LEFT JOIN purchases source_purchase ON source_purchase.id=b.source_purchase_id
+      LEFT JOIN sale_returns sale_return ON sale_return.id=b.reference_id
       LEFT JOIN batches source_batch ON source_batch.id=b.source_batch_id
       WHERE b.product_id=? AND (? IS NULL OR b.location_id=?) ORDER BY b.received_at,b.rowid`).all(selected.id,locationId,locationId);
     return {product:selected,batches:rows.map(row=>({batchId:row.id,locationId:row.location_id,locationName:row.location_name,
