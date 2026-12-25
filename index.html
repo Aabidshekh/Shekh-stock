@@ -2067,7 +2067,9 @@ body.ss-desktop-mode #sidebar:after{display:none!important;content:none!importan
     <div class="card"><small>Advance Credit</small><div class="num" id="customerTotalAdvance">₹0</div><p class="muted">Extra amount received</p></div>
     <div class="card"><small>Customers with Due</small><div class="num" id="customerOutstandingCount">0</div><p class="muted">Open customer balances</p></div>
     <div class="card"><small>Customers</small><div class="num" id="customerCount">0</div><p class="muted">Active customer records</p></div>
+    <div class="card"><small>Overdue</small><div class="num" id="customerOverdueTotal">₹0</div><p class="muted">Past due-date balance</p></div>
   </div>
+  <div class="panel"><div class="workspace-step-heading"><span>00</span><div><strong>Due ageing</strong><small>Outstanding dues grouped by due date; entries without a due date stay separate</small></div></div><div class="tablewrap"><table><thead><tr><th>Age</th><th>Outstanding</th></tr></thead><tbody id="customerAgingRows"><tr><td>Loading</td><td>₹0</td></tr></tbody></table></div></div>
   <div class="panel" id="customerAccountsAccessPanel" style="display:none"><h3>Owner access required</h3><p class="muted">Customer financial records are currently restricted to the owner account.</p></div>
   <div class="panel">
     <div class="workspace-step-heading"><span>01</span><div><strong>Customer directory</strong><small>Search customers and review their due or advance balance by shop</small></div></div>
@@ -2075,8 +2077,9 @@ body.ss-desktop-mode #sidebar:after{display:none!important;content:none!importan
       <div><label for="customerAccountSearch">Search customer</label><input id="customerAccountSearch" placeholder="Name or mobile number"></div>
       <div><label for="customerAccountLocationFilter">Shop / Godown</label><select id="customerAccountLocationFilter"><option value="">All locations</option></select></div>
     </div>
+    <label class="ca-check-row"><input id="customerShowArchived" type="checkbox"> Show archived customers</label>
     <p id="customerAccountsStatus" class="muted" role="status">Loading customer accounts…</p>
-    <div class="tablewrap"><table><thead><tr><th>Customer</th><th>Mobile</th><th>Entries</th><th>Balance</th><th>Statement</th></tr></thead><tbody id="customerAccountRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
+    <div class="tablewrap"><table><thead><tr><th>Customer</th><th>Mobile</th><th>Entries</th><th>Balance</th><th>Actions</th></tr></thead><tbody id="customerAccountRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
   </div>
   <div class="ca-two-col">
     <div class="panel">
@@ -2140,6 +2143,16 @@ body.ss-desktop-mode #sidebar:after{display:none!important;content:none!importan
     <p id="customerStatementExportStatus" class="muted" role="status" aria-live="polite"></p>
     <div class="tablewrap"><table><thead><tr><th>Date</th><th>Entry</th><th>Details</th><th>Location</th><th>Due</th><th>Received</th><th>Running Balance</th></tr></thead><tbody id="customerLedgerRows"><tr><td colspan="7">Select a customer.</td></tr></tbody></table></div>
   </div>
+  <dialog id="customerEditDialog" class="panel" style="width:min(560px,94vw);border:1px solid #ddd7ec;border-radius:16px;padding:20px">
+    <h3>Edit Customer</h3><form id="customerEditForm"><input id="customerEditId" type="hidden">
+      <label for="customerEditName">Customer name</label><input id="customerEditName" required minlength="2" maxlength="120">
+      <label for="customerEditPhone">Mobile number</label><input id="customerEditPhone" maxlength="20" inputmode="tel">
+      <label for="customerEditAddress">Address</label><input id="customerEditAddress" maxlength="300">
+      <label for="customerEditNote">Note</label><input id="customerEditNote" maxlength="500">
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="secondary" onclick="document.getElementById('customerEditDialog').close()">Cancel</button><button type="submit">Save Changes</button></div>
+      <p id="customerEditStatus" class="muted" role="status"></p>
+    </form>
+  </dialog>
 </section>
 
 <section id="purchaseReturns"><h2>Purchase Return</h2><p class="muted">Record stock returned to the supplier. Only available quantities from purchased batches can be returned.</p><div class="panel"><form id="purchaseReturnForm"><label>Supplier</label><select id="purchaseReturnSupplier" required></select><label>Location</label><select id="purchaseReturnLocation"></select><label>Product</label><select id="purchaseReturnProduct" required></select><label>Purchase Batch</label><select id="purchaseReturnBatch" required></select><div id="purchaseReturnMobileWrap"><label>IMEI to Return</label><select id="purchaseReturnImei"></select></div><div id="purchaseReturnAccessoryWrap" style="display:none"><label>Return Quantity</label><input id="purchaseReturnQty" type="number" min="1" value="1"></div><label>Return Reason</label><input id="purchaseReturnReason" required placeholder="Defective, wrong item, supplier return etc."><label>Reference / Debit Note (optional)</label><input id="purchaseReturnReference" placeholder="Supplier return reference"><label>Returned By</label><input id="purchaseReturnStaff" required placeholder="Staff name"><button type="submit">Save Purchase Return</button></form></div><div class="panel"><h3>Purchase Return History</h3><input id="purchaseReturnSearch" placeholder="Search supplier, product or reference" data-ui-event="input" data-ui-action="renderPurchaseReturns"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Supplier</th><th>Product</th><th>Qty / IMEI</th><th>Location</th><th>Unit Cost</th><th>Reason / Ref</th></tr></thead><tbody id="purchaseReturnRows"></tbody></table></div></div><div class="panel" id="sqlitePurchaseReturnPanel"><h3>New Purchase Return</h3><p class="muted">Select the original purchase and item. Returned stock and its purchase batch will be updated together.</p><form id="sqlitePurchaseReturnForm"><div class="workspace-step-heading"><span>01</span><div><strong>Find original purchase</strong><small>Select the purchase and exact item or IMEI being returned</small></div></div><label>Original Purchase</label><select id="sqliteReturnPurchase" required><option value="">Loading purchases…</option></select><label>Purchased Item</label><select id="sqliteReturnItem" required disabled><option value="">Select a purchase first</option></select><div id="sqliteReturnImeiWrap" style="display:none"><label>Original IMEI</label><select id="sqliteReturnImei" required></select></div><div id="sqliteReturnQtyWrap"><label>Return Quantity</label><input id="sqliteReturnQty" type="number" min="1" step="1" value="1" required></div><div class="workspace-step-heading"><span>02</span><div><strong>Return details</strong><small>Enter the supplier return reason and reference</small></div></div><label>Reason</label><input id="sqliteReturnReason" required maxlength="200" placeholder="Defective / wrong item / supplier return"><label>Reference / Debit Note (optional)</label><input id="sqliteReturnReference" maxlength="100"><button type="submit">Save Purchase Return</button></form><p id="sqlitePurchaseReturnStatus" class="muted" role="status"></p></div></section>

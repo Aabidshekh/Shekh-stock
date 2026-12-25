@@ -77,6 +77,8 @@ contextBridge.exposeInMainWorld("shekhDesktop", Object.freeze({
   listCustomers: input => ipcRenderer.invoke("customers:list", input),
   createCustomer: input => ipcRenderer.invoke("customers:create", input),
   updateCustomer: input => ipcRenderer.invoke("customers:update", input),
+  archiveCustomer: input => ipcRenderer.invoke("customers:archive", input),
+  restoreCustomer: input => ipcRenderer.invoke("customers:restore", input),
   getCustomerAccountSummary: input => ipcRenderer.invoke("customer-accounts:summary", input),
   getCustomerLedger: input => ipcRenderer.invoke("customer-accounts:ledger", input),
   getCustomerInvoiceBalances: input => ipcRenderer.invoke("customer-accounts:invoice-balances", input),

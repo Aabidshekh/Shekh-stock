@@ -290,3 +290,39 @@ test("customer return credit on a fully paid invoice remains unapplied advance",
   assert.deepEqual([invoice.original_minor,invoice.allocated_minor,invoice.outstanding_minor],[100,100,0]);
   db.close();
 });
+
+
+test("customer archive and restore retain historical statements without allowing new entries while archived",async()=>{
+  const {db,auth,accounts}=setup(),owner=await ownerSession(auth);
+  const customer=accounts.createCustomer(owner,{name:"Archive Customer",phone:"9876543212"});
+  accounts.createUdhaar(owner,{customerId:customer.customerId,amountMinor:5000,note:"Historic due"});
+  const archived=accounts.archiveCustomer(owner,customer.customerId);
+  assert.equal(archived.archived,true);
+  assert.equal(accounts.listCustomers(owner).length,0);
+  const archivedRows=accounts.listCustomers(owner,{includeArchived:true});
+  assert.equal(archivedRows.length,1);
+  assert.equal(archivedRows[0].is_active,0);
+  assert.equal(accounts.getCustomerLedger(owner,customer.customerId).balanceMinor,5000);
+  assert.throws(()=>accounts.createUdhaar(owner,{customerId:customer.customerId,amountMinor:100}),/active customer/i);
+  accounts.restoreCustomer(owner,customer.customerId);
+  assert.equal(accounts.listCustomers(owner).length,1);
+  db.close();
+});
+
+test("customer due ageing separates not-due, no-date and overdue buckets after allocations",async()=>{
+  const {db,auth,accounts}=setup(),owner=await ownerSession(auth);
+  const customer=accounts.createCustomer(owner,{name:"Ageing Customer"});
+  const shift=(days)=>{const d=new Date(Date.now()+330*60000);d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
+  for(const [days,amount] of [[5,1000],[-10,2000],[-40,3000],[-70,4000],[-110,5000],[null,6000]]){
+    accounts.createUdhaar(owner,{customerId:customer.customerId,amountMinor:amount,entryDate:shift(-120),dueDate:days===null?null:shift(days),idempotencyKey:"age-"+String(days)});
+  }
+  const aging=accounts.getSummary(owner).aging;
+  assert.equal(aging.notDueMinor,1000);
+  assert.equal(aging.overdue1To30Minor,2000);
+  assert.equal(aging.overdue31To60Minor,3000);
+  assert.equal(aging.overdue61To90Minor,4000);
+  assert.equal(aging.overdueOver90Minor,5000);
+  assert.equal(aging.noDueDateMinor,6000);
+  assert.equal(aging.totalOverdueMinor,14000);
+  db.close();
+});

@@ -29,6 +29,7 @@ function allocateCustomerCreditTx(db,{creditEntryId,debitEntryId,amountMinor,all
 function createCustomerAccountsService(db,auth){
   const requireOwner=token=>{const user=auth.requireSession(token);if(user.role!=="owner")throw new Error("Customer accounts are available to the owner only.");return user;};
   const customerById=db.prepare("SELECT * FROM customers WHERE id=? AND is_active=1");
+  const customerByIdAny=db.prepare("SELECT * FROM customers WHERE id=?");
   const balanceFor=(customerId,locationId=null)=>db.prepare("SELECT COALESCE(SUM(CASE direction WHEN 'debit' THEN amount_minor ELSE -amount_minor END),0) AS balance_minor FROM customer_account_entries WHERE customer_id=? AND (? IS NULL OR location_id=?)").get(customerId,locationId,locationId).balance_minor;
   const audit=(user,action,entityId,details)=>db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)").run(randomUUID(),user.id,action,"customer_account_entry",entityId,JSON.stringify(details));
   function validateCustomer(input={},current={}){
@@ -91,15 +92,31 @@ function createCustomerAccountsService(db,auth){
   });
   function createCustomer(token,input={}){return createCustomerTx(requireOwner(token),input);}
   function updateCustomer(token,input={}){return updateCustomerTx(requireOwner(token),input);}
+  function archiveCustomer(token,customerId){
+    const user=requireOwner(token),customer=customerById.get(customerId);
+    if(!customer)throw new Error("Select an active customer.");
+    db.prepare("UPDATE customers SET is_active=0,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(customer.id);
+    audit(user,"customer_archived",customer.id,{name:customer.name});
+    return {customerId:customer.id,archived:true};
+  }
+  function restoreCustomer(token,customerId){
+    const user=requireOwner(token),customer=customerByIdAny.get(customerId);
+    if(!customer)throw new Error("Customer record not found.");
+    if(customer.is_active)return {customerId:customer.id,archived:false,replayed:true};
+    if(customer.phone&&db.prepare("SELECT id FROM customers WHERE phone=? AND is_active=1 AND id<>?").get(customer.phone,customer.id))throw new Error("Another active customer already uses this phone number.");
+    db.prepare("UPDATE customers SET is_active=1,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(customer.id);
+    audit(user,"customer_restored",customer.id,{name:customer.name});
+    return {customerId:customer.id,archived:false};
+  }
   function listCustomers(token,filters={}){
     requireOwner(token);const locationId=filters.locationId?String(filters.locationId):null;
     if(locationId&&!db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(locationId))throw new Error("Select a valid active shop or godown.");
-    const search=String(filters.search||"").trim().slice(0,120);
-    const sql="SELECT c.id,c.name,c.phone,c.address,c.note,c.created_at,c.updated_at,COALESCE(SUM(CASE WHEN e.direction='debit' THEN MAX(0,e.amount_minor-COALESCE((SELECT SUM(a.amount_minor) FROM customer_account_allocations a WHERE a.debit_entry_id=e.id),0)) WHEN e.direction='credit' THEN -MAX(0,e.amount_minor-COALESCE((SELECT SUM(a.amount_minor) FROM customer_account_allocations a WHERE a.credit_entry_id=e.id),0)) ELSE 0 END),0) AS balance_minor,COALESCE(SUM(CASE WHEN e.direction='debit' THEN MAX(0,e.amount_minor-COALESCE((SELECT SUM(a.amount_minor) FROM customer_account_allocations a WHERE a.debit_entry_id=e.id),0)) ELSE 0 END),0) AS receivable_minor,COALESCE(SUM(CASE WHEN e.direction='credit' THEN MAX(0,e.amount_minor-COALESCE((SELECT SUM(a.amount_minor) FROM customer_account_allocations a WHERE a.credit_entry_id=e.id),0)) ELSE 0 END),0) AS advance_minor,COUNT(e.id) AS entry_count FROM customers c LEFT JOIN customer_account_entries e ON e.customer_id=c.id AND (? IS NULL OR e.location_id=?) WHERE c.is_active=1 AND (?='' OR c.name LIKE '%'||?||'%' OR COALESCE(c.phone,'') LIKE '%'||?||'%') GROUP BY c.id ORDER BY lower(c.name),c.id";
-    return db.prepare(sql).all(locationId,locationId,search,search,search);
+    const search=String(filters.search||"").trim().slice(0,120),includeArchived=filters.includeArchived===true;
+    const sql="SELECT c.id,c.name,c.phone,c.address,c.note,c.is_active,c.created_at,c.updated_at,COALESCE(SUM(CASE WHEN e.direction='debit' THEN MAX(0,e.amount_minor-COALESCE((SELECT SUM(a.amount_minor) FROM customer_account_allocations a WHERE a.debit_entry_id=e.id),0)) WHEN e.direction='credit' THEN -MAX(0,e.amount_minor-COALESCE((SELECT SUM(a.amount_minor) FROM customer_account_allocations a WHERE a.credit_entry_id=e.id),0)) ELSE 0 END),0) AS balance_minor,COALESCE(SUM(CASE WHEN e.direction='debit' THEN MAX(0,e.amount_minor-COALESCE((SELECT SUM(a.amount_minor) FROM customer_account_allocations a WHERE a.debit_entry_id=e.id),0)) ELSE 0 END),0) AS receivable_minor,COALESCE(SUM(CASE WHEN e.direction='credit' THEN MAX(0,e.amount_minor-COALESCE((SELECT SUM(a.amount_minor) FROM customer_account_allocations a WHERE a.credit_entry_id=e.id),0)) ELSE 0 END),0) AS advance_minor,COUNT(e.id) AS entry_count FROM customers c LEFT JOIN customer_account_entries e ON e.customer_id=c.id AND (? IS NULL OR e.location_id=?) WHERE (?=1 OR c.is_active=1) AND (?='' OR c.name LIKE '%'||?||'%' OR COALESCE(c.phone,'') LIKE '%'||?||'%') GROUP BY c.id ORDER BY c.is_active DESC,lower(c.name),c.id";
+    return db.prepare(sql).all(locationId,locationId,includeArchived?1:0,search,search,search);
   }
   function getCustomerLedger(token,customerId,filters={}){
-    requireOwner(token);const customer=customerById.get(customerId);if(!customer)throw new Error("Select an active customer.");
+    requireOwner(token);const customer=customerByIdAny.get(customerId);if(!customer)throw new Error("Customer record not found.");
     const locationId=filters.locationId?String(filters.locationId):null;
     if(locationId&&!db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(locationId))throw new Error("Select a valid active shop or godown.");
     // CURRENT_TIMESTAMP has second precision; rowid preserves insertion order for same-second entries.
@@ -128,10 +145,28 @@ function createCustomerAccountsService(db,auth){
     const sql="SELECT s.id AS sale_id,s.invoice_number,d.entry_date,s.location_id,l.name AS location_name,s.total_minor AS original_minor,COALESCE(SUM(a.amount_minor),0) AS allocated_minor,MAX(0,s.total_minor-COALESCE(SUM(a.amount_minor),0)) AS outstanding_minor FROM sales s JOIN customer_account_entries d ON d.source_type='sale' AND d.source_id=s.id AND d.entry_type='sale' AND d.direction='debit' LEFT JOIN customer_account_allocations a ON a.debit_entry_id=d.id LEFT JOIN locations l ON l.id=s.location_id WHERE s.customer_id=? AND s.status='completed' AND (? IS NULL OR s.location_id=?) GROUP BY s.id,d.id ORDER BY d.entry_date,d.created_at,d.rowid";
     return db.prepare(sql).all(customer.id,locationId,locationId);
   }
-  function getSummary(token,filters={}){const customers=listCustomers(token,filters),receivable=customers.reduce((sum,row)=>sum+Number(row.receivable_minor||0),0),advance=customers.reduce((sum,row)=>sum+Number(row.advance_minor||0),0);return {customerCount:customers.length,outstandingCustomers:customers.filter(row=>Number(row.receivable_minor||0)>0).length,totalReceivableMinor:receivable,totalAdvanceMinor:advance,netBalanceMinor:receivable-advance,customers};}
+  function getSummary(token,filters={}){
+    const customers=listCustomers(token,{...filters,includeArchived:false}),receivable=customers.reduce((sum,row)=>sum+Number(row.receivable_minor||0),0),advance=customers.reduce((sum,row)=>sum+Number(row.advance_minor||0),0);
+    const locationId=filters.locationId?String(filters.locationId):null,today=new Date(Date.now()+330*60*1000).toISOString().slice(0,10);
+    const dueRows=db.prepare("SELECT e.amount_minor,e.due_date,COALESCE((SELECT SUM(a.amount_minor) FROM customer_account_allocations a WHERE a.debit_entry_id=e.id),0) AS allocated_minor FROM customer_account_entries e JOIN customers c ON c.id=e.customer_id AND c.is_active=1 WHERE e.direction='debit' AND (? IS NULL OR e.location_id=?)").all(locationId,locationId);
+    const aging={noDueDateMinor:0,notDueMinor:0,overdue1To30Minor:0,overdue31To60Minor:0,overdue61To90Minor:0,overdueOver90Minor:0,totalOverdueMinor:0};
+    const todayMs=Date.parse(today+"T00:00:00.000Z");
+    for(const entry of dueRows){
+      const open=Math.max(0,Number(entry.amount_minor||0)-Number(entry.allocated_minor||0));if(!open)continue;
+      if(!entry.due_date){aging.noDueDateMinor+=open;continue;}
+      const lateDays=Math.floor((todayMs-Date.parse(entry.due_date+"T00:00:00.000Z"))/86400000);
+      if(lateDays<=0)aging.notDueMinor+=open;
+      else if(lateDays<=30)aging.overdue1To30Minor+=open;
+      else if(lateDays<=60)aging.overdue31To60Minor+=open;
+      else if(lateDays<=90)aging.overdue61To90Minor+=open;
+      else aging.overdueOver90Minor+=open;
+    }
+    aging.totalOverdueMinor=aging.overdue1To30Minor+aging.overdue31To60Minor+aging.overdue61To90Minor+aging.overdueOver90Minor;
+    return {customerCount:customers.length,outstandingCustomers:customers.filter(row=>Number(row.receivable_minor||0)>0).length,totalReceivableMinor:receivable,totalAdvanceMinor:advance,netBalanceMinor:receivable-advance,aging,customers};
+  }
   function createUdhaar(token,input={}){return createEntryTx(requireOwner(token),input,"udhaar","debit");}
   function receivePayment(token,input={}){return createEntryTx(requireOwner(token),input,"receipt","credit");}
   function recordOpeningBalance(token,input={}){const user=requireOwner(token),direction=input.direction==="credit"?"credit":input.direction==="debit"?"debit":null;if(!direction)throw new Error("Choose whether the opening balance is due or advance.");return createEntryTx(user,input,"opening_balance",direction);}
-  return {createCustomer,updateCustomer,listCustomers,getCustomerLedger,getCustomerInvoiceBalances,getSummary,createUdhaar,receivePayment,recordOpeningBalance};
+  return {createCustomer,updateCustomer,archiveCustomer,restoreCustomer,listCustomers,getCustomerLedger,getCustomerInvoiceBalances,getSummary,createUdhaar,receivePayment,recordOpeningBalance};
 }
 module.exports={createCustomerAccountsService,allocateCustomerCreditTx};

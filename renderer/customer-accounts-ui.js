@@ -39,7 +39,7 @@ const key=()=>globalThis.crypto?.randomUUID?.()||("cust-"+Date.now().toString(36
 const text=(node,value)=>{if(node)node.textContent=String(value??"");};
 const cell=(row,value)=>{const td=document.createElement("td");td.textContent=String(value??"");row.appendChild(td);return td;};
 const setStatus=(id,message)=>text($(id),message);
-let locations=[],customers=[],loading=false,currentLedger=null;
+let locations=[],customers=[],directoryCustomers=[],loading=false,currentLedger=null;
 function setStatementPlaceholder(message){
  currentLedger=null;updateStatementActions();
  const invoiceBody=$("customerInvoiceBalanceRows");
@@ -53,7 +53,7 @@ function setStatementPlaceholder(message){
 function amountMinor(value){const n=Number(value);if(!Number.isFinite(n)||n<=0||n>Number.MAX_SAFE_INTEGER/100)throw new Error("Enter a valid amount greater than zero.");const minor=Math.round(n*100);if(!Number.isSafeInteger(minor)||minor<=0)throw new Error("Amount is outside the supported range.");return minor;}
 function option(select,value,label){const o=document.createElement("option");o.value=value;o.textContent=label;select.appendChild(o);}
 function fillLocationSelect(id,includeAll=false){const el=$(id);if(!el)return;const old=el.value;el.replaceChildren();if(includeAll)option(el,"","All locations");else option(el,"","Select location");for(const l of locations)option(el,l.id,l.name+(l.type==="godown"?" · Godown":""));if([...el.options].some(o=>o.value===old))el.value=old;}
-function fillCustomerSelect(id){const el=$(id);if(!el)return;const old=el.value;el.replaceChildren();option(el,"","Select customer");for(const c of customers)option(el,c.id,c.name+(c.phone?" · "+c.phone:""));if(customers.some(c=>c.id===old))el.value=old;}
+function fillCustomerSelect(id){const el=$(id);if(!el)return;const old=el.value;el.replaceChildren();option(el,"","Select customer");for(const c of customers.filter(c=>Number(c.is_active)!==0))option(el,c.id,c.name+(c.phone?" · "+c.phone:""));if(customers.some(c=>c.id===old&&Number(c.is_active)!==0))el.value=old;}
 function setDates(){for(const id of ["customerUdhaarDate","customerPaymentDate","customerOpeningDate"]){const el=$(id);if(el&&!el.value)el.value=today();}}
 function updateStatementActions(){const enabled=Boolean(currentLedger);for(const id of ["printCustomerStatement","exportCustomerStatementCsv"]){const button=$(id);if(button)button.disabled=!enabled;}}
 function setOwnerAccess(){
@@ -72,9 +72,32 @@ function setOwnerAccess(){
 function renderCustomerRows(){
  const body=$("customerAccountRows");if(!body)return;body.replaceChildren();
  const q=($("customerAccountSearch")?.value||"").trim().toLowerCase();
- const rows=customers.filter(c=>(c.name+" "+(c.phone||"")).toLowerCase().includes(q));
- for(const c of rows){const tr=document.createElement("tr");cell(tr,c.name);cell(tr,c.phone||"—");cell(tr,c.entry_count);const balance=Number(c.balance_minor||0);cell(tr,balance>0?money(balance)+" Due":balance<0?money(-balance)+" Advance":"Settled");const action=cell(tr,"");const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent="View Ledger";button.dataset.customerId=c.id;button.addEventListener("click",()=>{const select=$("customerLedgerCustomer");select.value=c.id;void renderLedger();});action.appendChild(button);body.appendChild(tr);}
+ const rows=directoryCustomers.filter(c=>(c.name+" "+(c.phone||"")).toLowerCase().includes(q));
+ for(const c of rows){
+  const tr=document.createElement("tr");cell(tr,c.name+(Number(c.is_active)===0?" · Archived":""));cell(tr,c.phone||"—");cell(tr,c.entry_count);
+  const balance=Number(c.balance_minor||0);cell(tr,balance>0?money(balance)+" Due":balance<0?money(-balance)+" Advance":"Settled");
+  const action=cell(tr,"");const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="View Ledger";view.addEventListener("click",()=>{const select=$("customerLedgerCustomer");select.value=c.id;void renderLedger();});action.appendChild(view);
+  if(Number(c.is_active)!==0){const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Edit";edit.addEventListener("click",()=>openCustomerEdit(c));action.appendChild(edit);
+   const archive=document.createElement("button");archive.type="button";archive.className="secondary";archive.textContent="Archive";archive.addEventListener("click",()=>void archiveCustomer(c));action.appendChild(archive);
+  }else{const restore=document.createElement("button");restore.type="button";restore.className="secondary";restore.textContent="Restore";restore.addEventListener("click",()=>void restoreCustomer(c));action.appendChild(restore);}
+  body.appendChild(tr);
+ }
  if(!rows.length){const tr=document.createElement("tr");const td=cell(tr,q?"No matching customers":"No customers yet");td.colSpan=5;body.appendChild(tr);}
+}
+function openCustomerEdit(customer){
+ const dialog=$("customerEditDialog");if(!dialog)return;
+ $("customerEditId").value=customer.id;$("customerEditName").value=customer.name||"";$("customerEditPhone").value=customer.phone||"";
+ $("customerEditAddress").value=customer.address||"";$("customerEditNote").value=customer.note||"";
+ if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+}
+async function archiveCustomer(customer){
+ if(!window.confirm("Archive "+customer.name+"? Its account history will be retained and can still be viewed."))return;
+ try{await window.shekhDesktop.archiveCustomer({token:window.shekhDesktopSession.token,customerId:customer.id});if(currentLedger?.customer?.id===customer.id)setStatementPlaceholder("Customer archived. Historical entries remain available.");await refresh();}
+ catch(error){setStatus("customerAccountsStatus",error.message||"Customer could not be archived.");}
+}
+async function restoreCustomer(customer){
+ try{await window.shekhDesktop.restoreCustomer({token:window.shekhDesktopSession.token,customerId:customer.id});await refresh();}
+ catch(error){setStatus("customerAccountsStatus",error.message||"Customer could not be restored.");}
 }
 async function refresh(){
  if(loading)return;currentLedger=null;updateStatementActions();setStatementPlaceholder("Refreshing customer accounts…");setDates();const token=window.shekhDesktopSession?.token;
@@ -91,10 +114,13 @@ async function refresh(){
   const locationId=$("customerAccountLocationFilter")?.value||null,search=$("customerAccountSearch")?.value||"";
   const [summary,shopList]=await Promise.all([window.shekhDesktop.getCustomerAccountSummary({token,filters:{locationId,search}}),locations.length?Promise.resolve(locations):window.shekhDesktop.getLocations({token})]);
   locations=shopList||[];customers=summary.customers||[];
+  directoryCustomers=$("customerShowArchived")?.checked?await window.shekhDesktop.listCustomers({token,filters:{locationId,search,includeArchived:true}}):customers;
   for(const id of ["customerAccountLocationFilter","customerUdhaarLocation","customerPaymentLocation","customerOpeningLocation","customerLedgerLocation"])fillLocationSelect(id,id==="customerAccountLocationFilter"||id==="customerLedgerLocation");
   for(const id of ["customerUdhaarCustomer","customerPaymentCustomer","customerOpeningCustomer","customerLedgerCustomer"])fillCustomerSelect(id);
   if(locationId&&$("customerAccountLocationFilter"))$("customerAccountLocationFilter").value=locationId;
   text($("customerTotalReceivable"),money(summary.totalReceivableMinor));text($("customerTotalAdvance"),money(summary.totalAdvanceMinor));text($("customerOutstandingCount"),summary.outstandingCustomers);text($("customerCount"),summary.customerCount);
+  const aging=summary.aging||{};text($("customerOverdueTotal"),money(aging.totalOverdueMinor));
+  const agingBody=$("customerAgingRows");if(agingBody){agingBody.replaceChildren();for(const [label,value] of [["Not yet due",aging.notDueMinor],["No due date",aging.noDueDateMinor],["1–30 days overdue",aging.overdue1To30Minor],["31–60 days overdue",aging.overdue31To60Minor],["61–90 days overdue",aging.overdue61To90Minor],["Over 90 days overdue",aging.overdueOver90Minor]]){const tr=document.createElement("tr");cell(tr,label);cell(tr,money(value));agingBody.appendChild(tr);}}
   renderCustomerRows();setStatus("customerAccountsStatus",customers.length+" customer record(s). Customer due and advance balances are shown separately.");
   setDates();
   if($("customerLedgerCustomer")?.value)await renderLedger();else setStatementPlaceholder("Select a customer to view the statement.");
@@ -145,8 +171,10 @@ function bind(){
  const refreshButton=$("refreshCustomerAccounts");if(refreshButton&&!refreshButton.dataset.bound){refreshButton.dataset.bound="1";refreshButton.addEventListener("click",()=>void refresh());}
  const search=$("customerAccountSearch");if(search&&!search.dataset.bound){search.dataset.bound="1";search.addEventListener("input",()=>void refresh());}
  const filter=$("customerAccountLocationFilter");if(filter&&!filter.dataset.bound){filter.dataset.bound="1";filter.addEventListener("change",()=>void refresh());}
+ const archived=$("customerShowArchived");if(archived&&!archived.dataset.bound){archived.dataset.bound="1";archived.addEventListener("change",()=>void refresh());}
  const ledgerCustomer=$("customerLedgerCustomer");if(ledgerCustomer&&!ledgerCustomer.dataset.bound){ledgerCustomer.dataset.bound="1";ledgerCustomer.addEventListener("change",()=>void renderLedger());}
  const ledgerLocation=$("customerLedgerLocation");if(ledgerLocation&&!ledgerLocation.dataset.bound){ledgerLocation.dataset.bound="1";ledgerLocation.addEventListener("change",()=>void renderLedger());}
+ bindForm("customerEditForm",async()=>{const token=window.shekhDesktopSession.token,id=$("customerEditId").value;await window.shekhDesktop.updateCustomer({token,customer:{customerId:id,name:$("customerEditName").value,phone:$("customerEditPhone").value,address:$("customerEditAddress").value,note:$("customerEditNote").value}});$("customerEditDialog").close();setStatus("customerAccountsStatus","Customer details updated.");await refresh();$("customerLedgerCustomer").value=id;await renderLedger();});
  bindForm("customerCreateForm",async()=>{const token=window.shekhDesktopSession.token;const result=await window.shekhDesktop.createCustomer({token,customer:{name:$("customerNewName").value,phone:$("customerNewPhone").value,address:$("customerNewAddress").value,note:$("customerNewNote").value}});$("customerCreateForm").reset();setStatus("customerCreateStatus","Customer saved successfully.");await refresh();$("customerLedgerCustomer").value=result.customerId;await renderLedger();});
  bindForm("customerUdhaarForm",async()=>{const token=window.shekhDesktopSession.token;const result=await window.shekhDesktop.createCustomerUdhaar({token,entry:{customerId:$("customerUdhaarCustomer").value,locationId:$("customerUdhaarLocation").value,amountMinor:amountMinor($("customerUdhaarAmount").value),entryDate:$("customerUdhaarDate").value,dueDate:$("customerUdhaarDueDate").value||null,reference:$("customerUdhaarReference").value,note:$("customerUdhaarNote").value,idempotencyKey:key()}});$("customerUdhaarForm").reset();setDates();setStatus("customerUdhaarStatus","Udhaar saved. Updated balance: "+money(result.balanceMinor));await refresh();$("customerLedgerCustomer").value=result.customerId;await renderLedger();});
  bindForm("customerPaymentForm",async()=>{const token=window.shekhDesktopSession.token;const result=await window.shekhDesktop.receiveCustomerPayment({token,payment:{customerId:$("customerPaymentCustomer").value,locationId:$("customerPaymentLocation").value,amountMinor:amountMinor($("customerPaymentAmount").value),entryDate:$("customerPaymentDate").value,paymentMode:$("customerPaymentMode").value,reference:$("customerPaymentReference").value,note:$("customerPaymentNote").value,allowAdvance:$("customerAllowAdvance").checked,idempotencyKey:key()}});$("customerPaymentForm").reset();setDates();setStatus("customerPaymentStatus","Payment saved. Updated balance: "+money(result.balanceMinor));await refresh();$("customerLedgerCustomer").value=result.customerId;await renderLedger();});
