@@ -41,6 +41,8 @@ test("staff product batch history is restricted to assigned shop and hides purch
  assert.equal(result.batches.length,1);
  assert.equal(Object.hasOwn(result.batches[0],"purchaseRateMinor"),false);
  assert.throws(()=>commerce.getProductBatchHistory(staff,"history-product",{locationId:"shop-b"}),/assigned shop/i);
+ db.prepare("UPDATE users SET assigned_location_id=NULL WHERE username='history-staff'").run();
+ assert.throws(()=>commerce.getProductBatchHistory(staff,"history-product"),/not assigned to an active shop/i);
  db.close();
 });
 

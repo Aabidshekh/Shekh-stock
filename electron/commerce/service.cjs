@@ -964,7 +964,7 @@ function createCommerceService(db, auth) {
     const user=auth.requireSession(token),selected=db.prepare("SELECT id,name,product_type FROM products WHERE id=?").get(productId);
     if(!selected)throw new Error("Product not found.");
     let locationId=filters.locationId?String(filters.locationId):null;
-    if(user.role!=="owner"){if(locationId&&locationId!==user.locationId)throw new Error("Staff can view product history only for their assigned shop.");locationId=user.locationId;}
+    if(user.role!=="owner"){if(!user.locationId)throw new Error("Staff account is not assigned to an active shop.");if(locationId&&locationId!==user.locationId)throw new Error("Staff can view product history only for their assigned shop.");locationId=user.locationId;}
     if(locationId&&!db.prepare("SELECT id FROM locations WHERE id=? AND is_active=1").get(locationId))throw new Error("Select a valid active location.");
     const rows=db.prepare(`SELECT b.id,b.location_id,l.name AS location_name,b.batch_number,b.quantity_received,b.quantity_remaining,
       b.unit_cost_minor,b.unit_selling_price_minor,b.received_at,b.reference_id,b.source_batch_id,b.source_purchase_id,
