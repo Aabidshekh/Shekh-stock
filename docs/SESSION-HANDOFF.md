@@ -285,3 +285,11 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Dashboard and Sale are locked and their shared renderer `renderer/app-ui.js` is unchanged. Do not alter either unless Owner explicitly asks.
 - No installer distribution for this incremental milestone. Physical W01–W12 acceptance remains deferred; do not claim scanner, printer, LAN, second-drive backup or real shop-PC validation.
 - Next software-only task: continue the remaining core Windows release audit / unresolved non-blocking Customer Accounts statement allocation-reference polish; do not start Android, Repairing Workspace or commercial licensing until current Windows core is closed and Owner authorizes the next phase.
+
+
+## Latest continuation — customer statement allocation references (25 December 2026)
+- Latest verified milestone remains schema v40 / CI #1878 / run `51665392991` on `0968b39724226aa1020172692118c00e52944e26`: 431/431 app tests, 1/1 signed offline licence fixture, 29/29 encrypted-storage tests, 0 known dependency vulnerabilities and Windows installer/recovery/native SQLite/DPAPI gates passed.
+- Follow-up polish now returns allocation references for customer credit rows and shows invoice/reference + applied amount + location in the Customer Statement UI and CSV export.
+- Commits: `593c6197b57c317dafe529e11b16b1ccc6e7b70e`, `964e2f251b18f861bdf9aaed0c86e17eed7724f2`, `db0520689bd766ef4109fc4e344e05f737490f5a`, `7790b728bf4b289bdd60b7fc9b847c7f09f33124`, `0cecd98679241e1fe135872886605692563387e0`, `0e8fd3ded181de6693f5fa001267502230fb1e7c`.
+- Verification status: pending. Connected GitHub Actions lookup returned no workflow runs/statuses for these commits. Do not claim these changes pass until the focused tests and full Windows CI are run and inspected.
+- Next: obtain CI for the current branch head; review/fix any failures; continue final software-only core audit. Dashboard/Sale remain locked and `main` untouched. Physical W01–W12 remain Owner-deferred.
