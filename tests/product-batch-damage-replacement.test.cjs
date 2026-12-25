@@ -17,8 +17,9 @@ async function setup(){
  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('history-product','USB Cable','accessory')").run();
  return {db,auth,owner,commerce:createCommerceService(db,auth)};
 }
-test("damage and company replacement retain supplier and purchase lineage per original batch",async()=>{
+test("damage and company replacement retain supplier and purchase lineage per original batch",async(t)=>{
  const {db,commerce,owner}=await setup();
+ t.after(()=>{if(db.open)db.close();});
  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier Damage A",purchaseNumber:"PO-DMG-A",items:[{productId:"history-product",quantity:1,unitCostMinor:100,unitSellingPriceMinor:150}]});
  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier Damage B",purchaseNumber:"PO-DMG-B",items:[{productId:"history-product",quantity:1,unitCostMinor:200,unitSellingPriceMinor:250}]});
  const damage=commerce.createDamage(owner,{locationId:"shop-a",productId:"history-product",quantity:2,reason:"Both batches damaged",idempotencyKey:"history-damage"});
@@ -34,5 +35,4 @@ test("damage and company replacement retain supplier and purchase lineage per or
  assert.equal(replacementRows.length,2);
  assert.deepEqual(replacementRows.map(row=>row.supplierName),["Supplier Damage A","Supplier Damage B"]);
  assert.ok(replacementRows.every(row=>row.replacementCompany==="Replacement Company"));
- db.close();
 });

@@ -17,8 +17,9 @@ async function setup(){
  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('history-product','USB Cable','accessory')").run();
  return {db,auth,owner,commerce:createCommerceService(db,auth)};
 }
-test("product batch history shows multiple suppliers and depleted purchase batches",async()=>{
+test("product batch history shows multiple suppliers and depleted purchase batches",async(t)=>{
  const {db,commerce,owner}=await setup();
+ t.after(()=>{if(db.open)db.close();});
  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",purchaseNumber:"PO-A",items:[{productId:"history-product",quantity:2,unitCostMinor:100,unitSellingPriceMinor:150}]});
  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier B",purchaseNumber:"PO-B",items:[{productId:"history-product",quantity:3,unitCostMinor:200,unitSellingPriceMinor:250}]});
  db.prepare("UPDATE batches SET quantity_remaining=0 WHERE reference_id=(SELECT id FROM purchases WHERE purchase_number='PO-A')").run();
@@ -29,10 +30,10 @@ test("product batch history shows multiple suppliers and depleted purchase batch
  assert.equal(result.batches[0].originalQuantity,2);
  assert.equal(result.batches[0].remainingQuantity,0);
  assert.equal(result.batches[0].purchaseRateMinor,100);
- db.close();
 });
-test("staff product batch history is restricted to assigned shop and hides purchase cost",async()=>{
+test("staff product batch history is restricted to assigned shop and hides purchase cost",async(t)=>{
  const {db,auth,commerce,owner}=await setup();
+ t.after(()=>{if(db.open)db.close();});
  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier A",items:[{productId:"history-product",quantity:1,unitCostMinor:100,unitSellingPriceMinor:150}]});
  await auth.createStaff(owner,{username:"history-staff",displayName:"Shop Staff",password:"History-Staff-Password-42!",locationId:"shop-a"});
  db.prepare("UPDATE users SET must_change_password=0 WHERE username='history-staff'").run();
@@ -43,5 +44,4 @@ test("staff product batch history is restricted to assigned shop and hides purch
  assert.throws(()=>commerce.getProductBatchHistory(staff,"history-product",{locationId:"shop-b"}),/assigned shop/i);
  db.prepare("UPDATE users SET assigned_location_id=NULL WHERE username='history-staff'").run();
  assert.throws(()=>commerce.getProductBatchHistory(staff,"history-product"),/not assigned to an active shop/i);
- db.close();
 });

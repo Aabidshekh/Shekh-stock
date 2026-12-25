@@ -17,8 +17,9 @@ async function setup(){
  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('history-product','USB Cable','accessory')").run();
  return {db,auth,owner,commerce:createCommerceService(db,auth)};
 }
-test("customer-returned accessory batches retain original supplier and purchase lineage",async()=>{
+test("customer-returned accessory batches retain original supplier and purchase lineage",async(t)=>{
  const {db,commerce,owner}=await setup();
+ t.after(()=>{if(db.open)db.close();});
  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Supplier Return",purchaseNumber:"PO-RETURN",items:[{productId:"history-product",quantity:2,unitCostMinor:100,unitSellingPriceMinor:150}]});
  const sale=commerce.createSale(owner,{locationId:"shop-a",customerName:"Return Customer",paymentMethod:"Cash",items:[{productId:"history-product",quantity:1,unitPriceMinor:150,gstPercent:0}]});
  const saleItem=db.prepare("SELECT id FROM sale_items WHERE sale_id=?").get(sale.saleId);
@@ -32,5 +33,4 @@ test("customer-returned accessory batches retain original supplier and purchase 
  const returnedHistory=history.batches.find(row=>row.sourceType==="customer_return");
  assert.equal(returnedHistory.supplierName,"Supplier Return");
  assert.equal(returnedHistory.purchaseNumber,"PO-RETURN");
- db.close();
 });
