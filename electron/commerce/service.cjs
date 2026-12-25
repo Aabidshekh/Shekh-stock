@@ -466,8 +466,8 @@ function createCommerceService(db, auth) {
         const damageReason="Customer return damaged: "+String(input.reason||"Item received damaged");
         const damageTotalCost=returnCostTotalMinor;
         if(!Number.isSafeInteger(damageTotalCost))throw new Error("Customer return damage cost exceeds the supported money limit.");
-        db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,total_cost_minor,reason,created_by,sale_return_id,sale_return_item_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
-          .run(damageId,damageNumber,sale.location_id,sold.product_id,sold.device_id,entry.quantity,returnUnitCostMinor,damageTotalCost,damageReason,user.id,returnId,returnItemId);
+        db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,total_cost_minor,reason,created_by,sale_return_id,sale_return_item_id,source_layers_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
+          .run(damageId,damageNumber,sale.location_id,sold.product_id,sold.device_id,entry.quantity,returnUnitCostMinor,damageTotalCost,damageReason,user.id,returnId,returnItemId,JSON.stringify(returnCostLayers));
         damagedItemCount++;
       }else{
         const current=balance.get(sold.product_id,sale.location_id)?.quantity||0;
@@ -509,27 +509,41 @@ function createCommerceService(db, auth) {
     }
     const current=balance.get(p.id,locationId)?.quantity||0;
     if(current<input.quantity) throw new Error("Insufficient stock to record this damage.");
-    let unitCost=0,totalCost=0;
+    let unitCost=0,totalCost=0;const damageLayers=[];
     if(p.product_type==="mobile"){
       if(input.quantity!==1||!input.deviceId) throw new Error("Damaged mobile phones must be selected by IMEI.");
       const device=db.prepare("SELECT * FROM devices WHERE id=? AND product_id=? AND location_id=? AND status IN ('in_stock','returned') AND NOT EXISTS (SELECT 1 FROM stock_out_device_items so WHERE so.device_id=devices.id)").get(input.deviceId,p.id,locationId);
       if(!device) throw new Error("Selected IMEI is not available at this location.");
       unitCost=device.purchase_price_minor;
       totalCost=unitCost*input.quantity;
+      const sourceBatch=device.batch_id?db.prepare("SELECT * FROM batches WHERE id=?").get(device.batch_id):null;
+      const sourcePurchase=sourceBatch?db.prepare("SELECT p.id FROM purchase_items pi JOIN purchases p ON p.id=pi.purchase_id WHERE pi.batch_id=?").get(sourceBatch.id):null;
+      damageLayers.push({quantity:1,unitCostMinor:unitCost,sourceBatchId:sourceBatch?.source_batch_id||sourceBatch?.id||null,
+        sourcePurchaseId:sourceBatch?.source_purchase_id||sourcePurchase?.id||(sourceBatch&&db.prepare("SELECT id FROM purchases WHERE id=?").get(sourceBatch.reference_id)?sourceBatch.reference_id:null),
+        sourceSupplierName:sourceBatch?.source_supplier_name||sourceBatch?.supplier_name||null,
+        sourceBatchNumber:sourceBatch?.source_batch_number||sourceBatch?.batch_number||null,
+        sourceReceivedAt:sourceBatch?.source_received_at||sourceBatch?.received_at||null});
       db.prepare("UPDATE devices SET status='damaged',location_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(device.id);
       if(device.batch_id) db.prepare("UPDATE batches SET quantity_remaining=MAX(0,quantity_remaining-1) WHERE id=?").run(device.batch_id);
     } else {
       let remaining=input.quantity,cost=0;
       const batches=db.prepare("SELECT * FROM batches WHERE product_id=? AND location_id=? AND quantity_remaining>0 ORDER BY received_at,rowid").all(p.id,locationId);
-      for(const batch of batches){if(remaining<=0)break;const take=Math.min(remaining,batch.quantity_remaining);db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(take,batch.id);cost+=take*batch.unit_cost_minor;if(!Number.isSafeInteger(cost))throw new Error("Damage cost total exceeds the supported money limit.");remaining-=take;}
+      for(const batch of batches){if(remaining<=0)break;const take=Math.min(remaining,batch.quantity_remaining);db.prepare("UPDATE batches SET quantity_remaining=quantity_remaining-? WHERE id=?").run(take,batch.id);cost+=take*batch.unit_cost_minor;if(!Number.isSafeInteger(cost))throw new Error("Damage cost total exceeds the supported money limit.");
+        const purchaseSource=db.prepare("SELECT p.id FROM purchase_items pi JOIN purchases p ON p.id=pi.purchase_id WHERE pi.batch_id=?").get(batch.id);
+        damageLayers.push({quantity:take,unitCostMinor:batch.unit_cost_minor,sourceBatchId:batch.source_batch_id||batch.id,
+          sourcePurchaseId:batch.source_purchase_id||purchaseSource?.id||(db.prepare("SELECT id FROM purchases WHERE id=?").get(batch.reference_id)?batch.reference_id:null),
+          sourceSupplierName:batch.source_supplier_name||batch.supplier_name||null,
+          sourceBatchNumber:batch.source_batch_number||batch.batch_number||null,
+          sourceReceivedAt:batch.source_received_at||batch.received_at||null});
+        remaining-=take;}
       if(remaining>0) throw new Error("Stock batches are missing. Reconcile opening stock before recording damage.");
       totalCost=cost;
       unitCost=Math.round(cost/input.quantity);
     }
     setBalance.run(p.id,locationId,current-input.quantity);
     const damageId=randomUUID(),damageNumber="DMG-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
-    db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,total_cost_minor,reason,created_by,idempotency_key,request_fingerprint) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
-      .run(damageId,damageNumber,locationId,p.id,input.deviceId||null,input.quantity,unitCost,totalCost,reason,user.id,idempotencyKey||null,idempotencyKey?requestFingerprint:null);
+    db.prepare("INSERT INTO damage_records(id,damage_number,location_id,product_id,device_id,quantity,unit_cost_minor,total_cost_minor,reason,created_by,idempotency_key,request_fingerprint,source_layers_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .run(damageId,damageNumber,locationId,p.id,input.deviceId||null,input.quantity,unitCost,totalCost,reason,user.id,idempotencyKey||null,idempotencyKey?requestFingerprint:null,JSON.stringify(damageLayers));
     movement.run(randomUUID(),p.id,locationId,null,input.quantity,"damage","damage",damageId,user.id,reason||"Damaged stock");
     audit.run(randomUUID(),user.id,"stock_damaged","damage",damageId,JSON.stringify({productId:p.id,quantity:input.quantity,unitCostMinor:unitCost}));
     return {damageId,damageNumber,quantity:input.quantity,replayed:false};
@@ -583,9 +597,25 @@ function createCommerceService(db, auth) {
     }
     const replacementId=randomUUID();
     const replacementNumber="REP-"+Date.now().toString(36).toUpperCase()+"-"+randomUUID().slice(0,6).toUpperCase();
-    const batchId=randomUUID();
-    db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,supplier_name,reference_id,barcode)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(batchId,p.id,locationId,replacementNumber,quantity,quantity,unitCostMinor,sellingPriceMinor,companyName,replacementId,generateBatchBarcode(db));
+    let damageLayers=[];try{damageLayers=JSON.parse(damage.source_layers_json||"[]");}catch{damageLayers=[];}
+    const replacementLayers=[];let skip=alreadyReceived,remainingReplacement=quantity;
+    if(Array.isArray(damageLayers)){
+      for(const layer of damageLayers){
+        if(!Number.isSafeInteger(layer.quantity)||layer.quantity<=0)continue;
+        if(skip>=layer.quantity){skip-=layer.quantity;continue;}
+        const available=layer.quantity-skip,take=Math.min(remainingReplacement,available);skip=0;
+        if(take>0){replacementLayers.push({...layer,quantity:take});remainingReplacement-=take;}
+        if(remainingReplacement<=0)break;
+      }
+    }
+    if(remainingReplacement>0)replacementLayers.push({quantity:remainingReplacement,sourceBatchId:null,sourcePurchaseId:null,sourceSupplierName:null,sourceBatchNumber:null,sourceReceivedAt:null});
+    const replacementBatchIds=[];
+    for(const layer of replacementLayers){
+      const batchId=randomUUID();replacementBatchIds.push(batchId);
+      db.prepare(`INSERT INTO batches(id,product_id,location_id,batch_number,quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,supplier_name,reference_id,barcode,source_batch_id,source_purchase_id,source_supplier_name,source_batch_number,source_received_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(batchId,p.id,locationId,replacementNumber,layer.quantity,layer.quantity,unitCostMinor,sellingPriceMinor,companyName,replacementId,generateBatchBarcode(db),layer.sourceBatchId||null,layer.sourcePurchaseId||null,layer.sourceSupplierName||null,layer.sourceBatchNumber||null,layer.sourceReceivedAt||null);
+    }
+    const batchId=replacementBatchIds[0];
     let deviceId=null;
     if(p.product_type==="mobile"){
       deviceId=randomUUID();
@@ -970,12 +1000,13 @@ function createCommerceService(db, auth) {
       b.unit_cost_minor,b.unit_selling_price_minor,b.received_at,b.reference_id,b.source_batch_id,b.source_purchase_id,
       b.source_supplier_name,b.source_batch_number,b.source_received_at,COALESCE(source_batch.quantity_received,b.quantity_received) AS source_original_quantity,purchase.id AS direct_purchase_id,
       purchase.purchase_number AS direct_purchase_number,purchase.created_at AS direct_purchase_date,
-      source_purchase.purchase_number AS source_purchase_number,source_purchase.created_at AS source_purchase_date,
+      source_purchase.purchase_number AS source_purchase_number,source_purchase.created_at AS source_purchase_date,replacement.company_name AS replacement_company_name,
       COALESCE(b.source_supplier_name,b.supplier_name,purchase.supplier_name,source_purchase.supplier_name) AS resolved_supplier_name,
-      CASE WHEN purchase.id IS NOT NULL THEN 'purchase' WHEN sale_return.id IS NOT NULL THEN 'customer_return' WHEN b.source_batch_id IS NOT NULL THEN 'transfer' WHEN b.reference_id IS NULL THEN 'legacy/opening' ELSE 'other' END AS source_type
+      CASE WHEN purchase.id IS NOT NULL THEN 'purchase' WHEN sale_return.id IS NOT NULL THEN 'customer_return' WHEN replacement.id IS NOT NULL THEN 'replacement' WHEN b.source_batch_id IS NOT NULL THEN 'transfer' WHEN b.reference_id IS NULL THEN 'legacy/opening' ELSE 'other' END AS source_type
       FROM batches b JOIN locations l ON l.id=b.location_id LEFT JOIN purchases purchase ON purchase.id=b.reference_id
       LEFT JOIN purchases source_purchase ON source_purchase.id=b.source_purchase_id
       LEFT JOIN sale_returns sale_return ON sale_return.id=b.reference_id
+      LEFT JOIN replacement_receipts replacement ON replacement.id=b.reference_id
       LEFT JOIN batches source_batch ON source_batch.id=b.source_batch_id
       WHERE b.product_id=? AND (? IS NULL OR b.location_id=?) ORDER BY b.received_at,b.rowid`).all(selected.id,locationId,locationId);
     return {product:selected,batches:rows.map(row=>({batchId:row.id,locationId:row.location_id,locationName:row.location_name,
@@ -983,6 +1014,7 @@ function createCommerceService(db, auth) {
       supplierName:row.resolved_supplier_name||"Legacy / Unknown",purchaseNumber:row.direct_purchase_number||row.source_purchase_number||null,
       purchaseDate:row.direct_purchase_date||row.source_purchase_date||row.source_received_at||row.received_at,sourceType:row.source_type,
       sourceBatchId:row.source_batch_id||null,sourcePurchaseId:row.source_purchase_id||row.direct_purchase_id||null,
+      replacementCompany:row.replacement_company_name||null,
       ...(user.role==="owner"?{purchaseRateMinor:row.unit_cost_minor}:{}),sellingRateMinor:row.unit_selling_price_minor}))};
   }
 
