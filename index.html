@@ -1455,6 +1455,10 @@ body.ss-desktop-mode #transfer #sqliteTransferActions>button{margin:5px 6px 0 0!
  body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferImeiWrap{grid-template-columns:120px minmax(0,1fr)!important}
 }
 
+
+/* Respect the app's live visibility toggles for mobile IMEI selection. */
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferImeiWrap[style*="display:none"]{display:none!important}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
