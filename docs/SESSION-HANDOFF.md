@@ -2,7 +2,7 @@
 
 > Single source of truth: `docs/MASTER-PROJECT-ROADMAP.md`. Detailed evidence: `docs/CURRENT-AUDIT-REGISTER.md`. Owner blockers: `docs/OWNER-RELEASE-DECISIONS.md` and `docs/LICENCE-INTEGRATION-READINESS.md`.
 
-Last updated: 25 December 2026 — Customer Accounts statement print/CSV milestone completed; Windows CI #1838 passed all gates.
+Last updated: 25 December 2026 — Customer Accounts invoice-level allocation milestone completed; Windows CI #1878 passed all gates (431/431 app tests).
 
 ## Live repository checkpoint — 21 December 2026
 
