@@ -97,7 +97,7 @@ function createCustomerAccountsService(db,auth){
     return db.transaction(()=>{
       const customer=customerById.get(customerId);if(!customer)throw new Error("Select an active customer.");
       db.prepare("UPDATE customers SET is_active=0,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(customer.id);
-      audit(user,"customer_archived",customer.id,{name:customer.name});
+      db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)").run(randomUUID(),user.id,"customer_archived","customer",customer.id,JSON.stringify({name:customer.name}));
       return {customerId:customer.id,archived:true};
     })();
   }
@@ -108,7 +108,7 @@ function createCustomerAccountsService(db,auth){
       if(customer.is_active)return {customerId:customer.id,archived:false,replayed:true};
       if(customer.phone&&db.prepare("SELECT id FROM customers WHERE phone=? AND is_active=1 AND id<>?").get(customer.phone,customer.id))throw new Error("Another active customer already uses this phone number.");
       db.prepare("UPDATE customers SET is_active=1,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(customer.id);
-      audit(user,"customer_restored",customer.id,{name:customer.name});
+      db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)").run(randomUUID(),user.id,"customer_restored","customer",customer.id,JSON.stringify({name:customer.name}));
       return {customerId:customer.id,archived:false};
     })();
   }

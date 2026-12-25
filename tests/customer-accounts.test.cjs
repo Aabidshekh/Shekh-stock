@@ -298,6 +298,7 @@ test("customer archive and restore retain historical statements without allowing
   accounts.createUdhaar(owner,{customerId:customer.customerId,amountMinor:5000,note:"Historic due"});
   const archived=accounts.archiveCustomer(owner,customer.customerId);
   assert.equal(archived.archived,true);
+  assert.deepEqual(db.prepare("SELECT action,entity_type FROM audit_logs WHERE entity_id=? ORDER BY rowid DESC LIMIT 1").get(customer.customerId),{action:"customer_archived",entity_type:"customer"});
   assert.equal(accounts.listCustomers(owner).length,0);
   const archivedRows=accounts.listCustomers(owner,{includeArchived:true});
   assert.equal(archivedRows.length,1);
