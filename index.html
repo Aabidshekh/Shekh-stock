@@ -2117,6 +2117,35 @@ body.ss-desktop-mode main>section:not(#dashboard):not(#sales) dialog.panel{
  body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .product-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 
+
+/* Final consistency pass: bring Product List accents back to the approved purple workspace palette. */
+body.ss-desktop-mode #productList .product-section-kicker,
+body.ss-desktop-mode #productList .product-eyebrow{color:#7650bd!important}
+body.ss-desktop-mode #productList .product-add-cta{
+ background:linear-gradient(135deg,#7044c5,#5e32b4)!important;border:1px solid #6035b7!important;
+ border-radius:9px!important;min-height:40px!important;padding:9px 15px!important;font-size:12px!important;
+ box-shadow:0 4px 10px rgba(96,53,183,.16)!important
+}
+body.ss-desktop-mode #productList .product-summary-card{
+ background:#fff!important;border:1px solid #e7e5ef!important;border-radius:11px!important;
+ box-shadow:0 2px 8px rgba(35,25,68,.035)!important
+}
+body.ss-desktop-mode #productList .product-summary-icon,
+body.ss-desktop-mode #productList .product-panel-icon{
+ background:#f2edfa!important;color:#6b43b5!important;border:1px solid #e8e0f4!important;
+ box-shadow:none!important;border-radius:9px!important
+}
+body.ss-desktop-mode #productList .product-location-pill{
+ border-color:#e7e1f2!important;background:#faf8fd!important;color:#5d438e!important
+}
+body.ss-desktop-mode #productList .product-location-dot{background:#28a36a!important}
+body.ss-desktop-mode #productList .product-category-back{
+ background:#f4f0fa!important;color:#624392!important;border:1px solid #e6def1!important
+}
+body.ss-desktop-mode #productList .product-category-total{
+ background:#f4f0fa!important;color:#624392!important;border-color:#e6def1!important
+}
+
 </style>
 </head>
 <body>
