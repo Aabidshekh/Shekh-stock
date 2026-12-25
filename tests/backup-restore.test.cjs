@@ -54,7 +54,7 @@ test("restore upgrades an older supported backup schema through the current vers
  }
  legacy.prepare("INSERT INTO app_kv(key,value) VALUES ('old-backup-value','preserved')").run();legacy.close();
  const result=await restoreDatabaseFromBackup({sourcePath:legacyFile,database:active,backupDirectory:backupDir});
- assert.equal(result.sourceVersion,5);assert.equal(result.restoredSchemaVersion,40);
+ assert.equal(result.sourceVersion,5);assert.equal(result.restoredSchemaVersion,42);
  const restored=openDatabase(activeDir);
  assert.equal(restored.db.prepare("SELECT value FROM app_kv WHERE key='old-backup-value'").get().value,"preserved");
  restored.close();await fs.rm(root,{recursive:true,force:true});
@@ -239,7 +239,7 @@ test("encrypted production restore verifies the key, stages the encrypted file a
  });
  assert.equal(result.success,true);
  assert.equal(result.restartRequired,true);
- assert.equal(result.restoredSchemaVersion,40);
+ assert.equal(result.restoredSchemaVersion,42);
  assert.equal(verifyBackup(result.preRestoreBackup),true);
  const restored=openEncryptedDatabase(activeDir,{key});
  assert.equal(restored.db.prepare("SELECT value FROM app_kv WHERE key='encrypted-restore-proof'").get().value,"restored");

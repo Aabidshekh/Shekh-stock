@@ -69,7 +69,7 @@ test("startup automatically recovers and checkpoints a legacy WAL before encrypt
       dialog:fakeDialog({responses:[0,0]})
     });
 
-    assert.equal(prepared.migrationPreview.schemaVersion,40);
+    assert.equal(prepared.migrationPreview.schemaVersion,42);
     assert.equal(await verifyEncryptedDatabase(prepared.databasePath,prepared.key),true);
     const encrypted = openEncryptedDatabase(userDataPath,{key:prepared.key,databasePath:prepared.databasePath});
     assert.equal(encrypted.db.prepare("SELECT value FROM app_kv WHERE key='wal-migration-proof'").get().value,"committed-in-wal");
@@ -104,7 +104,7 @@ test("fresh installation requires recovery-code confirmation before creating an 
     assert.equal(await verifyEncryptedDatabase(prepared.databasePath, prepared.key), false,
       "startup preparation must not silently create an empty database before the owner opens it");
     const opened = openEncryptedDatabase(userDataPath, { key:prepared.key, databasePath:prepared.databasePath });
-    assert.equal(opened.schemaVersion,40);
+    assert.equal(opened.schemaVersion,42);
     opened.close();
     prepared.key.fill(0);
   });
@@ -136,7 +136,7 @@ test("legacy plaintext migration creates encrypted backup and active DB while pr
       dialog
     });
     assert.equal(prepared.legacyPlaintextPath, legacyPath);
-    assert.equal(prepared.migrationPreview.schemaVersion,40);
+    assert.equal(prepared.migrationPreview.schemaVersion,42);
     assert.ok(prepared.preMigrationBackupPath);
     assert.equal(verifyMigrationReceipt(prepared.migrationReceipt,prepared.key),true);
     assert.equal(verifyMigrationReceipt({...prepared.migrationReceipt,sourceSha256:"f".repeat(64)},prepared.key),false);

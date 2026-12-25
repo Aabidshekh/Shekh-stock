@@ -467,10 +467,10 @@ test("duplicate IMEI values are rejected by the database", () => {
   db.close();
 });
 
-test("database migrations reach version 40 and app data survives reopening", () => {
+test("database migrations reach version 42 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion,40);
+  assert.equal(opened.schemaVersion,42);
   assert.ok(opened.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='customer_account_allocations'").get());
   assert.ok(opened.db.pragma("table_info(sale_items)").some(column=>column.name==="cost_total_minor"));
   assert.ok(opened.db.pragma("table_info(sale_items)").some(column=>column.name==="cost_layers_json"));
@@ -478,7 +478,7 @@ test("database migrations reach version 40 and app data survives reopening", () 
   opened.db.prepare("INSERT INTO app_kv(key,value) VALUES (?,?)").run("shekh-stock-v3",JSON.stringify({products:[{id:"p1"}]}));
   opened.close();
   opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion,40);
+  assert.equal(opened.schemaVersion,42);
   assert.deepEqual(JSON.parse(opened.db.prepare("SELECT value FROM app_kv WHERE key=?").get("shekh-stock-v3").value),{products:[{id:"p1"}]});
   opened.close();
   fs.rmSync(folder,{recursive:true,force:true});
@@ -653,7 +653,7 @@ test("renderer escapes imported identifiers before inserting them into HTML", ()
   assert.equal(renderer.includes("onclick=\"printInvoice('${savedSale.id}')\""),false);
 });
 
-test("schema version 5 upgrades to version 40 without losing existing locations or invoice fields", () => {
+test("schema version 5 upgrades to version 42 without losing existing locations or invoice fields", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-v5-upgrade-"));
   const file=path.join(folder,"shekh-stock.sqlite");
   const legacy=new Database(file);
@@ -673,7 +673,7 @@ test("schema version 5 upgrades to version 40 without losing existing locations 
   legacy.close();
 
   const upgraded=openDatabase(folder);
-  assert.equal(upgraded.schemaVersion,40);
+  assert.equal(upgraded.schemaVersion,42);
   assert.equal(upgraded.db.prepare("SELECT name FROM locations WHERE id='legacy-shop'").get().name,"Legacy Shop");
   const purchaseColumns=upgraded.db.pragma("table_info(purchases)").map(column=>column.name);
   assert.ok(purchaseColumns.includes("idempotency_key"));
@@ -2180,7 +2180,7 @@ test("FIFO sales and partial returns preserve exact cost totals across mixed-cos
   const saleItem=db.prepare("SELECT * FROM sale_items WHERE sale_id=?").get(sale.saleId);
   assert.equal(saleItem.unit_cost_minor,101,"the legacy unit-cost display remains rounded to the nearest paise");
   assert.equal(saleItem.cost_total_minor,201,"the exact extended FIFO cost must be preserved");
-  assert.deepEqual(JSON.parse(saleItem.cost_layers_json),[
+  assert.deepEqual(JSON.parse(saleItem.cost_layers_json).map(({quantity,unitCostMinor})=>({quantity,unitCostMinor})),[
     {quantity:1,unitCostMinor:100},
     {quantity:1,unitCostMinor:101}
   ]);
