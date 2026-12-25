@@ -33,9 +33,9 @@
 - [x] Add UI tests and browser smoke (#439 passed).
 
 ## Completion
-- [ ] Run full Windows CI and browser smoke on the latest commit.
-- [x] Update Customer Accounts design, master roadmap, audit register and session handoff with current CI status; final passing CI evidence still pending.
-- [ ] Review the complete change set before marking complete.
+- [x] Run full Windows CI (run `51665392991`, CI #1878) and browser smoke (#443 / run `51663936536` for the UI build).
+- [x] Update Customer Accounts design, master roadmap, audit register and session handoff with final passing CI evidence.
+- [x] Review the complete change set: after tested SHA `0968b39724226aa1020172692118c00e52944e26`, only documentation files changed through the current branch head.
 
 
 ## Checkpoint — 25 December 2026
@@ -52,3 +52,11 @@
 - Windows CI repeatedly found stale schema-v39 expectations after migration 040. The remaining encrypted migration fixture was updated to expect v40 in commit 0968b39724226aa1020172692118c00e52944e26. Run 51665392991 is currently validating that correction.
 - Documentation checkpoints updated in Customer Accounts design, master roadmap, audit register and session handoff. Do not mark this milestone complete or issue an installer until full Windows CI succeeds.
 - Dashboard and Sale remain locked and unchanged. main untouched.
+
+
+## Final verification — 25 December 2026
+- Windows CI #1878 / run `51665392991` on `0968b39724226aa1020172692118c00e52944e26`: SUCCESS, all 22 workflow steps passed; automated app tests 431/431, signed offline licence fixture 1/1, encrypted-storage tests 29/29, 0 known dependency vulnerabilities. Windows installer build, upgrade, reinstall, uninstall, Owner recovery, native SQLite and Windows DPAPI checks passed. Installer artifact was uploaded by CI but is intentionally not being distributed in this incremental milestone.
+- Browser smoke #443 / run `51663936536` on UI commit `e927653f4f831231fa7c7999d32cb944394aab1f`: SUCCESS. Subsequent application change before Windows CI was limited to backend FIFO ordering / validation; UI static coverage passed in the 431-test Windows suite.
+- Current branch head is documentation-only beyond the Windows-tested SHA. `main` remains unchanged at `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
+- Dashboard and Sale renderer `renderer/app-ui.js` is unchanged versus the pre-allocation baseline. Physical W01–W12 acceptance remains Owner-deferred and is not claimed by CI.
+- Allocation references inside the printed statement remain a non-blocking follow-up; invoice balances and the existing ledger/receipt references are visible in Customer Accounts.
