@@ -1341,6 +1341,74 @@ body.ss-desktop-mode #purchase #sqlitePurchaseEntryPanel>p.muted{margin:4px 0 10
  body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseQtyWrap>input{grid-column:1!important}
 }
 
+
+
+/* Supplier Accounts: reference-aligned two-column workspace with a clear ledger hierarchy. */
+body.ss-desktop-mode #suppliers{
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:0 14px!important;align-items:start!important
+}
+body.ss-desktop-mode #suppliers>h2,
+body.ss-desktop-mode #suppliers>p.muted{grid-column:1/-1!important}
+body.ss-desktop-mode #suppliers>.panel,
+body.ss-desktop-mode #suppliers>#sqliteSupplierSummaryPanel,
+body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel{min-width:0!important}
+body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm){grid-column:1!important}
+body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel{grid-column:2!important}
+body.ss-desktop-mode #suppliers>.panel:has(>#supplierSearch),
+body.ss-desktop-mode #suppliers>#sqliteSupplierSummaryPanel,
+body.ss-desktop-mode #suppliers>.panel:has(#supplierLedgerRows){grid-column:1/-1!important}
+body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm),
+body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel{
+ padding:16px!important;margin-bottom:12px!important
+}
+body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm)>h3,
+body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel>h3,
+body.ss-desktop-mode #suppliers>#sqliteSupplierSummaryPanel h3{
+ margin:0 0 5px!important;font-size:14px!important
+}
+body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm)>form,
+body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel>form{
+ display:grid!important;grid-template-columns:minmax(100px,125px) minmax(0,1fr)!important;
+ gap:7px 10px!important;align-items:center!important;max-width:none!important
+}
+body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm) .workspace-step-heading,
+body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel .workspace-step-heading{
+ grid-column:1/-1!important;margin:4px 0!important;padding:8px 10px!important
+}
+body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm)>form>label,
+body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel>form>label{
+ margin:2px 0!important;font-size:10px!important
+}
+body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm)>form>input,
+body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel>form>input,
+body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel>form>select{
+ min-height:34px!important;height:34px!important;margin:0!important;padding:6px 9px!important;font-size:11px!important
+}
+body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm)>form>button,
+body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel>form>button{
+ grid-column:1/-1!important;justify-self:end!important;width:min(100%,230px)!important;min-height:36px!important;margin-top:4px!important
+}
+body.ss-desktop-mode #suppliers>#sqliteSupplierSummaryPanel,
+body.ss-desktop-mode #suppliers>.panel:has(>#supplierSearch),
+body.ss-desktop-mode #suppliers>.panel:has(#supplierLedgerRows){
+ padding:16px!important;margin-bottom:12px!important
+}
+body.ss-desktop-mode #suppliers>#sqliteSupplierSummaryPanel .tablewrap,
+body.ss-desktop-mode #suppliers>.panel:has(>#supplierSearch) .tablewrap,
+body.ss-desktop-mode #suppliers>.panel:has(#supplierLedgerRows) .tablewrap{margin-top:9px!important}
+body.ss-desktop-mode #suppliers .cards{gap:9px!important;margin:10px 0!important}
+body.ss-desktop-mode #suppliers .cards .card{min-height:66px!important;padding:10px 12px!important}
+@media(max-width:850px){
+ body.ss-desktop-mode #suppliers{grid-template-columns:minmax(0,1fr)!important}
+ body.ss-desktop-mode #suppliers>h2,
+ body.ss-desktop-mode #suppliers>p.muted,
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm),
+ body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel,
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierSearch),
+ body.ss-desktop-mode #suppliers>#sqliteSupplierSummaryPanel,
+ body.ss-desktop-mode #suppliers>.panel:has(#supplierLedgerRows){grid-column:1!important}
+}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
