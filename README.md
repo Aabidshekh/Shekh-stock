@@ -2,7 +2,9 @@
 
 ## Current development checkpoint — 25 December 2026
 
-- Active branch: `desktop-foundation`; current development schema: **v39**. Keep `main` untouched.
+- Active branch: `desktop-foundation`; current development schema: **v40**. Keep `main` untouched.
+- Latest verified Windows CI: #1878 / run `51665392991` on `0968b39724226aa1020172692118c00e52944e26` (431/431 app tests, 1/1 signed fixture, 29/29 encrypted-storage checks; all installer/recovery gates passed).
+- A follow-up customer-statement allocation-reference change is committed after that CI but is awaiting verification; see the latest roadmap/handoff. Do not treat it as CI-passed.
 - Customer Accounts is now a separate module from Supplier Accounts, with a dedicated customer receivables ledger, direct Udhaar, receipts, opening balances, shop-specific balances and a running statement.
 - New `Credit / Due` sales are linked to a customer and create an invoice-referenced receivable; later receipts are entered in Customer Accounts. Sale and Dashboard layouts are preserved.
 - Browser smoke #431/#432 passed and Customer Accounts screenshots were reviewed. Windows CI #1823 passed 420/420 app tests, 1/1 fixture and 29/29 encrypted-storage checks with all Windows installer/recovery gates. Latest statement Print/CSV changes are under Windows CI #1838.
@@ -24,7 +26,7 @@ Shekh Stock is an offline-first Windows desktop inventory application for mobile
 ## Desktop architecture
 
 - Electron shell with isolated preload bridge, `contextIsolation`, renderer sandboxing and navigation restrictions.
-- Encrypted SQLite database in the current Windows user's application-data folder, using SQLCipher-compatible `chacha20` encryption, WAL mode, foreign keys and sequential migrations through schema version **38**.
+- Encrypted SQLite database in the current Windows user's application-data folder, using SQLCipher-compatible `chacha20` encryption, WAL mode, foreign keys and sequential migrations through schema version **40**.
 - Database keys are protected with Windows `safeStorage`/DPAPI, with a separately stored recovery-code mechanism. Passwords use scrypt hashing; owner/staff sessions expire and repeated failed logins are temporarily locked.
 - The renderer calls a narrow `window.shekhDesktop` API. The current preload/main IPC surface has been reviewed across **85 invoke channels**, with trusted-handler checks covered by automated regressions. This is a source-audit count, not a claim of a separate security certification.
 - Windows desktop mode uses normalized SQLite services as the source of truth for active business operations. The old `shekh-stock-v3` value is retained only as a compatibility/UI cache; never add legacy and normalized stock or financial totals together.
@@ -123,3 +125,11 @@ The installer is written to the `release` folder. On first launch, create the ow
 - Multi-Business Profiles for Mobile, Medical, Grocery, Clothing, Electronics and Other.
 
 These features must not delay the current Mobile Shop Windows release.
+
+
+## Statement allocation-reference polish — 25 December 2026 (IMPLEMENTED, VERIFICATION PENDING)
+- After the v40 invoice-allocation milestone passed CI #1878, a focused follow-up adds invoice/account allocation references to each applicable customer credit row returned by the statement service.
+- Customer statement UI and CSV export now display the linked invoice/reference, applied amount and location, so a receipt allocated FIFO across multiple invoices can be reconciled from the statement.
+- Added service, UI-contract and CSV regression assertions. Code/test commits: `593c6197b57c317dafe529e11b16b1ccc6e7b70e`, `964e2f251b18f861bdf9aaed0c86e17eed7724f2`, `db0520689bd766ef4109fc4e344e05f737490f5a`, `7790b728bf4b289bdd60b7fc9b847c7f09f33124`, `0cecd98679241e1fe135872886605692563387e0`, `0e8fd3ded181de6693f5fa001267502230fb1e7c`.
+- GitHub Actions has not reported a workflow run or commit status for these commits through the connected integration. These changes are NOT CI-VERIFIED and must not be called complete for release until the focused tests and full Windows CI pass.
+- Next: obtain a workflow run for the current work commit and inspect test/build results; fix any failures. Then continue the final software-only core audit. Preserve Dashboard, Sale, `main`, customer/supplier ledger separation and physical W01–W12 pending status.
