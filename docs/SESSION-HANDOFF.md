@@ -278,7 +278,7 @@ These are approved product-policy decisions and proposed prices, not evidence th
 
 
 ## Verified handoff — Customer invoice allocations, 25 December 2026
-- Current branch: `desktop-foundation`; re-fetch live HEAD before edits. Latest Windows-tested application SHA: `0968b39724226aa1020172692118c00e52944e26`; current branch head after checkpoint docs: `a180052b0f91a32c63245f21b3927c5fbf8a21d6`. Changes after the tested SHA are documentation-only. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
+- Current branch: `desktop-foundation`; re-fetch live HEAD before edits. Latest Windows-tested application SHA: `0968b39724226aa1020172692118c00e52944e26`; current branch head after checkpoint docs: `3e2f3b6605e909dac2de1d593195b75f72fa6f3c`. Changes after the tested SHA are documentation-only. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
 - Windows CI #1878 / run `51665392991`: SUCCESS, 22/22 steps; 431/431 app tests, signed licence fixture 1/1, encrypted-storage tests 29/29, zero known dependency vulnerabilities. Installer build, upgrade/reinstall/uninstall, Owner recovery, native SQLite and Windows DPAPI checks passed.
 - Browser smoke #443 / run `51663936536`: SUCCESS for Customer Accounts UI build. The post-smoke application change was backend-only FIFO/validation; UI static checks passed in Windows CI.
 - Customer Accounts schema v40 includes FIFO receipt allocation, shop-scoped/all-location settlement, excess advance, idempotency, atomic rollback, original-invoice return credits, owner-only invoice balance API and invoice balance table.
