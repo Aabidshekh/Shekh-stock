@@ -24,7 +24,8 @@ function buildCsv(statement){
   const balance=rupees(entry.running_balance_minor);
   const debit=entry.direction==="debit"?rupees(entry.amount_minor):"";
   const credit=entry.direction==="credit"?rupees(entry.amount_minor):"";
-  const details=entry.note||entry.reference||"";
+  const applied=(entry.allocation_references||[]).map(item=>(item.reference||"Account entry")+": "+rupees(item.amount_minor)+(item.location_name?" ("+item.location_name+")":"")).join("; ");
+  const details=[entry.note||entry.reference,applied?"Applied: "+applied:""].filter(Boolean).join(" | ");
   rows.push([
    csvText(name),csvText(phone),csvText(entry.entry_date),csvText(String(entry.entry_type||"").replaceAll("_"," ")),
    csvText(details),csvText(entry.location_name||"All locations"),debit,credit,balance
