@@ -2886,6 +2886,31 @@ body.ss-desktop-mode main>section#suppliers.active{display:grid!important}
  body.ss-desktop-mode main>section#purchase.active #sqlitePurchaseEntryForm>#sqlitePurchaseQtyWrap{grid-column:1/-1!important}
  body.ss-desktop-mode main>section#purchase.active #sqlitePurchaseEntryForm>button[type=submit]{grid-column:4!important}
 }
+
+/* Purchase form: override the shared high-specificity two-column form preset. */
+@media(min-width:901px){
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm{
+  display:grid!important;grid-template-columns:118px minmax(0,1fr) 118px minmax(0,1fr)!important;
+  width:100%!important;max-width:none!important;gap:8px 12px!important;align-items:center!important
+ }
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm>.workspace-step-heading,
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm>#sqlitePurchaseMobileWrap,
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm>#sqlitePurchaseQtyWrap{grid-column:1/-1!important}
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm>label:nth-of-type(odd){grid-column:1!important}
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm>label:nth-of-type(even){grid-column:3!important}
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm>#sqlitePurchaseSupplier,
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm>#sqlitePurchaseProduct,
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm>#sqlitePurchaseCost,
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm>#sqlitePurchaseGst{grid-column:2!important}
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm>#sqlitePurchaseLocation,
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm>#sqlitePurchaseScanCode,
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm>#sqlitePurchaseSelling,
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm>#sqlitePurchaseNumber{grid-column:4!important}
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm>input,
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm>select{width:100%!important;min-width:0!important;margin:0!important}
+ body.ss-desktop-mode main>section#purchase.active#purchase .panel#sqlitePurchaseEntryPanel:has(>form#sqlitePurchaseEntryForm)>form#sqlitePurchaseEntryForm>button[type=submit]{grid-column:4!important;width:100%!important;justify-self:stretch!important}
+}
+
 </style>
 </head>
 <body>
