@@ -175,3 +175,20 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - The first attempts did not satisfy the computed-width assertion; those smoke failures were corrected rather than ignored. Final markup commit: `5145f4efe79ed0ee7a8dd3d6a6ba12a97f118da3`.
 - Browser Smoke #517 / run `51960292272` passed the directory geometry and input-width assertions. Screenshot artifact `17916642656` reviewed at 1440×1000: Add Supplier fields fill the left rail, Supplier List stays below, and payment/summary/ledger remain in the right workspace.
 - This is a verified layout improvement, not a pixel-perfect certification. Latest Windows CI #1955 / run `51960292393` is still in progress.
+
+
+## Consolidated reference-board screenshot review — 27 December 2026
+
+- Reviewed Browser Smoke #518 artifact 17917186457 (25 PNG captures; full-page captures are 1440px wide with variable heights). These are useful current-state evidence, but they are NOT the fixed 1440×900 viewport screenshots required for pixel-match acceptance. No page receives a pixel-perfect pass from this artifact alone.
+- Fresh visible mismatches confirmed:
+  - #1 Product List: current screen is much taller than reference, with summary KPI cards, Current Stock search/category panel, category browser, Manage Products, Price-wise Batch Stock and Inventory Overview stacked/expanded. Reference is a compact product-list workspace; preserve secondary capabilities but present them through appropriate sections without overwhelming the primary list.
+  - #2 Add/Edit Product: remains a long multi-stage form with a right explanatory rail; reference is a compact product identity/pricing/IMEI/barcode card.
+  - #3 Barcode & Print: two-mode tabs and live label preview are present. Browser Smoke #518 shows both tabs visually purple at once, obscuring selected state. Corrected CSS in commit 03e32081e70993a8ed673b1b3c1bf6165643e751: inactive tab is neutral white; active tab is purple. Fresh screenshot and smoke assertion still required.
+  - #4 Purchase: current receiving form remains a long staged single-product form plus history; reference is a compact line-item purchase table with batch, quantity, rate and amount. Do not fake a multi-line workflow with CSS; this requires a functional UI design pass that preserves purchase posting and history.
+  - #5 Supplier Accounts: current directory/add form and payment/summary/ledger panels are separated into columns, but supplier list is below Add Supplier and ledger remains a separate lower panel; reference is a compact supplier directory on the left and selected supplier ledger/batches on the right. Batches tab and selected-account interaction still need review.
+  - #7 Stock In, #8 Stock Out, #9 Transfer, #10 Adjustment, #11 Customer Return and #12 Damage/Replacement still visibly use long staged forms/checklist-style workspaces rather than their compact reference compositions. Their scan, batch, IMEI, approval and audit safeguards must remain intact.
+  - #13 Customer Accounts: screenshot capture exists, but browser fixture is not proof of actual encrypted Windows ledger/receipt rendering. Installed Windows Owner-session validation remains open.
+  - #14 Sales History and #15 Reports show their key functional surfaces, but typography, density and geometry still need fixed-viewport comparison. #16 Settings and Backup are separate sections in the app and must be compared against their respective portions of reference tile 16.
+- Dashboard and Sale/Invoice remain excluded and must not be changed.
+- Next batch: obtain fixed 1440×900 screenshots for each of the 16 mapped screens using the same fixture and selected shop; implement page-specific layout corrections in a consolidated branch batch; repeat at 1024×700; then run Browser Smoke and full Windows CI. Preserve all IDs, API contracts, permissions, ledger, batch, IMEI and audit behavior.
+- Status remains 0/16 pixel-perfect certified. This is an explicit evidence-based count, not a claim that no UI work has been implemented.
