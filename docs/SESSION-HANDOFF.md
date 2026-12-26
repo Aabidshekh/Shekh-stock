@@ -332,3 +332,14 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - First confirmed visual discrepancy: Product List currently stacks Current Stock, Manage Products, Batch Cost Stock and Inventory Overview as separate tall panels; reference tile #1 is a compact product-list workspace. Resolve by organizing capabilities in their correct dedicated screens or reference-consistent secondary access, without deleting functionality.
 - Purchase / Supplier / Stock Transfer / Stock Out / Adjustment / Customer Return / Damage have recent compact layout work, but must still be compared against their individual reference tiles and cannot be called pixel-matched yet.
 - Next: audit all 16 current screenshots against their corresponding reference tile, then implement targeted page-by-page layout corrections. Preserve all business logic, IDs, permissions and data contracts; save screenshot evidence for each pass and run full Windows CI plus Browser Smoke after changes.
+
+
+## Operational UI progress update — 26 December 2026
+
+- Barcode tab workflow regression corrected in browser smoke test: test now activates Generate Missing Barcode tab before clicking the action. Browser Smoke #473 passed on afed603.
+- Add Product desktop layout compacted in da1db77; Browser Smoke #474 passed and screenshot inspected. Fields, IDs, validation and save workflow were preserved.
+- Product List desktop layout refined in adecf37: Manage Products and Price-wise Batch Stock are paired side-by-side; Inventory Overview remains full-width. Category tiles refined in 2a6a1e7 with larger icons and three-column desktop grid.
+- Latest branch HEAD at handoff: 2a6a1e7830ff0258357a5f529c10c1706ecd0f3f.
+- Windows CI #1922 passed on 9d1a194. Windows CI #1923 / #1924 / #1925 and Browser Smoke #475 are running or queued; re-check actual run conclusions before claiming the latest batch is validated.
+- Fresh screenshots from Browser Smoke #474 were reviewed. Add Product compact spacing is visible. Product List screenshot was in the filtered search-results state; inspect the unfiltered category-card state from the latest smoke artifact before accepting tile styling.
+- Next: verify latest Windows CI and Browser Smoke artifacts, then continue the 16-page visual audit. Do not change Dashboard or Sale / Invoice. Keep all stock, IMEI, batch, permissions and ledger logic intact; main untouched.
