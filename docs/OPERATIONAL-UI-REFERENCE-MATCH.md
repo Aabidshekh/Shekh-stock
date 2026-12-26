@@ -116,3 +116,5 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - Browser Smoke #481 (run 51925054914, commit 194407c) passed. Computed style verified 118px / 264.5px / 118px / 264.5px at 1440px; fresh Purchase screenshot reviewed and confirms the compact four-column layout.
 - Windows CI #1930 (run 51925054896, commit 194407c) was still running at the time of this note; confirm its final result before calling the latest code fully Windows-validated.
 - Dashboard and Sale / Invoice remain unchanged; main remains untouched. Continue with Supplier and remaining operational screens; keep the same 1440×900 reference baseline and do not claim pixel parity without side-by-side comparison.
+
+- Final verification: Windows CI #1930 (run 51925054896, commit 194407c) completed SUCCESS, including installer build, upgrade/reinstall/uninstall, first-run Owner recovery, encrypted SQLite and Windows DPAPI checks. Browser Smoke #482 (run 51925302241, commit ddb278a; test-only cleanup) also completed SUCCESS.
