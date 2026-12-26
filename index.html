@@ -3125,6 +3125,25 @@ body.ss-desktop-mode #damage>.panel#sqliteDamagePanel:after{
  }
 }
 
+
+/* Supplier contact form uses a vertical stack inside the compact directory rail. */
+@media(min-width:851px){
+ body.ss-desktop-mode #suppliers #supplierForm{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  gap:5px!important;width:100%!important;max-width:none!important
+ }
+ body.ss-desktop-mode #suppliers #supplierForm>label,
+ body.ss-desktop-mode #suppliers #supplierForm>input,
+ body.ss-desktop-mode #suppliers #supplierForm>.workspace-step-heading,
+ body.ss-desktop-mode #suppliers #supplierForm>button{
+  display:block!important;position:static!important;float:none!important;
+  width:100%!important;max-width:none!important;min-width:0!important;
+  flex:0 0 auto!important
+ }
+ body.ss-desktop-mode #suppliers #supplierForm>input{height:36px!important;min-height:36px!important;margin:0!important}
+ body.ss-desktop-mode #suppliers #supplierForm>button{margin-top:5px!important}
+}
+
 </style>
 
 </head>
