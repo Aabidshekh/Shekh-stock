@@ -1541,6 +1541,11 @@ body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferImeiWrap[style
  body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm>label+select{grid-column:1!important}
 }
 
+
+/* Navigation invariant: only the selected workspace section participates in layout. */
+body.ss-desktop-mode main>section:not(.active){display:none!important}
+body.ss-desktop-mode main>section.active{display:block!important}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
