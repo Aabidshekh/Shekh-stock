@@ -91,3 +91,11 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - Windows CI #1922 (run 51920620830, commit 9d1a194) passed. Windows CI for da1db77 and Product List commits are still running at this checkpoint; do not mark the latest UI batch fully validated until their outcomes and the new Browser Smoke screenshot are reviewed.
 - A previous smoke failure on 9d1a194 was caused by the test clicking the missing-barcode action while its new tab was inactive. The smoke flow was updated in afed603014bb35bbec4d07ec7cbe854224b40484 to activate the Generate Missing Barcode tab first; Browser Smoke #473 passed on that test fix.
 - Dashboard and Sale / Invoice remain untouched; main remains untouched.
+
+
+## Product List grid navigation correction
+
+- Product List secondary-panel grid caused inactive page visibility to override the shared navigation hide rule. Browser Smoke #476/#477 exposed the issue as a Transfer heading offset.
+- Added explicit inactive/active display selectors in commit b66d11a5f8c1ed4652a9a8fe189e0740d4618c1e. Browser Smoke run 51921855632 completed SUCCESS on this commit; all app pages passed the Chromium page check.
+- Fresh Product List screenshot confirms secondary Manage Products and Price-wise Batch Stock panels now sit side-by-side, with Inventory Overview full-width. Screenshot fixture was in search-results state, so category tile appearance still needs unfiltered screenshot review.
+- Windows CI run 51921855625 for b66d11a is still running; do not mark the latest batch fully validated until it completes.
