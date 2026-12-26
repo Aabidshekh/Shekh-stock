@@ -1101,3 +1101,12 @@ The generated reference pictures may have different canvas dimensions from the a
 - Windows CI #1958 / run `52013516152` was still running on prior SHA; automated tests, licence fixture and encrypted SQLite/WAL/wrong-key/backup checks passed; installer build was in progress.
 - Latest SHA triggered Browser Smoke #523 / run `52014142842` and Windows CI #1959 / run `52014142801`; poll results and record artifact/evidence.
 - Pixel-perfect acceptance remains 0/16. Dashboard and Sale/Invoice are locked. Physical Owner PC acceptance W01–W12 and commercial blockers remain unchanged.
+
+
+## UI evidence and next correction — 27 December 2026
+
+- Browser Smoke #523 / run `52014142842` SUCCESS; artifact `17938215465` contains 23 captures on SHA `1ee89cbea1f1e6a23cbf2ad3c9d90648f28c2342`.
+- Screenshot review showed the Product List category grid still had five columns, so prior CSS change did not take effect due to stylesheet order. Latest code SHA `9a9604e90b796c53fc1a94a999fd487d4b41b4f5` appends final overrides to enforce 4/3/2 columns and compacts Add Product into three desktop columns. Verify with fresh screenshot evidence.
+- Add Product still needs product icon/identity treatment from reference. Purchase's current backend accepts one product per purchase entry; multi-line UI must wait for atomic multi-item service/schema/test support, not be faked.
+- Windows CI #1958 / run `52013516152` SUCCESS on earlier SHA `d5dbe26810dad8430a90b4eafddf000b15c52fc5`. Windows CI #1959 / run `52014142801` still running on SHA `1ee89cbea1f1e6a23cbf2ad3c9d90648f28c2342`; first-run Owner recovery in progress.
+- Visual acceptance remains 0/16. Preserve Dashboard/Sale; physical W01–W12 acceptance remains deferred.
