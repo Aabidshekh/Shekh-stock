@@ -2869,6 +2869,23 @@ body.ss-desktop-mode main>section#suppliers.active{display:grid!important}
  body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel{grid-column:2!important;grid-row:3!important}
 }
 
+
+
+/* Purchase form grid override in the final desktop theme layer. */
+@media(min-width:901px){
+ body.ss-desktop-mode main>section#purchase.active #sqlitePurchaseEntryForm{
+  display:grid!important;width:100%!important;max-width:none!important;
+  grid-template-columns:118px minmax(0,1fr) 118px minmax(0,1fr)!important;
+  gap:8px 12px!important;align-items:center!important
+ }
+ body.ss-desktop-mode main>section#purchase.active #sqlitePurchaseEntryForm>.workspace-step-heading{grid-column:1/-1!important}
+ body.ss-desktop-mode main>section#purchase.active #sqlitePurchaseEntryForm>label{margin:0!important;font-size:10px!important}
+ body.ss-desktop-mode main>section#purchase.active #sqlitePurchaseEntryForm>input,
+ body.ss-desktop-mode main>section#purchase.active #sqlitePurchaseEntryForm>select{width:100%!important;min-width:0!important;min-height:36px!important;margin:0!important}
+ body.ss-desktop-mode main>section#purchase.active #sqlitePurchaseEntryForm>#sqlitePurchaseMobileWrap,
+ body.ss-desktop-mode main>section#purchase.active #sqlitePurchaseEntryForm>#sqlitePurchaseQtyWrap{grid-column:1/-1!important}
+ body.ss-desktop-mode main>section#purchase.active #sqlitePurchaseEntryForm>button[type=submit]{grid-column:4!important}
+}
 </style>
 </head>
 <body>
