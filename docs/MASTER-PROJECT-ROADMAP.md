@@ -1091,3 +1091,13 @@ The generated reference pictures may have different canvas dimensions from the a
 - First implementation pass tightens shared non-dashboard workspace spacing, makes Add/Edit Product a single compact card with four-column desktop fields, densifies purchase/return/stock/transfer/adjustment forms, and compacts Product List category and summary tiles. No intentional business-logic or API changes.
 - Browser Smoke #522 / run `52013516149` and Windows CI #1958 / run `52013516152` are pending for the new CSS commit. Screenshot comparison and workflow results required before acceptance.
 - Pixel-perfect acceptance count remains 0/16. Next milestone: review fixed screenshots for all 16 pages at 1440×900 and 1024×700, fix regressions, continue page-specific layouts, then complete consolidated browser and Windows CI. Preserve Dashboard/Sale; W01–W12 physical acceptance remains deferred.
+
+
+## Latest operational UI audit checkpoint — 27 December 2026
+
+- Latest code SHA: `1ee89cbea1f1e6a23cbf2ad3c9d90648f28c2342` on `desktop-foundation`; main untouched. Product category grid corrected to 4/3/2 columns for wide/medium/narrow desktop widths based on screenshot comparison with the separate Category View reference.
+- Browser Smoke #522 / run `52013516149`: SUCCESS on prior SHA `d5dbe26810dad8430a90b4eafddf000b15c52fc5`; artifact `17937781247`, 23 screenshots. Reviewed contact sheet and key 1440×900 captures. Smoke is not visual acceptance.
+- Outstanding visual work: Product List category grid now corrected but needs #523 proof; Add Product still differs from reference composition; Purchase needs reference-like multi-item layout without changing unsupported backend behavior; continue detailed checks for supplier/customer ledgers, stock operations, sales history, reports, settings and backup.
+- Windows CI #1958 / run `52013516152` was still running on prior SHA; automated tests, licence fixture and encrypted SQLite/WAL/wrong-key/backup checks passed; installer build was in progress.
+- Latest SHA triggered Browser Smoke #523 / run `52014142842` and Windows CI #1959 / run `52014142801`; poll results and record artifact/evidence.
+- Pixel-perfect acceptance remains 0/16. Dashboard and Sale/Invoice are locked. Physical Owner PC acceptance W01–W12 and commercial blockers remain unchanged.
