@@ -2692,6 +2692,12 @@ body.ss-desktop-mode #productList .product-category-total{
 body.ss-desktop-mode main>section#suppliers:not(.active){display:none!important}
 body.ss-desktop-mode main>section#suppliers.active{display:grid!important}
 
+/* Supplier workspace: pair supplier creation and payment entry in the first content row. */
+@media(min-width:851px){
+ body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel{grid-column:2!important;grid-row:2!important;align-self:start!important}
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm){grid-column:1!important;grid-row:2!important;align-self:start!important}
+}
+
 </style>
 </head>
 <body>
