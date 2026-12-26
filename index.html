@@ -2698,6 +2698,14 @@ body.ss-desktop-mode main>section#suppliers.active{display:grid!important}
  body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm){grid-column:1!important;grid-row:2!important;align-self:start!important}
 }
 
+/* Keep supplier page intro above its paired entry panels. */
+@media(min-width:851px){
+ body.ss-desktop-mode #suppliers>h2{grid-row:1!important}
+ body.ss-desktop-mode #suppliers>p.muted{grid-row:2!important}
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm){grid-column:1!important;grid-row:3!important}
+ body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel{grid-column:2!important;grid-row:3!important}
+}
+
 </style>
 </head>
 <body>
