@@ -2918,7 +2918,35 @@ body.ss-desktop-mode main>section#suppliers.active{display:grid!important}
 <div class="add-product-tip-card"><span class="add-product-tip-icon">⌁</span><div><strong>Barcode ready</strong><p>Add your own SKU or leave it blank to generate one automatically. Barcode labels can be printed later.</p></div></div>
 </aside>
 </div></section>
-<section id="barcodes"><h2>Barcode Generate & Print</h2><p class="muted">Generate missing batch barcodes and print labels for accessories or individual mobile IMEIs.</p><div class="panel"><form id="barcodeForm"><div class="workspace-step-heading"><span>01</span><div><strong>Choose product and batch</strong><small>Select the product, location and barcode or IMEI</small></div></div><label>Product</label><select id="barcodeProduct"></select><label>Location</label><select id="barcodeLocation"></select><label>Barcode Item / Batch / IMEI</label><select id="barcodeItem"></select><p class="muted" id="barcodeItemHint">Select a product and available batch or IMEI.</p><div class="row"><button type="button" class="secondary" id="barcodeGenerateMissing">Generate Missing Barcode</button><button type="button" class="secondary" id="barcodeUseBatchQty">Use Batch Quantity</button></div><div class="workspace-step-heading"><span>02</span><div><strong>Prepare label print</strong><small>Choose the number of copies and label size</small></div></div><div class="row"><div><label>Copies</label><input id="barcodeCopies" type="number" min="1" max="500" value="1"></div><div><label>Label Size</label><select id="barcodeSize"><option value="50x30">Small - 50 x 30 mm</option><option value="70x35">Medium - 70 x 35 mm</option></select></div></div><button type="submit">Print Barcode Labels</button></form><p class="muted">Print dialog opens in the browser. Check printer alignment with one test label first.</p></div></section><section id="categories">
+<section id="barcodes" class="barcode-page" data-mode="print">
+<div class="barcode-page-heading"><div><span class="barcode-eyebrow">INVENTORY TOOLS</span><h2>Barcode & Label Print</h2><p class="muted">Print product, batch and individual mobile IMEI labels.</p></div></div>
+<div class="barcode-mode-tabs" role="tablist" aria-label="Barcode tools">
+<button type="button" id="barcodePrintTab" class="barcode-mode-tab active" role="tab" aria-selected="true">Print Barcode</button>
+<button type="button" id="barcodeMissingTab" class="barcode-mode-tab" role="tab" aria-selected="false">Generate Missing Barcode</button>
+</div>
+<div class="barcode-workspace">
+<div class="panel barcode-controls"><form id="barcodeForm">
+<div class="barcode-form-grid">
+<div class="barcode-field barcode-field-wide"><label for="barcodeProduct">Select Product</label><select id="barcodeProduct"></select></div>
+<div class="barcode-field barcode-field-wide"><label for="barcodeLocation">Location</label><select id="barcodeLocation"></select></div>
+<div class="barcode-field barcode-field-wide"><label for="barcodeItem">Barcode Item / Batch / IMEI</label><select id="barcodeItem"></select></div>
+</div>
+<p class="muted" id="barcodeItemHint">Select a product and available batch or IMEI.</p>
+<div class="barcode-print-options">
+<div class="barcode-field"><label for="barcodeCopies">Quantity to Print</label><input id="barcodeCopies" type="number" min="1" max="500" value="1"></div>
+<div class="barcode-field"><label for="barcodeSize">Label Size</label><select id="barcodeSize"><option value="50x30">50 × 30 mm</option><option value="70x35">70 × 35 mm</option></select></div>
+</div>
+<div class="barcode-actions">
+<button type="button" class="secondary" id="barcodeGenerateMissing">Generate Missing Barcode</button>
+<button type="button" class="secondary" id="barcodeUseBatchQty">Use Batch Quantity</button>
+<button type="submit" id="barcodePrintButton">Print Labels</button>
+</div>
+</form><p class="muted barcode-print-note">Print dialog opens after you select Print Labels. Check alignment with one test label first.</p></div>
+<aside class="panel barcode-preview-panel">
+<div class="barcode-preview-heading"><span>LABEL PREVIEW</span><small>Live preview</small></div>
+<div class="barcode-label-preview"><strong id="barcodePreviewName">Select a product</strong><div id="barcodePreviewGraphic" class="barcode-preview-graphic"><span>Barcode preview</span></div><small id="barcodePreviewCode">Select a barcode item</small></div>
+<p class="muted">Preview uses the selected product and barcode. Final printed dimensions follow the selected label size.</p>
+</aside></div></section><section id="categories">
 <h2>Category Management</h2>
 <p class="muted">Manage product categories here. Category editing and deletion are available only in this section.</p>
 <div class="panel category-manager">
