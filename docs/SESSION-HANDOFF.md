@@ -319,3 +319,16 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - **Next task: Owner PC acceptance W01–W12.** Install the test build on the intended Windows PC(s); verify first-run Owner setup, staff/shop access, shop/godown stock totals, real purchases/sales/returns/transfers, barcode scanner/printer, LAN, backup to the second drive, restore and upgrade/reinstall/uninstall data preservation. Record PASS/FAIL evidence; do not infer physical success from CI.
 - The user wants PC testing completed before future features. Android, Repairing Workspace, iPhone and multi-business remain FUTURE and must wait until PC acceptance.
 - Owner-only commercial blockers remain separate: repository privacy, Authenticode certificate/signing secrets, production licence policy/key custody and final pricing. The uploaded CI installer is unsigned and only an Owner test artifact.
+
+
+## Operational UI reference-matching work — 26 December 2026
+
+- Owner confirmed to continue the 16-screen operational UI redesign against the approved image `Shekh Stock Operational UI Design Board.png`.
+- The design board is the visual source of truth for all 16 operational screens. The image may be scaled/reflowed for the actual Windows window, but typography, card/layout composition, spacing rhythm, controls, colors, borders, shadows, icons, tables and visual hierarchy must remain reference-consistent.
+- Default Electron window is 1440 × 900 CSS px; minimum is 1024 × 700. Use 1440 × 900 at 100% display scaling as the primary screenshot baseline.
+- Dashboard and Sale / Invoice remain locked; do not change their visual design. Continue only on `desktop-foundation`; keep `main` untouched.
+- Added `docs/OPERATIONAL-UI-REFERENCE-MATCH.md` with the 16-screen mapping, screenshot acceptance checklist and initial discrepancy.
+- Browser Smoke #468 artifact (run `51915651803`, commit `97c41a9`) was downloaded and inspected. It passes navigation smoke, but does not prove pixel parity.
+- First confirmed visual discrepancy: Product List currently stacks Current Stock, Manage Products, Batch Cost Stock and Inventory Overview as separate tall panels; reference tile #1 is a compact product-list workspace. Resolve by organizing capabilities in their correct dedicated screens or reference-consistent secondary access, without deleting functionality.
+- Purchase / Supplier / Stock Transfer / Stock Out / Adjustment / Customer Return / Damage have recent compact layout work, but must still be compared against their individual reference tiles and cannot be called pixel-matched yet.
+- Next: audit all 16 current screenshots against their corresponding reference tile, then implement targeted page-by-page layout corrections. Preserve all business logic, IDs, permissions and data contracts; save screenshot evidence for each pass and run full Windows CI plus Browser Smoke after changes.
