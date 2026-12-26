@@ -971,6 +971,13 @@ jobs:
                 const grid = document.getElementById('productCategoryGrid');
                 return browser && getComputedStyle(browser).display !== 'none' && grid && grid.children.length > 0;
               }, { timeout: 5000 });
+              const categoryContrast = await page.locator('#productCategoryGrid .product-category-card').first().evaluate(el => ({
+                background: getComputedStyle(el).backgroundColor,
+                text: getComputedStyle(el.querySelector('.product-category-card-info strong')).color
+              }));
+              if (categoryContrast.background !== 'rgb(255, 255, 255)' || categoryContrast.text === 'rgb(255, 255, 255)') {
+                throw new Error('Product category cards must use a light surface and readable dark title: ' + JSON.stringify(categoryContrast));
+              }
               await page.screenshot({ path: 'shekh-stock-productList-categories.png', fullPage: true });
             }
             await page.waitForTimeout(80);
