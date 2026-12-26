@@ -1013,6 +1013,30 @@ jobs:
                 throw new Error('Purchase form did not enter the intended four-column desktop layout: ' + JSON.stringify(purchaseLayout));
               }
             }
+            if (id === 'suppliers') {
+              const supplierLayout = await page.evaluate(() => {
+                const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
+                const directory = rect('#suppliers > .panel:has(>#supplierSearch)');
+                const ledger = rect('#suppliers > .panel:has(#supplierLedgerRows)');
+                const payment = rect('#sqliteSupplierPaymentPanel');
+                const summary = rect('#sqliteSupplierSummaryPanel');
+                return {
+                  viewport: window.innerWidth,
+                  directory: directory && { x: directory.x, width: directory.width, right: directory.right },
+                  ledger: ledger && { x: ledger.x, width: ledger.width, right: ledger.right },
+                  payment: payment && { x: payment.x, width: payment.width },
+                  summary: summary && { x: summary.x, width: summary.width }
+                };
+              });
+              console.log('SUPPLIER DIRECTORY + LEDGER LAYOUT ' + JSON.stringify(supplierLayout));
+              if (!supplierLayout.directory || !supplierLayout.ledger || !supplierLayout.payment || !supplierLayout.summary ||
+                  supplierLayout.directory.width < 250 || supplierLayout.directory.width > 360 ||
+                  supplierLayout.ledger.x <= supplierLayout.directory.right - 2 ||
+                  supplierLayout.payment.x <= supplierLayout.directory.right - 2 ||
+                  supplierLayout.summary.x <= supplierLayout.directory.right - 2) {
+                throw new Error('Supplier Accounts must keep the directory on the left and payment, summary and ledger in the right workspace: ' + JSON.stringify(supplierLayout));
+              }
+            }
             if (pageGeometry.headingTop !== null && pageGeometry.headingTop > 180) {
               throw new Error('Page heading is pushed too far below the workspace top: ' + id + ' ' + JSON.stringify(pageGeometry));
             }
