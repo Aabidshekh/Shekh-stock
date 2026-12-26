@@ -1678,6 +1678,34 @@ body.ss-desktop-mode #barcodes .barcode-preview-panel>p{font-size:9px;line-heigh
 @media(max-width:900px){body.ss-desktop-mode #barcodes .barcode-workspace{grid-template-columns:1fr}body.ss-desktop-mode #barcodes .barcode-label-preview{min-height:150px}}
 @media(max-width:560px){body.ss-desktop-mode #barcodes .barcode-form-grid,body.ss-desktop-mode #barcodes .barcode-print-options{grid-template-columns:1fr}body.ss-desktop-mode #barcodes .barcode-actions button{flex:1}}
 
+
+
+/* Compact Add Product workspace: preserve every field and form hook while reducing scroll. */
+@media(min-width:761px){
+ body.ss-desktop-mode #addProduct .add-product-heading{margin-bottom:11px!important}
+ body.ss-desktop-mode #addProduct .add-product-layout{grid-template-columns:minmax(0,1fr) 240px!important;gap:12px!important}
+ body.ss-desktop-mode #addProduct .add-product-form-card{padding:15px!important;border-radius:13px!important}
+ body.ss-desktop-mode #addProduct .add-product-section-heading{margin:0 0 9px!important;padding:8px 10px!important;gap:9px!important}
+ body.ss-desktop-mode #addProduct .add-product-section-heading:not(:first-child){margin-top:15px!important}
+ body.ss-desktop-mode #addProduct .add-product-section-heading>span{width:27px!important;height:27px!important;flex-basis:27px!important}
+ body.ss-desktop-mode #addProduct .add-product-section-heading strong{font-size:12px!important}
+ body.ss-desktop-mode #addProduct .add-product-section-heading small{font-size:9px!important}
+ body.ss-desktop-mode #addProduct .add-product-grid{gap:8px 10px!important}
+ body.ss-desktop-mode #addProduct .add-product-field label{margin:0 0 4px!important;font-size:10px!important}
+ body.ss-desktop-mode #addProduct #productForm input,
+ body.ss-desktop-mode #addProduct #productForm select{min-height:36px!important;padding:7px 10px!important;margin-bottom:6px!important;font-size:11px!important}
+ body.ss-desktop-mode #addProduct #productForm textarea{min-height:66px!important;padding:8px 10px!important;margin-bottom:6px!important;font-size:11px!important}
+ body.ss-desktop-mode #addProduct #mobileFields,
+ body.ss-desktop-mode #addProduct #accessoryFields{padding:10px!important;margin:7px 0 9px!important}
+ body.ss-desktop-mode #addProduct .add-product-stock-intro{margin-bottom:7px!important}
+ body.ss-desktop-mode #addProduct .add-product-form-footer{margin-top:10px!important;padding-top:10px!important}
+ body.ss-desktop-mode #addProduct .add-product-tip-card{padding:11px!important;border-radius:11px!important}
+ body.ss-desktop-mode #addProduct .add-product-tip-icon{width:27px!important;height:27px!important;flex-basis:27px!important}
+}
+@media(min-width:761px) and (max-width:1100px){
+ body.ss-desktop-mode #addProduct .add-product-layout{grid-template-columns:minmax(0,1fr) 205px!important}
+}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
