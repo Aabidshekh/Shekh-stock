@@ -46,9 +46,18 @@ Each screen must be checked against its own reference tile, not merely against t
 6. Functional preservation: all existing IDs, form bindings, event handlers, permissions, data visibility and business workflows remain intact.
 7. Evidence: save a screenshot for each screen and record pass/fail with the exact viewport and commit SHA. A passing CI run alone is not visual approval.
 
-## First inspection finding
+## First inspection findings
 
-The latest Browser Smoke artifact at commit `97c41a903734e2a6435fb974008269d982f3869b` is green, but that confirms navigation/smoke behavior, not pixel-level reference parity. The current Product List screenshot contains several vertically stacked workspaces (current stock, catalog management, batch-cost stock and inventory overview), whereas reference tile #1 is a compact product listing workspace. This is a concrete layout discrepancy to resolve without deleting underlying capabilities; duplicate/secondary workflows should be placed in their appropriate dedicated screens or presented in a reference-consistent way.
+The latest Browser Smoke artifact at commit `97c41a903734e2a6435fb974008269d982f3869b` is green, but that confirms navigation/smoke behavior, not pixel-level reference parity.
+
+- **#1 Product List:** current screenshot contains vertically stacked Current Stock, Manage Products, Price-wise Batch Stock and Inventory Overview workspaces. Reference tile #1 is a compact product list with search/category controls and one stock table. Secondary capabilities need to be organized in their dedicated screens or reference-consistent secondary access, not deleted.
+- **#2 Add / Edit Product:** current screen uses a tall, three-stage form with a right-side explanatory rail. Reference tile #2 is a compact single-card product form with product icon, identity fields, IMEI/barcode, purchase/selling price and GST arranged in compact rows. Recompose the form without changing field IDs or validation.
+- **#3 Barcode & Print:** current screen is a single long form with two numbered sections and no visible label preview. Reference tile #3 has two top tabs (Print Barcode / Generate Missing Barcode), compact left-side controls and a live label preview on the right. Restore the two-mode visual composition and preview while preserving existing generation/print actions.
+- **#4 Purchase:** current screenshot is a tall, vertically stacked multi-step form followed by Purchase History. Reference tile #4 is a compact purchase-entry workspace with supplier/invoice/date details, an item/batch/rate/amount table, total and clear Add Item / Save Purchase actions. Reorganize the UI while preserving IMEI, quantity, purchase cost, selling price, GST and immutable purchase history.
+- **#5 Supplier Accounts / Ledger:** current screenshot stacks Add Supplier, Record Supplier Payment, Supplier List, Supplier Accounts summary and Supplier Ledger as separate panels. Reference tile #5 uses a supplier directory on the left and selected supplier details/ledger on the right with Ledger / Batches tabs. Restructure around directory + selected supplier detail and preserve create/payment/return/history capabilities through appropriate actions/tabs.
+- **#8–#12 Stock Out, Transfer, Adjustment, Customer Return and Damage/Replacement:** recent commits introduced compact form layouts and conditional-field safeguards. These still require reference-tile screenshot comparison; no pixel-match pass has been granted.
+
+These are confirmed screenshot observations, not assumptions. Each discrepancy must be fixed without deleting underlying capabilities or changing business logic.
 
 ## Guardrails
 
