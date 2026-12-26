@@ -99,3 +99,11 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - Added explicit inactive/active display selectors in commit b66d11a5f8c1ed4652a9a8fe189e0740d4618c1e. Browser Smoke run 51921855632 completed SUCCESS on this commit; all app pages passed the Chromium page check.
 - Fresh Product List screenshot confirms secondary Manage Products and Price-wise Batch Stock panels now sit side-by-side, with Inventory Overview full-width. Screenshot fixture was in search-results state, so category tile appearance still needs unfiltered screenshot review.
 - Windows CI run 51921855625 for b66d11a is still running; do not mark the latest batch fully validated until it completes.
+
+
+## Purchase layout experiment — validation note
+
+- Purchase form layout was reorganized with scoped desktop CSS in commits 1eb72a56c547f813080cfd1a6c86a4f5a5e63eb1 and 9c45aa6fa0f244a141f6edbdde32df79e2075012. A final-theme override was added in 51d713b52fabd415b8b8d59e1b1c2253942e5549 after the smoke screenshot appeared unchanged.
+- Browser Smoke #479 (run 51922374916, commit 51d713b) passed. The Purchase screenshot may have been captured after the smoke flow switched out of desktop mode; therefore it is not accepted as proof of the new desktop grid. Take a dedicated desktop-mode screenshot or verify computed layout before marking Purchase visually accepted.
+- Purchase form conditional mobile IMEI and accessory quantity wrappers must retain their inline show/hide behavior. The later CSS override intentionally avoids forcing display on those wrappers.
+- Windows CI #1925 (run 51921855625, b66d11a) passed. Windows CI #1926 for 51d713b is still running at this checkpoint.
