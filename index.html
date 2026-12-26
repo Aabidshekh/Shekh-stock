@@ -1756,6 +1756,12 @@ body.ss-desktop-mode #barcodes .barcode-preview-panel>p{font-size:9px;line-heigh
  body.ss-desktop-mode #productList .product-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 
+
+
+/* Keep the Product List grid compatible with page navigation visibility. */
+body.ss-desktop-mode main>section#productList:not(.active){display:none!important}
+body.ss-desktop-mode main>section#productList.active{display:grid!important}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
