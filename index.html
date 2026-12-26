@@ -1915,6 +1915,34 @@ body.ss-desktop-mode main>section#productList.active{display:grid!important}
 
 .stock-in-heading h2{position:relative;padding-bottom:11px!important}
 .stock-in-heading h2:after{content:"";position:absolute;left:0;bottom:0;width:46px;height:3px;border-radius:9px;background:linear-gradient(90deg,#6541c8,#a994ee)}
+
+/* Supplier workspace: keep the supplier directory beside the selected account ledger. */
+@media(min-width:851px){
+ body.ss-desktop-mode #suppliers{
+  grid-template-columns:minmax(275px,320px) minmax(0,1fr)!important;
+  column-gap:16px!important;row-gap:0!important;align-items:start!important
+ }
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm){grid-column:1!important;grid-row:3!important}
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierSearch){grid-column:1!important;grid-row:4!important;align-self:stretch!important}
+ body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel{grid-column:2!important;grid-row:3!important}
+ body.ss-desktop-mode #suppliers>#sqliteSupplierSummaryPanel{grid-column:2!important;grid-row:4!important}
+ body.ss-desktop-mode #suppliers>.panel:has(#supplierLedgerRows){grid-column:2!important;grid-row:5!important}
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierSearch) table{min-width:0!important;width:100%!important;font-size:11px!important}
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierSearch) th,
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierSearch) td{padding:7px 5px!important;overflow-wrap:anywhere}
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierSearch) th:nth-child(4),
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierSearch) td:nth-child(4){display:none!important}
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierSearch) td:last-child button{padding:5px 7px!important;font-size:10px!important;margin:2px!important}
+ body.ss-desktop-mode #suppliers>.panel:has(#supplierLedgerRows) table{min-width:640px!important}
+}
+@media(max-width:850px){
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm),
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierSearch),
+ body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel,
+ body.ss-desktop-mode #suppliers>#sqliteSupplierSummaryPanel,
+ body.ss-desktop-mode #suppliers>.panel:has(#supplierLedgerRows){grid-column:1!important;grid-row:auto!important}
+}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
