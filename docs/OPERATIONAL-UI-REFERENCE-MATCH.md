@@ -79,3 +79,15 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - Do not remove business functionality to make a screenshot look simpler.
 - Do not mark a page pixel-matched without a same-viewport screenshot comparison.
 - Preserve all backend, permissions, stock ledger, IMEI, batch and audit behavior.
+
+
+## Follow-up implementation checkpoint — Add Product and Product List
+
+- Latest UI commits on desktop-foundation:
+  - da1db771de772c9904607823f99ea4af806038a5 — compacted Add Product form spacing and control heights without changing form IDs, fields, validation or save behavior.
+  - adecf374d6e6bf0b5155062d7527619bd072e2ec — arranged Product List secondary Manage Products and Price-wise Batch Stock panels side-by-side on wide desktop windows; Inventory Overview remains full-width and all controls remain present.
+  - 2a6a1e7830ff0258357a5f529c10c1706ecd0f3f — enlarged category tile icons and set a three-column desktop category grid (two columns at medium widths).
+- Browser Smoke #474 (run 51921372907, commit da1db77) passed. Fresh screenshots were inspected: Add Product is visibly more compact; Product List currently shows the search-results state in the smoke fixture, so category-card sizing must be inspected in an unfiltered state in a later screenshot.
+- Windows CI #1922 (run 51920620830, commit 9d1a194) passed. Windows CI for da1db77 and Product List commits are still running at this checkpoint; do not mark the latest UI batch fully validated until their outcomes and the new Browser Smoke screenshot are reviewed.
+- A previous smoke failure on 9d1a194 was caused by the test clicking the missing-barcode action while its new tab was inactive. The smoke flow was updated in afed603014bb35bbec4d07ec7cbe854224b40484 to activate the Generate Missing Barcode tab first; Browser Smoke #473 passed on that test fix.
+- Dashboard and Sale / Invoice remain untouched; main remains untouched.
