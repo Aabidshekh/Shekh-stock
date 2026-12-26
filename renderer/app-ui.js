@@ -1739,7 +1739,7 @@ try{
   const result=await window.shekhDesktop.setBatchBarcode({token:window.shekhDesktopSession.token,batchId:b.id,barcode:code});
   code=result.barcode;
  }
- b.barcode=code;save();renderBarcodeOptions();renderBatchInventory();$("barcodeItem").value=b.id;appNotify("The missing batch barcode has been saved to the database.");
+ b.barcode=code;save();renderBarcodeOptions();renderBatchInventory();$("barcodeItem").value=b.id;updateBarcodePreview();appNotify("The missing batch barcode has been saved to the database.");
 }catch(error){appNotify(error.message||"Batch barcode could not be saved.");}
 }
 function setBarcodeCopiesToBatchQty(){
