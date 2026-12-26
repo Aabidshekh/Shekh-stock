@@ -64,6 +64,14 @@ The latest Browser Smoke artifact at commit `97c41a903734e2a6435fb974008269d982f
 
 These are confirmed screenshot observations, not assumptions. Each discrepancy must be fixed without deleting underlying capabilities or changing business logic.
 
+## Implementation checkpoint — Barcode & Print
+
+- Implemented the first targeted UI change on `desktop-foundation`: the Barcode page now has reference-style Print Barcode / Generate Missing Barcode tabs, compact left-side controls and a right-side live label preview.
+- Existing element IDs and generation/print functions are preserved. Preview reads the selected product and selected item barcode; missing codes display a clear unavailable state. Existing batch-quantity helper remains available in Print mode.
+- Files changed: `index.html` (page structure and scoped responsive styles), `renderer/app-ui.js` (preview rendering and mode-tab state).
+- Commit: `be80511c02f56e7b284a85cef480c01a4888a8c3`.
+- Validation pending at checkpoint creation: Windows CI run #1920 and Browser Smoke #470. Do not mark this page accepted until both complete and the resulting screenshot is inspected.
+
 ## Guardrails
 
 - Do not modify the Dashboard or Sale / Invoice visual design.
