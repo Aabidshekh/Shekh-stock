@@ -395,3 +395,15 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Settings screenshot contains Typing Preferences and Staff Accounts; Backup & Restore is a separate sidebar page. Category Management screenshot shows 14 categories including those with zero linked products. Product List screenshot remains search-filtered; unfiltered category tile state is still unverified.
 - Current code HEAD: 5e8dfc35f190de02a41a7dc339a48d5d953e78a0 on desktop-foundation. Documentation commit follows separately. main untouched; Dashboard and Sale / Invoice unchanged.
 - Next: finish latest Windows CI, continue the remaining operational audit (Stock In, unfiltered Product List, Customer Accounts desktop data, Sales History and Staff/Backup), then update the checkpoint. Do not start PC acceptance W01–W12 until software-only audit is complete.
+
+
+## Consolidated operational page batch — 26 December 2026
+
+- Code branch desktop-foundation; latest code commit d355c0478991ff64f527dd413fe911abc4f45610. main untouched. Dashboard and Sale / Invoice design locked.
+- Stock In receiving form presentation refined; Windows runtime screenshot shows the normalized Purchase / Stock Receiving workflow.
+- Purchase Return and Customer Return history panels moved after their new-entry workspaces; all existing IDs and handlers retained.
+- Product List unfiltered category tiles fixed: shared purple action-button styles now exclude product-category-card. White cards with readable text and purple accents; all 14 categories including zero-stock categories shown. Browser Smoke #508 passed explicit computed-style contrast assertion.
+- Browser Smoke #508 (run 51956266597) passed. It captures every operational section, including Stock In, Transfer History and Stock Out History, and checks 1024×700 minimum desktop viewport for horizontal overflow and single active page. Screenshots reviewed for Product List categories, Stock In, Purchase Return, Customer Return, Settings and Backup.
+- Windows CI #1950 (run 51956266704) passed automated tests, offline licence fixture, encrypted SQLite/WAL, wrong-key rejection and backup checks. At checkpoint, previous-version installer/build and upgrade/reinstall/uninstall, Owner recovery, Electron native module and Windows DPAPI checks remain in progress. Poll this run before calling the batch fully Windows-validated.
+- Known remaining reference gap: Supplier Accounts still uses the existing forms/list/summary/ledger stack rather than the reference's supplier directory + selected ledger/batches composition. Customer Accounts browser preview is intentionally data-gated; real ledger/receipt UI needs installed Windows app validation. No pixel-perfect certifications issued.
+- PC acceptance W01–W12 remains deferred until software-only audit is complete. Continue from these exact branch and run refs; do not ask user to repeat requirements.
