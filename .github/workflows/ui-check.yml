@@ -1019,6 +1019,21 @@ jobs:
               if (selector) selector.value = 'Shop 1';
             });
           }
+          // Check the full operational page set at the minimum supported desktop viewport.
+          await page.setViewportSize({ width: 1024, height: 700 });
+          for (const id of visualPages) {
+            await page.evaluate(pageId => { show(pageId); window.scrollTo(0, 0); }, id);
+            await page.waitForTimeout(25);
+            const geometry = await page.evaluate(() => ({
+              viewport: window.innerWidth,
+              document: document.documentElement.scrollWidth,
+              activeSections: [...document.querySelectorAll('main>section.active')].length
+            }));
+            if (geometry.document > geometry.viewport + 2 || geometry.activeSections !== 1) {
+              throw new Error('Minimum desktop viewport layout check failed for ' + id + ': ' + JSON.stringify(geometry));
+            }
+          }
+          await page.setViewportSize({ width: 1440, height: 900 });
           await page.evaluate(() => show('reports'));
           await page.screenshot({ path: 'shekh-stock-pages-smoke.png', fullPage: true });
           if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
