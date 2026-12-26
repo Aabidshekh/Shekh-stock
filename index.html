@@ -1846,6 +1846,20 @@ body.ss-desktop-mode main>section#productList.active{display:grid!important}
  }
 }
 
+
+/* Sales History: compact date range filter matching the approved invoice-history reference. */
+@media(min-width:761px){
+ body.ss-desktop-mode #salesHistory #sqliteSalesHistoryPanel .sales-history-range{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto!important;gap:12px!important;align-items:end!important;
+  margin:14px 0 10px!important;padding:13px!important;background:#faf8ff!important;border:1px solid #ece5f7!important;border-radius:10px!important
+ }
+ body.ss-desktop-mode #salesHistory #sqliteSalesHistoryPanel .sales-history-range label{display:block!important;margin:0 0 5px!important;font-size:11px!important;font-weight:650!important;color:#625777!important}
+ body.ss-desktop-mode #salesHistory #sqliteSalesHistoryPanel .sales-history-range input{width:100%!important;min-height:36px!important;margin:0!important}
+ body.ss-desktop-mode #salesHistory #sqliteSalesHistoryPanel .sales-history-range-actions{display:flex!important;gap:8px!important;align-items:center!important}
+ body.ss-desktop-mode #salesHistory #sqliteSalesHistoryPanel .sales-history-range-actions button{min-height:36px!important;margin:0!important;white-space:nowrap!important}
+}
+@media(max-width:760px){body.ss-desktop-mode #salesHistory #sqliteSalesHistoryPanel .sales-history-range{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.sales-history-range-actions{grid-column:1/-1;display:flex;gap:8px}}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
@@ -3473,7 +3487,7 @@ body.ss-desktop-mode #damage>.panel#sqliteDamagePanel:after{
 <h2>Sales & Invoice History</h2>
 <div class="panel"><input id="salesSearch" placeholder="Search invoice, customer, phone or staff" data-ui-event="input" data-ui-action="renderSalesHistory">
 <div class="tablewrap"><table><thead><tr><th>Invoice No.</th><th>Date & Time</th><th>Customer</th><th>Location</th><th>Total</th><th>Payment</th><th>Invoice</th></tr></thead><tbody id="salesRows"></tbody></table></div></div>
-<div class="panel" id="sqliteSalesHistoryPanel"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3 style="margin-bottom:4px">Invoice History</h3><p class="muted" style="margin:0">Official invoices recorded in this desktop application. Records are read-only to protect completed sales.</p></div><button type="button" class="secondary" id="refreshSqliteSalesHistory">Refresh Invoice History</button></div><div id="salesDateFilterInfo" style="display:none;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0"><span></span><strong id="salesDateTotal" style="color:#29213f;font-size:14px;white-space:nowrap"></strong><button type="button" class="text-link" data-ui-event="click" data-ui-action="clearSalesDateFilter">Clear date filter ×</button></div><input id="sqliteSalesSearch" placeholder="Search invoice, customer, phone or shop" data-ui-event="input" data-ui-action="renderSqliteSalesHistory"><p id="sqliteSalesHistoryStatus" class="muted" role="status">Loading invoices…</p><div class="tablewrap"><table><thead><tr><th>Invoice</th><th>Date & Time</th><th>Customer</th><th>Location</th><th>Subtotal</th><th>Discount</th><th>Taxable</th><th>GST</th><th>Total</th><th>Details</th></tr></thead><tbody id="sqliteSalesRows"><tr><td colspan="10">Loading…</td></tr></tbody></table></div><div id="sqliteInvoiceDetails" style="display:none;margin-top:14px" aria-live="polite"></div></div>
+<div class="panel" id="sqliteSalesHistoryPanel"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3 style="margin-bottom:4px">Invoice History</h3><p class="muted" style="margin:0">Official invoices recorded in this desktop application. Records are read-only to protect completed sales.</p></div><button type="button" class="secondary" id="refreshSqliteSalesHistory">Refresh Invoice History</button></div><div class="sales-history-range"><div><label for="salesHistoryFrom">From Date</label><input id="salesHistoryFrom" type="date"></div><div><label for="salesHistoryTo">To Date</label><input id="salesHistoryTo" type="date"></div><div class="sales-history-range-actions"><button type="button" data-ui-event="click" data-ui-action="applySalesHistoryRange">Apply Filter</button><button type="button" class="secondary" data-ui-event="click" data-ui-action="clearSalesHistoryRange">Clear</button></div></div><div id="salesDateFilterInfo" style="display:none;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0"><span></span><strong id="salesDateTotal" style="color:#29213f;font-size:14px;white-space:nowrap"></strong><button type="button" class="text-link" data-ui-event="click" data-ui-action="clearSalesDateFilter">Clear date filter ×</button></div><input id="sqliteSalesSearch" placeholder="Search invoice, customer, phone or shop" data-ui-event="input" data-ui-action="renderSqliteSalesHistory"><p id="sqliteSalesHistoryStatus" class="muted" role="status">Loading invoices…</p><div class="tablewrap"><table><thead><tr><th>Invoice</th><th>Date & Time</th><th>Customer</th><th>Location</th><th>Subtotal</th><th>Discount</th><th>Taxable</th><th>GST</th><th>Total</th><th>Details</th></tr></thead><tbody id="sqliteSalesRows"><tr><td colspan="10">Loading…</td></tr></tbody></table></div><div id="sqliteInvoiceDetails" style="display:none;margin-top:14px" aria-live="polite"></div></div>
 <div id="invoicePreview" style="display:none" aria-live="polite"></div>
 </section>
 <section id="outHistory">
