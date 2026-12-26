@@ -1081,3 +1081,13 @@ The generated reference pictures may have different canvas dimensions from the a
 - Physical Owner PC acceptance W01–W12 remains deferred until software-only audit is complete. Separate commercial blockers remain unchanged.
 
 - Browser Smoke workflow commit 8ddedf8dcc40d347002d252af0ed20d089b60f60 adds fixed-viewport screenshots for every operational page at 1440×900 and 1024×700, while retaining full-page captures. The resulting workflow artifact will provide the evidence needed for page-by-page design comparison; test result is pending.
+
+
+## Operational UI reference implementation checkpoint — 27 December 2026
+
+- First compact reference-layout CSS batch committed to `desktop-foundation`: `d5dbe26810dad8430a90b4eafddf000b15c52fc5`. main untouched.
+- Browser Smoke #521 / run `52002787808` SUCCESS on prior screenshot-harness commit `8ddedf8dcc40d347002d252af0ed20d089b60f60`; artifact `17932818968` contains fixed 1440×900 and 1024×700 images for each operational section.
+- Revisited the master operational UI board and separate category-view reference. The canvas/image size is not binding; use the actual app workspace dimensions while matching the reference composition and visual system.
+- First implementation pass tightens shared non-dashboard workspace spacing, makes Add/Edit Product a single compact card with four-column desktop fields, densifies purchase/return/stock/transfer/adjustment forms, and compacts Product List category and summary tiles. No intentional business-logic or API changes.
+- Browser Smoke #522 / run `52013516149` and Windows CI #1958 / run `52013516152` are pending for the new CSS commit. Screenshot comparison and workflow results required before acceptance.
+- Pixel-perfect acceptance count remains 0/16. Next milestone: review fixed screenshots for all 16 pages at 1440×900 and 1024×700, fix regressions, continue page-specific layouts, then complete consolidated browser and Windows CI. Preserve Dashboard/Sale; W01–W12 physical acceptance remains deferred.
