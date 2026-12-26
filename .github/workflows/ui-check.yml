@@ -1026,7 +1026,8 @@ jobs:
                   ledger: ledger && { x: ledger.x, width: ledger.width, right: ledger.right },
                   payment: payment && { x: payment.x, width: payment.width },
                   summary: summary && { x: summary.x, width: summary.width },
-                  supplierNameInputWidth: document.querySelector('#supplierName')?.getBoundingClientRect().width || 0
+                  supplierNameInputWidth: document.querySelector('#supplierName')?.getBoundingClientRect().width || 0,
+                  supplierFormStyle: (() => { const form = document.querySelector('#supplierForm'); const input = document.querySelector('#supplierName'); const fs = form && getComputedStyle(form); const ins = input && getComputedStyle(input); return { matches: !!form?.matches('body.ss-desktop-mode #suppliers #supplierForm'), display: fs?.display, gridColumns: fs?.gridTemplateColumns, flexDirection: fs?.flexDirection, width: fs?.width, inputWidth: ins?.width, inputMaxWidth: ins?.maxWidth, inputGridColumn: ins?.gridColumn, inline: form?.getAttribute('style') }; })()
                 };
               });
               console.log('SUPPLIER DIRECTORY + LEDGER LAYOUT ' + JSON.stringify(supplierLayout));
