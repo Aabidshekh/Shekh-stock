@@ -1079,3 +1079,5 @@ The generated reference pictures may have different canvas dimensions from the a
 - Visual acceptance count: 0/16 at checkpoint. Implementation, smoke success and pixel-perfect acceptance are distinct states.
 - Next milestone: complete page-specific visual implementation across all 16 screens; run one consolidated Browser Smoke and full Windows CI; compare fixed-viewport screenshots; update each page's status and record exact commit SHA, run IDs, screenshot evidence and unresolved items in the three project documents.
 - Physical Owner PC acceptance W01–W12 remains deferred until software-only audit is complete. Separate commercial blockers remain unchanged.
+
+- Browser Smoke workflow commit 8ddedf8dcc40d347002d252af0ed20d089b60f60 adds fixed-viewport screenshots for every operational page at 1440×900 and 1024×700, while retaining full-page captures. The resulting workflow artifact will provide the evidence needed for page-by-page design comparison; test result is pending.
