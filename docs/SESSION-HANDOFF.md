@@ -384,3 +384,14 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Pending validation at checkpoint: Browser Smoke #494/#495 and Windows CI #1939/#1940 for adjustment preview; check latest run statuses, inspect the final Stock Adjustment screenshot, and only then update this checkpoint with verified results.
 - Remaining visual audit: Stock In, Stock Transfer, Stock Adjustment, Purchase Return, Customer Return, Customer Accounts, Reports/Inventory Overview, Sales History, Staff & Settings/Backup. Stock Transfer, Purchase Return, Customer Return, Reports and Customer Accounts screenshots exist; further reference matching remains. Do not call any page pixel-perfect without side-by-side comparison.
 - Do not ask for PC testing yet. Finish software-only audit first. User expects continuing work after saying OK, but no work/monitoring runs autonomously after this session ends.
+
+
+## Reports navigation verification checkpoint — 26 December 2026
+
+- Reports anchor navigation was visually unstyled in Browser Smoke #498 because the original CSS depended on the installed desktop-mode body class. Added shared base pill styling in code commit 5e8dfc35f190de02a41a7dc339a48d5d953e78a0.
+- Browser Smoke #499 (run 51951101270) passed on 5e8dfc3. Fresh screenshot reviewed: all four report links are now purple pills and the report workspace remains intact.
+- Windows CI #1943 (run 51941395331, commit 3008fcf) passed. Latest Windows CI for 5e8dfc3 (run 51951101289) was still in progress at this checkpoint; poll it before declaring this latest code commit Windows-validated.
+- Customer Accounts demo screenshot is explicitly a preview and does not expose customer financial records; renderer/customer-accounts-ui.js gates those records behind Owner access and the installed Windows database APIs. Actual ledger/receipt behavior still needs Windows-runtime validation.
+- Settings screenshot contains Typing Preferences and Staff Accounts; Backup & Restore is a separate sidebar page. Category Management screenshot shows 14 categories including those with zero linked products. Product List screenshot remains search-filtered; unfiltered category tile state is still unverified.
+- Current code HEAD: 5e8dfc35f190de02a41a7dc339a48d5d953e78a0 on desktop-foundation. Documentation commit follows separately. main untouched; Dashboard and Sale / Invoice unchanged.
+- Next: finish latest Windows CI, continue the remaining operational audit (Stock In, unfiltered Product List, Customer Accounts desktop data, Sales History and Staff/Backup), then update the checkpoint. Do not start PC acceptance W01–W12 until software-only audit is complete.
