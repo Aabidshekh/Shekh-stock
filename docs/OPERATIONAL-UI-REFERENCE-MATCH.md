@@ -225,3 +225,13 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - Browser Smoke #523 / run `52014142842` and Windows CI #1959 / run `52014142801` were triggered for SHA `1ee89cbea1f1e6a23cbf2ad3c9d90648f28c2342`; poll and inspect before accepting.
 - Windows CI #1958 / run `52013516152` was still running on the earlier SHA at this checkpoint; its automated tests, licence fixture and encrypted SQLite/WAL/wrong-key/backup steps had passed, and Windows installer build was in progress.
 - Pixel-perfect acceptance remains 0/16. Next: review #523 at both fixed viewports; continue page-specific reference composition (especially Add Product, Purchase, accounts and operational forms); update exact evidence after CI. Dashboard/Sale remain locked; W01–W12 remain deferred.
+
+
+## Follow-up visual audit — 27 December 2026
+
+- Browser Smoke #523 / run `52014142842`: SUCCESS on SHA `1ee89cbea1f1e6a23cbf2ad3c9d90648f28c2342`; artifact `17938215465` contains 23 captures including 1440×900 and 1024×700.
+- Visual inspection of #523 confirmed the category grid still rendered five columns at 1440px. Root cause: an earlier style-block insertion point allowed later legacy rules to override the attempted four-column rule. Add Product also remained too vertically spacious, and the compact form still did not match the board's field density.
+- Corrected by commit `9a9604e90b796c53fc1a94a999fd487d4b41b4f5`: append overrides at the final stylesheet boundary; force category grid to 4/3/2 columns at wide/medium/narrow desktop widths; compact Add Product fields into three desktop columns, reduce section spacing and input heights. Needs fresh screenshot verification.
+- Purchase remains intentionally single-item per save in the current SQLite service; do not present a multi-item table as functional until the data/service layer supports atomic multi-line purchase records. A safe future enhancement needs service/schema/tests first.
+- Windows CI #1958 / run `52013516152`: SUCCESS on earlier SHA `d5dbe26810dad8430a90b4eafddf000b15c52fc5`. Windows CI #1959 / run `52014142801` is still in progress on SHA `1ee89cbea1f1e6a23cbf2ad3c9d90648f28c2342`; first-run Owner recovery test was in progress at checkpoint.
+- Pixel-perfect accepted remains 0/16. New commit needs fresh Browser Smoke + Windows CI and both fixed-size screenshot reviews.
