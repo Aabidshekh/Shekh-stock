@@ -1459,6 +1459,88 @@ body.ss-desktop-mode #transfer #sqliteTransferActions>button{margin:5px 6px 0 0!
 /* Respect the app's live visibility toggles for mobile IMEI selection. */
 body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferImeiWrap[style*="display:none"]{display:none!important}
 
+
+/* Stock Out and Stock Adjustment: compact operational forms */
+@media(min-width:761px){
+ body.ss-desktop-mode #stockout>.panel#sqliteStockOutPanel,
+ body.ss-desktop-mode #adjustment>.panel#sqliteStockAdjustmentPanel{
+  display:block!important;padding:20px 22px!important
+ }
+ body.ss-desktop-mode #stockout>.panel#sqliteStockOutPanel:after,
+ body.ss-desktop-mode #adjustment>.panel#sqliteStockAdjustmentPanel:after{
+  content:none!important;display:none!important
+ }
+ body.ss-desktop-mode #stockout #sqliteStockOutForm,
+ body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  column-gap:20px!important;row-gap:3px!important;align-items:end!important
+ }
+ body.ss-desktop-mode #stockout #sqliteStockOutForm>.workspace-step-heading,
+ body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm>.workspace-step-heading{
+  grid-column:1/-1!important;margin:13px 0 5px!important
+ }
+ body.ss-desktop-mode #stockout #sqliteStockOutForm>label,
+ body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm>label{
+  grid-column:1!important;margin:9px 0 4px!important
+ }
+ body.ss-desktop-mode #stockout #sqliteStockOutForm>label+input,
+ body.ss-desktop-mode #stockout #sqliteStockOutForm>label+select,
+ body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm>label+input,
+ body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm>label+select{
+  grid-column:2!important;margin:4px 0 7px!important
+ }
+ body.ss-desktop-mode #stockout #sqliteOutMethodWrap,
+ body.ss-desktop-mode #stockout #sqliteOutBatchWrap,
+ body.ss-desktop-mode #stockout #sqliteOutImeiWrap,
+ body.ss-desktop-mode #adjustment #sqliteAdjustMethodWrap{
+  grid-column:1/-1!important;min-width:0!important
+ }
+ body.ss-desktop-mode #stockout #sqliteOutMethodWrap,
+ body.ss-desktop-mode #stockout #sqliteOutBatchWrap,
+ body.ss-desktop-mode #stockout #sqliteOutImeiWrap,
+ body.ss-desktop-mode #adjustment #sqliteAdjustMethodWrap,
+ body.ss-desktop-mode #adjustment #sqliteAdjustBatchWrap{
+  display:block
+ }
+ body.ss-desktop-mode #stockout #sqliteOutMethodWrap[style*="display: none"],
+ body.ss-desktop-mode #stockout #sqliteOutBatchWrap[style*="display: none"],
+ body.ss-desktop-mode #stockout #sqliteOutImeiWrap[style*="display: none"],
+ body.ss-desktop-mode #adjustment #sqliteAdjustMethodWrap[style*="display: none"],
+ body.ss-desktop-mode #adjustment #sqliteAdjustBatchWrap[style*="display: none"]{
+  display:none!important
+ }
+ body.ss-desktop-mode #stockout #sqliteOutMethodWrap>label,
+ body.ss-desktop-mode #stockout #sqliteOutBatchWrap>label,
+ body.ss-desktop-mode #stockout #sqliteOutImeiWrap>label,
+ body.ss-desktop-mode #adjustment #sqliteAdjustMethodWrap>label,
+ body.ss-desktop-mode #adjustment #sqliteAdjustBatchWrap>label{
+  display:block!important;margin:8px 0 4px!important
+ }
+ body.ss-desktop-mode #stockout #sqliteOutMethodWrap>select,
+ body.ss-desktop-mode #stockout #sqliteOutBatchWrap>select,
+ body.ss-desktop-mode #stockout #sqliteOutImeiWrap>select,
+ body.ss-desktop-mode #adjustment #sqliteAdjustMethodWrap>select,
+ body.ss-desktop-mode #adjustment #sqliteAdjustBatchWrap>select{
+  display:block!important;width:100%!important;max-width:none!important
+ }
+ body.ss-desktop-mode #stockout #sqliteOutImeiWrap>small,
+ body.ss-desktop-mode #adjustment #sqliteAdjustMethodWrap>div{grid-column:1/-1!important}
+ body.ss-desktop-mode #stockout #sqliteStockOutForm>button,
+ body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm>button{
+  grid-column:1/-1!important;justify-self:start!important;min-width:190px!important;margin-top:12px!important
+ }
+}
+@media(max-width:760px){
+ body.ss-desktop-mode #stockout #sqliteStockOutForm,
+ body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm{grid-template-columns:minmax(0,1fr)!important}
+ body.ss-desktop-mode #stockout #sqliteStockOutForm>label,
+ body.ss-desktop-mode #stockout #sqliteStockOutForm>label+input,
+ body.ss-desktop-mode #stockout #stockOutForm>label+select,
+ body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm>label,
+ body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm>label+input,
+ body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm>label+select{grid-column:1!important}
+}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
