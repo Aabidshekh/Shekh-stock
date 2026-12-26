@@ -484,3 +484,12 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Windows CI #1958 / run `52013516152` remained in progress on earlier SHA; automated tests, offline licence fixture, encrypted SQLite/WAL/wrong-key/backup checks passed; Windows installer build was running.
 - Latest commit triggered Browser Smoke #523 / run `52014142842` and Windows CI #1959 / run `52014142801`; poll both and inspect #523 artifact.
 - Pixel-perfect accepted: 0/16. Keep Dashboard and Sale/Invoice unchanged. Keep W01–W12 physical Owner PC acceptance deferred until software-only audit completes. Resume without asking user for another approval.
+
+
+## Latest visual correction checkpoint — 27 December 2026
+
+- Browser Smoke #523 / run `52014142842` SUCCESS on SHA `1ee89cbea1f1e6a23cbf2ad3c9d90648f28c2342`; artifact `17938215465`, 23 screenshots at fixed 1440×900 and 1024×700 plus full-page images.
+- Screenshot review found the prior 4-column category rule was being overridden by later CSS: actual screenshot still had 5 columns. New code commit `9a9604e90b796c53fc1a94a999fd487d4b41b4f5` places overrides at the final style boundary, enforces 4/3/2 category columns, and compacts Add Product to a 3-column desktop grid with tighter fields/section spacing. Fresh smoke is required to prove the correction.
+- Add Product reference still has a product icon/identity composition that the present form does not fully reproduce; continue after confirming new geometry. Purchase service remains single-item per purchase; do not fake a multi-line invoice UI without transactional service support. Plan service/schema/tests before such a feature.
+- Windows CI #1958 / run `52013516152`: SUCCESS on earlier SHA `d5dbe26810dad8430a90b4eafddf000b15c52fc5`. Windows CI #1959 / run `52014142801` still running on SHA `1ee89cbea1f1e6a23cbf2ad3c9d90648f28c2342`; first-run Owner recovery step was in progress.
+- Pixel-perfect acceptance remains 0/16. New SHA requires fresh Browser Smoke and Windows CI; continue visual comparison for all pages. Preserve Dashboard/Sale and defer W01–W12.
