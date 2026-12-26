@@ -415,3 +415,15 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Windows CI #1950 (run 51956266704, same code SHA) SUCCESS. All steps passed: automated tests, offline licence fixture, encrypted SQLite/WAL/wrong-key/backup, previous/current installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron encrypted SQLite native module, Windows DPAPI safeStorage and installer artifact upload.
 - Consolidated operational UI batch is browser- and Windows-CI-green. Exact pixel-match count remains 0; no page is certified pixel-perfect. Supplier Accounts still differs from the reference directory + selected ledger layout; Customer Accounts actual ledger/receipt rendering requires installed Windows app validation.
 - Code branch desktop-foundation, code HEAD d355c0478991ff64f527dd413fe911abc4f45610; docs-only commits follow. main untouched; Dashboard and Sale / Invoice unchanged. PC acceptance W01–W12 remains deferred until remaining software-only visual/runtime audit is complete.
+
+## Supplier Accounts UI continuation — 26 December 2026
+
+- Working branch: `desktop-foundation`; never modify `main`. Preserve the approved Dashboard and Sale / Invoice layouts.
+- Supplier Accounts now uses a left directory column and a right account workspace: Add Supplier and Supplier List remain on the left; Record Supplier Payment, Supplier Account Summary and Supplier Ledger / Purchase History are on the right. At widths below 851px, the page returns to a single column.
+- Existing supplier form IDs, payment form IDs, list/summary/ledger APIs and business logic were not changed. The supplier directory hides only the optional Address table column in the narrow left rail; supplier details remain in the saved supplier record.
+- UI change: `faed7274dba43b216d4f9a65fddb4f819e0499ba`. Browser smoke assertion commit: `6a40b48a2c367a41b915c69d4bab32afd0145f94`.
+- Browser Smoke #510 / run `51958648086`: SUCCESS. The new assertion confirms the directory stays in the left 275–360px rail and the payment, summary and ledger panels remain to its right. Screenshot reviewed from artifact `17916575052`; layout is clean at 1440px.
+- Browser Smoke #509 / run `51958600633`: SUCCESS for the preceding CSS commit.
+- Windows CI #1951 / run `51958600632` is still IN PROGRESS at this checkpoint. Do not claim the new batch is Windows-CI-green until all installer, encryption, recovery, native SQLite and DPAPI steps finish successfully.
+- Customer Statement allocation-reference polish remains part of the current app tree: credit rows show the invoice/account reference, applied amount and location in the UI and CSV. The prior handoff recorded its focused verification as pending; the current Windows test run must be checked before closing that item.
+- Next: poll Windows CI #1951; if green, continue detailed supplier visual comparison and Customer Accounts installed-Windows runtime validation. Do not claim Customer Accounts financial data was validated by the browser preview. PC acceptance W01–W12 remains deferred.
