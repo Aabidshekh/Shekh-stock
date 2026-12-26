@@ -368,3 +368,6 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Added a Browser Smoke assertion for the actual computed grid. Browser Smoke #481 (run 51925054914) passed and reported four columns at a 1440px viewport (118px / 264.5px / 118px / 264.5px). Fresh Purchase screenshot was reviewed and confirms the corrected layout.
 - Windows CI #1930 (run 51925054896) was still running at checkpoint; check its conclusion. A follow-up smoke-only workflow commit may update the branch after this note.
 - Next: continue Supplier and remaining operational page audits; preserve Dashboard/Sale and keep main untouched.
+
+- Follow-up verification: Windows CI #1930 (run 51925054896, commit 194407c) completed SUCCESS, including Windows installer, upgrade/reinstall/uninstall, Owner recovery, encrypted SQLite and DPAPI checks. Browser Smoke #482 (run 51925302241, commit ddb278a) passed after removing verbose CSS diagnostics while retaining the four-column assertion.
+- Supplier page screenshot from Browser Smoke #482 was reviewed: supplier creation and payment panels align side-by-side, with supplier list, account summary and ledger below. Continue the remaining page-by-page audit; do not change Dashboard/Sale or main.
