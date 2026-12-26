@@ -158,3 +158,13 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - Windows CI #1950 (run 51956266704, code commit d355c0478991ff64f527dd413fe911abc4f45610) completed SUCCESS. Every job step passed: automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup, previous-version installer, current Windows installer, upgrade/reinstall/uninstall, first-run Owner recovery, encrypted SQLite native module under Electron and Windows DPAPI safeStorage. Installer artifact upload also succeeded.
 - Browser Smoke #508 (run 51956266597, same code commit) completed SUCCESS, including all operational page captures, category contrast assertion and 1024×700 minimum viewport checks.
 - The consolidated UI batch is green in browser and Windows CI. This does not certify pixel-perfect parity or replace real-shop data acceptance. Supplier Accounts directory/ledger composition and actual Customer Accounts ledger/receipt rendering remain visual/runtime follow-ups. Do not begin PC acceptance W01–W12 until the software-only audit is complete.
+
+## Supplier Accounts layout follow-up — 26 December 2026
+
+- The Supplier Accounts workspace was reorganized to better match the reference's directory-left / selected-account-right hierarchy.
+- Left rail: Add Supplier and Supplier List. Right workspace: Record Supplier Payment, Supplier Account Summary and Supplier Ledger / Purchase History.
+- The narrow directory table keeps Supplier, Mobile, GSTIN and Action visible; the optional Address column is hidden only in this narrow rail. Full saved supplier details and the underlying supplier APIs are unchanged.
+- At viewport widths below 851px, all panels stack in one column.
+- CSS commit: `faed7274dba43b216d4f9a65fddb4f819e0499ba`; Browser Smoke assertion commit: `6a40b48a2c367a41b915c69d4bab32afd0145f94`.
+- Browser Smoke #510 / run `51958648086` passed; its new geometry assertion confirms the left directory and right payment/summary/ledger arrangement. Screenshot artifact `17916575052` reviewed at 1440×1000.
+- This is a layout improvement, not a pixel-perfect certification. Windows CI #1951 / run `51958600632` remains pending at checkpoint.
