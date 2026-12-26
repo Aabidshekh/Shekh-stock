@@ -467,6 +467,8 @@ jobs:
           if (!(await page.locator('#barcodeItem option[value="product-sku"]').count())) throw new Error('Accessory product SKU barcode option is missing.');
           const barcodeBatch = await page.evaluate(() => db.batches.find(item => item.productId === db.products.find(product => product.name === 'CI Test Charger')?.id && item.location === 'Shop 1' && Number(item.qty) > 0)?.id);
           await setSelect('#barcodeItem', barcodeBatch);
+          // The missing-barcode action lives in its own tab in the redesigned workspace.
+          await page.locator('#barcodeMissingTab').click();
           await page.locator('#barcodeGenerateMissing').click();
           inventory = await page.evaluate(() => JSON.parse(localStorage.getItem('shekh-stock-v3')));
           const generatedBatch = inventory.batches.find(item => item.id === barcodeBatch);
