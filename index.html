@@ -1641,6 +1641,43 @@ body.ss-desktop-mode main>section.active{display:block!important}
 body.ss-desktop-mode main>section#damage:not(.active){display:none!important}
 body.ss-desktop-mode main>section#damage.active{display:grid!important}
 
+
+/* Barcode workspace — compact reference-matched two-column layout. */
+body.ss-desktop-mode #barcodes.barcode-page{color:#302541}
+body.ss-desktop-mode #barcodes .barcode-page-heading{margin:0 0 12px}
+body.ss-desktop-mode #barcodes .barcode-eyebrow{display:block;color:#7b35b9;font-size:10px;font-weight:850;letter-spacing:1.2px;margin-bottom:4px}
+body.ss-desktop-mode #barcodes .barcode-page-heading h2{margin:0!important;font-size:23px!important}
+body.ss-desktop-mode #barcodes .barcode-page-heading p{margin:4px 0 0!important}
+body.ss-desktop-mode #barcodes .barcode-mode-tabs{display:flex;gap:4px;padding:4px;background:#f1ebfa;border:1px solid #e6dcf2;border-radius:10px;margin:0 0 13px;width:100%}
+body.ss-desktop-mode #barcodes .barcode-mode-tab{flex:1;min-height:36px;background:transparent;color:#65547c;border-radius:7px;font-size:11px;font-weight:750}
+body.ss-desktop-mode #barcodes .barcode-mode-tab.active{background:#fff;color:#6427a7;box-shadow:0 2px 7px #3c24501a}
+body.ss-desktop-mode #barcodes .barcode-workspace{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:14px;align-items:stretch}
+body.ss-desktop-mode #barcodes .barcode-workspace>.panel{margin:0!important;padding:18px!important;min-width:0;border:1px solid #e7e0ef!important;border-radius:12px!important;background:#fff!important;box-shadow:0 3px 12px #33204d0a!important}
+body.ss-desktop-mode #barcodes #barcodeForm{display:block;max-width:none}
+body.ss-desktop-mode #barcodes .barcode-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+body.ss-desktop-mode #barcodes .barcode-field{min-width:0}
+body.ss-desktop-mode #barcodes .barcode-field-wide{grid-column:1/-1}
+body.ss-desktop-mode #barcodes .barcode-field label{margin:0 0 5px!important;font-size:10px!important;font-weight:750!important;color:#62566f!important}
+body.ss-desktop-mode #barcodes .barcode-field input,body.ss-desktop-mode #barcodes .barcode-field select{margin:0!important;min-height:38px!important;padding:8px 10px!important;background:#fff!important;color:#332a40!important;border:1px solid #ded5e9!important;border-radius:8px!important;font-size:11px!important}
+body.ss-desktop-mode #barcodes #barcodeItemHint{font-size:10px;margin:9px 0 12px!important;line-height:1.45}
+body.ss-desktop-mode #barcodes .barcode-print-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+body.ss-desktop-mode #barcodes .barcode-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+body.ss-desktop-mode #barcodes .barcode-actions button{min-height:36px;padding:0 13px!important;font-size:10px!important}
+body.ss-desktop-mode #barcodes #barcodeGenerateMissing{display:none!important}
+body.ss-desktop-mode #barcodes[data-mode="missing"] #barcodeGenerateMissing{display:inline-flex!important}
+body.ss-desktop-mode #barcodes[data-mode="missing"] .barcode-print-options,body.ss-desktop-mode #barcodes[data-mode="missing"] #barcodeUseBatchQty,body.ss-desktop-mode #barcodes[data-mode="missing"] #barcodePrintButton,body.ss-desktop-mode #barcodes[data-mode="missing"] .barcode-print-note{display:none!important}
+body.ss-desktop-mode #barcodes .barcode-preview-panel{display:flex;flex-direction:column;gap:12px}
+body.ss-desktop-mode #barcodes .barcode-preview-heading{display:flex;align-items:center;justify-content:space-between;color:#4b3a60;font-size:10px;font-weight:850;letter-spacing:.8px}
+body.ss-desktop-mode #barcodes .barcode-preview-heading small{color:#8b8198;font-size:9px;font-weight:600;letter-spacing:0}
+body.ss-desktop-mode #barcodes .barcode-label-preview{width:min(100%,310px);min-height:180px;margin:auto;padding:18px 14px;border:1px dashed #cbb9dd;border-radius:8px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;box-shadow:0 5px 16px #30203d0b}
+body.ss-desktop-mode #barcodes #barcodePreviewName{font-size:13px;color:#2f253b}
+body.ss-desktop-mode #barcodes #barcodePreviewGraphic{width:100%;min-height:65px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#a69aaf;font-size:10px}
+body.ss-desktop-mode #barcodes #barcodePreviewGraphic svg{width:100%;max-width:245px;height:65px}
+body.ss-desktop-mode #barcodes #barcodePreviewCode{font-size:10px;letter-spacing:1px;color:#51445f;overflow-wrap:anywhere}
+body.ss-desktop-mode #barcodes .barcode-preview-panel>p{font-size:9px;line-height:1.5;margin:0!important}
+@media(max-width:900px){body.ss-desktop-mode #barcodes .barcode-workspace{grid-template-columns:1fr}body.ss-desktop-mode #barcodes .barcode-label-preview{min-height:150px}}
+@media(max-width:560px){body.ss-desktop-mode #barcodes .barcode-form-grid,body.ss-desktop-mode #barcodes .barcode-print-options{grid-template-columns:1fr}body.ss-desktop-mode #barcodes .barcode-actions button{flex:1}}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
