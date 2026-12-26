@@ -107,3 +107,12 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - Browser Smoke #479 (run 51922374916, commit 51d713b) passed. The Purchase screenshot may have been captured after the smoke flow switched out of desktop mode; therefore it is not accepted as proof of the new desktop grid. Take a dedicated desktop-mode screenshot or verify computed layout before marking Purchase visually accepted.
 - Purchase form conditional mobile IMEI and accessory quantity wrappers must retain their inline show/hide behavior. The later CSS override intentionally avoids forcing display on those wrappers.
 - Windows CI #1925 (run 51921855625, b66d11a) passed. Windows CI #1926 for 51d713b is still running at this checkpoint.
+
+## Purchase desktop-grid correction — 26 December 2026
+
+- Browser Smoke #480 initially passed without checking the computed Purchase grid. A new explicit assertion exposed that the form was still resolving to two columns at a 1440px viewport.
+- Root cause: the shared operational workspace form selector uses higher specificity and forced a generic two-column layout, overriding the earlier Purchase-specific grid.
+- Added a narrowly scoped higher-specificity Purchase override in commit 194407ce71d59c90ee19fd2871e09482d35a8a2b. It preserves form IDs, data fields, submit behavior, and conditional IMEI/quantity visibility.
+- Browser Smoke #481 (run 51925054914, commit 194407c) passed. Computed style verified 118px / 264.5px / 118px / 264.5px at 1440px; fresh Purchase screenshot reviewed and confirms the compact four-column layout.
+- Windows CI #1930 (run 51925054896, commit 194407c) was still running at the time of this note; confirm its final result before calling the latest code fully Windows-validated.
+- Dashboard and Sale / Invoice remain unchanged; main remains untouched. Continue with Supplier and remaining operational screens; keep the same 1440×900 reference baseline and do not claim pixel parity without side-by-side comparison.
