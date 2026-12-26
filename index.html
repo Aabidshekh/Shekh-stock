@@ -3062,6 +3062,24 @@ body.ss-desktop-mode #damage>.panel#sqliteDamagePanel:after{
  }
 }
 </style>
+<style id="ss-product-category-contrast-fix">
+html body #productList .product-category-browser .product-category-grid button.product-category-card,
+html body #productList .product-category-browser .product-category-grid button.product-category-card:visited{
+ background:#fff!important;background-color:#fff!important;background-image:none!important;color:#1d2939!important;
+ border:1px solid #e4e0ed!important;border-left:4px solid #7650c7!important;border-radius:12px!important;
+ box-shadow:0 2px 7px rgba(34,24,54,.06)!important;text-align:left!important;
+}
+html body #productList .product-category-browser .product-category-grid button.product-category-card:hover,
+html body #productList .product-category-browser .product-category-grid button.product-category-card:focus-visible{
+ background:#faf8ff!important;background-color:#faf8ff!important;background-image:none!important;
+ border-color:#d5c8ed!important;border-left-color:#6541c8!important;box-shadow:0 5px 14px rgba(71,42,122,.10)!important;
+}
+html body #productList .product-category-browser .product-category-grid button.product-category-card .product-category-card-info strong{color:#29243b!important}
+html body #productList .product-category-browser .product-category-grid button.product-category-card .product-category-card-info small{color:#737083!important}
+html body #productList .product-category-browser .product-category-grid button.product-category-card .product-category-card-info em{color:#6541c8!important}
+html body #productList .product-category-browser .product-category-grid button.product-category-card .product-category-card-arrow{color:#8a7aa5!important}
+html body #productList .product-category-browser .product-category-grid button.product-category-card .product-category-card-icon{background:#f2ecfa!important;color:#6733a8!important;border:1px solid #e8def5!important}
+</style>
 </head>
 <body>
 <header class="topbar"><div class="topbar-left"><button class="menu-toggle" type="button" data-ui-event="click" data-ui-action="toggleSidebar" aria-label="Toggle menu">☰</button><select id="locationFilter" data-ui-event="change" data-ui-action="setActiveLocation" data-ui-arg="value" aria-label="Select shop"></select></div><div class="topbar-search"><span>⌕</span><input id="globalSearch" placeholder="Search Product / IMEI / Invoice..." data-ui-event="keydown" data-ui-action="globalSearchGo" data-ui-arg="enter"></div><div class="topbar-right"><button class="notification-button" type="button" title="Barcode tools" aria-label="Barcode tools" data-ui-page="barcodes">▦</button><button class="notification-button" type="button" title="Print page" aria-label="Print page" data-ui-event="click" data-ui-action="printPage">▤</button><button class="notification-button has-notice" type="button" title="Notifications" aria-label="Notifications" data-ui-event="click" data-ui-action="openOwnerNotifications">♧<span id="notificationCount" class="notification-count" hidden></span></button><div class="admin-chip"><span class="admin-avatar">♙</span><strong>Admin</strong><span>⌄</span></div></div></header>
@@ -3562,23 +3580,6 @@ body.ss-desktop-mode #damage>.panel#sqliteDamagePanel:after{
 <script src="renderer/customer-accounts-ui.js"></script>
 
 
-<style id="ss-product-category-contrast-fix">
-html body #productList .product-category-browser .product-category-grid button.product-category-card,
-html body #productList .product-category-browser .product-category-grid button.product-category-card:visited{
- background:#fff!important;background-color:#fff!important;background-image:none!important;color:#1d2939!important;
- border:1px solid #e4e0ed!important;border-left:4px solid #7650c7!important;border-radius:12px!important;
- box-shadow:0 2px 7px rgba(34,24,54,.06)!important;text-align:left!important;
-}
-html body #productList .product-category-browser .product-category-grid button.product-category-card:hover,
-html body #productList .product-category-browser .product-category-grid button.product-category-card:focus-visible{
- background:#faf8ff!important;background-color:#faf8ff!important;background-image:none!important;
- border-color:#d5c8ed!important;border-left-color:#6541c8!important;box-shadow:0 5px 14px rgba(71,42,122,.10)!important;
-}
-html body #productList .product-category-browser .product-category-grid button.product-category-card .product-category-card-info strong{color:#29243b!important}
-html body #productList .product-category-browser .product-category-grid button.product-category-card .product-category-card-info small{color:#737083!important}
-html body #productList .product-category-browser .product-category-grid button.product-category-card .product-category-card-info em{color:#6541c8!important}
-html body #productList .product-category-browser .product-category-grid button.product-category-card .product-category-card-arrow{color:#8a7aa5!important}
-html body #productList .product-category-browser .product-category-grid button.product-category-card .product-category-card-icon{background:#f2ecfa!important;color:#6733a8!important;border:1px solid #e8def5!important}
-</style>
+
 </body>
 </html>
