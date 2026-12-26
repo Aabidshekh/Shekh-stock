@@ -1804,6 +1804,48 @@ body.ss-desktop-mode main>section#productList.active{display:grid!important}
  body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>select{margin:0!important;min-height:36px!important}
 }
 
+
+/* Operational UI audit: remove the generic checklist rail where the reference uses a full-width working form. */
+@media(min-width:761px){
+ body.ss-desktop-mode #transfer>.panel#sqliteTransferPanel,
+ body.ss-desktop-mode #purchaseReturns>.panel#sqlitePurchaseReturnPanel,
+ body.ss-desktop-mode #returns>.panel#sqliteCustomerReturnPanel{
+  display:block!important; width:100%!important; min-width:0!important;
+  padding:20px 22px!important;
+ }
+ body.ss-desktop-mode #transfer>.panel#sqliteTransferPanel:after,
+ body.ss-desktop-mode #purchaseReturns>.panel#sqlitePurchaseReturnPanel:after,
+ body.ss-desktop-mode #returns>.panel#sqliteCustomerReturnPanel:after{
+  content:none!important; display:none!important;
+ }
+ body.ss-desktop-mode #transfer #sqliteTransferForm,
+ body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm,
+ body.ss-desktop-mode #returns #sqliteCustomerReturnForm{
+  width:100%!important; max-width:none!important;
+ }
+ body.ss-desktop-mode #transfer #sqliteTransferForm>.workspace-step-heading,
+ body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>.workspace-step-heading,
+ body.ss-desktop-mode #returns #sqliteCustomerReturnForm>.workspace-step-heading{
+  background:#f7f3ff!important; border:1px solid #e8ddff!important;
+  box-shadow:none!important; border-radius:9px!important;
+ }
+ body.ss-desktop-mode #stockout>.panel#sqliteStockOutPanel,
+ body.ss-desktop-mode #adjustment>.panel#sqliteStockAdjustmentPanel{
+  width:100%!important; min-width:0!important;
+ }
+ body.ss-desktop-mode #stockout #sqliteStockOutForm,
+ body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm{
+  width:100%!important; max-width:none!important;
+ }
+}
+@media(max-width:760px){
+ body.ss-desktop-mode #transfer>.panel#sqliteTransferPanel,
+ body.ss-desktop-mode #purchaseReturns>.panel#sqlitePurchaseReturnPanel,
+ body.ss-desktop-mode #returns>.panel#sqliteCustomerReturnPanel{
+  display:block!important; width:100%!important;
+ }
+}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
