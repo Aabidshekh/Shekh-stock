@@ -168,3 +168,10 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - CSS commit: `faed7274dba43b216d4f9a65fddb4f819e0499ba`; Browser Smoke assertion commit: `6a40b48a2c367a41b915c69d4bab32afd0145f94`.
 - Browser Smoke #510 / run `51958648086` passed; its new geometry assertion confirms the left directory and right payment/summary/ledger arrangement. Screenshot artifact `17916575052` reviewed at 1440×1000.
 - This is a layout improvement, not a pixel-perfect certification. Windows CI #1951 / run `51958600632` remains pending at checkpoint.
+
+## Supplier Directory form sizing acceptance — 26 December 2026
+
+- Follow-up screenshot review found that the narrow directory rail needed stacked, full-width contact inputs. A new browser assertion required the supplier-name input to be at least 180px wide.
+- The first attempts did not satisfy the computed-width assertion; those smoke failures were corrected rather than ignored. Final markup commit: `5145f4efe79ed0ee7a8dd3d6a6ba12a97f118da3`.
+- Browser Smoke #517 / run `51960292272` passed the directory geometry and input-width assertions. Screenshot artifact `17916642656` reviewed at 1440×1000: Add Supplier fields fill the left rail, Supplier List stays below, and payment/summary/ledger remain in the right workspace.
+- This is a verified layout improvement, not a pixel-perfect certification. Latest Windows CI #1955 / run `51960292393` is still in progress.
