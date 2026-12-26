@@ -1740,6 +1740,22 @@ body.ss-desktop-mode #barcodes .barcode-preview-panel>p{font-size:9px;line-heigh
  body.ss-desktop-mode #productList>#sqliteInventoryPanel{padding:14px!important}
 }
 
+
+
+/* Category browser: readable icon tiles and a compact three-column desktop grid. */
+@media(min-width:1101px){
+ body.ss-desktop-mode #productList .product-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important}
+ body.ss-desktop-mode #productList .product-category-card{min-height:76px!important;padding:10px!important;gap:10px!important}
+ body.ss-desktop-mode #productList .product-category-card-icon{width:46px!important;height:46px!important;flex:0 0 46px!important;border-radius:11px!important}
+ body.ss-desktop-mode #productList .product-category-card-icon svg{width:25px!important;height:25px!important;stroke-width:2!important}
+ body.ss-desktop-mode #productList .product-category-card-info strong{font-size:12px!important}
+ body.ss-desktop-mode #productList .product-category-card-info small,
+ body.ss-desktop-mode #productList .product-category-card-info em{font-size:10px!important}
+}
+@media(min-width:761px) and (max-width:1100px){
+ body.ss-desktop-mode #productList .product-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
