@@ -973,10 +973,6 @@ jobs:
                   columns: style?.gridTemplateColumns || null,
                   inlineStyle: form?.getAttribute('style') || null,
                   desktopMedia: window.matchMedia('(min-width: 901px)').matches,
-                  matchedRules: Array.from(document.styleSheets).flatMap(sheet => {
-                    try { return Array.from(sheet.cssRules).filter(rule => rule.cssText?.includes('#sqlitePurchaseEntryForm')).map(rule => rule.cssText.slice(0, 700)); }
-                    catch { return []; }
-                  }).slice(-12),
                   width: form?.getBoundingClientRect().width || 0
                 };
               });
