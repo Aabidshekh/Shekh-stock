@@ -1025,12 +1025,13 @@ jobs:
                   directory: directory && { x: directory.x, width: directory.width, right: directory.right },
                   ledger: ledger && { x: ledger.x, width: ledger.width, right: ledger.right },
                   payment: payment && { x: payment.x, width: payment.width },
-                  summary: summary && { x: summary.x, width: summary.width }
+                  summary: summary && { x: summary.x, width: summary.width },
+                  supplierNameInputWidth: document.querySelector('#supplierName')?.getBoundingClientRect().width || 0
                 };
               });
               console.log('SUPPLIER DIRECTORY + LEDGER LAYOUT ' + JSON.stringify(supplierLayout));
               if (!supplierLayout.directory || !supplierLayout.ledger || !supplierLayout.payment || !supplierLayout.summary ||
-                  supplierLayout.directory.width < 250 || supplierLayout.directory.width > 360 ||
+                  supplierLayout.directory.width < 250 || supplierLayout.directory.width > 360 || supplierLayout.supplierNameInputWidth < 180 ||
                   supplierLayout.ledger.x <= supplierLayout.directory.right - 2 ||
                   supplierLayout.payment.x <= supplierLayout.directory.right - 2 ||
                   supplierLayout.summary.x <= supplierLayout.directory.right - 2) {
