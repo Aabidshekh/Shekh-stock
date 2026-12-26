@@ -1943,6 +1943,24 @@ body.ss-desktop-mode main>section#productList.active{display:grid!important}
  body.ss-desktop-mode #suppliers>.panel:has(#supplierLedgerRows){grid-column:1!important;grid-row:auto!important}
 }
 
+
+/* Supplier directory entry form: keep every input full-width in the narrow rail. */
+@media(min-width:851px){
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm)>form{
+  grid-template-columns:minmax(0,1fr)!important;gap:5px!important
+ }
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm)>form>label,
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm)>form>input{
+  grid-column:1!important;width:100%!important;max-width:none!important
+ }
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm)>form>input{
+  min-height:36px!important;height:36px!important
+ }
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm)>form>button{
+  grid-column:1!important;justify-self:stretch!important;width:100%!important
+ }
+}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
