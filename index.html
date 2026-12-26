@@ -1546,6 +1546,98 @@ body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferImeiWrap[style
 body.ss-desktop-mode main>section:not(.active){display:none!important}
 body.ss-desktop-mode main>section.active{display:block!important}
 
+
+/* Customer Return: match the reference's compact invoice-to-item workflow. */
+@media(min-width:761px){
+ body.ss-desktop-mode #returns>.panel#sqliteCustomerReturnPanel{
+  display:block!important;padding:20px 22px!important
+ }
+ body.ss-desktop-mode #returns>.panel#sqliteCustomerReturnPanel:after{
+  content:none!important;display:none!important
+ }
+ body.ss-desktop-mode #returns #sqliteCustomerReturnForm{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  column-gap:20px!important;row-gap:3px!important;align-items:end!important
+ }
+ body.ss-desktop-mode #returns #sqliteCustomerReturnForm>.workspace-step-heading{
+  grid-column:1/-1!important;margin:13px 0 5px!important
+ }
+ body.ss-desktop-mode #returns #sqliteCustomerReturnForm>label{
+  grid-column:1!important;margin:9px 0 4px!important
+ }
+ body.ss-desktop-mode #returns #sqliteCustomerReturnForm>label+input,
+ body.ss-desktop-mode #returns #sqliteCustomerReturnForm>label+select{
+  grid-column:2!important;margin:4px 0 7px!important
+ }
+ body.ss-desktop-mode #returns #sqliteCustomerReturnQtyWrap{
+  grid-column:1/-1!important;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:end
+ }
+ body.ss-desktop-mode #returns #sqliteCustomerReturnQtyWrap>label{grid-column:1}
+ body.ss-desktop-mode #returns #sqliteCustomerReturnQtyWrap>input{grid-column:2}
+ body.ss-desktop-mode #returns #sqliteCustomerReturnForm>button{
+  grid-column:1/-1!important;justify-self:start!important;min-width:190px!important;margin-top:12px!important
+ }
+ body.ss-desktop-mode #damage>.panel#sqliteDamagePanel,
+ body.ss-desktop-mode #damage>.panel#sqliteReplacementPanel{
+  display:block!important;padding:19px!important;min-width:0!important
+ }
+ body.ss-desktop-mode #damage>.panel#sqliteDamagePanel:after,
+ body.ss-desktop-mode #damage>.panel#sqliteReplacementPanel:after{
+  content:none!important;display:none!important
+ }
+ body.ss-desktop-mode #damage{
+  display:grid!important;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)!important;
+  column-gap:16px!important;align-items:start!important
+ }
+ body.ss-desktop-mode #damage>h2,
+ body.ss-desktop-mode #damage>p.muted,
+ body.ss-desktop-mode #damage>.panel:not(#sqliteDamagePanel):not(#sqliteReplacementPanel){
+  grid-column:1/-1!important
+ }
+ body.ss-desktop-mode #damage #sqliteDamageForm,
+ body.ss-desktop-mode #damage #sqliteReplacementForm{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  column-gap:14px!important;row-gap:2px!important;align-items:end!important
+ }
+ body.ss-desktop-mode #damage #sqliteDamageForm>.workspace-step-heading,
+ body.ss-desktop-mode #damage #sqliteReplacementForm>.workspace-step-heading{
+  grid-column:1/-1!important;margin:10px 0 4px!important
+ }
+ body.ss-desktop-mode #damage #sqliteDamageForm>label,
+ body.ss-desktop-mode #damage #sqliteReplacementForm>label{
+  grid-column:1!important;margin:8px 0 4px!important
+ }
+ body.ss-desktop-mode #damage #sqliteDamageForm>label+input,
+ body.ss-desktop-mode #damage #sqliteDamageForm>label+select,
+ body.ss-desktop-mode #damage #sqliteReplacementForm>label+input,
+ body.ss-desktop-mode #damage #sqliteReplacementForm>label+select{
+  grid-column:2!important;margin:4px 0 7px!important
+ }
+ body.ss-desktop-mode #damage #sqliteDamageForm>div[id^="sqliteDamage"],
+ body.ss-desktop-mode #damage #sqliteReplacementForm>div[id^="sqliteReplacement"]{
+  grid-column:1/-1!important;min-width:0!important
+ }
+ body.ss-desktop-mode #damage #sqliteDamageForm>button,
+ body.ss-desktop-mode #damage #sqliteReplacementForm>button{
+  grid-column:1/-1!important;justify-self:start!important;min-width:170px!important;margin-top:10px!important
+ }
+}
+@media(max-width:760px){
+ body.ss-desktop-mode #damage{display:block!important}
+ body.ss-desktop-mode #returns #sqliteCustomerReturnForm,
+ body.ss-desktop-mode #damage #sqliteDamageForm,
+ body.ss-desktop-mode #damage #sqliteReplacementForm{grid-template-columns:minmax(0,1fr)!important}
+ body.ss-desktop-mode #returns #sqliteCustomerReturnForm>label,
+ body.ss-desktop-mode #returns #sqliteCustomerReturnForm>label+input,
+ body.ss-desktop-mode #returns #sqliteCustomerReturnForm>label+select,
+ body.ss-desktop-mode #damage #sqliteDamageForm>label,
+ body.ss-desktop-mode #damage #sqliteDamageForm>label+input,
+ body.ss-desktop-mode #damage #sqliteDamageForm>label+select,
+ body.ss-desktop-mode #damage #sqliteReplacementForm>label,
+ body.ss-desktop-mode #damage #sqliteReplacementForm>label+input,
+ body.ss-desktop-mode #damage #sqliteReplacementForm>label+select{grid-column:1!important}
+}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
