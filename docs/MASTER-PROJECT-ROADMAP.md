@@ -1059,3 +1059,23 @@ Continue the current release audit with sale/invoice/GST/profit edge cases, then
 - Software-side pending tasks are DONE + CI. Next release gate is Owner physical acceptance W01–W12 on the actual Windows PC(s), LAN, backup drive, barcode scanner and printer. Do not mark physical acceptance complete from CI alone.
 - After PC acceptance, proceed to future phases: Android app, Repairing Workspace, iPhone and multi-business support. Do not start these before the PC test phase is complete.
 - Separate Owner commercial blockers remain: repository privacy decision, trusted Authenticode certificate/protected signing secrets, production licensing policy/key custody and final pricing. Current installer is an unsigned Owner test artifact, not a signed commercial release.
+
+
+## 16-page operational reference-design batch — 27 December 2026
+
+### Owner-approved design rule
+The generated reference pictures may have different canvas dimensions from the actual software. Their visual design and composition are authoritative; their literal image dimensions are not. Adapt only the overall layout dimensions to the actual Shekh Stock desktop workspace. Match the reference layout, hierarchy, typography, colours, card/control proportions, icons, spacing, borders, shadows, tables and information density. Do not redesign the page because the picture canvas is a different size. Responsive adjustments are allowed only to preserve usability at smaller supported desktop widths.
+
+### Scope and protected areas
+- Complete all 16 operational reference screens as one consolidated design batch: Product List; Add/Edit Product; Barcode & Print; Purchase; Supplier Accounts; Purchase Return; Stock In; Stock Out; Stock Transfer; Stock Adjustment; Customer Return; Damage & Replacement; Customer Accounts; Sales History; Reports/Inventory Overview; Staff & Settings plus Backup (separate app sections compared to reference tile 16).
+- Dashboard and Sale / Invoice remain locked and must not be redesigned.
+- Preserve business logic, data, IDs, APIs, validation, shop/staff permissions, purchase-cost privacy, stock batches, IMEI checks, supplier provenance, customer/supplier ledgers, audit history and backup safeguards.
+- Active engineering branch: desktop-foundation. Current code HEAD at this checkpoint: 17a3df6e22df2701aa3e2b4cc5e9a4a3e1f357b0. main untouched.
+
+### Evidence and progress checkpoint
+- Browser Smoke #520 / run 52002016784: SUCCESS on current HEAD; artifact 17933221406 reviewed. Barcode & Print selected-state styling is now visibly correct in the captured page: active tab purple, inactive tab white. This is a focused correction only.
+- Windows CI #1957 / run 52002016762: in progress at checkpoint; must be polled before claiming current HEAD Windows validation.
+- Fixed-viewport comparison standard: 1440×900 and 1024×700, same fixture and selected shop. Variable-height full-page screenshots do not count as pixel-match evidence.
+- Visual acceptance count: 0/16 at checkpoint. Implementation, smoke success and pixel-perfect acceptance are distinct states.
+- Next milestone: complete page-specific visual implementation across all 16 screens; run one consolidated Browser Smoke and full Windows CI; compare fixed-viewport screenshots; update each page's status and record exact commit SHA, run IDs, screenshot evidence and unresolved items in the three project documents.
+- Physical Owner PC acceptance W01–W12 remains deferred until software-only audit is complete. Separate commercial blockers remain unchanged.
