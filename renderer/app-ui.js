@@ -2159,10 +2159,57 @@ async function loadSqliteStockOutBatches(){
  try{const rows=await window.shekhDesktop.getAvailableBatches({token:window.shekhDesktopSession.token,filters:{productId,locationId}});batchSelect.innerHTML=rows.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.batchNumber||"Batch")+' · '+Number(b.quantityRemaining)+' units</option>').join("")||'<option value="">No available batches</option>';}
  catch(error){batchSelect.innerHTML='<option value="">Could not load batches</option>';const status=$("sqliteStockOutStatus");if(status)status.textContent=error.message||"Batch list could not be loaded.";}
 }
+async function processNormalizedStockOutScan(){
+ const field=$("sqliteOutScanCode"),status=$("sqliteOutScanStatus"),code=String(field?.value||"").trim();
+ if(!code)return false;
+ const token=window.shekhDesktopSession?.token,locationId=$("sqliteOutLocation")?.value;
+ if(!token||!locationId)return false;
+ const setStatus=message=>{if(status)status.textContent=message;};
+ try{
+  const deviceRows=/^\d{15}$/.test(code)?await window.shekhDesktop.getAvailableDevices({token,filters:{locationId}}):[];
+  const device=deviceRows.find(row=>String(row.imei||"")===code);
+  if(device){
+   $("sqliteOutProduct").value=device.product_id;
+   await loadSqliteStockOutBatches();
+   $("sqliteOutImeis").value=device.id;
+   $("sqliteOutQty").value="1";
+   setStatus("Mobile selected by exact IMEI. Confirm the removal reason, then save Stock Out.");
+   field.value="";
+   return true;
+  }
+  const batch=await window.shekhDesktop.getBatchByBarcode({token,filters:{barcode:code,locationId}});
+  if(batch&&batch.id&&batch.product_id){
+   $("sqliteOutProduct").value=batch.product_id;
+   $("sqliteOutMethod").value="manual";
+   await loadSqliteStockOutBatches();
+   $("sqliteOutBatch").value=batch.id;
+   $("sqliteOutQty").value="1";
+   setStatus("Exact batch selected by barcode. Confirm the removal reason, then save Stock Out.");
+   field.value="";
+   return true;
+  }
+  const products=await window.shekhDesktop.getProducts({token});
+  const product=products.find(row=>String(row.barcode||"").trim().toLowerCase()===code.toLowerCase());
+  if(product){
+   $("sqliteOutProduct").value=product.id;
+   $("sqliteOutMethod").value="fifo";
+   await loadSqliteStockOutBatches();
+   $("sqliteOutQty").value="1";
+   setStatus(product.product_type==="mobile"?"Mobile product selected. Scan or select its exact IMEI before saving.":"Product selected. FIFO will remove the oldest available batch; confirm the reason, then save Stock Out.");
+   field.value="";
+   return true;
+  }
+  setStatus("No available stock matched this barcode or IMEI at the selected location. Check the location or enter the product manually.");
+  return false;
+ }catch(error){setStatus(error.message||"Barcode / IMEI could not be matched.");return false;}
+}
 async function bindNormalizedStockOut(){
  const form=$("sqliteStockOutForm");if(!form||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
  if(!form.dataset.bound){
   form.dataset.bound="1";
+  let scanTimer=null;
+  $("sqliteOutScanCode")?.addEventListener("input",()=>{clearTimeout(scanTimer);scanTimer=setTimeout(()=>void processNormalizedStockOutScan(),220);});
+  $("sqliteOutScanCode")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();clearTimeout(scanTimer);void processNormalizedStockOutScan();}});
   $("sqliteOutLocation").addEventListener("change",loadSqliteStockOutBatches);
   $("sqliteOutProduct").addEventListener("change",loadSqliteStockOutBatches);
   $("sqliteOutMethod").addEventListener("change",loadSqliteStockOutBatches);
