@@ -118,3 +118,13 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - Dashboard and Sale / Invoice remain unchanged; main remains untouched. Continue with Supplier and remaining operational screens; keep the same 1440×900 reference baseline and do not claim pixel parity without side-by-side comparison.
 
 - Final verification: Windows CI #1930 (run 51925054896, commit 194407c) completed SUCCESS, including installer build, upgrade/reinstall/uninstall, first-run Owner recovery, encrypted SQLite and Windows DPAPI checks. Browser Smoke #482 (run 51925302241, commit ddb278a; test-only cleanup) also completed SUCCESS.
+
+
+## Continued operational page audit — 26 December 2026
+
+- Damage & Replacement full-width correction: commit 9a05ab68fce1189d220270fc888b1a141b2d0981. Browser Smoke #486 and Windows CI #1932 both passed. The latest screenshot shows the Damage Record workspace no longer squeezed into the generic 245px checklist rail.
+- Purchase Return, Customer Return and Transfer workspace form widths were normalized in commit fae68c12132681db3361a58ffe3ed8e96aeff04f. Browser Smoke #487 passed; Windows CI #1933 passed, including encrypted SQLite/WAL, wrong-key rejection, backup, installer, upgrade/reinstall/uninstall, Owner recovery and DPAPI checks.
+- Sales History gained From Date / To Date filtering, with inclusive range filters passed to the SQLite invoice-history query and local compatibility filter; date-range totals are recalculated. Commits 620bce978458fdd7e5f832aeb7fe6cac8cf4fa7c, 684772b0d51e987021ee4bb79028abb0ce1545e6 and 111a911090ac5c2d245c65df3118d60c5ac98709. Browser Smoke #490 passed; screenshot confirms the date-range controls. Existing Dashboard single-date filtering remains supported.
+- Stock Out now has scan-first barcode / IMEI selection. Product barcode chooses FIFO, batch barcode selects the exact batch, and mobile IMEI selects the exact device; stock is only changed after explicit form submission. Commits a5bf586733248837d2a0f2d53d7efcf32c81b2cd and 0c303b89b13f609132c6e37bff20346418430919. Browser Smoke #493 passed with added scanner tests for all three scan types.
+- Stock Adjustment now shows live Current Stock, Adjustment and New Stock preview using the normalized inventory overview. Commits a27ad7650f5530698fb2bbd32eff91eacc56e805 and 8efed61691483fd6629851cb9f5f9b3c327333b2. Browser Smoke #494/#495 and Windows CI #1939/#1940 are running; do not mark the latest change validated until the final runs complete and the screenshot is inspected.
+- Current latest code HEAD at this note: 8efed61691483fd6629851cb9f5f9b3c327333b2 on desktop-foundation. main remains untouched. Dashboard and Sale / Invoice designs remain locked.
