@@ -961,6 +961,25 @@ jobs:
               };
             }, id);
             console.log('PAGE VISUAL GEOMETRY ' + id + ' ' + JSON.stringify(pageGeometry));
+            if (id === 'purchase') {
+              const purchaseLayout = await page.evaluate(() => {
+                const form = document.getElementById('sqlitePurchaseEntryForm');
+                const style = form ? getComputedStyle(form) : null;
+                return {
+                  desktopMode: document.body.classList.contains('ss-desktop-mode'),
+                  active: document.getElementById('purchase')?.classList.contains('active'),
+                  viewportWidth: window.innerWidth,
+                  display: style?.display || null,
+                  columns: style?.gridTemplateColumns || null,
+                  width: form?.getBoundingClientRect().width || 0
+                };
+              });
+              console.log('PURCHASE GRID COMPUTED STYLE ' + JSON.stringify(purchaseLayout));
+              if (!purchaseLayout.desktopMode || !purchaseLayout.active || purchaseLayout.display !== 'grid' ||
+                  purchaseLayout.columns.split(' ').length < 4) {
+                throw new Error('Purchase form did not enter the intended four-column desktop layout: ' + JSON.stringify(purchaseLayout));
+              }
+            }
             if (pageGeometry.headingTop !== null && pageGeometry.headingTop > 180) {
               throw new Error('Page heading is pushed too far below the workspace top: ' + id + ' ' + JSON.stringify(pageGeometry));
             }
