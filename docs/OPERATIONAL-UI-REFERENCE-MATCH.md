@@ -151,3 +151,10 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - Windows CI #1950 (run 51956266704, commit d355c04) has passed automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup checks; installer build and subsequent upgrade/reinstall/uninstall, Owner recovery, native module and DPAPI steps are still running at this checkpoint.
 - This is screenshot and smoke coverage, not a pixel-perfect certification. The Supplier Accounts layout still differs from the reference's directory-plus-selected-ledger composition; Customer Accounts real financial records must be validated in the installed Windows app (browser preview intentionally does not expose customer balances). Dashboard and Sale / Invoice remain locked and unchanged; main untouched.
 - Current code HEAD: d355c0478991ff64f527dd413fe911abc4f45610 on desktop-foundation.
+
+
+## Final Windows verification — 26 December 2026
+
+- Windows CI #1950 (run 51956266704, code commit d355c0478991ff64f527dd413fe911abc4f45610) completed SUCCESS. Every job step passed: automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key/backup, previous-version installer, current Windows installer, upgrade/reinstall/uninstall, first-run Owner recovery, encrypted SQLite native module under Electron and Windows DPAPI safeStorage. Installer artifact upload also succeeded.
+- Browser Smoke #508 (run 51956266597, same code commit) completed SUCCESS, including all operational page captures, category contrast assertion and 1024×700 minimum viewport checks.
+- The consolidated UI batch is green in browser and Windows CI. This does not certify pixel-perfect parity or replace real-shop data acceptance. Supplier Accounts directory/ledger composition and actual Customer Accounts ledger/receipt rendering remain visual/runtime follow-ups. Do not begin PC acceptance W01–W12 until the software-only audit is complete.
