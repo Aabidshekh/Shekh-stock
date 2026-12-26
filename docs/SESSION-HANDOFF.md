@@ -407,3 +407,11 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Windows CI #1950 (run 51956266704) passed automated tests, offline licence fixture, encrypted SQLite/WAL, wrong-key rejection and backup checks. At checkpoint, previous-version installer/build and upgrade/reinstall/uninstall, Owner recovery, Electron native module and Windows DPAPI checks remain in progress. Poll this run before calling the batch fully Windows-validated.
 - Known remaining reference gap: Supplier Accounts still uses the existing forms/list/summary/ledger stack rather than the reference's supplier directory + selected ledger/batches composition. Customer Accounts browser preview is intentionally data-gated; real ledger/receipt UI needs installed Windows app validation. No pixel-perfect certifications issued.
 - PC acceptance W01–W12 remains deferred until software-only audit is complete. Continue from these exact branch and run refs; do not ask user to repeat requirements.
+
+
+## Final verification result — 26 December 2026
+
+- Browser Smoke #508 (run 51956266597, code SHA d355c0478991ff64f527dd413fe911abc4f45610) SUCCESS. All operational pages captured; unfiltered Product List categories are light cards with readable dark labels; 14 zero-stock/stock categories persist. Minimum desktop viewport 1024×700 checks passed for overflow and one active section.
+- Windows CI #1950 (run 51956266704, same code SHA) SUCCESS. All steps passed: automated tests, offline licence fixture, encrypted SQLite/WAL/wrong-key/backup, previous/current installer builds, upgrade/reinstall/uninstall, first-run Owner recovery, Electron encrypted SQLite native module, Windows DPAPI safeStorage and installer artifact upload.
+- Consolidated operational UI batch is browser- and Windows-CI-green. Exact pixel-match count remains 0; no page is certified pixel-perfect. Supplier Accounts still differs from the reference directory + selected ledger layout; Customer Accounts actual ledger/receipt rendering requires installed Windows app validation.
+- Code branch desktop-foundation, code HEAD d355c0478991ff64f527dd413fe911abc4f45610; docs-only commits follow. main untouched; Dashboard and Sale / Invoice unchanged. PC acceptance W01–W12 remains deferred until remaining software-only visual/runtime audit is complete.
