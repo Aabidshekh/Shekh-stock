@@ -1044,6 +1044,7 @@ jobs:
             // Remove transient operation notices from design captures so they do not hide form controls.
             await page.evaluate(() => document.getElementById('appToastRegion')?.replaceChildren());
             await page.screenshot({ path: 'shekh-stock-' + id + '.png', fullPage: true });
+            await page.screenshot({ path: 'shekh-stock-' + id + '-1440x900.png', fullPage: false });
             if (id === 'transfer') await page.evaluate(() => {
               activeLocation = 'Shop 1';
               db.locationTypes['Shop 1'] = 'shop';
@@ -1056,6 +1057,7 @@ jobs:
           for (const id of visualPages) {
             await page.evaluate(pageId => { show(pageId); window.scrollTo(0, 0); }, id);
             await page.waitForTimeout(25);
+            await page.screenshot({ path: 'shekh-stock-' + id + '-1024x700.png', fullPage: false });
             const geometry = await page.evaluate(() => ({
               viewport: window.innerWidth,
               document: document.documentElement.scrollWidth,
