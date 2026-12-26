@@ -513,8 +513,8 @@ main>section:not(#dashboard) form>label,main>section:not(#dashboard)>.panel>labe
 main>section:not(#dashboard) form>input,main>section:not(#dashboard) form>select,main>section:not(#dashboard) form>textarea,main>section:not(#dashboard)>.panel>input,main>section:not(#dashboard)>.panel>select,main>section:not(#dashboard) input:not([type=checkbox]):not([type=radio]),main>section:not(#dashboard) select,main>section:not(#dashboard) textarea{max-width:100%;min-width:0;min-height:41px;padding:10px 12px!important;border:1px solid #e4d9f2!important;border-radius:10px!important;background:linear-gradient(180deg,#fff,#fcfaff)!important;color:#35264b!important;box-shadow:inset 0 1px 2px rgba(52,32,80,.025)!important;font-size:12px!important;outline:none}
 main>section:not(#dashboard) textarea{min-height:84px;line-height:1.55}
 main>section:not(#dashboard) input:focus,main>section:not(#dashboard) select:focus,main>section:not(#dashboard) textarea:focus{border-color:#b98ae6!important;box-shadow:0 0 0 3px rgba(142,69,208,.10)!important}
-main>section:not(#dashboard) button:not(.side-link):not(.menu-toggle){min-height:38px;padding:8px 14px!important;border:1px solid #7131b4!important;border-radius:10px!important;background:linear-gradient(135deg,#8c3bd0,#6730a6)!important;color:#fff!important;box-shadow:0 4px 10px rgba(107,48,166,.15)!important;font-size:11px!important;font-weight:800!important;transition:transform .16s ease,box-shadow .16s ease}
-main>section:not(#dashboard) button:not(.side-link):not(.menu-toggle):hover{transform:translateY(-1px);box-shadow:0 7px 15px rgba(107,48,166,.2)!important}
+main>section:not(#dashboard) button:not(.side-link):not(.menu-toggle):not(.product-category-card){min-height:38px;padding:8px 14px!important;border:1px solid #7131b4!important;border-radius:10px!important;background:linear-gradient(135deg,#8c3bd0,#6730a6)!important;color:#fff!important;box-shadow:0 4px 10px rgba(107,48,166,.15)!important;font-size:11px!important;font-weight:800!important;transition:transform .16s ease,box-shadow .16s ease}
+main>section:not(#dashboard) button:not(.side-link):not(.menu-toggle):not(.product-category-card):hover{transform:translateY(-1px);box-shadow:0 7px 15px rgba(107,48,166,.2)!important}
 main>section:not(#dashboard) button.secondary{border:1px solid #e4d9f2!important;background:#f7f1ff!important;color:#633b88!important;box-shadow:none!important}
 main>section:not(#dashboard) .tablewrap{overflow:auto;border:1px solid #ece4f4;border-radius:13px;background:#fff}
 main>section:not(#dashboard) table{width:100%;border-collapse:separate;border-spacing:0;min-width:620px;color:#49395c;font-size:11px}
@@ -1158,7 +1158,7 @@ body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel select:focu
 body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel textarea:focus{
  border-color:#9874cb!important;box-shadow:0 0 0 2px rgba(113,55,189,.10)!important;outline:0!important;
 }
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button:not(.secondary):not(.text-link){
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button:not(.secondary):not(.product-category-card):not(.text-link):not(.product-category-card){
  min-height:35px!important;padding:8px 13px!important;border:1px solid var(--ss-ref-purple-2)!important;
  border-radius:7px!important;background:linear-gradient(135deg,#7137bd,#57239d)!important;
  color:#fff!important;font-size:10px!important;font-weight:800!important;box-shadow:none!important;
@@ -1264,7 +1264,7 @@ body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel select{
 body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel textarea{
   min-height:62px!important;padding:8px 10px!important;margin-top:3px!important;margin-bottom:8px!important;
 }
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button:not(.secondary):not(.text-link){
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button:not(.secondary):not(.product-category-card):not(.text-link):not(.product-category-card){
   min-height:36px!important;padding:8px 13px!important;
 }
 body.ss-desktop-mode main>section:not(#dashboard):not(#sales) table thead th{
@@ -2267,7 +2267,7 @@ body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel select:focu
 body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel textarea:focus{
   outline:none!important;border-color:#9b83df!important;box-shadow:0 0 0 3px rgba(112,77,190,.10)!important
 }
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button:not(.secondary){
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button:not(.secondary):not(.product-category-card){
   min-height:39px;padding:9px 15px!important;border:1px solid #6540b8!important;border-radius:9px!important;
   background:linear-gradient(135deg,#7049c8,#5732a8)!important;color:#fff!important;font-size:11px!important;font-weight:800!important;
   box-shadow:0 4px 10px rgba(91,53,174,.13)!important
@@ -2672,7 +2672,7 @@ body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel select:focu
 body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel textarea:focus{
  outline:0!important;border-color:#9d80e4!important;box-shadow:0 0 0 3px rgba(112,75,194,.10)!important
 }
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button:not(.secondary):not(.text-link){
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button:not(.secondary):not(.product-category-card):not(.text-link):not(.product-category-card){
  min-height:39px;padding:9px 15px!important;border:1px solid #6639c8!important;border-radius:9px!important;
  background:linear-gradient(135deg,#8050e2,#5d32bf)!important;color:#fff!important;
  font-size:10px!important;font-weight:850!important;box-shadow:0 5px 12px rgba(94,52,190,.16)!important
@@ -2865,13 +2865,13 @@ body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel select:focu
 body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel textarea:focus{
  border-color:#9271d8!important;box-shadow:0 0 0 3px rgba(107,53,200,.10)!important;outline:0!important;
 }
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button:not(.secondary):not(.text-link){
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button:not(.secondary):not(.product-category-card):not(.text-link):not(.product-category-card){
  min-height:39px!important;padding:9px 15px!important;border:1px solid var(--ss-ui-purple)!important;
  border-radius:8px!important;background:var(--ss-ui-purple)!important;color:#fff!important;
  font-family:Inter,"Segoe UI",Arial,sans-serif!important;font-size:11px!important;font-weight:750!important;
  box-shadow:0 3px 8px rgba(107,53,200,.14)!important;transition:background .15s ease,box-shadow .15s ease,transform .15s ease!important;
 }
-body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button:not(.secondary):not(.text-link):hover{
+body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button:not(.secondary):not(.product-category-card):not(.text-link):not(.product-category-card):hover{
  background:var(--ss-ui-purple-dark)!important;box-shadow:0 5px 12px rgba(107,53,200,.18)!important;transform:translateY(-1px)!important;
 }
 body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .panel button.secondary,
@@ -3062,24 +3062,7 @@ body.ss-desktop-mode #damage>.panel#sqliteDamagePanel:after{
  }
 }
 </style>
-<style id="ss-product-category-contrast-fix">
-body.ss-desktop-mode main>section#productList#productList .panel .product-category-browser .product-category-grid button.product-category-card,
-body.ss-desktop-mode main>section#productList#productList .panel .product-category-browser .product-category-grid button.product-category-card:visited{
- background:#fff!important;background-color:#fff!important;background-image:none!important;color:#1d2939!important;
- border:1px solid #e4e0ed!important;border-left:4px solid #7650c7!important;border-radius:12px!important;
- box-shadow:0 2px 7px rgba(34,24,54,.06)!important;text-align:left!important;
-}
-body.ss-desktop-mode main>section#productList#productList .panel .product-category-browser .product-category-grid button.product-category-card:hover,
-body.ss-desktop-mode main>section#productList#productList .panel .product-category-browser .product-category-grid button.product-category-card:focus-visible{
- background:#faf8ff!important;background-color:#faf8ff!important;background-image:none!important;
- border-color:#d5c8ed!important;border-left-color:#6541c8!important;box-shadow:0 5px 14px rgba(71,42,122,.10)!important;
-}
-body.ss-desktop-mode main>section#productList#productList .panel .product-category-browser .product-category-grid button.product-category-card .product-category-card-info strong{color:#29243b!important}
-body.ss-desktop-mode main>section#productList#productList .panel .product-category-browser .product-category-grid button.product-category-card .product-category-card-info small{color:#737083!important}
-body.ss-desktop-mode main>section#productList#productList .panel .product-category-browser .product-category-grid button.product-category-card .product-category-card-info em{color:#6541c8!important}
-body.ss-desktop-mode main>section#productList#productList .panel .product-category-browser .product-category-grid button.product-category-card .product-category-card-arrow{color:#8a7aa5!important}
-body.ss-desktop-mode main>section#productList#productList .panel .product-category-browser .product-category-grid button.product-category-card .product-category-card-icon{background:#f2ecfa!important;color:#6733a8!important;border:1px solid #e8def5!important}
-</style>
+
 </head>
 <body>
 <header class="topbar"><div class="topbar-left"><button class="menu-toggle" type="button" data-ui-event="click" data-ui-action="toggleSidebar" aria-label="Toggle menu">☰</button><select id="locationFilter" data-ui-event="change" data-ui-action="setActiveLocation" data-ui-arg="value" aria-label="Select shop"></select></div><div class="topbar-search"><span>⌕</span><input id="globalSearch" placeholder="Search Product / IMEI / Invoice..." data-ui-event="keydown" data-ui-action="globalSearchGo" data-ui-arg="enter"></div><div class="topbar-right"><button class="notification-button" type="button" title="Barcode tools" aria-label="Barcode tools" data-ui-page="barcodes">▦</button><button class="notification-button" type="button" title="Print page" aria-label="Print page" data-ui-event="click" data-ui-action="printPage">▤</button><button class="notification-button has-notice" type="button" title="Notifications" aria-label="Notifications" data-ui-event="click" data-ui-action="openOwnerNotifications">♧<span id="notificationCount" class="notification-count" hidden></span></button><div class="admin-chip"><span class="admin-avatar">♙</span><strong>Admin</strong><span>⌄</span></div></div></header>
