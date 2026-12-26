@@ -2688,6 +2688,10 @@ body.ss-desktop-mode #productList .product-category-total{
  background:#f4f0fa!important;color:#624392!important;border-color:#e6def1!important
 }
 
+/* Keep page-specific grid layouts from overriding the navigation visibility rule. */
+body.ss-desktop-mode main>section#suppliers:not(.active){display:none!important}
+body.ss-desktop-mode main>section#suppliers.active{display:grid!important}
+
 </style>
 </head>
 <body>
