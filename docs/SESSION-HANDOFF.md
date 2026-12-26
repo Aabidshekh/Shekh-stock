@@ -360,3 +360,11 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Conditional Purchase IMEI / quantity wrappers must continue respecting their inline visibility state; CSS overrides were corrected to avoid forcing those wrappers visible.
 - Windows CI #1925 (run 51921855625, commit b66d11a) passed. Windows CI #1926 (run 51922374932, commit 51d713b) is still in progress. Earlier CI runs for 2a6a1e7 / adecf37 / da1db77 remain queued/in progress; check outcomes when practical.
 - Current code HEAD at checkpoint: 51d713b52fabd415b8b8d59e1b1c2253942e5549. Browser smoke passed; latest Windows CI not yet confirmed. Dashboard/Sale unchanged; main untouched.
+
+## Latest Purchase layout fix — 26 December 2026
+
+- Purchase form CSS conflict isolated: a shared high-specificity operational form selector was overriding the earlier four-column Purchase rule.
+- Added a Purchase-only higher-specificity override in commit 194407ce71d59c90ee19fd2871e09482d35a8a2b; no form IDs, data contracts, validation, or stock workflows changed.
+- Added a Browser Smoke assertion for the actual computed grid. Browser Smoke #481 (run 51925054914) passed and reported four columns at a 1440px viewport (118px / 264.5px / 118px / 264.5px). Fresh Purchase screenshot was reviewed and confirms the corrected layout.
+- Windows CI #1930 (run 51925054896) was still running at checkpoint; check its conclusion. A follow-up smoke-only workflow commit may update the branch after this note.
+- Next: continue Supplier and remaining operational page audits; preserve Dashboard/Sale and keep main untouched.
