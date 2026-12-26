@@ -371,3 +371,16 @@ These are approved product-policy decisions and proposed prices, not evidence th
 
 - Follow-up verification: Windows CI #1930 (run 51925054896, commit 194407c) completed SUCCESS, including Windows installer, upgrade/reinstall/uninstall, Owner recovery, encrypted SQLite and DPAPI checks. Browser Smoke #482 (run 51925302241, commit ddb278a) passed after removing verbose CSS diagnostics while retaining the four-column assertion.
 - Supplier page screenshot from Browser Smoke #482 was reviewed: supplier creation and payment panels align side-by-side, with supplier list, account summary and ledger below. Continue the remaining page-by-page audit; do not change Dashboard/Sale or main.
+
+
+## Session continuation checkpoint — 26 December 2026
+
+- Working branch: desktop-foundation. main untouched. Preserve Dashboard and Sale / Invoice approved designs.
+- Last fully verified earlier baseline: Windows CI #1933 (run 51938066917, fae68c1) passed all tests including installer, upgrade/reinstall/uninstall, first-run Owner recovery, encrypted SQLite/WAL/wrong-key/backup and DPAPI. Browser Smoke #487 (run 51938066957, fae68c1) passed.
+- Sales History range filter implemented (From Date / To Date, inclusive) and screenshot reviewed in Browser Smoke #490 (run 51940268569, 111a911); Browser Smoke #490 passed. The UI is present on the SQLite Invoice History panel; existing dashboard single-day date filter is retained.
+- Stock Out scan-first UI and resolver implemented. Batch barcode selects exact batch, product barcode selects FIFO, 15-digit IMEI selects exact mobile. No stock mutation occurs until submit. Added browser-smoke assertions for all three cases; Browser Smoke #493 (run 51940663549, e3b8937) passed. Screenshot reviewed.
+- Stock Adjustment Current Stock / Adjustment / New Stock preview added using getInventoryOverview; live preview refreshes on location/product/direction/quantity changes. Commits a27ad7650f5530698fb2bbd32eff91eacc56e805 and 8efed61691483fd6629851cb9f5f9b3c327333b2.
+- Current audit note commit: 7f5dbb7e246d5b04ebaee53da4b5867a0f6321e1. Latest code commit before this doc-only update: 8efed61691483fd6629851cb9f5f9b3c327333b2.
+- Pending validation at checkpoint: Browser Smoke #494/#495 and Windows CI #1939/#1940 for adjustment preview; check latest run statuses, inspect the final Stock Adjustment screenshot, and only then update this checkpoint with verified results.
+- Remaining visual audit: Stock In, Stock Transfer, Stock Adjustment, Purchase Return, Customer Return, Customer Accounts, Reports/Inventory Overview, Sales History, Staff & Settings/Backup. Stock Transfer, Purchase Return, Customer Return, Reports and Customer Accounts screenshots exist; further reference matching remains. Do not call any page pixel-perfect without side-by-side comparison.
+- Do not ask for PC testing yet. Finish software-only audit first. User expects continuing work after saying OK, but no work/monitoring runs autonomously after this session ends.
