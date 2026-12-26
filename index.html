@@ -2912,6 +2912,13 @@ body.ss-desktop-mode main>section#suppliers.active{display:grid!important}
 }
 
 
+/* The damage record card has no checklist rail; give its form the full card width. */
+body.ss-desktop-mode #damage>.panel#sqliteDamagePanel{
+ display:block!important;grid-template-columns:minmax(0,1fr)!important;min-width:0!important
+}
+body.ss-desktop-mode #damage>.panel#sqliteDamagePanel:after{
+ content:none!important;display:none!important
+}
 /* Damage & Replacement desktop form width correction */
 @media(min-width:761px){
  body.ss-desktop-mode #damage #sqliteDamageForm,
