@@ -1706,6 +1706,40 @@ body.ss-desktop-mode #barcodes .barcode-preview-panel>p{font-size:9px;line-heigh
  body.ss-desktop-mode #addProduct .add-product-layout{grid-template-columns:minmax(0,1fr) 205px!important}
 }
 
+
+
+/* Product List desktop density: keep the live category browser primary and pair secondary stock tools. */
+@media(min-width:1101px){
+ body.ss-desktop-mode main>section#productList{
+  display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);
+  column-gap:13px;row-gap:13px;align-items:start;
+ }
+ body.ss-desktop-mode #productList>.product-page-heading,
+ body.ss-desktop-mode #productList>.product-summary-grid,
+ body.ss-desktop-mode #productList>.product-stock-panel,
+ body.ss-desktop-mode #productList>#productEditPanel,
+ body.ss-desktop-mode #productList>#sqliteInventoryPanel,
+ body.ss-desktop-mode #productList>#productHistoryDialog{grid-column:1/-1!important;min-width:0}
+ body.ss-desktop-mode #productList>.product-manager-panel,
+ body.ss-desktop-mode #productList>.product-batch-panel{grid-column:auto!important;min-width:0;margin-top:0!important;padding:15px!important}
+ body.ss-desktop-mode #productList>.product-manager-panel .tablewrap,
+ body.ss-desktop-mode #productList>.product-batch-panel .tablewrap{max-height:300px!important;overflow:auto!important}
+ body.ss-desktop-mode #productList>.product-manager-panel table,
+ body.ss-desktop-mode #productList>.product-batch-panel table{min-width:650px!important}
+ body.ss-desktop-mode #productList>.product-manager-panel .product-panel-heading,
+ body.ss-desktop-mode #productList>.product-batch-panel .product-panel-heading{align-items:flex-start}
+ body.ss-desktop-mode #productList>.product-manager-panel .product-panel-heading h3,
+ body.ss-desktop-mode #productList>.product-batch-panel .product-panel-heading h3{font-size:16px!important}
+ body.ss-desktop-mode #productList>.product-manager-panel .product-search-wrap,
+ body.ss-desktop-mode #productList>.product-batch-panel .product-search-wrap{margin:10px 0!important;max-width:100%}
+ body.ss-desktop-mode #productList>#sqliteInventoryPanel{margin-top:0!important;padding:15px!important}
+}
+@media(min-width:761px) and (max-width:1100px){
+ body.ss-desktop-mode #productList>.product-manager-panel,
+ body.ss-desktop-mode #productList>.product-batch-panel,
+ body.ss-desktop-mode #productList>#sqliteInventoryPanel{padding:14px!important}
+}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
