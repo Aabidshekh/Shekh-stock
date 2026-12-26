@@ -3107,6 +3107,24 @@ body.ss-desktop-mode #damage>.panel#sqliteDamagePanel:after{
   grid-column:1/-1!important;justify-self:start!important
  }
 }
+
+/* Final cascade override: full-width Supplier Directory inputs in the narrow left rail. */
+@media(min-width:851px){
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm)>form{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:5px!important
+ }
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm)>form>label,
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm)>form>input{
+  display:block!important;grid-column:1!important;width:100%!important;max-width:none!important
+ }
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm)>form>input{
+  min-height:36px!important;height:36px!important
+ }
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm)>form>button{
+  grid-column:1!important;justify-self:stretch!important;width:100%!important
+ }
+}
+
 </style>
 
 </head>
