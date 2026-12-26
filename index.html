@@ -2074,6 +2074,11 @@ body.ss-desktop-mode main>section#productList.active{display:grid!important}
   body.ss-desktop-mode #addProduct .add-product-side { display:grid!important; }
 }
 
+
+/* Reference alignment: four category cards per desktop row; preserve responsive density. */
+@media(min-width:1200px){#productList .product-category-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}}
+@media(min-width:651px) and (max-width:1199px){#productList .product-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}}
+@media(max-width:650px){#productList .product-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
