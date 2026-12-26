@@ -1762,6 +1762,48 @@ body.ss-desktop-mode #barcodes .barcode-preview-panel>p{font-size:9px;line-heigh
 body.ss-desktop-mode main>section#productList:not(.active){display:none!important}
 body.ss-desktop-mode main>section#productList.active{display:grid!important}
 
+
+
+/* Purchase entry: align independent field pairs into a compact reference-style form grid. */
+@media(min-width:901px){
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryPanel{padding:18px!important}
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm{
+  display:grid!important;grid-template-columns:118px minmax(0,1fr) 118px minmax(0,1fr);
+  gap:8px 12px!important;align-items:center!important;max-width:100%!important
+ }
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>.workspace-step-heading{grid-column:1/-1!important;margin:3px 0!important}
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>label{
+  margin:0!important;align-self:center!important;font-size:10px!important;line-height:1.35!important
+ }
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>input,
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>select{
+  width:100%!important;min-width:0!important;min-height:37px!important;margin:0!important;padding:7px 10px!important;font-size:11px!important
+ }
+ body.ss-desktop-mode #purchase #sqlitePurchaseMobileWrap{
+  grid-column:1/-1!important;display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px 12px;align-items:center
+ }
+ body.ss-desktop-mode #purchase #sqlitePurchaseMobileWrap label{margin:0!important;font-size:10px!important}
+ body.ss-desktop-mode #purchase #sqlitePurchaseMobileWrap textarea{min-height:65px!important;margin:0!important}
+ body.ss-desktop-mode #purchase #sqlitePurchaseQtyWrap{
+  grid-column:span 2!important;display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px 12px;align-items:center
+ }
+ body.ss-desktop-mode #purchase #sqlitePurchaseQtyWrap label{margin:0!important;font-size:10px!important}
+ body.ss-desktop-mode #purchase #sqlitePurchaseQtyWrap input{min-width:0!important;min-height:37px!important;margin:0!important}
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>button[type=submit]{grid-column:4!important;justify-self:stretch!important;margin:2px 0 0!important}
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryStatus{grid-column:1/-1!important;margin:0!important}
+}
+@media(min-width:761px) and (max-width:900px){
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm{display:grid!important;grid-template-columns:110px minmax(0,1fr);gap:7px 10px!important;align-items:center!important}
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>.workspace-step-heading,
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseMobileWrap,
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseQtyWrap,
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>button,
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryStatus{grid-column:1/-1!important}
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>label{margin:0!important;font-size:10px!important}
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>input,
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>select{margin:0!important;min-height:36px!important}
+}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
