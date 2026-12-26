@@ -352,3 +352,11 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Windows CI #1925 (run 51921855625, b66d11a) still in progress at this checkpoint. Older Windows CI runs #1923/#1924 are also running; check their conclusions before marking full Windows validation complete.
 - Latest code commit at this checkpoint: b66d11a5f8c1ed4652a9a8fe189e0740d4618c1e. Main remains untouched; Dashboard and Sale / Invoice are unchanged.
 - Next: verify Windows CI, inspect unfiltered Product List categories, then continue visual audit and targeted correction of remaining operational pages.
+
+
+## Purchase UI and latest test checkpoint — 26 December 2026
+
+- Browser Smoke #479 (run 51922374916, commit 51d713b) passed after Purchase layout CSS updates. The captured Purchase screenshot still resembles the previous single-column form; likely the smoke sequence had switched out of desktop mode before capture. Do not call the Purchase grid visually accepted yet; capture it in desktop mode or verify computed styles.
+- Conditional Purchase IMEI / quantity wrappers must continue respecting their inline visibility state; CSS overrides were corrected to avoid forcing those wrappers visible.
+- Windows CI #1925 (run 51921855625, commit b66d11a) passed. Windows CI #1926 (run 51922374932, commit 51d713b) is still in progress. Earlier CI runs for 2a6a1e7 / adecf37 / da1db77 remain queued/in progress; check outcomes when practical.
+- Current code HEAD at checkpoint: 51d713b52fabd415b8b8d59e1b1c2253942e5549. Browser smoke passed; latest Windows CI not yet confirmed. Dashboard/Sale unchanged; main untouched.
