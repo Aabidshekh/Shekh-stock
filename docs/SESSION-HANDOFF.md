@@ -343,3 +343,12 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Windows CI #1922 passed on 9d1a194. Windows CI #1923 / #1924 / #1925 and Browser Smoke #475 are running or queued; re-check actual run conclusions before claiming the latest batch is validated.
 - Fresh screenshots from Browser Smoke #474 were reviewed. Add Product compact spacing is visible. Product List screenshot was in the filtered search-results state; inspect the unfiltered category-card state from the latest smoke artifact before accepting tile styling.
 - Next: verify latest Windows CI and Browser Smoke artifacts, then continue the 16-page visual audit. Do not change Dashboard or Sale / Invoice. Keep all stock, IMEI, batch, permissions and ledger logic intact; main untouched.
+
+
+## Latest operational UI checkpoint — 26 December 2026
+
+- Product List grid regression found by Browser Smoke #476/#477: inactive Product List grid was overriding navigation visibility and shifting Transfer page content. Fixed with explicit active/inactive selectors in b66d11a5f8c1ed4652a9a8fe189e0740d4618c1e.
+- Browser Smoke #478 (run 51921855632, b66d11a) passed. Fresh Product List screenshot reviewed: Manager Products and Price-wise Batch Stock now share a row; Inventory Overview remains full width. Search was populated in the test fixture, so category tile layout needs an unfiltered screenshot check.
+- Windows CI #1925 (run 51921855625, b66d11a) still in progress at this checkpoint. Older Windows CI runs #1923/#1924 are also running; check their conclusions before marking full Windows validation complete.
+- Latest code commit at this checkpoint: b66d11a5f8c1ed4652a9a8fe189e0740d4618c1e. Main remains untouched; Dashboard and Sale / Invoice are unchanged.
+- Next: verify Windows CI, inspect unfiltered Product List categories, then continue visual audit and targeted correction of remaining operational pages.
