@@ -3154,6 +3154,18 @@ body.ss-desktop-mode #barcodes .barcode-mode-tab.active{
  background:#6f35b8!important;color:#fff!important;border:1px solid #6f35b8!important;
  box-shadow:0 2px 7px rgba(67,35,104,.16)!important
 }
+
+/* Attribute-specific tab states override the shared purple action-button skin. */
+body.ss-desktop-mode #barcodes #barcodePrintTab[aria-selected="true"],
+body.ss-desktop-mode #barcodes #barcodeMissingTab[aria-selected="true"]{
+ background-color:#6f35b8!important;background-image:none!important;color:#fff!important;
+ border:1px solid #6f35b8!important;box-shadow:0 2px 7px rgba(67,35,104,.16)!important
+}
+body.ss-desktop-mode #barcodes #barcodePrintTab[aria-selected="false"],
+body.ss-desktop-mode #barcodes #barcodeMissingTab[aria-selected="false"]{
+ background-color:#fff!important;background-image:none!important;color:#665778!important;
+ border:1px solid #e5dced!important;box-shadow:none!important
+}
 </style>
 
 </head>
