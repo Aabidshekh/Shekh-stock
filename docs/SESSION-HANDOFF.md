@@ -474,3 +474,13 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - First compact CSS pass on current code: Add/Edit Product becomes a single full-width card with compact four-column desktop fields; Purchase, Purchase Return, Stock Out, Transfer, Adjustment and Customer Return normalized workspaces receive a denser four-column layout; Product List category grid/summary sizing and shared panel/control/table density are tightened. Existing form IDs, handlers and data/business logic were left unchanged.
 - Browser Smoke #522 / run `52013516149` and Windows CI #1958 / run `52013516152` are IN PROGRESS for code SHA `d5dbe26810dad8430a90b4eafddf000b15c52fc5`. Poll both and inspect artifact before treating the CSS pass as accepted.
 - Do not call any page pixel-perfect yet: exact acceptance remains 0/16. Next: compare every #522 page at 1440×900 and 1024×700, fix any visual/test regression, then continue page-specific composition work. Keep Dashboard and Sale/Invoice locked; physical W01–W12 deferred.
+
+
+## Latest continuation checkpoint — 27 December 2026
+
+- Latest UI code commit: `1ee89cbea1f1e6a23cbf2ad3c9d90648f28c2342` on `desktop-foundation`; `main` untouched. Follow-up narrows Product List categories to 4 columns on wide desktop, 3 on medium and 2 on narrow screens, matching the Category View reference more closely.
+- Browser Smoke #522 / run `52013516149`: SUCCESS on previous UI commit `d5dbe26810dad8430a90b4eafddf000b15c52fc5`; artifact `17937781247` has 23 screenshots. Reviewed contact sheet and 1440×900 Product List, Add Product and Purchase captures.
+- Findings: Product List category columns were too dense (5 instead of reference 4); corrected in latest commit. Add Product still needs more reference-faithful compact composition and product identity/icon layout. Purchase still needs a compact multi-item table composition; do not invent multi-line save behavior if underlying service does not support it. Continue all other pages individually.
+- Windows CI #1958 / run `52013516152` remained in progress on earlier SHA; automated tests, offline licence fixture, encrypted SQLite/WAL/wrong-key/backup checks passed; Windows installer build was running.
+- Latest commit triggered Browser Smoke #523 / run `52014142842` and Windows CI #1959 / run `52014142801`; poll both and inspect #523 artifact.
+- Pixel-perfect accepted: 0/16. Keep Dashboard and Sale/Invoice unchanged. Keep W01–W12 physical Owner PC acceptance deferred until software-only audit completes. Resume without asking user for another approval.
