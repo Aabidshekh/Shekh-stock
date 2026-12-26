@@ -935,7 +935,7 @@ jobs:
             const sectionStyle = section ? getComputedStyle(section) : null; const panelStyle = panel ? getComputedStyle(panel) : null; return { id, present: !!section, active: section?.classList.contains('active') || false, sectionDisplay: sectionStyle?.display || null, sectionVisibility: sectionStyle?.visibility || null, sectionHeight: section?.getBoundingClientRect().height || 0, text: (section?.innerText || '').slice(0,180), panel: !!panel, panelDisplay: panelStyle?.display || null, panelHeight: panel?.getBoundingClientRect().height || 0, radius: style?.borderRadius || null, background: style?.backgroundColor || null };
           }));
           console.log('PAGE DESIGN AUDIT ' + JSON.stringify(designAudit));
-          const visualPages = sectionIds.filter(id => !['stock','history','outHistory'].includes(id));
+          const visualPages = sectionIds.filter(id => id !== 'dashboard');
           for (const id of visualPages) {
             await page.evaluate(pageId => {
               if (pageId === 'transfer') {
@@ -963,6 +963,16 @@ jobs:
               }
               window.scrollTo(0, 0);
             }, id);
+            if (id === 'productList') {
+              await page.locator('#productSearch').fill('');
+              await page.locator('#productCategoryFilter').selectOption('All Categories');
+              await page.waitForFunction(() => {
+                const browser = document.getElementById('productCategoryBrowser');
+                const grid = document.getElementById('productCategoryGrid');
+                return browser && getComputedStyle(browser).display !== 'none' && grid && grid.children.length > 0;
+              }, { timeout: 5000 });
+              await page.screenshot({ path: 'shekh-stock-productList-categories.png', fullPage: true });
+            }
             await page.waitForTimeout(80);
             const pageGeometry = await page.evaluate(pageId => {
               const section = document.getElementById(pageId);
