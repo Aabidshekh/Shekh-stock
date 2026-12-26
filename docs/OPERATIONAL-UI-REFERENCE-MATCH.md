@@ -205,3 +205,13 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - Status: 0/16 pixel-perfect certified. Barcode tab selected-state issue is visually corrected and Browser Smoke #520 passes. All other identified page-specific layout gaps remain open until implemented and evidenced. Next work must proceed through all 16 pages in one consolidated batch, then run full Browser Smoke and Windows CI, and update the roadmap, this register and Session Handoff with exact code SHA, run IDs, screenshot evidence, completed-page count and remaining blockers.
 
 - Browser Smoke evidence improvement: workflow commit 8ddedf8dcc40d347002d252af0ed20d089b60f60 adds per-page fixed-viewport screenshots at 1440×900 and 1024×700, in addition to the existing full-page captures. Await the workflow triggered by this change before relying on those new artifacts.
+
+
+## First compact reference-layout implementation batch — 27 December 2026
+
+- Current code commit: `d5dbe26810dad8430a90b4eafddf000b15c52fc5` on `desktop-foundation`; main untouched.
+- Browser Smoke #521 / run `52002787808` SUCCESS on the preceding workflow commit `8ddedf8dcc40d347002d252af0ed20d089b60f60`. Artifact `17932818968` contains 23 page captures, including fixed 1440×900 and 1024×700 viewport screenshots.
+- Reference board and separate Category View Designs were re-opened. Owner's sizing rule is applied: match composition/design; adapt only dimensions to actual application viewport.
+- Implemented first compact layout pass: Add/Edit Product now uses a single primary form card with four-column desktop field grid and reduced section/field spacing; operational purchase/return/stock/transfer/adjustment workspaces use denser four-column label/value layout on desktop; Product List category cards and summary tiles use denser grid/sizing while preserving zero-stock categories and secondary product/batch tools. Common non-dashboard page panels, controls, tables and step headings are more compact. No business logic, IDs or handlers were intentionally changed.
+- Browser Smoke #522 / run `52013516149` and Windows CI #1958 / run `52013516152` are running for this code commit. Do not accept these CSS changes until screenshot review and both workflow results are checked.
+- Page acceptance remains 0/16 pixel-perfect. This is an implementation batch only; next review the #522 fixed screenshots page-by-page at both sizes, fix any regressions, and continue the remaining reference layouts. Preserve Dashboard/Sale and defer W01–W12.
