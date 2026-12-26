@@ -3144,6 +3144,16 @@ body.ss-desktop-mode #damage>.panel#sqliteDamagePanel:after{
  body.ss-desktop-mode #suppliers #supplierForm>button{margin-top:5px!important}
 }
 
+
+/* Reference-board correction: Barcode mode tabs must have one clear selected state. */
+body.ss-desktop-mode #barcodes .barcode-mode-tab:not(.active){
+ background:#fff!important;color:#665778!important;border:1px solid #e5dced!important;
+ box-shadow:none!important
+}
+body.ss-desktop-mode #barcodes .barcode-mode-tab.active{
+ background:#6f35b8!important;color:#fff!important;border:1px solid #6f35b8!important;
+ box-shadow:0 2px 7px rgba(67,35,104,.16)!important
+}
 </style>
 
 </head>
