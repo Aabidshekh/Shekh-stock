@@ -464,3 +464,13 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - PC acceptance W01–W12 remains deferred until software-only audit is complete. Never claim work continues autonomously after this session ends.
 
 - Additional safe test-harness improvement: commit 8ddedf8dcc40d347002d252af0ed20d089b60f60 updates Browser Smoke to save a fixed 1440×900 screenshot and a 1024×700 screenshot for every operational page, while retaining full-page captures and existing overflow checks. This enables the required visual comparisons in the next smoke artifact; its workflow run is pending.
+
+
+## First compact reference-layout implementation batch — 27 December 2026
+
+- Code commit `d5dbe26810dad8430a90b4eafddf000b15c52fc5` on `desktop-foundation`; main untouched.
+- Browser Smoke #521 / run `52002787808` SUCCESS on the preceding workflow commit `8ddedf8dcc40d347002d252af0ed20d089b60f60`. Artifact `17932818968` provides 23 screenshots, with fixed 1440×900 and 1024×700 captures for each operational page.
+- Reopened the original 4×4 operational board and the separate Product Category View Designs. Confirmed generated-image dimensions are not the target; page design/composition is the target, with only actual workspace dimensions adapted.
+- First compact CSS pass on current code: Add/Edit Product becomes a single full-width card with compact four-column desktop fields; Purchase, Purchase Return, Stock Out, Transfer, Adjustment and Customer Return normalized workspaces receive a denser four-column layout; Product List category grid/summary sizing and shared panel/control/table density are tightened. Existing form IDs, handlers and data/business logic were left unchanged.
+- Browser Smoke #522 / run `52013516149` and Windows CI #1958 / run `52013516152` are IN PROGRESS for code SHA `d5dbe26810dad8430a90b4eafddf000b15c52fc5`. Poll both and inspect artifact before treating the CSS pass as accepted.
+- Do not call any page pixel-perfect yet: exact acceptance remains 0/16. Next: compare every #522 page at 1440×900 and 1024×700, fix any visual/test regression, then continue page-specific composition work. Keep Dashboard and Sale/Invoice locked; physical W01–W12 deferred.
