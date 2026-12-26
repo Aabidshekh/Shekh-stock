@@ -296,6 +296,7 @@ function toggleSidebar(){document.body.classList.toggle("sidebar-collapsed");}
 function globalSearchGo(){const q=($("globalSearch").value||"").trim().toLowerCase();if(!q)return;const p=db.products.find(x=>(pname(x)+" "+(x.barcode||"")+" "+(x.brand||"")+" "+(x.model||"")).toLowerCase().includes(q));const d=db.devices.find(x=>String(x.imei||"").toLowerCase().includes(q));if(p||d){show("productList");$("productSearch").value=q;renderProducts();return;}const sale=db.sales.find(x=>String(x.invoiceNo||"").toLowerCase().includes(q));if(sale){show("salesHistory");return;}appNotify("No matching product, IMEI or invoice was found in this location.");}
 let dashboardRange="today";
 let salesHistoryDateFilter="";
+let salesHistoryFromDate="",salesHistoryToDate="";
 function setDashboardRange(button,range){dashboardRange=range;document.querySelectorAll(".date-filter").forEach(x=>x.classList.toggle("active",x===button));renderDashboardSummary();}
 function applyDashboardDate(){
  const input=$("dashboardDateLookup"),raw=String(input?.value||"").trim();
@@ -318,7 +319,9 @@ function applyDashboardDate(){
  const info=$("salesDateFilterInfo");
  if(info)info.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
-function clearSalesDateFilter(){salesHistoryDateFilter="";if($("dashboardDateLookup"))$("dashboardDateLookup").value="";renderSalesHistory();}
+function applySalesHistoryRange(){const from=String($("salesHistoryFrom")?.value||"").trim(),to=String($("salesHistoryTo")?.value||"").trim();if(!from&&!to)return appNotify("Choose a From Date or To Date.");if(from&&to&&from>to)return appNotify("From Date cannot be later than To Date.");salesHistoryDateFilter="";salesHistoryFromDate=from;salesHistoryToDate=to;renderSalesHistory();}
+function clearSalesHistoryRange(){salesHistoryFromDate="";salesHistoryToDate="";if($("salesHistoryFrom"))$("salesHistoryFrom").value="";if($("salesHistoryTo"))$("salesHistoryTo").value="";renderSalesHistory();}
+function clearSalesDateFilter(){salesHistoryDateFilter="";salesHistoryFromDate="";salesHistoryToDate="";if($("dashboardDateLookup"))$("dashboardDateLookup").value="";if($("salesHistoryFrom"))$("salesHistoryFrom").value="";if($("salesHistoryTo"))$("salesHistoryTo").value="";renderSalesHistory();}
 function renderDashboardSummary(){
  if(document.body.classList.contains("ss-desktop-mode")&&window.shekhDesktopSession?.token){
   for(const id of ["dashTodaySales","dashTotalStock","dashStockValue","dashTodayProfit","analyticsPurchaseValue","analyticsSellingValue","analyticsPotentialProfit","donutTotal"]){if($(id))$(id).textContent="—";}
@@ -1642,7 +1645,7 @@ async function renderSqliteSalesHistory(){
  body.innerHTML="<tr><td colspan='9'>Loading SQLite invoices…</td></tr>";
  try{
   const token=window.shekhDesktopSession.token;
-  const filters=salesHistoryDateFilter?{from:salesHistoryDateFilter,to:salesHistoryDateFilter}:{};
+  const filters=salesHistoryDateFilter?{from:salesHistoryDateFilter,to:salesHistoryDateFilter}:salesHistoryFromDate||salesHistoryToDate?{...(salesHistoryFromDate?{from:salesHistoryFromDate}:{}),...(salesHistoryToDate?{to:salesHistoryToDate}:{})}:{};
   if(!isGodownView()){
    const visibleLocations=await window.shekhDesktop.getLocations({token});
    const selectedLocation=visibleLocations.find(location=>location.name===activeLocation);
@@ -1706,9 +1709,9 @@ function renderSalesHistory(){
 if(!$("salesRows"))return;
 let q=($("salesSearch").value||"").toLowerCase();
 const info=$("salesDateFilterInfo");
-if(info){info.style.display=salesHistoryDateFilter?"flex":"none";const span=info.querySelector("span");if(span)span.textContent="Showing sales for "+salesHistoryDateFilter.split("-").reverse().join("-");const totalEl=$("salesDateTotal");if(totalEl){if(document.body.classList.contains("ss-desktop-mode")&&window.shekhDesktopSession?.token)totalEl.textContent="Loading daily total…";else{const daySales=db.sales.filter(s=>locationVisible(s.location)&&localDateKey(s.at)===salesHistoryDateFilter);const dayTotal=daySales.reduce((sum,s)=>sum+Number(s.total||0),0);totalEl.textContent="Total Sales: "+formatMoney(dayTotal);}} }
+if(info){info.style.display=(salesHistoryDateFilter||salesHistoryFromDate||salesHistoryToDate)?"flex":"none";const span=info.querySelector("span");if(span)span.textContent=salesHistoryDateFilter?"Showing sales for "+salesHistoryDateFilter.split("-").reverse().join("-"):"Showing sales from "+(salesHistoryFromDate||"beginning")+" to "+(salesHistoryToDate||"today");const totalEl=$("salesDateTotal");if(totalEl){if(document.body.classList.contains("ss-desktop-mode")&&window.shekhDesktopSession?.token)totalEl.textContent="Loading daily total…";else{const daySales=db.sales.filter(s=>locationVisible(s.location)&&localDateKey(s.at)===salesHistoryDateFilter);const dayTotal=daySales.reduce((sum,s)=>sum+Number(s.total||0),0);totalEl.textContent="Total Sales: "+formatMoney(dayTotal);}} }
 if($("sqliteSalesRows"))renderSqliteSalesHistory();
-$("salesRows").innerHTML=db.sales.slice().reverse().filter(s=>locationVisible(s.location)&&(!salesHistoryDateFilter||localDateKey(s.at)===salesHistoryDateFilter)&&(s.invoiceNo+" "+s.customer+" "+s.phone+" "+s.staff).toLowerCase().includes(q)).map(s=>'<tr><td>'+esc(s.invoiceNo)+'</td><td>'+date(s.at)+'</td><td>'+esc(s.customer||"Walk-in")+'</td><td>'+esc(s.location)+'</td><td>₹'+Number(s.total||0).toFixed(2)+'</td><td>'+esc(s.payment)+'</td><td><button type="button" data-sale-id="'+esc(s.id)+'" data-ui-event="click" data-ui-action="viewSale">View / Print</button></td></tr>').join("")||"<tr><td colspan='7'>No sales found for the selected filter.</td></tr>";
+$("salesRows").innerHTML=db.sales.slice().reverse().filter(s=>locationVisible(s.location)&&(!salesHistoryDateFilter||localDateKey(s.at)===salesHistoryDateFilter)&&(!salesHistoryFromDate||localDateKey(s.at)>=salesHistoryFromDate)&&(!salesHistoryToDate||localDateKey(s.at)<=salesHistoryToDate)&&(s.invoiceNo+" "+s.customer+" "+s.phone+" "+s.staff).toLowerCase().includes(q)).map(s=>'<tr><td>'+esc(s.invoiceNo)+'</td><td>'+date(s.at)+'</td><td>'+esc(s.customer||"Walk-in")+'</td><td>'+esc(s.location)+'</td><td>₹'+Number(s.total||0).toFixed(2)+'</td><td>'+esc(s.payment)+'</td><td><button type="button" data-sale-id="'+esc(s.id)+'" data-ui-event="click" data-ui-action="viewSale">View / Print</button></td></tr>').join("")||"<tr><td colspan='7'>No sales found for the selected filter.</td></tr>";
 }
 
 function code39Svg(value){
@@ -2555,6 +2558,8 @@ const staticUiActions = {
  completeSale: () => completeSale(),
  renderSalesHistory: () => renderSalesHistory(),
  clearSalesDateFilter: () => clearSalesDateFilter(),
+ applySalesHistoryRange: () => applySalesHistoryRange(),
+ clearSalesHistoryRange: () => clearSalesHistoryRange(),
  renderSqliteSalesHistory: () => renderSqliteSalesHistory(),
  renderOutHistory: () => renderOutHistory(),
  editSupplier: el => editSupplier(el.dataset.recordId),
