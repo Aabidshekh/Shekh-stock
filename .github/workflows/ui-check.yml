@@ -675,15 +675,18 @@ jobs:
             Object.assign(window.shekhDesktop, {
               getLocations: async () => [{ id: 'test-shop-1', name: 'Shop 1', type: 'shop' }],
               getProducts: async () => [
-                { id: 'scan-accessory', name: 'CI Scan Accessory', product_type: 'accessory' },
-                { id: 'scan-mobile', name: 'CI Scan Mobile', product_type: 'mobile' }
+                { id: 'scan-accessory', name: 'CI Scan Accessory', product_type: 'accessory', barcode: 'CI-PRODUCT-001' },
+                { id: 'scan-mobile', name: 'CI Scan Mobile', product_type: 'mobile', barcode: 'CI-MOBILE-001' }
               ],
               getAvailableBatches: async ({ filters }) => filters.productId === 'scan-accessory'
                 ? [{ id: 'batch-old-price', batchNumber: 'OLD-PRICE', quantityRemaining: 3 }]
                 : [],
-              getAvailableDevices: async ({ filters }) => filters.productId === 'scan-mobile'
-                ? [{ id: 'device-ci-1', imei: '356789012345678', product_name: 'CI Scan Mobile' }]
+              getAvailableDevices: async ({ filters }) => (!filters.productId || filters.productId === 'scan-mobile')
+                ? [{ id: 'device-ci-1', imei: '356789012345678', product_id: 'scan-mobile', product_name: 'CI Scan Mobile' }]
                 : [],
+              getBatchByBarcode: async ({ filters }) => filters.barcode === 'CI-BATCH-OLD-001'
+                ? { id: 'batch-old-price', product_id: 'scan-accessory', barcode: 'CI-BATCH-OLD-001' }
+                : null,
               createStockOut: async ({ stockOut }) => {
                 window.__stockOutCalls.push(structuredClone(stockOut));
                 return { totalUnits: stockOut.items.reduce((sum, item) => sum + item.quantity, 0), costMinor: 10000 };
@@ -709,6 +712,17 @@ jobs:
             await bindNormalizedCustomerReturn();
           });
           await page.evaluate(() => show('stockout'));
+          await setSelect('#sqliteOutLocation', 'test-shop-1');
+          await page.locator('#sqliteOutScanCode').fill('CI-BATCH-OLD-001');
+          await page.waitForFunction(() => document.querySelector('#sqliteOutBatch')?.value === 'batch-old-price', { timeout: 5000 });
+          if (await page.locator('#sqliteOutMethod').inputValue() !== 'manual') throw new Error('Stock Out batch barcode did not select manual exact-batch removal.');
+          await page.locator('#sqliteOutScanCode').fill('CI-PRODUCT-001');
+          await page.waitForFunction(() => document.querySelector('#sqliteOutProduct')?.value === 'scan-accessory' && document.querySelector('#sqliteOutMethod')?.value === 'fifo', { timeout: 5000 });
+          await page.locator('#sqliteOutScanCode').fill('356789012345678');
+          await page.waitForFunction(() => document.querySelector('#sqliteOutProduct')?.value === 'scan-mobile' && document.querySelector('#sqliteOutImeis')?.value === 'device-ci-1', { timeout: 5000 });
+          console.log('NORMALIZED STOCK-OUT SCANNER TEST PASSED: batch barcode, product barcode and exact mobile IMEI selection.');
+          await setSelect('#sqliteOutProduct', 'scan-accessory');
+          await setSelect('#sqliteOutMethod', 'fifo');
           await page.locator('#sqliteOutReason').fill('CI stock-out verification');
           await page.locator('#sqliteOutNote').fill('Accessory FIFO removal');
           await page.locator('#sqliteOutQty').fill('2');
