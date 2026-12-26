@@ -1725,6 +1725,7 @@ ls.innerHTML="<option value='"+esc(activeLocation)+"'>"+esc(activeLocation)+"</o
 const p=product(ps.value);let items=p&&p.type==="mobile"?db.devices.filter(d=>d.productId===p.id&&d.location===activeLocation).map(d=>({id:d.id,kind:"imei",code:d.imei,qty:1,label:"IMEI: "+d.imei})):p?db.batches.filter(x=>x.productId===p.id&&x.location===activeLocation&&Number(x.qty)>0).map(x=>({id:x.id,kind:"batch",code:x.barcode||"",qty:Number(x.qty),label:(x.barcode||"Barcode missing")+" · Batch stock: "+Number(x.qty)})):[];if(p&&p.type==="accessory"&&p.barcode){const total=productLocationQty(p,activeLocation);items.unshift({id:"product-sku",kind:"sku",code:p.barcode,qty:total,label:"Product SKU · Product-level barcode · "+total+" units in stock"});}
 it.innerHTML=items.map(x=>"<option value='"+esc(x.id)+"' data-kind='"+x.kind+"' data-code='"+esc(x.code)+"' data-qty='"+x.qty+"'>"+esc(x.kind==="sku"?"Product SKU: "+x.code+" · "+x.qty+" units in stock":x.kind==="imei"?"IMEI: "+x.code:"Batch: "+(x.code||"Barcode missing")+" · "+x.qty+" units")+"</option>").join("");if(items.some(x=>x.id===oldItem))it.value=oldItem;
 if($("barcodeItemHint"))$("barcodeItemHint").textContent=p&&p.type==="mobile"?"Mobile labels use each device's unique IMEI.":"Product SKU is shared by the product; batch barcodes identify individual purchase/stock batches. The unit count beside a SKU is total stock, not a separate one-unit batch.";
+updateBarcodePreview();
 }
 async function generateMissingBarcode(){
 const p=product($("barcodeProduct").value);if(!p||p.type==="mobile")return appNotify("Mobile devices use their original IMEI as the barcode.");
@@ -2180,7 +2181,7 @@ if(!$("outHistoryRows"))return;
 let q=($("outHistorySearch").value||"").toLowerCase();
 $("outHistoryRows").innerHTML=db.stockOuts.slice().reverse().filter(t=>locationVisible(t.location)&&(pname(product(t.productId)||{})+" "+(t.imei||"")+" "+t.location+" "+t.staff+" "+(t.note||"")).toLowerCase().includes(q)).map(t=>`<tr><td>${date(t.at)}</td><td>${esc(pname(product(t.productId)||{}))}</td><td>${esc(t.imei||t.qty+" units")}</td><td>${esc(t.location)}</td><td>${esc(t.method==="scan"?"Barcode Scan":"Manual Entry")}</td><td>${esc(t.staff)}</td><td>${esc(t.note||"")}</td></tr>`).join("")||"<tr><td colspan='7'>No stock out records yet</td></tr>";
 }
-$("barcodeProduct").onchange=renderBarcodeOptions;$("barcodeLocation").onchange=renderBarcodeOptions;$("barcodeGenerateMissing").onclick=generateMissingBarcode;$("barcodeUseBatchQty").onclick=setBarcodeCopiesToBatchQty;$("barcodeForm").onsubmit=e=>{e.preventDefault();printBarcodeLabel();};
+$("barcodeProduct").onchange=renderBarcodeOptions;$("barcodeLocation").onchange=renderBarcodeOptions;$("barcodeItem").onchange=updateBarcodePreview;$("barcodeCopies").oninput=updateBarcodePreview;$("barcodePrintTab").onclick=()=>setBarcodeMode("print");$("barcodeMissingTab").onclick=()=>setBarcodeMode("missing");$("barcodeGenerateMissing").onclick=generateMissingBarcode;$("barcodeUseBatchQty").onclick=setBarcodeCopiesToBatchQty;$("barcodeForm").onsubmit=e=>{e.preventDefault();printBarcodeLabel();};
 $("stockProduct").onchange=syncStock;$("transferProduct").onchange=syncTransfer;$("fromLocation").onchange=syncTransfer;
 $("saleProduct").onchange=syncSale;$("saleBatchSelect").onchange=applySaleBatchPrice;$("saleImei").onchange=applySaleBatchPrice;
 function processSaleBarcodeScan(){
@@ -2587,4 +2588,23 @@ for (const eventName of ["input", "change", "keydown"]) {
   const action = el.dataset.uiAction;
   staticUiActions[action]?.(el);
  });
+}
+
+function updateBarcodePreview(){
+ const p=product($("barcodeProduct")?.value),o=$("barcodeItem")?.selectedOptions?.[0];
+ const name=$("barcodePreviewName"),graphic=$("barcodePreviewGraphic"),codeNode=$("barcodePreviewCode");
+ if(!name||!graphic||!codeNode)return;
+ const code=o?.dataset?.code||"";
+ name.textContent=p?pname(p):"Select a product";
+ codeNode.textContent=code||"Barcode not generated yet";
+ if(!code){graphic.innerHTML="<span>Barcode preview unavailable</span>";return;}
+ try{graphic.innerHTML=code39Svg(code);}catch(error){graphic.innerHTML="<span>Preview unavailable for this code</span>";}
+}
+function setBarcodeMode(mode){
+ const page=$("barcodes");if(!page)return;
+ page.dataset.mode=mode;
+ $("barcodePrintTab")?.classList.toggle("active",mode==="print");
+ $("barcodeMissingTab")?.classList.toggle("active",mode==="missing");
+ $("barcodePrintTab")?.setAttribute("aria-selected",String(mode==="print"));
+ $("barcodeMissingTab")?.setAttribute("aria-selected",String(mode==="missing"));
 }
