@@ -3311,6 +3311,15 @@ body.ss-desktop-mode #barcodes #barcodeMissingTab[aria-selected="false"]{
 @media(min-width:1200px){#productList .product-category-browser #productCategoryGrid.product-category-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 @media(min-width:651px) and (max-width:1199px){#productList .product-category-browser #productCategoryGrid.product-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:650px){#productList .product-category-browser #productCategoryGrid.product-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+/* Add Product reference density: four aligned fields per desktop row. */
+@media(min-width:1100px){
+ body.ss-desktop-mode #addProduct .add-product-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px 12px!important}
+ body.ss-desktop-mode #addProduct .add-product-field-wide{grid-column:span 1!important}
+ body.ss-desktop-mode #addProduct .add-product-section-heading:not(:first-child){margin-top:10px!important}
+ body.ss-desktop-mode #addProduct .add-product-stock-box{padding:8px 10px!important;margin:6px 0 8px!important}
+ body.ss-desktop-mode #addProduct #pImeis{min-height:58px!important}
+}
 </style>
 
 </head>
