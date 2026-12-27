@@ -493,3 +493,12 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Add Product reference still has a product icon/identity composition that the present form does not fully reproduce; continue after confirming new geometry. Purchase service remains single-item per purchase; do not fake a multi-line invoice UI without transactional service support. Plan service/schema/tests before such a feature.
 - Windows CI #1958 / run `52013516152`: SUCCESS on earlier SHA `d5dbe26810dad8430a90b4eafddf000b15c52fc5`. Windows CI #1959 / run `52014142801` still running on SHA `1ee89cbea1f1e6a23cbf2ad3c9d90648f28c2342`; first-run Owner recovery step was in progress.
 - Pixel-perfect acceptance remains 0/16. New SHA requires fresh Browser Smoke and Windows CI; continue visual comparison for all pages. Preserve Dashboard/Sale and defer W01–W12.
+
+
+## 2026-12-26 verification checkpoint — latest UI commit
+- Code SHA: `9a9604e90b796c53fc1a94a999fd487d4b41b4f5`.
+- Browser Smoke run `52014794231`: PASS; artifact `17938211513`; 71 screenshot files across app pages/viewports.
+- Windows Installer run `52014794237`: PASS; installer artifact `17937323890`; Windows first-run setup/Owner recovery, upgrade/reinstall/uninstall, encrypted SQLite/WAL, Electron native module and DPAPI checks all completed successfully.
+- Visual recheck: Product List at `1440x900` still renders five category cards across, not the intended four. Treat category-grid layout as NOT fixed and keep Product List visual acceptance open. Add Product at `1440x900` is more compact, but still differs from the reference composition; keep Add Product acceptance open.
+- Pixel-perfect acceptance remains `0/16`; automated browser smoke is not visual acceptance. Dashboard and Sale/Invoice remain locked and untouched.
+- Next action: diagnose why the final four-column media rule does not affect the rendered grid before changing more CSS; then continue the remaining operational pages in a consolidated pass.
