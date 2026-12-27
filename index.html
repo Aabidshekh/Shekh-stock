@@ -3306,6 +3306,11 @@ body.ss-desktop-mode #barcodes #barcodeMissingTab[aria-selected="false"]{
  #addProduct .add-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  #addProduct .add-product-field-wide{grid-column:1/-1!important}
 }
+
+/* Reference-board correction: category grid must override the original #productList rule by specificity. */
+@media(min-width:1200px){#productList .product-category-browser #productCategoryGrid.product-category-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(min-width:651px) and (max-width:1199px){#productList .product-category-browser #productCategoryGrid.product-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:650px){#productList .product-category-browser #productCategoryGrid.product-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 </style>
 
 </head>
