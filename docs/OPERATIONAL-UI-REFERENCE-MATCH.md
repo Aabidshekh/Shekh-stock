@@ -235,3 +235,12 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - Purchase remains intentionally single-item per save in the current SQLite service; do not present a multi-item table as functional until the data/service layer supports atomic multi-line purchase records. A safe future enhancement needs service/schema/tests first.
 - Windows CI #1958 / run `52013516152`: SUCCESS on earlier SHA `d5dbe26810dad8430a90b4eafddf000b15c52fc5`. Windows CI #1959 / run `52014142801` is still in progress on SHA `1ee89cbea1f1e6a23cbf2ad3c9d90648f28c2342`; first-run Owner recovery test was in progress at checkpoint.
 - Pixel-perfect accepted remains 0/16. New commit needs fresh Browser Smoke + Windows CI and both fixed-size screenshot reviews.
+
+
+## 2026-12-26 verification checkpoint — latest UI commit
+- Code SHA: `9a9604e90b796c53fc1a94a999fd487d4b41b4f5`.
+- Browser Smoke run `52014794231`: PASS; artifact `17938211513`; 71 screenshot files across app pages/viewports.
+- Windows Installer run `52014794237`: PASS; installer artifact `17937323890`; Windows first-run setup/Owner recovery, upgrade/reinstall/uninstall, encrypted SQLite/WAL, Electron native module and DPAPI checks all completed successfully.
+- Visual recheck: Product List at `1440x900` still renders five category cards across, not the intended four. Treat category-grid layout as NOT fixed and keep Product List visual acceptance open. Add Product at `1440x900` is more compact, but still differs from the reference composition; keep Add Product acceptance open.
+- Pixel-perfect acceptance remains `0/16`; automated browser smoke is not visual acceptance. Dashboard and Sale/Invoice remain locked and untouched.
+- Next action: diagnose why the final four-column media rule does not affect the rendered grid before changing more CSS; then continue the remaining operational pages in a consolidated pass.
