@@ -502,3 +502,11 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Visual recheck: Product List at `1440x900` still renders five category cards across, not the intended four. Treat category-grid layout as NOT fixed and keep Product List visual acceptance open. Add Product at `1440x900` is more compact, but still differs from the reference composition; keep Add Product acceptance open.
 - Pixel-perfect acceptance remains `0/16`; automated browser smoke is not visual acceptance. Dashboard and Sale/Invoice remain locked and untouched.
 - Next action: diagnose why the final four-column media rule does not affect the rendered grid before changing more CSS; then continue the remaining operational pages in a consolidated pass.
+
+
+## 2026-12-27 layout correction checkpoint
+- Latest code SHA: `9cf976108a35e151f8c46e443967f5b5c2895a8e` on `desktop-foundation`; `main` remains untouched.
+- Root cause identified for Product List category columns: the original `#productList .product-category-grid` rule had stronger specificity than the previous media override. Added an explicit `#productList .product-category-browser #productCategoryGrid.product-category-grid` rule for 4/3/2 columns by viewport.
+- Root cause identified for Add Product: an earlier `body.ss-desktop-mode #addProduct .add-product-field-wide` rule forced fields to span two of four columns, leaving only two full-width fields per row. Added a later desktop-specific rule to make those fields span one column, retaining responsive tablet/mobile rules.
+- Browser Smoke run `52146576193` (latest SHA) and Windows Installer run `52146576154` (latest SHA) were still running at checkpoint time; do not mark either PASS until completed. Previous code SHA `38cce44213253af6824c06ff8621617e3ce710cf` had its own browser and Windows runs `52146494337` / `52146494586` still in progress at last poll.
+- Visual acceptance remains pending until fresh screenshots from latest SHA are inspected at 1440×900 and 1024×700. Pixel-perfect remains 0/16. Dashboard and Sale/Invoice are locked and unchanged.
