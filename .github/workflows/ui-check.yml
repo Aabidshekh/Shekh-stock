@@ -266,6 +266,8 @@ jobs:
                   devices: [{ id: 'device-ci-1', imei: '356789012345678', product_id: 'scan-mobile', location_id: 'test-shop-1', batch_id: 'mobile-batch-ci', status: 'in_stock', purchase_price_minor: 900000, selling_price_minor: 1100000, location_name: 'Shop 1' }],
                   scopes: [{ product_id: 'scan-accessory', location_id: 'test-shop-1' }, { product_id: 'scan-mobile', location_id: 'test-shop-1' }]
                 };
+                window.__batchSnapshotReads ||= [];
+                window.__batchSnapshotReads.push((snapshot.batches || []).filter(batch => batch.batch_number === 'MANUAL-STOCK-IN').length);
                 let local = {};
                 try { local = JSON.parse(localStorage.getItem('shekh-stock-v3') || '{}'); } catch {}
                 const batches = [...snapshot.batches];
@@ -509,7 +511,7 @@ jobs:
           const updatedStock = inventory.accessories.find(item => item.productId === accessory.id && item.location === 'Shop 1');
           const stockInBatch = inventory.batches.find(batch => batch.productId === accessory.id && batch.location === 'Shop 1' && batch.source === 'MANUAL-STOCK-IN');
           if (Number(updatedStock?.qty) !== 8 || Number(stockInBatch?.qty) !== 3) {
-            const diagnostic = await page.evaluate(() => ({ calls: window.__stockInCalls?.length, status: document.getElementById('stockInStatus')?.textContent, role: window.shekhDesktopSession?.role, bound: document.getElementById('stockForm')?.dataset.normalizedStockInBound, fixtureMap: window.__stockInLocalProductInfo, dbProducts: db.products.filter(p => p.name === 'CI Test Charger').map(p => ({ id:p.id,sqliteId:p.sqliteId })), dbBatches: db.batches.filter(b => b.source === 'MANUAL-STOCK-IN').map(b => ({ productId:b.productId,qty:b.qty })), dbAccessories: db.accessories.filter(a => a.location === 'Shop 1'), batches: window.__batchSnapshot?.batches?.filter(batch => batch.batch_number === 'MANUAL-STOCK-IN') }));
+            const diagnostic = await page.evaluate(() => ({ calls: window.__stockInCalls?.length, status: document.getElementById('stockInStatus')?.textContent, role: window.shekhDesktopSession?.role, bound: document.getElementById('stockForm')?.dataset.normalizedStockInBound, fixtureMap: window.__stockInLocalProductInfo, snapshotReads: window.__batchSnapshotReads, dbProducts: db.products.filter(p => p.name === 'CI Test Charger').map(p => ({ id:p.id,sqliteId:p.sqliteId })), dbBatches: db.batches.filter(b => b.source === 'MANUAL-STOCK-IN').map(b => ({ productId:b.productId,qty:b.qty })), dbAccessories: db.accessories.filter(a => a.location === 'Shop 1'), batches: window.__batchSnapshot?.batches?.filter(batch => batch.batch_number === 'MANUAL-STOCK-IN') }));
             throw new Error('Stock In did not increase the accessory quantity and create its batch: ' + JSON.stringify({updatedStock,stockInBatch,diagnostic}));
           }
           const batchValuation = await page.evaluate(productId => {
