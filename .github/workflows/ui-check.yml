@@ -1124,6 +1124,7 @@ jobs:
                   panel: panel && { width: panel.getBoundingClientRect().width, display: getComputedStyle(panel).display },
                   form: form && { width: form.getBoundingClientRect().width, display: getComputedStyle(form).display, columns: getComputedStyle(form).gridTemplateColumns },
                   cart: document.getElementById('sqliteTransferCartWrap')?.getBoundingClientRect().width || 0,
+                  cartContent: (() => { const wrap=document.getElementById('sqliteTransferCartWrap'); if(!wrap)return 0; const style=getComputedStyle(wrap); return wrap.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight); })(),
                   cartTable: document.querySelector('#sqliteTransferCartWrap table')?.getBoundingClientRect().width || 0,
                   imeiHidden: getComputedStyle(document.getElementById('sqliteTransferImeiWrap')).display === 'none'
                 };
