@@ -120,6 +120,7 @@ jobs:
               listSuppliers: async () => window.__suppliers.map(row => ({ ...row, is_active: 1 })),
               getSupplierAccountSummary: async () => window.__suppliers.map(row => ({ id: row.id, name: row.name, purchases_minor: 0, returns_minor: 0, payments_minor: 0, purchase_count: 0, return_count: 0, payment_count: 0 })),
               getSupplierLedger: async () => [],
+              getSupplierBatchHistory: async () => [],
               createSupplier: async ({ supplier }) => {
                 if (window.__suppliers.some(row => row.name.toLowerCase() === supplier.name.toLowerCase())) throw new Error('A supplier with this name already exists.');
                 const row = { id: 'supplier-' + crypto.randomUUID(), ...supplier };
@@ -1079,10 +1080,12 @@ jobs:
                 const summary = rect('#sqliteSupplierSummaryPanel');
                 return {
                   viewport: window.innerWidth,
-                  directory: directory && { x: directory.x, width: directory.width, right: directory.right },
-                  ledger: ledger && { x: ledger.x, width: ledger.width, right: ledger.right },
-                  payment: payment && { x: payment.x, width: payment.width },
-                  summary: summary && { x: summary.x, width: summary.width },
+                  directory: directory && { x: directory.x, y: directory.y, width: directory.width, right: directory.right },
+                  ledger: ledger && { x: ledger.x, y: ledger.y, width: ledger.width, right: ledger.right },
+                  payment: payment && { x: payment.x, y: payment.y, width: payment.width },
+                  summary: summary && { x: summary.x, y: summary.y, width: summary.width },
+                  create: document.querySelector('#suppliers > .panel:has(>#supplierForm)')?.getBoundingClientRect().toJSON() || null,
+                  gridTemplateAreas: getComputedStyle(document.getElementById('suppliers')).gridTemplateAreas,
                   supplierNameInputWidth: document.querySelector('#supplierName')?.getBoundingClientRect().width || 0
                 };
               });
@@ -1091,9 +1094,24 @@ jobs:
                   supplierLayout.directory.width < 250 || supplierLayout.directory.width > 360 || supplierLayout.supplierNameInputWidth < 180 ||
                   supplierLayout.ledger.x <= supplierLayout.directory.right - 2 ||
                   supplierLayout.payment.x <= supplierLayout.directory.right - 2 ||
-                  supplierLayout.summary.x <= supplierLayout.directory.right - 2) {
-                throw new Error('Supplier Accounts must keep the directory on the left and payment, summary and ledger in the right workspace: ' + JSON.stringify(supplierLayout));
+                  supplierLayout.summary.x <= supplierLayout.directory.right - 2 ||
+                  Math.abs(supplierLayout.directory.y - supplierLayout.ledger.y) > 24 ||
+                  supplierLayout.create.y <= supplierLayout.directory.y ||
+                  supplierLayout.summary.y <= supplierLayout.ledger.y) {
+                throw new Error('Supplier Accounts must show the directory and selected supplier ledger together, with create and summary panels below: ' + JSON.stringify(supplierLayout));
               }
+              await page.locator('#supplierBatchesTab').click();
+              const batchesTab = await page.evaluate(() => ({
+                active: document.getElementById('supplierBatchesTab')?.getAttribute('aria-selected'),
+                ledgerHidden: document.getElementById('supplierLedgerView')?.hidden,
+                batchesVisible: !document.getElementById('supplierBatchesView')?.hidden,
+                status: document.getElementById('supplierBatchesStatus')?.textContent || ''
+              }));
+              if (batchesTab.active !== 'true' || !batchesTab.ledgerHidden || !batchesTab.batchesVisible ||
+                  !batchesTab.status.includes('Select a supplier')) {
+                throw new Error('Supplier Batches tab did not switch to its empty selection state: ' + JSON.stringify(batchesTab));
+              }
+              await page.locator('#supplierLedgerTab').click();
             }
             if (pageGeometry.headingTop !== null && pageGeometry.headingTop > 180) {
               throw new Error('Page heading is pushed too far below the workspace top: ' + id + ' ' + JSON.stringify(pageGeometry));
