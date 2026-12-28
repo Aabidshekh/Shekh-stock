@@ -1041,6 +1041,53 @@ jobs:
               }
               await page.screenshot({ path: 'shekh-stock-purchaseReturns-owner-1440x900.png', fullPage: false });
             }
+            if (id === 'adjustment') {
+              const adjustmentLayout = await page.evaluate(() => {
+                const panel = document.getElementById('sqliteStockAdjustmentPanel');
+                const form = document.getElementById('sqliteStockAdjustmentForm');
+                const preview = document.getElementById('sqliteAdjustStockPreview');
+                return {
+                  panel: panel && { width: panel.getBoundingClientRect().width, display: getComputedStyle(panel).display },
+                  form: form && { width: form.getBoundingClientRect().width, display: getComputedStyle(form).display, columns: getComputedStyle(form).gridTemplateColumns },
+                  preview: preview && { width: preview.getBoundingClientRect().width, columns: getComputedStyle(preview).gridTemplateColumns },
+                  batchHidden: getComputedStyle(document.getElementById('sqliteAdjustMethodWrap')).display === 'none'
+                };
+              });
+              if (!adjustmentLayout.panel || !adjustmentLayout.form || !adjustmentLayout.preview ||
+                  adjustmentLayout.panel.display !== 'block' ||
+                  adjustmentLayout.form.width < adjustmentLayout.panel.width - 50 ||
+                  adjustmentLayout.form.display !== 'grid' ||
+                  adjustmentLayout.form.columns.split(' ').length !== 2 ||
+                  adjustmentLayout.preview.columns.split(' ').length !== 3 ||
+                  !adjustmentLayout.batchHidden) {
+                throw new Error('Stock Adjustment must fill its workspace, show the three-part before/after preview, and hide inactive batch controls: ' + JSON.stringify(adjustmentLayout));
+              }
+              await page.screenshot({ path: 'shekh-stock-adjustment-owner-1440x900.png', fullPage: false });
+            }
+            if (id === 'damage') {
+              const damageLayout = await page.evaluate(() => {
+                const damage = document.getElementById('sqliteDamagePanel');
+                const replacement = document.getElementById('sqliteReplacementPanel');
+                const damageForm = document.getElementById('sqliteDamageForm');
+                const replacementForm = document.getElementById('sqliteReplacementForm');
+                return {
+                  damage: damage && { x: damage.getBoundingClientRect().left, width: damage.getBoundingClientRect().width, display: getComputedStyle(damage).display },
+                  replacement: replacement && { x: replacement.getBoundingClientRect().left, width: replacement.getBoundingClientRect().width, display: getComputedStyle(replacement).display },
+                  damageForm: damageForm && { width: damageForm.getBoundingClientRect().width, display: getComputedStyle(damageForm).display },
+                  replacementForm: replacementForm && { width: replacementForm.getBoundingClientRect().width, display: getComputedStyle(replacementForm).display },
+                  imeiHidden: getComputedStyle(document.getElementById('sqliteDamageImeiWrap')).display === 'none'
+                };
+              });
+              if (!damageLayout.damage || !damageLayout.replacement || !damageLayout.damageForm || !damageLayout.replacementForm ||
+                  damageLayout.damage.display !== 'block' || damageLayout.replacement.display !== 'block' ||
+                  damageLayout.replacement.x < damageLayout.damage.x + damageLayout.damage.width - 8 ||
+                  damageLayout.damageForm.width < damageLayout.damage.width - 50 ||
+                  damageLayout.replacementForm.width < damageLayout.replacement.width - 50 ||
+                  !damageLayout.imeiHidden) {
+                throw new Error('Damage and Replacement workspaces must remain side-by-side, full-width and keep inactive IMEI controls hidden: ' + JSON.stringify(damageLayout));
+              }
+              await page.screenshot({ path: 'shekh-stock-damage-replacement-owner-1440x900.png', fullPage: false });
+            }
             if (id === 'stockout') {
               const stockOutLayout = await page.evaluate(() => {
                 const panel = document.getElementById('sqliteStockOutPanel');
