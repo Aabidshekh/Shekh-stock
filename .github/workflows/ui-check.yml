@@ -1088,6 +1088,45 @@ jobs:
               }
               await page.screenshot({ path: 'shekh-stock-damage-replacement-owner-1440x900.png', fullPage: false });
             }
+            if (id === 'salesHistory') {
+              await page.evaluate(async () => { await renderSqliteSalesHistory(); });
+              await page.waitForFunction(() => Boolean(document.querySelector('#sqliteSalesRows button[data-sqlite-sale-id]')));
+              await page.locator('#sqliteSalesRows button[data-sqlite-sale-id]').first().click();
+              await page.waitForFunction(() => Boolean(document.querySelector('#sqliteInvoiceDetails #sqlitePrintInvoice')));
+              const invoiceView = await page.evaluate(() => {
+                const detail = document.getElementById('sqliteInvoiceDetails');
+                return {
+                  activePage: document.querySelector('main section.active')?.id || '',
+                  text: detail?.innerText || '',
+                  editableControls: detail?.querySelectorAll('input,select,textarea,form').length || 0,
+                  buttons: [...(detail?.querySelectorAll('button') || [])].map(button => button.textContent.trim())
+                };
+              });
+              if (invoiceView.activePage !== 'salesHistory' ||
+                  invoiceView.editableControls !== 0 ||
+                  invoiceView.buttons.length !== 1 ||
+                  invoiceView.buttons[0] !== 'Print Invoice' ||
+                  !invoiceView.text.includes('INV-CI-1')) {
+                throw new Error('Sales History invoice view must remain read-only and stay on Sales History: ' + JSON.stringify(invoiceView));
+              }
+              const popupPromise = page.waitForEvent('popup');
+              await page.locator('#sqlitePrintInvoice').click();
+              const printWindow = await popupPromise;
+              await printWindow.waitForLoadState('load');
+              const printAudit = await printWindow.evaluate(() => ({
+                title: document.title,
+                text: document.body.innerText,
+                editableControls: document.querySelectorAll('input,select,textarea,form').length,
+                actionButtons: document.querySelectorAll('button').length
+              }));
+              if (printAudit.editableControls !== 0 || printAudit.actionButtons !== 0 ||
+                  !printAudit.text.includes('INV-CI-1') || !printAudit.text.includes('Shekh Stock')) {
+                throw new Error('Printed invoice must be a read-only document: ' + JSON.stringify(printAudit));
+              }
+              await printWindow.close();
+              await page.screenshot({ path: 'shekh-stock-sales-history-readonly-1440x900.png', fullPage: false });
+              console.log('SALES HISTORY READ-ONLY TEST PASSED: invoice details and print document contain no edit controls.');
+            }
             if (id === 'stockout') {
               const stockOutLayout = await page.evaluate(() => {
                 const panel = document.getElementById('sqliteStockOutPanel');
