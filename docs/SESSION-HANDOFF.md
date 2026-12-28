@@ -1,3 +1,11 @@
+## Follow-up verification correction — 29 December 2026
+
+- Latest branch checkpoint is `e08c1ef970a276a8f492b05ef8c1519de3530755`. App-code layout checkpoint remains `2a82bb1abe5a49924535ec5c87e3c799259f9436`; browser smoke #756 / run `52385879568` passed on that app SHA, artifact `18086613362`. The artifact contains inspected Stock Out and Stock Transfer captures at 1440×900 and 1024×700.
+- Windows CI run `52385902042` on test SHA `dcda412b3b991a9e747eacdfd2b8db695fa21f26` failed because one Stock Out UI test still asserted old HTML table header markup after the visual table was converted to an accessible CSS grid. The grid itself passed browser smoke. The test now checks the new role=columnheader markup and full-width grid row. Latest Windows CI run `52386697696` is running on test SHA `e08c1ef970a276a8f492b05ef8c1519de3530755`; wait for completion before claiming Windows automated-test success.
+- Stock Out visual grid is now verified at both target widths. Stock Transfer compact route and owner IMEI flow are verified by browser smoke #752 / run `52385231253`, success, artifact `18088031290`. The operational UI visual certification remains 0/16; no claim of pixel-perfect completion.
+
+---
+
 ## Latest continuation checkpoint — 29 December 2026 (Stock Out + Stock Transfer visual batch)
 
 - Repository: `Aabidshekh/Shekh-stock`; continue only on `desktop-foundation`, never `main`. Latest source/test checkpoint: `dcda412b3b991a9e747eacdfd2b8db695fa21f26`. Dashboard and Sale / Invoice remain locked and unchanged.
