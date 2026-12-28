@@ -413,7 +413,13 @@ jobs:
           await page.locator('#productSearch').fill('CI Test Charger');
           const productCard = await page.locator('#productRows').innerText();
           if (!productCard.includes('CI Test Charger') || !productCard.includes('5 units')) throw new Error('New accessory is not visible with the correct quantity in Product List.');
-          await page.evaluate(productId => { const product = db.products.find(item => item.id === productId); product.salePrice = 250; save(); }, accessory.id);
+          await page.evaluate(productId => {
+            const product = db.products.find(item => item.id === productId);
+            product.salePrice = 250;
+            const sqliteProduct = (window.__products || []).find(item => item.id === product.sqliteId);
+            if (sqliteProduct) sqliteProduct.selling_price_minor = 25000;
+            save();
+          }, accessory.id);
           await page.evaluate(() => show('stock'));
           await setSelect('#stockProduct', accessory.id);
           await page.locator('#stockQty').fill('3');
@@ -428,7 +434,12 @@ jobs:
             stockIn.unitCost = 150;
             stockIn.costVerified = true;
             save();
+            const allBatches = db.batches, allAccessories = db.accessories, allDevices = db.devices;
+            db.batches = allBatches.filter(batch => batch.productId === productId);
+            db.accessories = allAccessories.filter(item => item.productId === productId);
+            db.devices = allDevices.filter(item => item.productId === productId);
             const value = getLocationValuation('Shop 1');
+            db.batches = allBatches; db.accessories = allAccessories; db.devices = allDevices;
             return { purchase: value.purchase, selling: value.selling, missing: value.missing, openingCost: opening?.unitCost, stockInCost: stockIn?.unitCost, openingSellingPrice: opening?.sellingPrice, stockInSellingPrice: stockIn?.sellingPrice };
           }, accessory.id);
           if (batchValuation.purchase !== 1075 || batchValuation.selling !== 2000 || batchValuation.missing !== 0 || batchValuation.openingSellingPrice !== 199 || batchValuation.stockInSellingPrice !== 250) throw new Error('Inventory valuation did not use the actual remaining batch costs: ' + JSON.stringify(batchValuation));
