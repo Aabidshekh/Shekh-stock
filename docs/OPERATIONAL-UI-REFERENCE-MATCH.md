@@ -34,6 +34,31 @@ Reference exclusions: Dashboard and Sale / Invoice are locked and must not be re
 | 15 | Reports / Inventory Overview | `reports` | Pending visual audit |
 | 16 | Staff & Settings / Backup | `settings`, `backup` | Pending visual audit |
 
+## Latest screenshot comparison audit — 29 December 2026
+
+Browser Smoke #734 (run `52361346680`, app/test SHA `ac55b02abb96ff3a792d55cec0812708105147a4`) succeeded. Artifact `18077977454` contains 37 screenshots at 1440×900 and 24 at 1024×700. All 16 reference pages have a current 1440×900 screenshot. The original design board was compared side-by-side against the current app captures. This confirms screenshot evidence exists; it does **not** certify pixel-perfect matching.
+
+| # | Reference screen | Latest screenshot | Comparison result |
+|---:|---|---|---|
+| 1 | Product List | `shekh-stock-productList-1440x900.png` | Captured; category/card composition differs from compact reference table. |
+| 2 | Add / Edit Product | `shekh-stock-addProduct-1440x900.png` | Captured; current multi-step form differs from compact reference form. |
+| 3 | Barcode & Print | `shekh-stock-barcodes-1440x900.png` | Captured; broad two-column concept is present; spacing/density still differs. |
+| 4 | Purchase | `shekh-stock-purchase-owner-1440x900.png` | Captured; current receiving workflow is more segmented/longer than reference. |
+| 5 | Supplier Accounts / Ledger | `shekh-stock-suppliers-1440x900.png` | Closest structural match; left directory/right ledger present, but exact density/spacing and full-page composition remain. |
+| 6 | Purchase Return | `shekh-stock-purchaseReturns-owner-1440x900.png` | Captured; current step/form structure differs from compact reference. |
+| 7 | Stock In (Receive) | `shekh-stock-stockIn-owner-1440x900.png` | Captured; current layout is more segmented than reference. |
+| 8 | Stock Out | `shekh-stock-stockout-owner-1440x900.png` | Captured; known mismatch: scan-first step form vs reference To/Location/Date row and compact product table. |
+| 9 | Stock Transfer | `shekh-stock-transfer-owner-1440x900.png` | From/To are now horizontal at 1440×900 and 1024×700; reference Date field and compact route/table composition remain. |
+| 10 | Stock Adjustment | `shekh-stock-adjustment-owner-1440x900.png` | Captured; current step layout differs from compact reference. |
+| 11 | Customer Return | `shekh-stock-customer-return-owner-1440x900.png` | Captured; current workflow is more segmented than reference. |
+| 12 | Damage & Replacement | `shekh-stock-damage-replacement-owner-1440x900.png` | Captured; current side-by-side damage/replacement workspace differs from reference's tabbed composition. |
+| 13 | Customer Accounts / Udhaar / Receipts | `shekh-stock-customerAccounts-owner-1440x900.png` | Directory + statement/ledger structure present; top summaries and detail density still differ. |
+| 14 | Sales History / Invoice View | `shekh-stock-salesHistory-1440x900.png` | Captured; read-only invoice detail is present, but filter/table/detail composition differs. |
+| 15 | Reports / Inventory Overview | `shekh-stock-reports-owner-1440x900.png` | Captured; current top pill navigation and stacked sections differ from reference's left report navigation/table. |
+| 16 | Staff & Settings / Backup | `shekh-stock-settings-owner-1440x900.png` and `shekh-stock-backup-owner-1440x900.png` | Captured separately; reference combines settings navigation and backup workspace in one tile. |
+
+**Certification:** 0/16 pixel-perfect. The screenshot pass is complete; visual alignment work is still pending. Do not repeat functional suites already recorded in the session handoff unless source code, fixtures, or a regression changes. Preserve Dashboard and Sale/Invoice unchanged.
+
 ## Visual acceptance checklist
 
 Each screen must be checked against its own reference tile, not merely against the shared theme:
