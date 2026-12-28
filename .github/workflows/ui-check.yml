@@ -1221,7 +1221,10 @@ jobs:
                 throw new Error('Mobile damage must submit exactly the selected original IMEI: ' + JSON.stringify(mobileDamage));
               }
               await page.evaluate(() => loadSqliteReplacementOptions());
-              await setSelect('#sqliteReplacementDamage', 'damage-ci-2');
+              const mobileDamageOption = await page.locator('#sqliteReplacementDamage').evaluate(select => [...select.options].find(option => option.textContent.includes('CI Scan Mobile'))?.value || '');
+              if (!mobileDamageOption) throw new Error('Mobile damage record is not available for replacement: ' + await page.locator('#sqliteReplacementDamage').innerText());
+              await setSelect('#sqliteReplacementDamage', mobileDamageOption);
+              await page.evaluate(() => syncSqliteReplacementFields());
               const replacementDamageDebug = await page.evaluate(() => {
                 const select=document.getElementById('sqliteReplacementDamage');
                 const damage=(window.sqliteReplacementDamages||[]).find(row=>row.id===select?.value);
@@ -1242,18 +1245,21 @@ jobs:
               await page.locator('#sqliteReplacementForm button[type="submit"]').click();
               await page.waitForFunction(() => (window.__replacementCalls || []).length === 1);
               const mobileReplacement = await page.evaluate(() => window.__replacementCalls[0]);
-              if (mobileReplacement.damageRecordId !== 'damage-ci-2' || mobileReplacement.imei !== '356789012345679' || mobileReplacement.quantity !== 1) {
+              if (mobileReplacement.damageRecordId !== mobileDamageOption || mobileReplacement.imei !== '356789012345679' || mobileReplacement.quantity !== 1) {
                 throw new Error('Mobile replacement must use the original damage record and a distinct new IMEI: ' + JSON.stringify(mobileReplacement));
               }
               await page.evaluate(() => loadSqliteReplacementOptions());
-              await setSelect('#sqliteReplacementDamage', 'damage-ci-1');
+              const accessoryDamageOption = await page.locator('#sqliteReplacementDamage').evaluate(select => [...select.options].find(option => option.textContent.includes('CI Scan Accessory'))?.value || '');
+              if (!accessoryDamageOption) throw new Error('Accessory damage record is not available for replacement: ' + await page.locator('#sqliteReplacementDamage').innerText());
+              await setSelect('#sqliteReplacementDamage', accessoryDamageOption);
+              await page.evaluate(() => syncSqliteReplacementFields());
               await page.locator('#sqliteReplacementQty').fill('1');
               await page.locator('#sqliteReplacementCost').fill('100.00');
               await page.locator('#sqliteReplacementCompany').fill('CI Warranty Company');
               await page.locator('#sqliteReplacementForm button[type="submit"]').click();
               await page.waitForFunction(() => (window.__replacementCalls || []).length === 2);
               const accessoryReplacement = await page.evaluate(() => window.__replacementCalls[1]);
-              if (accessoryReplacement.damageRecordId !== 'damage-ci-1' || accessoryReplacement.quantity !== 1 || accessoryReplacement.imei) {
+              if (accessoryReplacement.damageRecordId !== accessoryDamageOption || accessoryReplacement.quantity !== 1 || accessoryReplacement.imei) {
                 throw new Error('Accessory replacement must preserve damage linkage and received quantity: ' + JSON.stringify(accessoryReplacement));
               }
               console.log('NORMALIZED DAMAGE/REPLACEMENT UI TEST PASSED: accessory quantity, exact damaged IMEI, new mobile replacement IMEI and received accessory quantity.');
