@@ -551,7 +551,17 @@ jobs:
           await page.locator('#sqliteOutNote').fill('Manual batch selection verification');
           await page.locator('#sqliteOutQty').fill('1');
           await page.locator('#sqliteStockOutForm button[type="submit"]').click();
-          await page.waitForFunction(() => window.__stockOutCalls?.length === 2);
+          await page.waitForTimeout(250);
+          const manualStockOutDebug = await page.evaluate(() => ({
+            calls: window.__stockOutCalls?.length || 0,
+            status: document.getElementById('sqliteStockOutStatus')?.textContent || '',
+            method: document.getElementById('sqliteOutMethod')?.value,
+            batch: document.getElementById('sqliteOutBatch')?.value,
+            quantity: document.getElementById('sqliteOutQty')?.value,
+            valid: document.getElementById('sqliteStockOutForm')?.checkValidity(),
+            buttonDisabled: document.querySelector('#sqliteStockOutForm button[type="submit"]')?.disabled
+          }));
+          if (manualStockOutDebug.calls !== 2) throw new Error('Manual Stock Out did not submit: ' + JSON.stringify(manualStockOutDebug));
           const manualStockOut = await page.evaluate(() => window.__stockOutCalls[1]);
           if (manualStockOut.removalMethod !== 'manual' || manualStockOut.items?.[0]?.batchId !== 'batch-old-price' || manualStockOut.items[0].quantity !== 1) {
             throw new Error('Normalized manual-batch Stock Out did not submit the selected batch: ' + JSON.stringify(manualStockOut));
