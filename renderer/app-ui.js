@@ -1134,7 +1134,7 @@ async function bindNormalizedPurchase(){
   }
   updateTotals();
  };
- const rowTemplate=()=>'<article class="sqlite-purchase-line" data-purchase-line style="border:1px solid var(--border,#ddd);border-radius:12px;padding:14px;margin:10px 0;background:var(--surface,#fff)"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>Purchase item</strong><button type="button" class="secondary" data-remove-purchase-line>Remove line</button></div><label>Product</label><select data-line-product required><option value="">Select product</option>'+options()+'</select><label>Scan product barcode / new mobile IMEI</label><input data-line-scan autocomplete="off" placeholder="Scan barcode or 15-digit IMEI"><div data-line-imei-wrap style="display:none"><label>Received IMEI(s), one per line</label><textarea data-line-imeis rows="3" placeholder="Each IMEI must contain 15 digits"></textarea></div><div data-line-qty-wrap><label>Received quantity</label><input data-line-qty type="number" min="1" step="1" value="1"></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px"><div><label>Purchase cost / unit (₹)</label><input data-line-cost type="number" min="0" step="0.01" value="0" required></div><div><label>Selling price / unit (₹)</label><input data-line-selling type="number" min="0" step="0.01" value="0" required></div><div><label>GST (%)</label><input data-line-gst type="number" min="0" max="100" step="0.01" value="0" required></div></div><p data-line-total class="muted" style="margin:8px 0 0">Line total: ₹0.00</p></article>';
+ const rowTemplate=()=>'<article class="sqlite-purchase-line" data-purchase-line><div class="purchase-line-main"><div class="purchase-line-product"><select data-line-product required><option value="">Select product</option>'+options()+'</select><input data-line-scan autocomplete="off" placeholder="Scan barcode / IMEI"></div><div data-line-qty-wrap><input aria-label="Received quantity" data-line-qty type="number" min="1" step="1" value="1"></div><div><input aria-label="Purchase cost per unit" data-line-cost type="number" min="0" step="0.01" value="0" required><small>₹ / unit</small></div><div><input aria-label="GST percent" data-line-gst type="number" min="0" max="100" step="0.01" value="0" required><small>% GST</small></div><div class="purchase-line-amount"><strong data-line-total>₹0.00</strong><input aria-label="Selling price per unit" data-line-selling type="number" min="0" step="0.01" value="0" required><small>Selling price</small></div><button type="button" class="purchase-line-remove" data-remove-purchase-line aria-label="Remove item">×</button></div><div data-line-imei-wrap class="purchase-line-imei" style="display:none"><label>Received IMEI(s), one per line</label><textarea data-line-imeis rows="2" placeholder="Each IMEI must contain 15 digits"></textarea></div></article>';
  const addLine=productId=>{
   rows.insertAdjacentHTML("beforeend",rowTemplate());
   const row=lineElements().at(-1);
@@ -1203,15 +1203,16 @@ async function bindNormalizedPurchase(){
    if(!items.length||!updateTotals()){if(status)status.textContent="Complete every purchase line before saving.";return;}
    const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;
    try{
-    const purchase={locationId,supplierName,purchaseNumber:$("sqlitePurchaseNumber").value.trim(),idempotencyKey:(form.dataset.requestKey||(form.dataset.requestKey=crypto.randomUUID())),items};
+    const purchase={locationId,supplierName,purchaseNumber:$("sqlitePurchaseNumber").value.trim(),supplierBillDate:$("sqlitePurchaseBillDate").value,idempotencyKey:(form.dataset.requestKey||(form.dataset.requestKey=crypto.randomUUID())),items};
     const result=await window.shekhDesktop.createPurchase({token,purchase});delete form.dataset.requestKey;
     if(status)status.textContent="Purchase "+result.purchaseNumber+" saved with "+result.itemCount+" item line(s). Total "+money(result.totalMinor)+".";
-    form.reset();rows.innerHTML="";addLine();await renderSqlitePurchaseHistory();sqliteSuppliersLoaded=false;await refreshSqliteSuppliers();renderSuppliers();await renderSqliteSupplierSummary();await loadSqliteSupplierPaymentOptions();await renderSqliteOperationalHistory();await renderSqliteInventoryOverview();
+    form.reset();$("sqlitePurchaseBillDate").value=localDateKey(new Date());rows.innerHTML="";addLine();await renderSqlitePurchaseHistory();sqliteSuppliersLoaded=false;await refreshSqliteSuppliers();renderSuppliers();await renderSqliteSupplierSummary();await loadSqliteSupplierPaymentOptions();await renderSqliteOperationalHistory();await renderSqliteInventoryOverview();
    }catch(error){if(status)status.textContent=error.message||"Purchase could not be saved.";}
    finally{if(button)button.disabled=false;}
   });
  }
  try{
+  $("sqlitePurchaseBillDate").value=$("sqlitePurchaseBillDate").value||localDateKey(new Date());
   const token=window.shekhDesktopSession.token,[locations,products]=await Promise.all([window.shekhDesktop.getLocations({token}),window.shekhDesktop.getProducts({token})]);
   purchaseProducts=products.filter(x=>x.product_type!=="service");
   const loc=$("sqlitePurchaseLocation"),oldLoc=loc.value;
