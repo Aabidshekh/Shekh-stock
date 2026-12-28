@@ -1,3 +1,15 @@
+## Latest continuation checkpoint — 28 December 2026, 23:24 IST
+
+- Repository `Aabidshekh/Shekh-stock`; continue only on `desktop-foundation`. Latest branch HEAD at checkpoint: `0162de1699bd3b16873e19a01b9728a84cc02ec1`; app-code checkpoint for Customer Return full-width layout: `5b6078adb58bc219e9d56c70d9c17a74402b0b32`. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
+- Browser Smoke #711 / run `52355312737` SUCCESS: 24 sections navigated, 23 page designs captured; Stock Out scanner/FIFO/IMEI, Customer Return good/damaged submissions, desktop cutover and Dashboard/Reports source-of-truth checks passed.
+- Stock Transfer: mobile IMEI mode hides accessory quantity; destination defaults to another active location when available; table width assertion accounts for tablewrap padding. Browser Smoke #708 and #710 passed.
+- Customer Return: invoice-linked form uses the full workspace width; Browser Smoke #709 and #711 passed.
+- Stock Adjustment: Owner-only copy corrected; normalized workspace supports accessory/other products only, and explicitly marks mobile IMEI adjustment unavailable here. Browser Smoke #703 passed.
+- Sales History read-only invoice viewing/printing regression test added. Windows CI #2149 automated tests, signed fixture and encrypted SQLite/WAL/wrong-key/backup checks passed; installer lifecycle, recovery, native SQLite and DPAPI stages are still running. Windows CI #2140 was a test-selector mismatch for the damaged-device IMEI control, corrected in a later test-only commit.
+- Dashboard/Sale designs remain locked. Pixel-perfect certification remains 0/16; physical W01–W12 acceptance and Authenticode signing remain pending.
+
+---
+
 ## Latest continuation checkpoint — 28 December 2026, 23:55 IST
 
 - Repository: `Aabidshekh/Shekh-stock`. Continue only on `desktop-foundation`; current branch HEAD `38a97dacd5808d739e38f6483ae4a700e22b775d`. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
