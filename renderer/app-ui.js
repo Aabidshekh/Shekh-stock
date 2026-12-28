@@ -1005,29 +1005,37 @@ async function refreshSqliteTransferImeis(){
 async function loadSqliteTransferDetails(){
  if(!sqliteActiveTransferId)return;const token=window.shekhDesktopSession?.token,status=$("sqliteTransferStatus");
  try{
-  const data=await window.shekhDesktop.getTransferDetails({token,transferId:sqliteActiveTransferId}),t=data.transfer,item=data.items[0],mobile=item?.product_type==="mobile";
+  const data=await window.shekhDesktop.getTransferDetails({token,transferId:sqliteActiveTransferId}),t=data.transfer,items=data.items||[],isOwner=window.shekhDesktopSession?.role==="owner";
   $("sqliteTransferActions").style.display="block";
-  $("sqliteTransferDetails").textContent=t.transfer_number+" · "+t.from_location_name+" → "+t.to_location_name+" · "+t.status+" · "+(item?.product_name||"Product")+" · Requested "+Number(item?.requested_quantity||0)+", dispatched "+Number(item?.dispatched_quantity||0)+", received "+Number(item?.received_quantity||0)+(mobile?" · IMEIs: "+(item.devices||[]).map(d=>d.imei+" ("+d.status+")").join(", "):"");
-  const isOwner=window.shekhDesktopSession?.role==="owner";
+  const requestedAt=t.created_at?new Date(String(t.created_at).replace(" ","T")):null;
+  const dateLabel=requestedAt&&!Number.isNaN(requestedAt.getTime())?requestedAt.toLocaleString():(t.created_at||"Date unavailable");
+  $("sqliteTransferDetails").textContent=t.transfer_number+" · "+t.from_location_name+" → "+t.to_location_name+" · "+t.status+" · Requested "+dateLabel+" · "+items.map(item=>item.product_name+": "+Number(item.requested_quantity)+" requested / "+Number(item.dispatched_quantity)+" dispatched / "+Number(item.received_quantity)+" received"+(item.product_type==="mobile"?" · IMEIs: "+(item.devices||[]).map(d=>d.imei+" ("+d.status+")").join(", "):"")).join(" | ");
   $("sqliteTransferApprove").style.display=isOwner&&t.status==="requested"?"inline-block":"none";
   $("sqliteTransferReject").style.display=isOwner&&t.status==="requested"?"inline-block":"none";
-  sqlitePendingMobileItemId=isOwner&&t.status==="requested"&&mobile?item.id:"";
-  $("sqliteTransferApproveImeiWrap").style.display=sqlitePendingMobileItemId?"block":"none";
-  if(sqlitePendingMobileItemId){
-   const assignmentList=$("sqliteTransferApproveImeis");assignmentList.innerHTML="";
+  const approvalWrap=$("sqliteTransferApproveImeiWrap"),mobileItems=isOwner&&t.status==="requested"?items.filter(item=>item.product_type==="mobile"):[];
+  approvalWrap.innerHTML="";approvalWrap.style.display=mobileItems.length?"block":"none";
+  for(const item of mobileItems){
    const available=await window.shekhDesktop.getAvailableDevices({token,filters:{locationId:t.from_location_id,productId:item.product_id}});
-   assignmentList.innerHTML=available.map(device=>'<option value="'+esc(device.id)+'">'+esc(device.imei)+'</option>').join("")||'<option disabled>No available IMEIs at source</option>';
-  }else $("sqliteTransferApproveImeis").innerHTML="";
+   const row=document.createElement("div");row.className="transfer-imei-assignment";
+   row.innerHTML='<label>Owner: assign IMEIs for '+esc(item.product_name)+' ('+Number(item.requested_quantity)+')</label><select multiple size="5" data-transfer-assign-item="'+esc(item.id)+'" style="min-height:100px;width:100%"></select>';
+   const select=row.querySelector("select");select.innerHTML=available.map(device=>'<option value="'+esc(device.id)+'">'+esc(device.imei)+'</option>').join("")||'<option disabled>No available IMEIs at source</option>';approvalWrap.appendChild(row);
+  }
   $("sqliteTransferDispatch").style.display=t.status==="approved"?"inline-block":"none";
-  const remaining=Math.max(0,Number(item?.dispatched_quantity||0)-Number(item?.received_quantity||0));
-  $("sqliteTransferReceiveWrap").style.display=remaining>0?"block":"none";
-  $("sqliteTransferReceiveQtyWrap").style.display=mobile?"none":"block";
-  $("sqliteTransferReceiveImeiWrap").style.display=mobile?"block":"none";
-  $("sqliteTransferReceiveQty").max=String(remaining||1);$("sqliteTransferReceiveQty").value=String(remaining||1);
-  const receiveList=$("sqliteTransferReceiveImeis");
-  if(mobile){const pending=(item.devices||[]).filter(d=>d.status==="dispatched");receiveList.innerHTML=pending.map(d=>'<option value="'+esc(d.device_id)+'">'+esc(d.imei)+'</option>').join("")||'<option disabled>No dispatched IMEIs awaiting receipt</option>';}
-  else receiveList.innerHTML="";
-  if(status)status.textContent=t.status==="requested"?"Awaiting owner approval. Stock has not moved.":t.status==="approved"?"Approved. Dispatch from the source, then record the actual quantity or IMEIs received at the destination.":"Record the actual quantity or IMEIs received at the destination.";
+  const receiveWrap=$("sqliteTransferReceiveWrap"),receiveItems=$("sqliteTransferReceiveItems");receiveItems.innerHTML="";
+  const pendingItems=items.filter(item=>Number(item.dispatched_quantity)>Number(item.received_quantity));
+  receiveWrap.style.display=pendingItems.length?"block":"none";
+  for(const item of pendingItems){
+   const remaining=Number(item.dispatched_quantity)-Number(item.received_quantity),row=document.createElement("div");row.className="transfer-receive-item";
+   if(item.product_type==="mobile"){
+    const pending=(item.devices||[]).filter(device=>device.status==="dispatched");
+    row.innerHTML='<label>'+esc(item.product_name)+' · '+remaining+' IMEI(s) awaiting receipt</label><select multiple size="5" data-transfer-receive-imeis="'+esc(item.id)+'" style="min-height:100px;width:100%"></select><small class="muted">Select only IMEIs physically received.</small>';
+    row.querySelector("select").innerHTML=pending.map(device=>'<option value="'+esc(device.device_id)+'">'+esc(device.imei)+'</option>').join("")||'<option disabled>No dispatched IMEIs awaiting receipt</option>';
+   }else{
+    row.innerHTML='<label>'+esc(item.product_name)+' · '+remaining+' unit(s) awaiting receipt</label><input type="number" min="1" max="'+remaining+'" value="'+remaining+'" data-transfer-receive-qty="'+esc(item.id)+'">';
+   }
+   receiveItems.appendChild(row);
+  }
+  if(status)status.textContent=t.status==="requested"?"Awaiting owner approval. Stock has not moved.":t.status==="approved"?"Approved. Dispatch from the source, then record the actual quantities or IMEIs received at the destination.":pendingItems.length?"Record the actual quantities or IMEIs received at the destination.":"All dispatched items have been received.";
  }catch(error){if(status)status.textContent=error.message||"Transfer details could not be loaded.";}
 }
 async function bindNormalizedTransfer(){
@@ -1055,16 +1063,23 @@ async function bindNormalizedTransfer(){
    try{const items=sqliteTransferCart.map(item=>({productId:item.productId,quantity:item.quantity,...(item.productType==="mobile"?{deviceIds:item.deviceIds}:{})}));const result=await window.shekhDesktop.createTransfer({token:window.shekhDesktopSession.token,transfer:{fromLocationId,toLocationId,items,idempotencyKey:(form.dataset.requestKey||(form.dataset.requestKey=crypto.randomUUID()))}});delete form.dataset.requestKey;sqliteTransferCart=[];renderSqliteTransferCart();sqliteActiveTransferId=result.transferId;if(status)status.textContent="Transfer request "+result.transferNumber+" created with "+items.length+" item line(s).";await loadSqliteTransferDetails();await renderSqliteOperationalHistory();}
    catch(error){if(status)status.textContent=error.message||"Transfer request could not be created.";}finally{if(button)button.disabled=false;}
   });
-  $("sqliteTransferApprove").addEventListener("click",async()=>{const status=$("sqliteTransferStatus");try{const deviceAssignments=[];if(sqlitePendingMobileItemId){const deviceIds=selectedValues($("sqliteTransferApproveImeis"));const requested=Number((await window.shekhDesktop.getTransferDetails({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId})).items.find(item=>item.id===sqlitePendingMobileItemId)?.requested_quantity||0);if(deviceIds.length!==requested)throw new Error("Select exactly "+requested+" available IMEI(s) before approval.");deviceAssignments.push({itemId:sqlitePendingMobileItemId,deviceIds});}await window.shekhDesktop.approveTransfer({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId,deviceAssignments});if(status)status.textContent="Transfer request approved. It can now be dispatched.";await loadSqliteTransferDetails();await renderSqliteOperationalHistory();}catch(error){if(status)status.textContent=error.message||"Transfer approval failed."; }});
+  $("sqliteTransferApprove").addEventListener("click",async()=>{const status=$("sqliteTransferStatus");try{const data=await window.shekhDesktop.getTransferDetails({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId}),deviceAssignments=[];for(const item of data.items.filter(row=>row.product_type==="mobile")){const select=$(`[data-transfer-assign-item="${item.id}"]`),deviceIds=selectedValues(select);if(deviceIds.length!==Number(item.requested_quantity))throw new Error("Select exactly "+item.requested_quantity+" available IMEI(s) for "+item.product_name+".");deviceAssignments.push({itemId:item.id,deviceIds});}await window.shekhDesktop.approveTransfer({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId,deviceAssignments});if(status)status.textContent="Transfer request approved. It can now be dispatched.";await loadSqliteTransferDetails();await renderSqliteOperationalHistory();}catch(error){if(status)status.textContent=error.message||"Transfer approval failed."; }});
   $("sqliteTransferReject").addEventListener("click",async()=>{const status=$("sqliteTransferStatus");try{if(!confirm("Reject this transfer request?"))return;await window.shekhDesktop.rejectTransfer({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId,reason:"Rejected by owner"});if(status)status.textContent="Transfer request rejected. No stock was moved.";await loadSqliteTransferDetails();await renderSqliteOperationalHistory();}catch(error){if(status)status.textContent=error.message||"Transfer rejection failed."; }});
   $("sqliteTransferDispatch").addEventListener("click",async()=>{const status=$("sqliteTransferStatus");try{await window.shekhDesktop.dispatchTransfer({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId});if(status)status.textContent="Transfer dispatched. Record the actual received quantity or IMEIs at the destination.";await loadSqliteTransferDetails();await renderSqliteOperationalHistory();}catch(error){if(status)status.textContent=error.message||"Transfer could not be dispatched."; }});
   $("sqliteTransferReceive").addEventListener("click",async()=>{
    const status=$("sqliteTransferStatus");
-   try{const data=await window.shekhDesktop.getTransferDetails({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId}),item=data.items[0],mobile=item?.product_type==="mobile";
-    let receipt;
-    if(mobile){const deviceIds=selectedValues($("sqliteTransferReceiveImeis"));if(!deviceIds.length)throw new Error("Select the IMEIs that have actually been received.");receipt={itemId:item.id,quantity:deviceIds.length,deviceIds};}
-    else{const quantity=Number($("sqliteTransferReceiveQty").value),remaining=Number(item.dispatched_quantity)-Number(item.received_quantity);if(!item||!Number.isInteger(quantity)||quantity<1||quantity>remaining)throw new Error("Enter a valid received quantity.");receipt={itemId:item.id,quantity};}
-    await window.shekhDesktop.receiveTransfer({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId,items:[receipt]});if(status)status.textContent="Receipt recorded. Transfer status has been updated.";await loadSqliteTransferDetails();await renderSqliteOperationalHistory();await renderSqliteInventoryOverview();
+   try{
+    const data=await window.shekhDesktop.getTransferDetails({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId}),receipts=[];
+    for(const item of data.items){
+     const remaining=Number(item.dispatched_quantity)-Number(item.received_quantity);if(remaining<=0)continue;
+     if(item.product_type==="mobile"){
+      const select=$(`[data-transfer-receive-imeis="${item.id}"]`),deviceIds=selectedValues(select);if(deviceIds.length)receipts.push({itemId:item.id,quantity:deviceIds.length,deviceIds});
+     }else{
+      const input=$(`[data-transfer-receive-qty="${item.id}"]`);if(!input)continue;const quantity=Number(input.value);if(!Number.isInteger(quantity)||quantity<1||quantity>remaining)throw new Error("Enter a valid received quantity for "+item.product_name+".");receipts.push({itemId:item.id,quantity});
+     }
+    }
+    if(!receipts.length)throw new Error("Enter received quantities or select the IMEIs physically received.");
+    await window.shekhDesktop.receiveTransfer({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId,items:receipts});if(status)status.textContent="Receipt recorded. Transfer status has been updated.";await loadSqliteTransferDetails();await renderSqliteOperationalHistory();await renderSqliteInventoryOverview();
    }catch(error){if(status)status.textContent=error.message||"Transfer receipt could not be recorded.";}
   });
  }
