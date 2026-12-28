@@ -11,6 +11,9 @@ const main=fs.readFileSync(path.join(root,"electron","main.cjs"),"utf8");
 
 test("Customer Accounts page provides separate customer directory, udhaar, receipt, opening balance and statement workspaces",()=>{
   for(const id of ["customerAccounts","customerAccountRows","customerCreateForm","customerEditDialog","customerEditForm","customerShowArchived","customerAgingRows","customerOverdueTotal","customerUdhaarForm","customerPaymentForm","customerOpeningForm","customerLedgerRows","customerTotalReceivable","customerTotalAdvance","customerStatementPanel","customerStatementPrintHeading","customerStatementPrintMeta","customerStatementToolbar","customerInvoiceBalanceRows","printCustomerStatement","exportCustomerStatementCsv","customerStatementExportStatus"])assert.ok(html.includes('id="'+id+'"'),id);
+  assert.equal((html.match(/id="customerAccounts"/g)||[]).length,1,"Customer Accounts must have one canonical section");
+  assert.ok(html.includes('id="customerAccountEntryForms"'));
+  assert.ok(html.includes('id="customerAccountPaymentForms"'));
   assert.ok(html.includes('data-ui-page="customerAccounts"'));
   assert.ok(html.includes("renderer/customer-statement-export.js"));
   assert.ok(html.includes("renderer/customer-accounts-ui.js"));
