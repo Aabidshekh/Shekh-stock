@@ -275,3 +275,11 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - Purchase now supports multiple invoice item lines, row-level barcode/IMEI scan, accessory quantity/mobile IMEIs, unit cost, selling price and GST; totals are calculated in paise. Single submit calls existing atomic SQLite multi-item purchase service. Cross-line duplicate IMEIs rejected.
 - Added focused UI tests and browser smoke coverage for adding a second line and checking subtotal/GST/grand total. Browser Smoke `52271830901` and Windows Installer `52271830877` pending.
 - Purchase reference parity and pixel-perfect acceptance remain unverified until fresh screenshots at 1440×900 and 1024×700 are reviewed. Dashboard and Sale/Invoice remain locked.
+
+
+## 2026-12-28 Multi-line Purchase browser smoke checkpoint
+- Code SHA `8889a455b2da3c09b8068c11edf0678806cd42aa` on `desktop-foundation`.
+- Purchase multi-line flow implemented and browser verified: barcode selects product, mobile IMEI captured on the selected line, second line can be added, and totals are checked. Browser Smoke `52273299102` PASS, artifact `18039558710`.
+- Screenshots use exact 1440×900 and 1024×700 viewport sizes. This is not pixel-perfect acceptance; reference Purchase tile uses a compact invoice table and supplier bill/date header, while current line cards remain a functional interim layout.
+- Windows Installer run `52273299239`: automated tests passed, installer checks still running.
+- Next reference gap: Add Product icon preview block on the left; Dashboard and Sale remain locked.
