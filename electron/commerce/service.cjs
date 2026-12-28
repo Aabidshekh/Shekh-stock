@@ -1300,6 +1300,34 @@ function createCommerceService(db, auth) {
     };
     return {counts,customerReturns,purchaseReturns,damages,replacements,transfers,stockAdjustments,stockOuts,supplierPayments};
   }
+  function getSupplierBatchHistory(token,supplierId) {
+    auth.requireOwner(token);
+    const supplier=db.prepare("SELECT id,name FROM suppliers WHERE id=? AND is_active=1").get(String(supplierId||""));
+    if(!supplier)throw new Error("Active supplier was not found.");
+    const rows=db.prepare(`SELECT b.id,b.product_id,b.location_id,b.batch_number,b.quantity_received,b.quantity_remaining,
+      b.unit_cost_minor,b.unit_selling_price_minor,b.barcode,b.received_at,
+      p.name AS product_name,p.product_type,p.category,l.name AS location_name,
+      COALESCE(direct_purchase.purchase_number,source_purchase.purchase_number) AS purchase_number,
+      COALESCE(direct_purchase.supplier_id,source_purchase.supplier_id) AS resolved_supplier_id,
+      COALESCE(b.source_supplier_name,b.supplier_name,direct_purchase.supplier_name,source_purchase.supplier_name) AS resolved_supplier_name
+      FROM batches b
+      JOIN products p ON p.id=b.product_id
+      JOIN locations l ON l.id=b.location_id
+      LEFT JOIN purchases direct_purchase ON direct_purchase.id=b.reference_id
+      LEFT JOIN purchases source_purchase ON source_purchase.id=b.source_purchase_id
+      WHERE COALESCE(direct_purchase.supplier_id,source_purchase.supplier_id)=?
+        OR (COALESCE(direct_purchase.supplier_id,source_purchase.supplier_id) IS NULL
+          AND lower(trim(COALESCE(b.source_supplier_name,b.supplier_name,direct_purchase.supplier_name,source_purchase.supplier_name,'')))=lower(trim(?)))
+      ORDER BY b.received_at DESC,b.rowid DESC`).all(supplier.id,supplier.name);
+    return rows.map(row=>({
+      batchId:row.id,productId:row.product_id,productName:row.product_name,productType:row.product_type,category:row.category,
+      locationId:row.location_id,locationName:row.location_name,batchNumber:row.batch_number||"",
+      receivedQuantity:row.quantity_received,remainingQuantity:row.quantity_remaining,receivedAt:row.received_at,
+      barcode:row.barcode||"",purchaseNumber:row.purchase_number||null,supplierName:row.resolved_supplier_name||supplier.name,
+      purchaseRateMinor:row.unit_cost_minor,sellingRateMinor:row.unit_selling_price_minor
+    }));
+  }
+
   function getSupplierAccountSummary(token) {
     const user=auth.requireSession(token);
     if(user.role!=="owner") throw new Error("Supplier account summary is available to the owner only.");
@@ -1319,6 +1347,6 @@ function createCommerceService(db, auth) {
         WHERE sp.supplier_id=s.id OR (sp.supplier_id IS NULL AND lower(trim(sp.supplier_name_snapshot))=lower(trim(s.name)))) AS payment_count
       FROM suppliers s WHERE s.is_active=1 ORDER BY lower(s.name),s.id`).all();
   }
-  return {createLocation,deactivateLocation,updateLocationGstin,createProduct,updateProduct,deactivateProduct,createProductWithOpeningStock,listCatalogCategories,syncCatalogCategories,createCatalogCategory,renameCatalogCategory,deleteCatalogCategory,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,createReplacement,getSalesHistory,getInventoryOverview,getBatchInventoryOverview,getProductBatchHistory,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
+  return {createLocation,deactivateLocation,updateLocationGstin,createProduct,updateProduct,deactivateProduct,createProductWithOpeningStock,listCatalogCategories,syncCatalogCategories,createCatalogCategory,renameCatalogCategory,deleteCatalogCategory,getLocations,getProducts,getAvailableDevices,createPurchase,createSale,createReturn,createDamage,createReplacement,getSalesHistory,getInventoryOverview,getBatchInventoryOverview,getProductBatchHistory,getSupplierBatchHistory,getDashboardSummary,getProfitSummary,getSaleDetails,getPurchaseHistory,getPurchaseDetails,getSupplierAccountSummary,getOperationalHistory};
 }
 module.exports={createCommerceService};
