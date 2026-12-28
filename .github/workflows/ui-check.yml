@@ -575,6 +575,16 @@ jobs:
           }
           await setSelect('#sqliteOutLocation', 'test-shop-1');
           await setSelect('#sqliteOutProduct', 'scan-mobile');
+          await page.waitForTimeout(120);
+          const mobileOutOptionsDebug = await page.evaluate(() => ({
+            selected: document.getElementById('sqliteOutProduct')?.value,
+            type: document.getElementById('sqliteOutProduct')?.selectedOptions?.[0]?.dataset?.type,
+            products: [...document.getElementById('sqliteOutProduct').options].map(option=>({value:option.value,type:option.dataset.type,text:option.textContent})),
+            imeiDisplay: document.getElementById('sqliteOutImeiWrap')?.style.display,
+            imeiOptions: [...document.getElementById('sqliteOutImeis').options].map(option=>option.value),
+            status: document.getElementById('sqliteStockOutStatus')?.textContent
+          }));
+          console.log('MOBILE STOCK OUT OPTIONS DEBUG ' + JSON.stringify(mobileOutOptionsDebug));
           await page.waitForFunction(() => Array.from(document.querySelector('#sqliteOutImeis').options).some(option => option.value === 'device-ci-1'), null, { timeout: 5000 });
           await page.locator('#sqliteOutImeis').selectOption('device-ci-1');
           await page.locator('#sqliteOutReason').fill('CI mobile IMEI stock-out');
