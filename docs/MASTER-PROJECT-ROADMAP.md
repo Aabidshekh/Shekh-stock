@@ -6,13 +6,13 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 
 ## Current continuation status — 28 December 2026
 
-- Current branch HEAD before this documentation update: `60bb66c5cb4f2d532e10a18708890cc348c2adab` on `desktop-foundation`. Latest Purchase Return app-code SHA: `55547adae5b6c6684646d674b97e1c550e4ce5bc`. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
-- Supplier Accounts: directory/ledger workspace and owner-only Ledger/Batches functionality; earlier smoke #574 verified layout/tab interaction. Pixel-perfect reference acceptance remains open.
-- Customer Accounts: active-only two-column directory/statement grid, separate entry/payment forms, Due Ageing below statement. Browser Smoke #610 passed both fixed viewports; screenshot review refined the table width/actions. Pixel-perfect reference acceptance remains open.
-- Purchase Return: full-width form with aligned label/control columns; Browser Smoke #614 passed the form geometry assertion and generated artifact `18052224651`. New UI tests cover controls/layout; service tests cover supplier credit/GST, stock/batch reduction, idempotency, over-return protection and original mobile IMEI selection.
-- Windows CI #2070/#2071 is validating latest purchase-return tests; #2071 includes the final UI-test selector correction. Earlier Windows CI #2057/#2058/#2060 passed all installer/recovery/native SQLite/DPAPI gates on prior commits.
-- Browser smoke fixture fixes included catalog/snapshot synchronization, shared mobile opening batch, barcode persistence and restored current price. Do not count intermediate failed runs as passes.
-- Next: complete Windows CI #2071, then continue Purchase page refinement and remaining operational UI batches. Dashboard and Sale designs remain locked. Schema v43; installer unsigned; physical W01–W12 and release/signing/licensing Owner gates remain open. Pixel-perfect certification remains 0/16.
+- Current branch HEAD before this documentation update: `f818ba438cad5cf7664261d2c0aa555e853c4a78` on `desktop-foundation`. Latest Purchase Entry app-code SHA: `fcea11fd29daf25f80c0dc995e5a01ea8c885b95`. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
+- Supplier Accounts: directory/ledger workspace and owner-only Ledger/Batches functionality; earlier smoke #574 passed layout/tab interaction. Pixel-perfect reference acceptance remains open.
+- Customer Accounts: active-only two-column directory/statement grid, separate entry/payment forms and Due Ageing below statement. Browser Smoke #610 passed at both fixed viewports. Pixel-perfect reference acceptance remains open.
+- Purchase Return: full-width form with aligned label/control columns; Browser Smoke #614 passed geometry and uploaded artifact `18052224651`. New tests cover GST-inclusive supplier credit, stock/batch deduction, idempotency, over-return protection and original mobile IMEI.
+- Purchase Entry: stale guide rail removed; multiline invoice form uses full panel width. Browser Smoke #616 passed geometry and generated artifact `18053152953`, with 1440×900 and 1024×700 captures.
+- Windows CI #2072 passed automated tests, signed fixture and encrypted SQLite/WAL/backup. Installer lifecycle/recovery/native SQLite/DPAPI gates remain in progress. Windows CI #2074 includes the latest Purchase Entry UI test and is pending.
+- Next: complete Windows CI #2074, then continue Purchase reference-table refinement and remaining operational UI batches. Dashboard and Sale remain locked. Schema v43; installer unsigned; physical W01–W12 and release/signing/licensing Owner gates remain open. Pixel-perfect certification remains 0/16.
 
 
 
