@@ -217,6 +217,29 @@ jobs:
                 window.__batchSnapshot = snapshot;
                 return { product: { id } };
               },
+              createPurchase: async ({ purchase }) => {
+                const snapshot = window.__batchSnapshot;
+                if (!snapshot) throw new Error('Stock In fixture has no normalized batch snapshot.');
+                const product = (window.__products || []).find(row => row.id === purchase.items[0].productId);
+                const item = purchase.items[0];
+                const batchId = 'batch-stock-in-' + crypto.randomUUID();
+                snapshot.batches.push({
+                  id: batchId, product_id: item.productId, location_id: purchase.locationId, location_name: 'Shop 1',
+                  batch_number: 'MANUAL-STOCK-IN', quantity_received: item.quantity, quantity_remaining: item.quantity,
+                  unit_cost_minor: item.unitCostMinor, unit_selling_price_minor: item.unitSellingPriceMinor,
+                  barcode: 'CI-STOCK-IN-' + snapshot.batches.length, received_at: '2026-12-28T00:00:00.000Z',
+                  supplier_name: '', product_name: product?.name || 'CI Product', product_type: product?.product_type || 'accessory',
+                  category: product?.category || 'Accessories'
+                });
+                if (product?.product_type === 'mobile') {
+                  for (const [index, imei] of (item.imeis || []).entries()) snapshot.devices.push({
+                    id: 'device-stock-in-' + crypto.randomUUID() + '-' + index, imei, product_id: item.productId,
+                    location_id: purchase.locationId, location_name: 'Shop 1', batch_id: batchId, status: 'in_stock',
+                    purchase_price_minor: item.unitCostMinor, selling_price_minor: item.unitSellingPriceMinor
+                  });
+                }
+                return { purchaseId: 'purchase-stock-in-' + crypto.randomUUID(), purchaseNumber: purchase.purchaseNumber, totalMinor: item.quantity * item.unitCostMinor, itemCount: 1 };
+              },
               updateProduct: async input => {
                 window.__productUpdateInput = input;
                 const row = (window.__products || []).find(item => item.id === input.productId);
@@ -449,16 +472,16 @@ jobs:
             save();
           }, accessory.id);
           await page.evaluate(() => show('stock'));
-          await setSelect('#stockProduct', accessory.id);
+          await setSelect('#stockProduct', accessory.sqliteId);
           await page.locator('#stockQty').fill('3');
           await page.locator('#stockForm button[type="submit"]').click();
           inventory = await page.evaluate(() => JSON.parse(localStorage.getItem('shekh-stock-v3')));
           const updatedStock = inventory.accessories.find(item => item.productId === accessory.id && item.location === 'Shop 1');
-          const stockInBatch = inventory.batches.find(batch => batch.productId === accessory.id && batch.location === 'Shop 1' && batch.source === 'stock-in');
+          const stockInBatch = inventory.batches.find(batch => batch.productId === accessory.id && batch.location === 'Shop 1' && batch.source === 'MANUAL-STOCK-IN');
           if (Number(updatedStock?.qty) !== 8 || Number(stockInBatch?.qty) !== 3) throw new Error('Stock In did not increase the accessory quantity and create its batch.');
           const batchValuation = await page.evaluate(productId => {
             const opening = db.batches.find(batch => batch.productId === productId && batch.location === 'Shop 1' && batch.source === 'opening-stock');
-            const stockIn = db.batches.find(batch => batch.productId === productId && batch.location === 'Shop 1' && batch.source === 'stock-in');
+            const stockIn = db.batches.find(batch => batch.productId === productId && batch.location === 'Shop 1' && batch.source === 'MANUAL-STOCK-IN');
             stockIn.unitCost = 150;
             stockIn.costVerified = true;
             save();
