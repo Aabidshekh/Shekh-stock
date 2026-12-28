@@ -510,3 +510,11 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Root cause identified for Add Product: an earlier `body.ss-desktop-mode #addProduct .add-product-field-wide` rule forced fields to span two of four columns, leaving only two full-width fields per row. Added a later desktop-specific rule to make those fields span one column, retaining responsive tablet/mobile rules.
 - Browser Smoke run `52146576193` (latest SHA) and Windows Installer run `52146576154` (latest SHA) were still running at checkpoint time; do not mark either PASS until completed. Previous code SHA `38cce44213253af6824c06ff8621617e3ce710cf` had its own browser and Windows runs `52146494337` / `52146494586` still in progress at last poll.
 - Visual acceptance remains pending until fresh screenshots from latest SHA are inspected at 1440×900 and 1024×700. Pixel-perfect remains 0/16. Dashboard and Sale/Invoice are locked and unchanged.
+
+
+## 2026-12-28 Product List grid verification checkpoint
+- Latest code SHA: `7ba9e5e7991a28e4b741a48351640acdeef304b7` on `desktop-foundation`; `main` untouched.
+- Corrected the actual cascade conflict: the global `body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .product-category-grid` auto-fill rule had higher specificity than earlier category-only selectors. Final rule now targets the Product List section with matching desktop-mode and section selectors.
+- Browser Smoke run `52251546718`: PASS; artifact `18033135188`. Fresh screenshots inspected: Product List renders four columns at 1440×900 and three columns at 1024×700. The Add Product compact layout is retained.
+- Windows Installer run `52251546686`: still running at this checkpoint; do not mark PASS until it completes.
+- This verifies the category-grid responsive layout, not full pixel-perfect acceptance. Pixel-perfect remains `0/16`; remaining pages still require reference-by-reference visual and functional audit. Dashboard and Sale/Invoice remain locked and unchanged.
