@@ -227,13 +227,14 @@ jobs:
           await page.evaluate(() => bindNormalizedPurchase());
           await page.locator('#sqlitePurchaseBillDate').fill('2026-12-28');
           const purchaseInvoiceHeader = (await page.locator('#purchase .purchase-lines-header').innerText()).toLowerCase();
-          if (!purchaseInvoiceHeader.includes('product / barcode') || !purchaseInvoiceHeader.includes('purchase rate') || !purchaseInvoiceHeader.includes('line amount')) {
+          if (!purchaseInvoiceHeader.includes('product / barcode') || !purchaseInvoiceHeader.includes('purchase rate') || !purchaseInvoiceHeader.includes('line amount') || !purchaseInvoiceHeader.includes('batch')) {
             throw new Error('Compact Purchase invoice table headers are missing: ' + purchaseInvoiceHeader);
           }
           const firstPurchaseLine = page.locator('#sqlitePurchaseLines [data-purchase-line]').first();
           await firstPurchaseLine.locator('[data-line-scan]').fill('CI-STOCK-IN-001');
           await page.waitForFunction(() => document.querySelector('#sqlitePurchaseLines [data-line-product]')?.value === 'scan-accessory', { timeout: 5000 });
           await firstPurchaseLine.locator('[data-line-product]').selectOption('scan-mobile');
+          await firstPurchaseLine.locator('[data-line-batch]').fill('BATCH-CI-01');
           await firstPurchaseLine.locator('[data-line-scan]').fill('356789012345671');
           await page.waitForFunction(() => document.querySelector('#sqlitePurchaseLines [data-line-imeis]')?.value === '356789012345671', { timeout: 5000 });
           if (!(await page.locator('#sqlitePurchaseEntryStatus').innerText()).includes('IMEI added')) throw new Error('Normalized Purchase did not confirm scanned mobile IMEI.');
