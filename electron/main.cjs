@@ -490,6 +490,7 @@ function registerHandlers() {
   handleTrusted("suppliers:create", (_event, input) => supplierLedger.createSupplier(input.token,input.supplier));
   handleTrusted("suppliers:update", (_event, input) => supplierLedger.updateSupplier(input.token,input.supplier));
   handleTrusted("suppliers:ledger", (_event, input) => supplierLedger.getSupplierLedger(input.token,input.supplierId));
+  handleTrusted("suppliers:batches", (_event, input) => commerce.getSupplierBatchHistory(input.token,input.supplierId));
   handleTrusted("suppliers:account-summary", (_event, input) => commerce.getSupplierAccountSummary(input.token));
   handleTrusted("operations:history", (_event, input) => commerce.getOperationalHistory(input.token,input.filters));
   handleTrusted("purchase-return:create", (_event, input) => supplierLedger.createPurchaseReturn(input.token,input.purchaseReturn));
