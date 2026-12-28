@@ -115,12 +115,22 @@ jobs:
             // is covered separately by the Node integration tests.
             window.shekhDesktopSession = { token: 'browser-smoke-test' };
             window.__catalogCategories = [];
-            window.__suppliers = [];
+            window.__suppliers = [{ id: 'supplier-smoke-1', name: 'Demo Supplier', phone: '9000000001', gstin: '', address: 'Test Location', note: 'Browser smoke fixture' }];
             window.shekhDesktop = {
               listSuppliers: async () => window.__suppliers.map(row => ({ ...row, is_active: 1 })),
-              getSupplierAccountSummary: async () => window.__suppliers.map(row => ({ id: row.id, name: row.name, purchases_minor: 0, returns_minor: 0, payments_minor: 0, purchase_count: 0, return_count: 0, payment_count: 0 })),
-              getSupplierLedger: async () => [],
-              getSupplierBatchHistory: async () => [],
+              getSupplierAccountSummary: async () => window.__suppliers.map(row => ({ id: row.id, name: row.name, purchases_minor: 250000, returns_minor: 25000, payments_minor: 100000, purchase_count: 2, return_count: 1, payment_count: 1 })),
+              getSupplierLedger: async () => [
+                { id: 'smoke-purchase', at: '2026-12-20T10:00:00.000Z', type: 'Purchase', reference: 'PO-SMOKE-001', location: 'Shop 1', debit_minor: 250000, credit_minor: 0 },
+                { id: 'smoke-return', at: '2026-12-21T10:00:00.000Z', type: 'Purchase Return', reference: 'PR-SMOKE-001', location: 'Shop 1', debit_minor: 0, credit_minor: 25000 },
+                { id: 'smoke-payment', at: '2026-12-22T10:00:00.000Z', type: 'Payment', reference: 'UPI · TXN-SMOKE', location: 'All Locations', debit_minor: 0, credit_minor: 100000 }
+              ],
+              getSupplierBatchHistory: async () => [{
+                batchId: 'smoke-batch-1', productId: 'smoke-product-1', productName: 'USB Cable', productType: 'accessory',
+                category: 'Accessories', locationId: 'test-shop-1', locationName: 'Shop 1', batchNumber: 'BATCH-SMOKE-01',
+                receivedQuantity: 20, remainingQuantity: 12, receivedAt: '2026-12-20T10:00:00.000Z',
+                barcode: 'BATCH-SMOKE-01', purchaseNumber: 'PO-SMOKE-001', supplierName: 'Demo Supplier',
+                purchaseRateMinor: 25000, sellingRateMinor: 50000
+              }],
               createSupplier: async ({ supplier }) => {
                 if (window.__suppliers.some(row => row.name.toLowerCase() === supplier.name.toLowerCase())) throw new Error('A supplier with this name already exists.');
                 const row = { id: 'supplier-' + crypto.randomUUID(), ...supplier };
@@ -1107,10 +1117,13 @@ jobs:
                 batchesVisible: !document.getElementById('supplierBatchesView')?.hidden,
                 status: document.getElementById('supplierBatchesStatus')?.textContent || ''
               }));
+              const batchRow = await page.locator('#supplierBatchesRows').innerText();
               if (batchesTab.active !== 'true' || !batchesTab.ledgerHidden || !batchesTab.batchesVisible ||
-                  !batchesTab.status.includes('Select a supplier')) {
-                throw new Error('Supplier Batches tab did not switch to its empty selection state: ' + JSON.stringify(batchesTab));
+                  !batchesTab.status.includes('1 supplier batch record') || !batchRow.includes('USB Cable') ||
+                  !batchRow.includes('BATCH-SMOKE-01') || !batchRow.includes('12')) {
+                throw new Error('Supplier Batches tab did not render the selected supplier batch fixture: ' + JSON.stringify({ batchesTab, batchRow }));
               }
+              await page.screenshot({ path: 'shekh-stock-suppliers-batches-1440x900.png', fullPage: false });
               await page.locator('#supplierLedgerTab').click();
             }
             if (pageGeometry.headingTop !== null && pageGeometry.headingTop > 180) {
