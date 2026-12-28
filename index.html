@@ -3978,6 +3978,13 @@ body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:h
  #purchaseReturns>.panel#sqlitePurchaseReturnPanel>form#sqlitePurchaseReturnForm{display:grid!important;grid-column:1!important;grid-row:auto!important;grid-template-columns:1fr!important;gap:8px!important;width:100%!important}
  #purchaseReturns #sqlitePurchaseReturnForm>*{grid-column:1!important}
 }
+
+/* Purchase entry: the reference layout uses the complete workspace, not a narrow form plus empty guidance rail. */
+@media(min-width:901px){
+ body.ss-desktop-mode #purchase>.panel#sqlitePurchaseEntryPanel{display:block!important;grid-template-columns:1fr!important;width:100%!important;min-width:0!important}
+ body.ss-desktop-mode #purchase>.panel#sqlitePurchaseEntryPanel:after{content:none!important;display:none!important}
+ body.ss-desktop-mode #purchase>.panel#sqlitePurchaseEntryPanel>form#sqlitePurchaseEntryForm{grid-column:1/-1!important;grid-row:auto!important;width:100%!important;max-width:none!important}
+}
 </style>
 </body>
 </html>
