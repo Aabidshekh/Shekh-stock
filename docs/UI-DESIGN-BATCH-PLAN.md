@@ -1,4 +1,4 @@
-## Screenshot verification + continuation checkpoint — 29 December 2026, 00:xx IST
+## Screenshot verification + continuation checkpoint — 29 December 2026
 
 - Repository: `Aabidshekh/Shekh-stock`. Work only on `desktop-foundation`; never amend or merge to `main`. App-code checkpoint: `ac55b02abb96ff3a792d55cec0812708105147a4`. This fixes the desktop Stock Transfer route override after the previous computed-grid check was shown to be a false positive. Dashboard and Sale/Invoice remain locked.
 - Browser Smoke #734 / run `52361346680`: SUCCESS on app/test SHA `ac55b02abb96ff3a792d55cec0812708105147a4`. Screenshot artifact ID `18077977454` (`shekh-stock-browser-smoke.zip`). Artifact contains 37 PNGs at 1440×900 and 24 PNGs at 1024×700. It includes all 16 operational reference screens at 1440×900, plus extra owner/alternate/history views. The exact screenshot filenames are preserved in the artifact; do not regenerate the same baseline unless app code or test fixtures change.
