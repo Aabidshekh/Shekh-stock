@@ -1345,7 +1345,7 @@ jobs:
                   document: document.documentElement.scrollWidth,
                   panel: panel && { width: panel.getBoundingClientRect().width, display: getComputedStyle(panel).display },
                   form: form && { width: form.getBoundingClientRect().width, display: getComputedStyle(form).display, columns: getComputedStyle(form).gridTemplateColumns },
-                  route: (() => { const route=document.querySelector('#sqliteTransferForm>.transfer-route-grid'); return route && { width: route.getBoundingClientRect().width, columns: getComputedStyle(route).gridTemplateColumns }; })(),
+                  route: (() => { const route=document.querySelector('#sqliteTransferForm>.transfer-route-grid'); return route && { width: route.getBoundingClientRect().width, columns: getComputedStyle(route).gridTemplateColumns, display: getComputedStyle(route).display, direction: getComputedStyle(route).flexDirection, wrap: getComputedStyle(route).flexWrap }; })(),
                   cart: document.getElementById('sqliteTransferCartWrap')?.getBoundingClientRect().width || 0,
                   cartContent: (() => { const wrap=document.getElementById('sqliteTransferCartWrap'); if(!wrap)return 0; const style=getComputedStyle(wrap); return wrap.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight); })(),
                   cartTable: document.querySelector('#sqliteTransferCartWrap table')?.getBoundingClientRect().width || 0,
@@ -1356,7 +1356,7 @@ jobs:
                   transferLayout.panel.display !== 'block' ||
                   transferLayout.form.width < transferLayout.panel.width - 50 ||
                   transferLayout.form.display !== 'grid' ||
-                  !transferLayout.route || transferLayout.route.columns.split(' ').length !== 4 ||
+                  !transferLayout.route || transferLayout.route.display !== 'flex' || transferLayout.route.direction !== 'row' || transferLayout.route.wrap !== 'nowrap' ||
                   transferLayout.cart < transferLayout.form.width - 20 ||
                   transferLayout.cartTable < transferLayout.cart - 30 ||
                   !transferLayout.imeiHidden ||
