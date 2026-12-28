@@ -4211,6 +4211,29 @@ body.ss-desktop-mode #transfer.active #sqliteTransferCartWrap{display:block!impo
  body.ss-desktop-mode #damage.active>.panel#sqliteDamagePanel,
  body.ss-desktop-mode #damage.active>.panel#sqliteReplacementPanel{grid-column:1!important;width:100%!important;min-width:0!important}
 }
+
+/* Customer Return: full-width invoice-linked return workflow with aligned controls. */
+@media(min-width:761px){
+ body.ss-desktop-mode #returns.active>.panel#sqliteCustomerReturnPanel{display:block!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;min-width:0!important}
+ body.ss-desktop-mode #returns.active>.panel#sqliteCustomerReturnPanel:after{content:none!important;display:none!important}
+ body.ss-desktop-mode #returns.active>.panel#sqliteCustomerReturnPanel>form#sqliteCustomerReturnForm{display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;column-gap:18px!important;row-gap:9px!important;align-items:center!important;width:100%!important;max-width:none!important}
+ body.ss-desktop-mode #returns.active #sqliteCustomerReturnForm>.workspace-step-heading{grid-column:1/-1!important;margin:13px 0 4px!important}
+ body.ss-desktop-mode #returns.active #sqliteCustomerReturnForm>label{grid-column:1!important;align-self:center!important;margin:4px 0!important}
+ body.ss-desktop-mode #returns.active #sqliteCustomerReturnForm>label+select,
+ body.ss-desktop-mode #returns.active #sqliteCustomerReturnForm>label+input{grid-column:2!important;width:100%!important;min-width:0!important;margin:0!important}
+ body.ss-desktop-mode #returns.active #sqliteCustomerReturnForm>#sqliteCustomerReturnQtyWrap{grid-column:1/-1!important;display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;column-gap:18px!important;align-items:center!important;width:100%!important;margin:4px 0 10px!important}
+ body.ss-desktop-mode #returns.active #sqliteCustomerReturnForm>#sqliteCustomerReturnQtyWrap>label{grid-column:1!important;margin:0!important}
+ body.ss-desktop-mode #returns.active #sqliteCustomerReturnForm>#sqliteCustomerReturnQtyWrap>input{grid-column:2!important;width:100%!important;min-width:0!important}
+ body.ss-desktop-mode #returns.active #sqliteCustomerReturnForm>button{grid-column:2!important;justify-self:end!important;min-width:240px!important;margin-top:8px!important}
+ body.ss-desktop-mode #returns.active #sqliteCustomerReturnStatus{width:100%!important;margin-top:10px!important}
+}
+@media(max-width:760px){
+ body.ss-desktop-mode #returns.active>.panel#sqliteCustomerReturnPanel{display:block!important;grid-template-columns:1fr!important;width:100%!important}
+ body.ss-desktop-mode #returns.active>.panel#sqliteCustomerReturnPanel>form#sqliteCustomerReturnForm{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:none!important;gap:8px!important}
+ body.ss-desktop-mode #returns.active #sqliteCustomerReturnForm>*{grid-column:1!important;min-width:0!important}
+ body.ss-desktop-mode #returns.active #sqliteCustomerReturnForm>#sqliteCustomerReturnQtyWrap{grid-template-columns:minmax(0,1fr)!important}
+ body.ss-desktop-mode #returns.active #sqliteCustomerReturnForm>#sqliteCustomerReturnQtyWrap>input{grid-column:1!important}
+}
 </style>
 </body>
 </html>
