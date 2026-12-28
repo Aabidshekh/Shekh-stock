@@ -1117,6 +1117,64 @@ jobs:
                   !damageLayout.imeiHidden) {
                 throw new Error('Damage and Replacement workspaces must remain side-by-side, full-width and keep inactive IMEI controls hidden: ' + JSON.stringify(damageLayout));
               }
+              await page.evaluate(async () => { await bindNormalizedDamage(); await bindNormalizedReplacement(); });
+              await setSelect('#sqliteDamageProduct', 'scan-accessory');
+              await page.locator('#sqliteDamageQty').fill('2');
+              await page.locator('#sqliteDamageReason').fill('CI accessory damage');
+              await page.locator('#sqliteDamageForm button[type="submit"]').click();
+              await page.waitForFunction(() => (window.__damageCalls || []).length === 1);
+              const accessoryDamage = await page.evaluate(() => window.__damageCalls[0]);
+              if (accessoryDamage.productId !== 'scan-accessory' || accessoryDamage.quantity !== 2 || accessoryDamage.deviceId) {
+                throw new Error('Accessory damage must submit quantity without an IMEI: ' + JSON.stringify(accessoryDamage));
+              }
+              await setSelect('#sqliteDamageProduct', 'scan-mobile');
+              await page.evaluate(() => syncSqliteDamageDevices());
+              await page.waitForFunction(() => [...(document.querySelector('#sqliteDamageImei')?.options || [])].some(option => option.value === 'device-ci-1'));
+              const mobileDamageControls = await page.evaluate(() => ({
+                imeiDisplay: getComputedStyle(document.getElementById('sqliteDamageImeiWrap')).display,
+                quantityDisplay: getComputedStyle(document.getElementById('sqliteDamageQtyWrap')).display
+              }));
+              if (mobileDamageControls.imeiDisplay === 'none' || mobileDamageControls.quantityDisplay !== 'none') {
+                throw new Error('Mobile damage must select an exact IMEI and hide quantity: ' + JSON.stringify(mobileDamageControls));
+              }
+              await page.locator('#sqliteDamageImei').selectOption('device-ci-1');
+              await page.locator('#sqliteDamageReason').fill('CI mobile damage');
+              await page.locator('#sqliteDamageForm button[type="submit"]').click();
+              await page.waitForFunction(() => (window.__damageCalls || []).length === 2);
+              const mobileDamage = await page.evaluate(() => window.__damageCalls[1]);
+              if (mobileDamage.productId !== 'scan-mobile' || mobileDamage.quantity !== 1 || mobileDamage.deviceId !== 'device-ci-1') {
+                throw new Error('Mobile damage must submit exactly the selected original IMEI: ' + JSON.stringify(mobileDamage));
+              }
+              await page.evaluate(() => loadSqliteReplacementOptions());
+              await setSelect('#sqliteReplacementDamage', 'damage-ci-2');
+              const replacementMobileControls = await page.evaluate(() => ({
+                imeiDisplay: getComputedStyle(document.getElementById('sqliteReplacementMobileWrap')).display,
+                quantityDisplay: getComputedStyle(document.getElementById('sqliteReplacementQtyWrap')).display
+              }));
+              if (replacementMobileControls.imeiDisplay === 'none' || replacementMobileControls.quantityDisplay !== 'none') {
+                throw new Error('Mobile replacement must require a new IMEI and hide quantity: ' + JSON.stringify(replacementMobileControls));
+              }
+              await page.locator('#sqliteReplacementImei').fill('356789012345679');
+              await page.locator('#sqliteReplacementCost').fill('9500.00');
+              await page.locator('#sqliteReplacementCompany').fill('CI Warranty Company');
+              await page.locator('#sqliteReplacementForm button[type="submit"]').click();
+              await page.waitForFunction(() => (window.__replacementCalls || []).length === 1);
+              const mobileReplacement = await page.evaluate(() => window.__replacementCalls[0]);
+              if (mobileReplacement.damageRecordId !== 'damage-ci-2' || mobileReplacement.imei !== '356789012345679' || mobileReplacement.quantity !== 1) {
+                throw new Error('Mobile replacement must use the original damage record and a distinct new IMEI: ' + JSON.stringify(mobileReplacement));
+              }
+              await page.evaluate(() => loadSqliteReplacementOptions());
+              await setSelect('#sqliteReplacementDamage', 'damage-ci-1');
+              await page.locator('#sqliteReplacementQty').fill('1');
+              await page.locator('#sqliteReplacementCost').fill('100.00');
+              await page.locator('#sqliteReplacementCompany').fill('CI Warranty Company');
+              await page.locator('#sqliteReplacementForm button[type="submit"]').click();
+              await page.waitForFunction(() => (window.__replacementCalls || []).length === 2);
+              const accessoryReplacement = await page.evaluate(() => window.__replacementCalls[1]);
+              if (accessoryReplacement.damageRecordId !== 'damage-ci-1' || accessoryReplacement.quantity !== 1 || accessoryReplacement.imei) {
+                throw new Error('Accessory replacement must preserve damage linkage and received quantity: ' + JSON.stringify(accessoryReplacement));
+              }
+              console.log('NORMALIZED DAMAGE/REPLACEMENT UI TEST PASSED: accessory quantity, exact damaged IMEI, new mobile replacement IMEI and received accessory quantity.');
               await page.screenshot({ path: 'shekh-stock-damage-replacement-owner-1440x900.png', fullPage: false });
             }
             if (id === 'salesHistory') {
