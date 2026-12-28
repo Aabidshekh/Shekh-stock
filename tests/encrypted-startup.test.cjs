@@ -69,7 +69,7 @@ test("startup automatically recovers and checkpoints a legacy WAL before encrypt
       dialog:fakeDialog({responses:[0,0]})
     });
 
-    assert.equal(prepared.migrationPreview.schemaVersion,42);
+    assert.equal(prepared.migrationPreview.schemaVersion,43);
     assert.equal(await verifyEncryptedDatabase(prepared.databasePath,prepared.key),true);
     const encrypted = openEncryptedDatabase(userDataPath,{key:prepared.key,databasePath:prepared.databasePath});
     assert.equal(encrypted.db.prepare("SELECT value FROM app_kv WHERE key='wal-migration-proof'").get().value,"committed-in-wal");
