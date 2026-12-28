@@ -4085,6 +4085,38 @@ body.ss-desktop-mode #transfer.active #sqliteTransferCartWrap{display:block!impo
 #transfer.active #sqliteTransferCartWrap th:nth-child(3),#transfer.active #sqliteTransferCartWrap td:nth-child(3){width:20%}
 #transfer.active .transfer-imei-assignment,#transfer.active .transfer-receive-item{padding:10px 0;border-bottom:1px solid #e8e3f4}
 #transfer.active .transfer-imei-assignment select,#transfer.active .transfer-receive-item select,#transfer.active .transfer-receive-item input{width:100%;max-width:none}
+
+/* Stock Adjustment: full-width correction workflow with visible before/after quantity preview. */
+@media(min-width:761px){
+ body.ss-desktop-mode #adjustment.active>.panel#sqliteStockAdjustmentPanel{display:block!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;min-width:0!important}
+ body.ss-desktop-mode #adjustment.active>.panel#sqliteStockAdjustmentPanel:after{content:none!important;display:none!important}
+ body.ss-desktop-mode #adjustment.active>.panel#sqliteStockAdjustmentPanel>form#sqliteStockAdjustmentForm{display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;column-gap:18px!important;row-gap:9px!important;align-items:center!important;width:100%!important;max-width:none!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>.workspace-step-heading{grid-column:1/-1!important;margin:13px 0 4px!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>label{grid-column:1!important;align-self:center!important;margin:4px 0!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>label+input,
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>label+select{grid-column:2!important;width:100%!important;min-width:0!important;margin:0!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>.adjust-stock-preview{grid-column:1/-1!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important;width:100%!important;margin:8px 0 14px!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>#sqliteAdjustMethodWrap{grid-column:1/-1!important;display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;column-gap:18px!important;row-gap:8px!important;width:100%!important;min-width:0!important;margin:4px 0 10px!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>#sqliteAdjustMethodWrap>label{grid-column:1!important;margin:0!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>#sqliteAdjustMethodWrap>select{grid-column:2!important;width:100%!important;min-width:0!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>#sqliteAdjustMethodWrap>#sqliteAdjustBatchWrap{grid-column:1/-1!important;display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;column-gap:18px!important;align-items:center!important;width:100%!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>#sqliteAdjustMethodWrap>#sqliteAdjustBatchWrap>label{grid-column:1!important;margin:0!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>#sqliteAdjustMethodWrap>#sqliteAdjustBatchWrap>select{grid-column:2!important;width:100%!important;min-width:0!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>#sqliteAdjustMethodWrap[style*="none"],
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>#sqliteAdjustMethodWrap>#sqliteAdjustBatchWrap[style*="none"]{display:none!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>button{grid-column:2!important;justify-self:end!important;min-width:240px!important;margin-top:8px!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentStatus{width:100%!important;margin-top:10px!important}
+}
+@media(max-width:760px){
+ body.ss-desktop-mode #adjustment.active>.panel#sqliteStockAdjustmentPanel{display:block!important;grid-template-columns:1fr!important;width:100%!important}
+ body.ss-desktop-mode #adjustment.active>.panel#sqliteStockAdjustmentPanel>form#sqliteStockAdjustmentForm{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:none!important;gap:8px!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>*{grid-column:1!important;min-width:0!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>.adjust-stock-preview{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>#sqliteAdjustMethodWrap{grid-template-columns:minmax(0,1fr)!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>#sqliteAdjustMethodWrap>select,
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>#sqliteAdjustMethodWrap>#sqliteAdjustBatchWrap{grid-column:1!important}
+ body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>#sqliteAdjustMethodWrap>#sqliteAdjustBatchWrap{grid-template-columns:minmax(0,1fr)!important}
+}
 </style>
 </body>
 </html>
