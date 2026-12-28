@@ -239,7 +239,7 @@ test("encrypted production restore verifies the key, stages the encrypted file a
  });
  assert.equal(result.success,true);
  assert.equal(result.restartRequired,true);
- assert.equal(result.restoredSchemaVersion,42);
+ assert.equal(result.restoredSchemaVersion,43);
  assert.equal(verifyBackup(result.preRestoreBackup),true);
  const restored=openEncryptedDatabase(activeDir,{key});
  assert.equal(restored.db.prepare("SELECT value FROM app_kv WHERE key='encrypted-restore-proof'").get().value,"restored");
