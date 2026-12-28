@@ -1202,6 +1202,27 @@ jobs:
               }
               await page.screenshot({ path: 'shekh-stock-adjustment-owner-1440x900.png', fullPage: false });
             }
+            if (id === 'returns') {
+              const returnLayout = await page.evaluate(() => {
+                const panel = document.getElementById('sqliteCustomerReturnPanel');
+                const form = document.getElementById('sqliteCustomerReturnForm');
+                return {
+                  viewport: window.innerWidth,
+                  document: document.documentElement.scrollWidth,
+                  panel: panel && { width: panel.getBoundingClientRect().width, display: getComputedStyle(panel).display },
+                  form: form && { width: form.getBoundingClientRect().width, display: getComputedStyle(form).display, columns: getComputedStyle(form).gridTemplateColumns }
+                };
+              });
+              if (!returnLayout.panel || !returnLayout.form ||
+                  returnLayout.panel.display !== 'block' ||
+                  returnLayout.form.width < returnLayout.panel.width - 50 ||
+                  returnLayout.form.display !== 'grid' ||
+                  returnLayout.form.columns.split(' ').length !== 2 ||
+                  returnLayout.document > returnLayout.viewport + 2) {
+                throw new Error('Customer Return must use the full workspace with aligned invoice and condition fields: ' + JSON.stringify(returnLayout));
+              }
+              await page.screenshot({ path: 'shekh-stock-customer-return-owner-1440x900.png', fullPage: false });
+            }
             if (pageGeometry.headingTop !== null && pageGeometry.headingTop > 180) {
               throw new Error('Page heading is pushed too far below the workspace top: ' + id + ' ' + JSON.stringify(pageGeometry));
             }
@@ -1232,6 +1253,16 @@ jobs:
             }));
             if (geometry.document > geometry.viewport + 2 || geometry.activeSections !== 1) {
               throw new Error('Minimum desktop viewport layout check failed for ' + id + ': ' + JSON.stringify(geometry));
+            }
+            if (id === 'returns') {
+              const layout = await page.evaluate(() => ({
+                panel: document.getElementById('sqliteCustomerReturnPanel')?.getBoundingClientRect().width || 0,
+                form: document.getElementById('sqliteCustomerReturnForm')?.getBoundingClientRect().width || 0,
+                columns: getComputedStyle(document.getElementById('sqliteCustomerReturnForm')).gridTemplateColumns
+              }));
+              if (!layout.panel || layout.form < layout.panel - 50 || layout.columns.split(' ').length !== 2) {
+                throw new Error('Customer Return must fill the workspace at 1024×700: ' + JSON.stringify(layout));
+              }
             }
             if (id === 'adjustment') {
               const layout = await page.evaluate(() => ({
