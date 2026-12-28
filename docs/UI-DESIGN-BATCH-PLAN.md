@@ -67,7 +67,7 @@ Product List, Add Product and Barcode already have implementation improvements a
 
 ## Immediate next task
 
-Supplier Accounts directory/detail composition and functional Ledger / Batches tabs are now committed. The Batches tab calls an owner-only supplier-scoped batch-history service through trusted IPC/preload; transferred stock is attributed through source-purchase provenance. UI and service regression tests cover preserved controls, supplier selection and owner authorization. An earlier CI #2017 failed due to a faulty test assertion, which was corrected; current Windows CI #2029 and Browser Smoke #566 are pending. Review actual desktop-mode screenshots at 1440×900 and 1024×700 before acceptance. After validation, continue with Customer Accounts and Purchase Return.
+Supplier Accounts directory/detail composition and functional Ledger / Batches tabs are committed. The Batches tab calls an owner-only supplier-scoped batch-history service through trusted IPC/preload and preserves original supplier attribution through source-purchase provenance. UI/service tests cover preserved controls, selected supplier, batch history and owner authorization. Browser Smoke #574 passed layout and tab interaction; #575 is checking the final supplier directory table widths. Windows CI #2035 passed 450/450 app tests and all installer/recovery/native SQLite/DPAPI gates on SHA `582ce775ed74d543e0e22c9522525ba6987285fe`; current app-code SHA `737f554c20b928cfcdc2e4cf72abf8627135bd99` is undergoing CI #2040. Inspect the latest screenshots at 1440×900 and 1024×700 before accepting Supplier Accounts. Next page: Customer Accounts.
 
 ## Latest work in progress — 28 December 2026
 
@@ -77,6 +77,6 @@ Supplier Accounts directory/detail composition and functional Ledger / Batches t
 - Do not mark Supplier Accounts complete or pixel-perfect until tests pass and both 1440×900 and 1024×700 screenshots have been compared against the approved reference.
 
 
-## Documentation reconciliation required
+## Documentation reconciliation
 
-The existing `docs/SESSION-HANDOFF.md` and `docs/CURRENT-AUDIT-REGISTER.md` contain stale historical top-level checkpoints (schema v38/v42 and older CI runs). Reconcile their current-status headers and handoff sections with the v43 / CI #2013 checkpoint before relying on them as the next-session entry point. Preserve historical entries as history; do not rewrite them as if the older evidence never existed.
+Current-status headers and continuation checkpoints in `SESSION-HANDOFF.md`, `CURRENT-AUDIT-REGISTER.md` and `MASTER-PROJECT-ROADMAP.md` have been refreshed to schema v43 and the latest verified/pending CI evidence. Older dated sections remain intentionally preserved as historical records.
