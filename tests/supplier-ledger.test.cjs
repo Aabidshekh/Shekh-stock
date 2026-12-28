@@ -597,6 +597,7 @@ test("supplier batch history is owner-scoped and follows the original supplier t
   const purchase=commerce.createPurchase(owner,{locationId:"shop-batches",supplierName:"Batch Supplier",items:[
     {productId:"batch-item",quantity:7,unitCostMinor:350,unitSellingPriceMinor:900}
   ]});
+  db.prepare("UPDATE batches SET reference_id=NULL,source_purchase_id=?,source_supplier_name=? WHERE reference_id=?").run(purchase.purchaseId,"Batch Supplier",purchase.purchaseId);
   const batches=commerce.getSupplierBatchHistory(owner,"supplier-batches");
   assert.equal(batches.length,1);
   assert.equal(batches[0].purchaseNumber,purchase.purchaseNumber);
