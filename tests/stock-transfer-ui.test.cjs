@@ -1,0 +1,31 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+
+test("Stock Transfer preserves route, product, quantity, IMEI and receipt controls",()=>{
+  for(const id of [
+    "transfer","sqliteTransferPanel","sqliteTransferForm","sqliteTransferFrom",
+    "sqliteTransferTo","sqliteTransferProduct","sqliteTransferQtyWrap","sqliteTransferQty",
+    "sqliteTransferImeiWrap","sqliteTransferImeis","sqliteTransferStatus",
+    "sqliteTransferActions","sqliteTransferApprove","sqliteTransferReject",
+    "sqliteTransferDispatch","sqliteTransferReceiveWrap","sqliteTransferReceive"
+  ]) assert.ok(html.includes('id="'+id+'"'),id);
+  assert.ok(html.includes("Stock leaves the source at dispatch and enters the destination only when received."));
+  assert.ok(html.includes("Create Transfer Request"));
+  assert.ok(html.includes("Record Receipt"));
+});
+
+test("Stock Transfer desktop form fills the workspace and aligns route/item controls",()=>{
+  assert.ok(html.includes("body.ss-desktop-mode #transfer.active>.panel#sqliteTransferPanel{display:block!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;min-width:0!important}"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer.active>.panel#sqliteTransferPanel>form#sqliteTransferForm{display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferQtyWrap{grid-column:1/-1!important;display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>button{grid-column:2!important;"));
+});
+
+test("Stock Transfer keeps the optional mobile IMEI selector hidden until a mobile product is chosen",()=>{
+  assert.ok(html.includes('id="sqliteTransferImeiWrap" style="display:none"'));
+  assert.ok(html.includes('#sqliteTransferImeiWrap[style*="none"]'));
+});
