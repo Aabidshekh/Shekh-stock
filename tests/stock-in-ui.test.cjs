@@ -16,6 +16,7 @@ test("desktop Stock In opens its own normalized workspace instead of redirecting
   assert.ok(html.includes('id="stockImeis"'));
   assert.ok(html.includes('id="stockQty"'));
   assert.ok(html.includes('id="stockInStatus"'));
+  assert.ok(html.includes("Manual Stock In does not create a supplier due."));
   assert.ok(!ui.includes('if(id==="stock")id="purchase"'));
 });
 
