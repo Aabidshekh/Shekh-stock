@@ -676,6 +676,7 @@ test("schema version 5 upgrades to version 43 without losing existing locations 
   assert.equal(upgraded.schemaVersion,42);
   assert.equal(upgraded.db.prepare("SELECT name FROM locations WHERE id='legacy-shop'").get().name,"Legacy Shop");
   const purchaseColumns=upgraded.db.pragma("table_info(purchases)").map(column=>column.name);
+  assert.ok(purchaseColumns.includes("supplier_bill_date"));
   assert.ok(purchaseColumns.includes("idempotency_key"));
   assert.ok(purchaseColumns.includes("request_fingerprint"));
   const batchColumns=upgraded.db.pragma("table_info(batches)").map(column=>column.name);
