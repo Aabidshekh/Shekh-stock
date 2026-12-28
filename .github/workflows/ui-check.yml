@@ -200,19 +200,30 @@ jobs:
           if (shopOption) { await page.locator('#locationFilter').evaluate((node, value) => { node.value = value; node.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(150); }
           await page.evaluate(() => { const shop = [...document.querySelectorAll('#locationFilter option')].find(option => /shop/i.test(option.textContent)); if (shop) setActiveLocation(shop.value); });
           const sectionIds = await page.locator('main > section[id]').evaluateAll(nodes => nodes.map(node => node.id));
-          // Normalized stock-in scanner: a product barcode selects an accessory; a 15-digit scan
-          // appends an IMEI only after a mobile product is selected.
+          // Normalized multi-line purchase: barcode and IMEI scans must target the active invoice line.
           await page.evaluate(() => show('purchase'));
           await page.evaluate(() => bindNormalizedPurchase());
-          // Scanner-without-Enter regression: product barcode auto-selects after the input debounce.
-          await page.locator('#sqlitePurchaseScanCode').fill('CI-STOCK-IN-001');
-          await page.waitForFunction(() => document.querySelector('#sqlitePurchaseProduct')?.value === 'scan-accessory', { timeout: 5000 });
-          await page.locator('#sqlitePurchaseProduct').selectOption('scan-mobile');
-          // A 15-digit mobile IMEI scan must also be captured without an Enter suffix.
-          await page.locator('#sqlitePurchaseScanCode').fill('356789012345671');
-          await page.waitForFunction(() => document.querySelector('#sqlitePurchaseImeis')?.value === '356789012345671', { timeout: 5000 });
-          if (!(await page.locator('#sqlitePurchaseEntryStatus').innerText()).includes('IMEI added')) throw new Error('Normalized Stock In did not confirm scanned mobile IMEI.');
-          console.log('NORMALIZED STOCK-IN SCANNER TEST PASSED: product barcode selection and mobile IMEI capture.');
+          const firstPurchaseLine = page.locator('#sqlitePurchaseLines [data-purchase-line]').first();
+          await firstPurchaseLine.locator('[data-line-scan]').fill('CI-STOCK-IN-001');
+          await page.waitForFunction(() => document.querySelector('#sqlitePurchaseLines [data-line-product]')?.value === 'scan-accessory', { timeout: 5000 });
+          await firstPurchaseLine.locator('[data-line-product]').selectOption('scan-mobile');
+          await firstPurchaseLine.locator('[data-line-scan]').fill('356789012345671');
+          await page.waitForFunction(() => document.querySelector('#sqlitePurchaseLines [data-line-imeis]')?.value === '356789012345671', { timeout: 5000 });
+          if (!(await page.locator('#sqlitePurchaseEntryStatus').innerText()).includes('IMEI added')) throw new Error('Normalized Purchase did not confirm scanned mobile IMEI.');
+          await page.locator('#sqlitePurchaseAddLine').click();
+          if (await page.locator('#sqlitePurchaseLines [data-purchase-line]').count() !== 2) throw new Error('Purchase invoice did not add a second item line.');
+          await page.locator('#sqlitePurchaseLines [data-purchase-line]').nth(1).locator('[data-line-product]').selectOption('scan-accessory');
+          await page.locator('#sqlitePurchaseLines [data-purchase-line]').nth(1).locator('[data-line-qty]').fill('3');
+          const purchaseTotals = await page.evaluate(() => ({
+            lines: document.querySelectorAll('#sqlitePurchaseLines [data-purchase-line]').length,
+            count: document.getElementById('sqlitePurchaseTotalLines').textContent,
+            subtotal: document.getElementById('sqlitePurchaseSubtotal').textContent,
+            total: document.getElementById('sqlitePurchaseGrandTotal').textContent
+          }));
+          if (purchaseTotals.lines !== 2 || purchaseTotals.count !== '2' || purchaseTotals.subtotal !== '₹10300.00' || purchaseTotals.total !== '₹12154.00') {
+            throw new Error('Multi-line Purchase totals are incorrect: ' + JSON.stringify(purchaseTotals));
+          }
+          console.log('MULTI-LINE PURCHASE SCANNER TEST PASSED: barcode selection, IMEI capture, second line and invoice totals.');
           // Return to browser compatibility mode for legacy page navigation and form smoke tests.
           // Desktop mode is enabled again below for the explicit SQLite cutover assertions.
           await page.evaluate(() => document.body.classList.remove('ss-desktop-mode'));
