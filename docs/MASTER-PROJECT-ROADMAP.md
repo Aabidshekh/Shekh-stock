@@ -10,11 +10,11 @@ Branch: `desktop-foundation`
 ## Current live continuation checkpoint — 28 December 2026
 
 - The current working branch is `desktop-foundation`; `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
-- Supplier Accounts CSS now arranges the supplier directory left and selected supplier ledger right, with supplier creation, SQLite account summary and payment panels retained. A focused `tests/supplier-accounts-ui.test.cjs` test covers layout, preserved controls and selected-supplier ledger loading.
-- Current UI change is pending CI and visual review. Do not count Supplier Accounts as pixel-perfect until same-fixture screenshots at 1440×900 and 1024×700 are compared with its reference tile.
-- A reference Ledger / Batches tab pair is not yet implemented: the current renderer has no dedicated supplier-scoped batch-list API or batch view. Build the data path first; do not create a nonfunctional tab.
-- Continue in this order: validate Supplier Accounts; complete its real batch view if service support can be added safely; then Customer Accounts, Purchase Return, Purchase visual refinement, stock workflows, returns/history, and remaining product/barcode/report/settings pages. Dashboard and Sale remain locked.
-- Latest verified Windows package baseline predates this UI update: commit `2194eef8056b20d9e6e32bafcf23f44ce239048c`, CI #2013 / run `52284748520`, schema v43. Physical W01–W12 and release/signing/licensing owner gates remain open.
+- Supplier Accounts now has a directory/detail workspace and functional Ledger / Batches tabs. The Batches tab uses a new owner-only supplier-scoped service query and trusted IPC/preload bridge; it follows direct and source-purchase provenance so transferred batches retain their original supplier attribution.
+- Added UI and service regression coverage for preserved supplier controls, selected-supplier ledger loading, batch fields and owner-only access. Earlier CI #2017 exposed one bad test assertion, which was corrected; current Windows CI #2029 and Browser Smoke #566 are pending. Browser Smoke #564 passed for the initial UI tab implementation.
+- Supplier Accounts remains pending visual acceptance; compare actual desktop-mode screenshots at 1440×900 and 1024×700 against its reference before counting it complete or pixel-perfect.
+- Continue in this order: validate Supplier Accounts; then Customer Accounts, Purchase Return, Purchase visual refinement, stock workflows, returns/history, and remaining product/barcode/report/settings pages. Dashboard and Sale remain locked.
+- Latest previously verified Windows package baseline predates this UI/service update: commit `2194eef8056b20d9e6e32bafcf23f44ce239048c`, CI #2013 / run `52284748520`, schema v43. Physical W01–W12 and release/signing/licensing owner gates remain open.
 
 
 ## Live repository checkpoint — 21 December 2026 (reverified)
