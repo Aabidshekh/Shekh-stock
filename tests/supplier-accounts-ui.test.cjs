@@ -21,13 +21,15 @@ test("Supplier Accounts retains existing create, directory, payment, summary and
     "sqliteSupplierPaymentPanel","sqliteSupplierPaymentForm","sqlitePaymentSupplier","sqlitePaymentAmount",
     "sqlitePaymentMode","sqlitePaymentReference","sqlitePaymentNote","sqlitePaymentStatus",
     "supplierLedgerSelect","supplierLedgerPurchases","supplierLedgerReturns","supplierLedgerPayments",
-    "supplierLedgerBalance","supplierLedgerRows","refreshSqliteSupplierSummary"
+    "supplierLedgerBalance","supplierLedgerRows","refreshSqliteSupplierSummary","supplierLedgerTab","supplierBatchesTab","supplierLedgerView","supplierBatchesView","supplierBatchesStatus","supplierBatchesRows"
   ]) assert.ok(html.includes('id="'+id+'"'),"missing "+id);
 });
 
 test("selected supplier continues to load the SQLite ledger and account totals",()=>{
   assert.ok(ui.includes('const token=window.shekhDesktopSession?.token,supplierId=$("supplierLedgerSelect").value'));
   assert.ok(ui.includes('window.shekhDesktop.getSupplierLedger({token,supplierId})'));
+  assert.ok(ui.includes('window.shekhDesktop.getSupplierBatchHistory({token,supplierId})'));
+  assert.ok(ui.includes('data-ui-action="supplierAccountTab"'));
   assert.ok(ui.includes('window.shekhDesktop.getSupplierAccountSummary({token})'));
   assert.ok(ui.includes('$("supplierLedgerBalance").textContent=formatMoney(due/100)'));
   assert.ok(ui.includes('data-ui-action="renderSuppliers"'));
