@@ -18,21 +18,18 @@ style.textContent=`
 #customerAccounts .ca-statement-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 /* Customer directory + selected ledger workspace. Financial forms remain below and independent. */
 @media(min-width:851px){
- #customerAccounts{display:grid;grid-template-columns:minmax(270px,.82fr) minmax(0,1.38fr);grid-template-areas:
-  "head head" "stats stats" "aging aging" "access access"
-  "directory statement" "entry statement" "payment statement";
-  column-gap:16px;row-gap:14px;align-items:start}
- #customerAccounts>.ca-page-head{grid-area:head}
- #customerAccounts>.cards{grid-area:stats;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
- #customerAccounts>.panel:has(#customerAgingRows){grid-area:aging}
- #customerAccounts>#customerAccountsAccessPanel{grid-area:access}
- #customerAccounts>.panel:has(#customerAccountRows){grid-area:directory;align-self:start}
- #customerAccounts>#customerStatementPanel{grid-area:statement;align-self:start}
- #customerAccounts>#customerAccountEntryForms{grid-area:entry;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
- #customerAccounts>#customerAccountPaymentForms{grid-area:payment;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ #customerAccounts{display:grid;grid-template-columns:minmax(270px,.82fr) minmax(0,1.38fr);column-gap:16px;row-gap:14px;align-items:start}
+ #customerAccounts>.ca-page-head{grid-column:1/-1!important;grid-row:1!important}
+ #customerAccounts>.cards{grid-column:1/-1!important;grid-row:2!important;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+ #customerAccounts>#customerAgingPanel{grid-column:1/-1!important;grid-row:3!important}
+ #customerAccounts>#customerAccountsAccessPanel{grid-column:1/-1!important;grid-row:4!important}
+ #customerAccounts>#customerAccountDirectoryPanel{grid-column:1!important;grid-row:5!important;align-self:start}
+ #customerAccounts>#customerStatementPanel{grid-column:2!important;grid-row:5 / span 3!important;align-self:start}
+ #customerAccounts>#customerAccountEntryForms{grid-column:1!important;grid-row:6!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ #customerAccounts>#customerAccountPaymentForms{grid-column:1!important;grid-row:7!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
  #customerAccounts>.cards>.card{min-width:0}
- #customerAccounts>.panel:has(#customerAgingRows) .tablewrap{overflow-x:auto}
- #customerAccounts>.panel:has(#customerAgingRows) table{min-width:0;width:100%;table-layout:fixed}
+ #customerAccounts>#customerAgingPanel .tablewrap{overflow-x:auto}
+ #customerAccounts>#customerAgingPanel table{min-width:0;width:100%;table-layout:fixed}
  #customerAccounts>#customerStatementPanel .tablewrap{max-width:100%}
  #customerAccounts>#customerStatementPanel table{min-width:680px}
 }
