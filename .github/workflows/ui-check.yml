@@ -1195,7 +1195,16 @@ jobs:
               }
               await setSelect('#sqliteDamageProduct', 'scan-mobile');
               await page.evaluate(() => syncSqliteDamageDevices());
-              await page.waitForFunction(() => [...(document.querySelector('#sqliteDamageImei')?.options || [])].some(option => option.value === 'device-ci-1'));
+              const damageImeiDebug = await page.evaluate(async () => {
+                const locationId=document.getElementById('sqliteDamageLocation')?.value;
+                const productId=document.getElementById('sqliteDamageProduct')?.value;
+                const products=await window.shekhDesktop.getProducts({token:window.shekhDesktopSession.token});
+                const product=products.find(row=>row.id===productId);
+                const devices=await window.shekhDesktop.getAvailableDevices({token:window.shekhDesktopSession.token,filters:{locationId,productId}});
+                return {locationId,productId,productType:product?.product_type,devices,options:[...(document.getElementById('sqliteDamageImei')?.options||[])].map(option=>option.value),status:document.getElementById('sqliteDamageStatus')?.textContent};
+              });
+              console.log('DAMAGE MOBILE IMEI FIXTURE DEBUG '+JSON.stringify(damageImeiDebug));
+              await page.waitForFunction(() => [...(document.querySelector('#sqliteDamageImei')?.options || [])].some(option => option.value === 'device-ci-1'), null, {timeout:10000});
               const mobileDamageControls = await page.evaluate(() => ({
                 imeiDisplay: getComputedStyle(document.getElementById('sqliteDamageImeiWrap')).display,
                 quantityDisplay: getComputedStyle(document.getElementById('sqliteDamageQtyWrap')).display
