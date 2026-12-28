@@ -30,7 +30,7 @@ test("Stock Out layout matches the compact reference with purpose, location, aut
   assert.ok(html.includes('class="stockout-grid-header" role="row"'));
   assert.ok(html.includes('aria-label="Product"'));
   assert.ok(html.includes("flex-direction:row!important;flex-wrap:nowrap!important;"));
-  assert.ok(html.includes("stockout-items-table{display:table!important;width:100%!important;min-width:0!important;"));
+  assert.ok(html.includes("stockout-grid-header,html body.ss-desktop-mode #stockout.active .stockout-grid-row{display:grid!important;"));
 });
 
 test("Stock Out desktop workspace makes barcode scanning the primary first action",()=>{
