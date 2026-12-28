@@ -681,7 +681,10 @@ jobs:
           }
           console.log('NORMALIZED CUSTOMER RETURN UI TEST PASSED: original invoice linkage and good/damaged condition submissions.');
 
-          await page.evaluate(() => show('stock'));
+          await page.evaluate(() => {
+            document.body.classList.add('ss-desktop-mode');
+            show('stock');
+          });
           const stockRedirect = await page.locator('main section.active').getAttribute('id');
           await page.evaluate(() => show('history'));
           const historyRedirect = await page.locator('main section.active').getAttribute('id');
