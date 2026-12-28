@@ -483,7 +483,7 @@ jobs:
           }, accessory.id);
           await page.evaluate(async () => { window.__stockInCalls = []; window.shekhDesktopSession.role = 'owner'; show('stock'); await bindNormalizedStockIn(); });
           await page.waitForTimeout(120);
-          await page.locator('#stockScanCode').fill('CI-PRODUCT-001');
+          await page.locator('#stockScanCode').fill('CI-STOCK-IN-001');
           await page.locator('#stockScanCode').press('Enter');
           const stockInProductDebug = await page.evaluate(() => ({
             products: sqliteStockInProducts.map(p => ({ id:p.id, name:p.name, barcode:p.barcode, type:p.product_type })),
