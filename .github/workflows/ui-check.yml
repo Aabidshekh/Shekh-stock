@@ -225,6 +225,11 @@ jobs:
           // Normalized multi-line purchase: barcode and IMEI scans must target the active invoice line.
           await page.evaluate(() => show('purchase'));
           await page.evaluate(() => bindNormalizedPurchase());
+          await page.locator('#sqlitePurchaseBillDate').fill('2026-12-28');
+          const purchaseInvoiceHeader = await page.locator('#purchase .purchase-lines-header').innerText();
+          if (!purchaseInvoiceHeader.includes('Product / Barcode') || !purchaseInvoiceHeader.includes('Purchase rate') || !purchaseInvoiceHeader.includes('Line amount')) {
+            throw new Error('Compact Purchase invoice table headers are missing: ' + purchaseInvoiceHeader);
+          }
           const firstPurchaseLine = page.locator('#sqlitePurchaseLines [data-purchase-line]').first();
           await firstPurchaseLine.locator('[data-line-scan]').fill('CI-STOCK-IN-001');
           await page.waitForFunction(() => document.querySelector('#sqlitePurchaseLines [data-line-product]')?.value === 'scan-accessory', { timeout: 5000 });
