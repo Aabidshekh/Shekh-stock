@@ -474,7 +474,8 @@ jobs:
             save();
           }, accessory.id);
           await page.evaluate(async () => { window.shekhDesktopSession.role = 'owner'; await bindNormalizedStockIn(); show('stock'); });
-          await setSelect('#stockProduct', accessory.sqliteId);
+          await page.locator('#stockScanCode').fill(accessory.barcode);
+          await page.locator('#stockScanCode').press('Enter');
           await page.locator('#stockQty').fill('3');
           await page.locator('#stockForm button[type="submit"]').click();
           await page.waitForTimeout(250);
