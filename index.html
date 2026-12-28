@@ -1866,23 +1866,23 @@ body.ss-desktop-mode main>section#productList.active{display:grid!important}
 /* Operational UI audit: remove the generic checklist rail where the reference uses a full-width working form. */
 @media(min-width:761px){
  body.ss-desktop-mode #transfer>.panel#sqliteTransferPanel,
- body.ss-desktop-mode #purchaseReturns>.panel#sqlitePurchaseReturnPanel,
+ #purchaseReturns>.panel#sqlitePurchaseReturnPanel,
  body.ss-desktop-mode #returns>.panel#sqliteCustomerReturnPanel{
   display:block!important; width:100%!important; min-width:0!important;
   padding:20px 22px!important;
  }
  body.ss-desktop-mode #transfer>.panel#sqliteTransferPanel:after,
- body.ss-desktop-mode #purchaseReturns>.panel#sqlitePurchaseReturnPanel:after,
+ #purchaseReturns>.panel#sqlitePurchaseReturnPanel:after,
  body.ss-desktop-mode #returns>.panel#sqliteCustomerReturnPanel:after{
   content:none!important; display:none!important;
  }
  body.ss-desktop-mode #transfer #sqliteTransferForm,
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm,
+ #purchaseReturns #sqlitePurchaseReturnForm,
  body.ss-desktop-mode #returns #sqliteCustomerReturnForm{
   width:100%!important; max-width:none!important;
  }
  body.ss-desktop-mode #transfer #sqliteTransferForm>.workspace-step-heading,
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>.workspace-step-heading,
+ #purchaseReturns #sqlitePurchaseReturnForm>.workspace-step-heading,
  body.ss-desktop-mode #returns #sqliteCustomerReturnForm>.workspace-step-heading{
   background:#f7f3ff!important; border:1px solid #e8ddff!important;
   box-shadow:none!important; border-radius:9px!important;
@@ -1898,7 +1898,7 @@ body.ss-desktop-mode main>section#productList.active{display:grid!important}
 }
 @media(max-width:760px){
  body.ss-desktop-mode #transfer>.panel#sqliteTransferPanel,
- body.ss-desktop-mode #purchaseReturns>.panel#sqlitePurchaseReturnPanel,
+ #purchaseReturns>.panel#sqlitePurchaseReturnPanel,
  body.ss-desktop-mode #returns>.panel#sqliteCustomerReturnPanel{
   display:block!important; width:100%!important;
  }
@@ -2057,7 +2057,7 @@ body.ss-desktop-mode main>section#productList.active{display:grid!important}
 /* Operational entry workspaces: four compact label/value columns, preserving all form controls and handlers. */
 @media (min-width:901px) {
   body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm,
-  body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm,
+  #purchaseReturns #sqlitePurchaseReturnForm,
   body.ss-desktop-mode #stockout #sqliteStockOutForm,
   body.ss-desktop-mode #transfer #sqliteTransferForm,
   body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm,
@@ -2066,21 +2066,21 @@ body.ss-desktop-mode main>section#productList.active{display:grid!important}
     gap:6px 10px!important; align-items:end!important; width:100%!important; max-width:none!important;
   }
   body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>.workspace-step-heading,
-  body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>.workspace-step-heading,
+  #purchaseReturns #sqlitePurchaseReturnForm>.workspace-step-heading,
   body.ss-desktop-mode #stockout #sqliteStockOutForm>.workspace-step-heading,
   body.ss-desktop-mode #transfer #sqliteTransferForm>.workspace-step-heading,
   body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm>.workspace-step-heading,
   body.ss-desktop-mode #returns #sqliteCustomerReturnForm>.workspace-step-heading { grid-column:1/-1!important; }
   body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>label,
-  body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>label,
+  #purchaseReturns #sqlitePurchaseReturnForm>label,
   body.ss-desktop-mode #stockout #sqliteStockOutForm>label,
   body.ss-desktop-mode #transfer #sqliteTransferForm>label,
   body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm>label,
   body.ss-desktop-mode #returns #sqliteCustomerReturnForm>label { grid-column:span 1!important; align-self:end!important; }
   body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>label+input,
   body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>label+select,
-  body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>label+input,
-  body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>label+select,
+  #purchaseReturns #sqlitePurchaseReturnForm>label+input,
+  #purchaseReturns #sqlitePurchaseReturnForm>label+select,
   body.ss-desktop-mode #stockout #sqliteStockOutForm>label+input,
   body.ss-desktop-mode #stockout #sqliteStockOutForm>label+select,
   body.ss-desktop-mode #transfer #sqliteTransferForm>label+input,
@@ -2090,13 +2090,13 @@ body.ss-desktop-mode main>section#productList.active{display:grid!important}
   body.ss-desktop-mode #returns #sqliteCustomerReturnForm>label+input,
   body.ss-desktop-mode #returns #sqliteCustomerReturnForm>label+select { grid-column:span 1!important; min-width:0!important; }
   body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>div:not(.workspace-step-heading),
-  body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>div:not(.workspace-step-heading),
+  #purchaseReturns #sqlitePurchaseReturnForm>div:not(.workspace-step-heading),
   body.ss-desktop-mode #stockout #sqliteStockOutForm>div:not(.workspace-step-heading),
   body.ss-desktop-mode #transfer #sqliteTransferForm>div:not(.workspace-step-heading),
   body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm>div:not(.workspace-step-heading),
   body.ss-desktop-mode #returns #sqliteCustomerReturnForm>div:not(.workspace-step-heading) { grid-column:span 2!important; min-width:0!important; }
   body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>button,
-  body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>button,
+  #purchaseReturns #sqlitePurchaseReturnForm>button,
   body.ss-desktop-mode #stockout #sqliteStockOutForm>button,
   body.ss-desktop-mode #transfer #sqliteTransferForm>button,
   body.ss-desktop-mode #adjustment #sqliteStockAdjustmentForm>button,
@@ -2163,7 +2163,7 @@ body.ss-desktop-mode #damage .panel:has(#damageForm),
 body.ss-desktop-mode #transfer .panel:has(#transferForm),
 body.ss-desktop-mode #adjustment .panel:has(#adjustmentForm),
 body.ss-desktop-mode #stockout .panel:has(#stockOutForm),
-body.ss-desktop-mode #purchaseReturns .panel:has(#purchaseReturnForm),
+#purchaseReturns .panel:has(#purchaseReturnForm),
 body.ss-desktop-mode #suppliers .panel:has(#supplierPaymentForm){display:none!important}body.ss-desktop-mode #suppliers .panel:has(#supplierAccountRows){display:none!important}
 body.ss-desktop-mode #backup>.panel:not(#sqliteBackupPanel){display:none!important}
   body.ss-desktop-mode #purchase .panel:has(#purchaseRows),
@@ -2238,7 +2238,7 @@ body.ss-desktop-mode #locations>h2:before{content:"LOCATION MANAGEMENT"}
 body.ss-desktop-mode #adjustment>h2:before{content:"INVENTORY CONTROL"}
 body.ss-desktop-mode #purchase>h2:before{content:"PURCHASE WORKSPACE"}
 body.ss-desktop-mode #suppliers>h2:before{content:"SUPPLIER WORKSPACE"}
-body.ss-desktop-mode #purchaseReturns>h2:before{content:"PURCHASE MANAGEMENT"}
+#purchaseReturns>h2:before{content:"PURCHASE MANAGEMENT"}
 body.ss-desktop-mode #notifications>h2:before{content:"ACTIVITY CENTRE"}
 body.ss-desktop-mode #reports>h2:before{content:"BUSINESS INTELLIGENCE"}
 body.ss-desktop-mode #settings>h2:before{content:"PREFERENCES & ACCESS"}
@@ -2524,7 +2524,7 @@ body.ss-desktop-mode main>section:not(#dashboard):not(#sales) .muted{color:#818b
 body.ss-desktop-mode #locations>.panel,
 body.ss-desktop-mode #purchase>.panel,
 body.ss-desktop-mode #suppliers>.panel,
-body.ss-desktop-mode #purchaseReturns>.panel,
+#purchaseReturns>.panel,
 body.ss-desktop-mode #adjustment>.panel,
 body.ss-desktop-mode #stock>.panel,
 body.ss-desktop-mode #stockout>.panel,
@@ -2715,7 +2715,7 @@ body.ss-desktop-mode #transfer #sqliteTransferPanel,
 body.ss-desktop-mode #stockout #sqliteStockOutPanel,
 body.ss-desktop-mode #returns #sqliteCustomerReturnPanel,
 body.ss-desktop-mode #damage #sqliteDamagePanel,
-body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel{
+#purchaseReturns #sqlitePurchaseReturnPanel{
  display:grid!important;grid-template-columns:minmax(0,1fr) 245px!important;grid-template-rows:auto auto 1fr auto!important;
  column-gap:22px!important;align-items:start!important
 }
@@ -2725,28 +2725,28 @@ body.ss-desktop-mode #transfer #sqliteTransferPanel>h3,
 body.ss-desktop-mode #stockout #sqliteStockOutPanel>h3,
 body.ss-desktop-mode #returns #sqliteCustomerReturnPanel>h3,
 body.ss-desktop-mode #damage #sqliteDamagePanel>h3,
-body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel>h3{grid-column:1/-1!important}
+#purchaseReturns #sqlitePurchaseReturnPanel>h3{grid-column:1/-1!important}
 body.ss-desktop-mode #adjustment #sqliteStockAdjustmentPanel>p:first-of-type,
 body.ss-desktop-mode #purchase #sqlitePurchaseEntryPanel>p:first-of-type,
 body.ss-desktop-mode #transfer #sqliteTransferPanel>p:first-of-type,
 body.ss-desktop-mode #stockout #sqliteStockOutPanel>p:first-of-type,
 body.ss-desktop-mode #returns #sqliteCustomerReturnPanel>p:first-of-type,
 body.ss-desktop-mode #damage #sqliteDamagePanel>p:first-of-type,
-body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel>p:first-of-type{grid-column:1/-1!important}
+#purchaseReturns #sqlitePurchaseReturnPanel>p:first-of-type{grid-column:1/-1!important}
 body.ss-desktop-mode #adjustment #sqliteStockAdjustmentPanel>form,
 body.ss-desktop-mode #purchase #sqlitePurchaseEntryPanel>form,
 body.ss-desktop-mode #transfer #sqliteTransferPanel>form,
 body.ss-desktop-mode #stockout #sqliteStockOutPanel>form,
 body.ss-desktop-mode #returns #sqliteCustomerReturnPanel>form,
 body.ss-desktop-mode #damage #sqliteDamagePanel>form,
-body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel>form{grid-column:1!important;grid-row:3!important;align-self:start}
+#purchaseReturns #sqlitePurchaseReturnPanel>form{grid-column:1!important;grid-row:3!important;align-self:start}
 body.ss-desktop-mode #adjustment #sqliteStockAdjustmentPanel:after,
 body.ss-desktop-mode #purchase #sqlitePurchaseEntryPanel:after,
 body.ss-desktop-mode #transfer #sqliteTransferPanel:after,
 body.ss-desktop-mode #stockout #sqliteStockOutPanel:after,
 body.ss-desktop-mode #returns #sqliteCustomerReturnPanel:after,
 body.ss-desktop-mode #damage #sqliteDamagePanel:after,
-body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel:after{
+#purchaseReturns #sqlitePurchaseReturnPanel:after{
  grid-column:2!important;grid-row:3!important;align-self:start!important;display:block!important;white-space:pre-line!important;
  min-height:190px;padding:17px 16px!important;border:1px solid #e8e2f3!important;border-radius:13px!important;
  background:linear-gradient(155deg,#f7f4ff,#fff 72%)!important;color:#667188!important;font-size:11px!important;line-height:1.75!important;
@@ -2758,14 +2758,14 @@ body.ss-desktop-mode #transfer #sqliteTransferPanel:after{content:"TRANSFER CHEC
 body.ss-desktop-mode #stockout #sqliteStockOutPanel:after{content:"BEFORE STOCK OUT\A\A• Confirm the shop or godown.\A• Scan barcode or choose a product.\A• Check available quantity.\A• Select batch method when needed.\A• Record the reason.\A\AOnly eligible stock can be removed."}
 body.ss-desktop-mode #returns #sqliteCustomerReturnPanel:after{content:"RETURN CHECKLIST\A\A• Find the original sale invoice.\A• Match the returned item.\A• Verify IMEI for mobile phones.\A• Check the item's condition.\A\AOnly eligible quantities can be returned to stock."}
 body.ss-desktop-mode #damage #sqliteDamagePanel:after{content:"DAMAGE CONTROL\A\A• Select the affected location.\A• Identify the damaged product.\A• Enter the affected quantity.\A• Record the reason and condition.\A\ARecorded damage stays separate from normal sale profit."}
-body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel:after{content:"SUPPLIER RETURN CHECKLIST\A\A• Select the original purchase.\A• Match the item and quantity.\A• Verify supplier and batch details.\A• Record the return reason.\A\AReturned quantities are checked against the original purchase."}
+#purchaseReturns #sqlitePurchaseReturnPanel:after{content:"SUPPLIER RETURN CHECKLIST\A\A• Select the original purchase.\A• Match the item and quantity.\A• Verify supplier and batch details.\A• Record the return reason.\A\AReturned quantities are checked against the original purchase."}
 body.ss-desktop-mode #adjustment #sqliteStockAdjustmentStatus,
 body.ss-desktop-mode #purchase #sqlitePurchaseEntryStatus,
 body.ss-desktop-mode #transfer #sqliteTransferStatus,
 body.ss-desktop-mode #stockout #sqliteStockOutStatus,
 body.ss-desktop-mode #returns #sqliteCustomerReturnStatus,
 body.ss-desktop-mode #damage #sqliteDamageStatus,
-body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnStatus{grid-column:1/-1!important}
+#purchaseReturns #sqlitePurchaseReturnStatus{grid-column:1/-1!important}
 @media(max-width:980px){
  body.ss-desktop-mode #adjustment #sqliteStockAdjustmentPanel,
  body.ss-desktop-mode #purchase #sqlitePurchaseEntryPanel,
@@ -2773,14 +2773,14 @@ body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnStatus{grid-column:1/
  body.ss-desktop-mode #stockout #sqliteStockOutPanel,
  body.ss-desktop-mode #returns #sqliteCustomerReturnPanel,
  body.ss-desktop-mode #damage #sqliteDamagePanel,
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel{grid-template-columns:minmax(0,1fr)!important}
+ #purchaseReturns #sqlitePurchaseReturnPanel{grid-template-columns:minmax(0,1fr)!important}
  body.ss-desktop-mode #adjustment #sqliteStockAdjustmentPanel:after,
  body.ss-desktop-mode #purchase #sqlitePurchaseEntryPanel:after,
  body.ss-desktop-mode #transfer #sqliteTransferPanel:after,
  body.ss-desktop-mode #stockout #sqliteStockOutPanel:after,
  body.ss-desktop-mode #returns #sqliteCustomerReturnPanel:after,
  body.ss-desktop-mode #damage #sqliteDamagePanel:after,
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel:after{grid-column:1!important;grid-row:4!important;min-height:0}
+ #purchaseReturns #sqlitePurchaseReturnPanel:after{grid-column:1!important;grid-row:4!important;min-height:0}
 }
 
 
@@ -2936,7 +2936,7 @@ body.ss-desktop-mode #transfer> .panel#sqliteTransferPanel,
 body.ss-desktop-mode #stockout> .panel#sqliteStockOutPanel,
 body.ss-desktop-mode #returns> .panel#sqliteCustomerReturnPanel,
 body.ss-desktop-mode #damage> .panel#sqliteDamagePanel,
-body.ss-desktop-mode #purchaseReturns> .panel#sqlitePurchaseReturnPanel,
+#purchaseReturns> .panel#sqlitePurchaseReturnPanel,
 body.ss-desktop-mode #adjustment> .panel#sqliteStockAdjustmentPanel{
  display:grid!important;grid-template-columns:minmax(0,1fr) 250px!important;gap:0 22px!important;align-items:start!important
 }
@@ -2945,28 +2945,28 @@ body.ss-desktop-mode #transfer> .panel#sqliteTransferPanel>h3,
 body.ss-desktop-mode #stockout> .panel#sqliteStockOutPanel>h3,
 body.ss-desktop-mode #returns> .panel#sqliteCustomerReturnPanel>h3,
 body.ss-desktop-mode #damage> .panel#sqliteDamagePanel>h3,
-body.ss-desktop-mode #purchaseReturns> .panel#sqlitePurchaseReturnPanel>h3,
+#purchaseReturns> .panel#sqlitePurchaseReturnPanel>h3,
 body.ss-desktop-mode #adjustment> .panel#sqliteStockAdjustmentPanel>h3,
 body.ss-desktop-mode #purchase> .panel#sqlitePurchaseEntryPanel>p,
 body.ss-desktop-mode #transfer> .panel#sqliteTransferPanel>p,
 body.ss-desktop-mode #stockout> .panel#sqliteStockOutPanel>p,
 body.ss-desktop-mode #returns> .panel#sqliteCustomerReturnPanel>p,
 body.ss-desktop-mode #damage> .panel#sqliteDamagePanel>p,
-body.ss-desktop-mode #purchaseReturns> .panel#sqlitePurchaseReturnPanel>p,
+#purchaseReturns> .panel#sqlitePurchaseReturnPanel>p,
 body.ss-desktop-mode #adjustment> .panel#sqliteStockAdjustmentPanel>p{grid-column:1/-1!important}
 body.ss-desktop-mode #purchase> .panel#sqlitePurchaseEntryPanel>form,
 body.ss-desktop-mode #transfer> .panel#sqliteTransferPanel>form,
 body.ss-desktop-mode #stockout> .panel#sqliteStockOutPanel>form,
 body.ss-desktop-mode #returns> .panel#sqliteCustomerReturnPanel>form,
 body.ss-desktop-mode #damage> .panel#sqliteDamagePanel>form,
-body.ss-desktop-mode #purchaseReturns> .panel#sqlitePurchaseReturnPanel>form,
+#purchaseReturns> .panel#sqlitePurchaseReturnPanel>form,
 body.ss-desktop-mode #adjustment> .panel#sqliteStockAdjustmentPanel>form{grid-column:1!important;grid-row:3!important}
 body.ss-desktop-mode #purchase> .panel#sqlitePurchaseEntryPanel:after,
 body.ss-desktop-mode #transfer> .panel#sqliteTransferPanel:after,
 body.ss-desktop-mode #stockout> .panel#sqliteStockOutPanel:after,
 body.ss-desktop-mode #returns> .panel#sqliteCustomerReturnPanel:after,
 body.ss-desktop-mode #damage> .panel#sqliteDamagePanel:after,
-body.ss-desktop-mode #purchaseReturns> .panel#sqlitePurchaseReturnPanel:after,
+#purchaseReturns> .panel#sqlitePurchaseReturnPanel:after,
 body.ss-desktop-mode #adjustment> .panel#sqliteStockAdjustmentPanel:after{
  grid-column:2!important;grid-row:3!important;display:block!important;min-height:205px!important;
  margin:0!important;padding:18px 16px!important;border:1px solid #e7e0f4!important;border-radius:13px!important;
@@ -2979,7 +2979,7 @@ body.ss-desktop-mode #transfer> .panel#sqliteTransferPanel:after{content:"TRANSF
 body.ss-desktop-mode #stockout> .panel#sqliteStockOutPanel:after{content:"STOCK OUT CHECKLIST\A \A 01  Select shop or godown\A 02  Scan barcode or choose item\A 03  Check available quantity\A 04  Select batch method if needed\A 05  Confirm stock removal"}
 body.ss-desktop-mode #returns> .panel#sqliteCustomerReturnPanel:after{content:"CUSTOMER RETURN CHECKLIST\A \A 01  Find original invoice\A 02  Match returned item\A 03  Verify mobile IMEI\A 04  Check item condition\A 05  Confirm eligible return quantity"}
 body.ss-desktop-mode #damage> .panel#sqliteDamagePanel:after{content:"DAMAGE CONTROL\A \A 01  Select affected location\A 02  Identify product and IMEI\A 03  Enter damaged quantity\A 04  Record reason and condition\A 05  Review damage loss separately"}
-body.ss-desktop-mode #purchaseReturns> .panel#sqlitePurchaseReturnPanel:after{content:"SUPPLIER RETURN CHECKLIST\A \A 01  Select original purchase\A 02  Match product and batch\A 03  Verify return quantity\A 04  Add supplier reference\A 05  Save return record"}
+#purchaseReturns> .panel#sqlitePurchaseReturnPanel:after{content:"SUPPLIER RETURN CHECKLIST\A \A 01  Select original purchase\A 02  Match product and batch\A 03  Verify return quantity\A 04  Add supplier reference\A 05  Save return record"}
 body.ss-desktop-mode #adjustment> .panel#sqliteStockAdjustmentPanel:after{content:"STOCK ADJUSTMENT GUIDE\A \A 01  Select correct location\A 02  Choose product and action\A 03  Enter exact quantity or IMEI\A 04  Select batch when required\A 05  Add reason for audit trail"}
 /* Product and category pages retain their purpose-built layouts, with shared premium finish. */
 body.ss-desktop-mode #productList .product-summary-card,
@@ -3019,14 +3019,14 @@ body.ss-desktop-mode #settings .panel>h3{padding-bottom:11px;border-bottom:1px s
  body.ss-desktop-mode #stockout> .panel#sqliteStockOutPanel,
  body.ss-desktop-mode #returns> .panel#sqliteCustomerReturnPanel,
  body.ss-desktop-mode #damage> .panel#sqliteDamagePanel,
- body.ss-desktop-mode #purchaseReturns> .panel#sqlitePurchaseReturnPanel,
+ #purchaseReturns> .panel#sqlitePurchaseReturnPanel,
  body.ss-desktop-mode #adjustment> .panel#sqliteStockAdjustmentPanel{grid-template-columns:minmax(0,1fr)!important}
  body.ss-desktop-mode #purchase> .panel#sqlitePurchaseEntryPanel:after,
  body.ss-desktop-mode #transfer> .panel#sqliteTransferPanel:after,
  body.ss-desktop-mode #stockout> .panel#sqliteStockOutPanel:after,
  body.ss-desktop-mode #returns> .panel#sqliteCustomerReturnPanel:after,
  body.ss-desktop-mode #damage> .panel#sqliteDamagePanel:after,
- body.ss-desktop-mode #purchaseReturns> .panel#sqlitePurchaseReturnPanel:after,
+ #purchaseReturns> .panel#sqlitePurchaseReturnPanel:after,
  body.ss-desktop-mode #adjustment> .panel#sqliteStockAdjustmentPanel:after{grid-column:1!important;grid-row:4!important;min-height:0!important}
 }
 @media(max-width:700px){
@@ -3962,21 +3962,21 @@ body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:h
 
 /* Purchase Return: remove the stale guide rail and let the original-purchase form use the complete workspace width. */
 @media(min-width:761px){
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel{display:block!important;width:100%!important;min-width:0!important}
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm{display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;column-gap:18px!important;row-gap:10px!important;width:100%!important;max-width:none!important}
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>.workspace-step-heading{grid-column:1/-1!important;margin:5px 0 2px!important}
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>label{grid-column:1!important;align-self:center!important;margin:5px 0!important}
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>select,
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>input{grid-column:2!important;width:100%!important;min-width:0!important;margin:0!important}
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>#sqliteReturnImeiWrap,
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>#sqliteReturnQtyWrap{grid-column:2!important;min-width:0!important;margin:0!important}
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>#sqliteReturnQtyWrap{display:grid!important;grid-template-columns:1fr!important}
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>button{grid-column:2!important;justify-self:end!important;width:min(100%,340px)!important;min-height:40px!important;margin:5px 0 0!important}
+ #purchaseReturns #sqlitePurchaseReturnPanel{display:block!important;width:100%!important;min-width:0!important}
+ #purchaseReturns #sqlitePurchaseReturnForm{display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;column-gap:18px!important;row-gap:10px!important;width:100%!important;max-width:none!important}
+ #purchaseReturns #sqlitePurchaseReturnForm>.workspace-step-heading{grid-column:1/-1!important;margin:5px 0 2px!important}
+ #purchaseReturns #sqlitePurchaseReturnForm>label{grid-column:1!important;align-self:center!important;margin:5px 0!important}
+ #purchaseReturns #sqlitePurchaseReturnForm>select,
+ #purchaseReturns #sqlitePurchaseReturnForm>input{grid-column:2!important;width:100%!important;min-width:0!important;margin:0!important}
+ #purchaseReturns #sqlitePurchaseReturnForm>#sqliteReturnImeiWrap,
+ #purchaseReturns #sqlitePurchaseReturnForm>#sqliteReturnQtyWrap{grid-column:2!important;min-width:0!important;margin:0!important}
+ #purchaseReturns #sqlitePurchaseReturnForm>#sqliteReturnQtyWrap{display:grid!important;grid-template-columns:1fr!important}
+ #purchaseReturns #sqlitePurchaseReturnForm>button{grid-column:2!important;justify-self:end!important;width:min(100%,340px)!important;min-height:40px!important;margin:5px 0 0!important}
 }
 @media(max-width:760px){
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel{display:block!important;width:100%!important}
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm{display:grid!important;grid-template-columns:1fr!important;gap:8px!important;width:100%!important}
- body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>*{grid-column:1!important}
+ #purchaseReturns #sqlitePurchaseReturnPanel{display:block!important;width:100%!important}
+ #purchaseReturns #sqlitePurchaseReturnForm{display:grid!important;grid-template-columns:1fr!important;gap:8px!important;width:100%!important}
+ #purchaseReturns #sqlitePurchaseReturnForm>*{grid-column:1!important}
 }
 </style>
 </body>
