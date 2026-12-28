@@ -1094,7 +1094,10 @@ jobs:
           // Check the full operational page set at the minimum supported desktop viewport.
           await page.setViewportSize({ width: 1024, height: 700 });
           for (const id of visualPages) {
-            await page.evaluate(pageId => { show(pageId); window.scrollTo(0, 0); }, id);
+            const navButton = page.locator(`#sidebar button[data-ui-page="${id}"]`).first();
+            if (await navButton.count() && await navButton.isVisible().catch(() => false)) await navButton.click();
+            else await page.evaluate(pageId => show(pageId), id);
+            await page.evaluate(() => window.scrollTo(0, 0));
             await page.waitForTimeout(25);
             await page.screenshot({ path: 'shekh-stock-' + id + '-1024x700.png', fullPage: false });
             const geometry = await page.evaluate(() => ({
