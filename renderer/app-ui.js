@@ -990,8 +990,10 @@ let sqliteActiveTransferId="";
 let sqlitePendingMobileItemId="";
 let sqliteTransferProductTypes=new Map();
 let sqliteTransferCart=[];
-function renderSqliteTransferCart(){const body=$("sqliteTransferCartRows");if(!body)return;body.innerHTML=sqliteTransferCart.map((item,index)=>`<tr><td>${esc(item.productName)}</td><td>${item.productType==="mobile"?item.deviceIds.length+" IMEI(s)":item.quantity+" units"}</td><td><button type="button" class="secondary" data-transfer-cart-remove="${index}">Remove</button></td></tr>`).join("")||'<tr><td colspan="3">No items added yet.</td></tr>';const table=body.closest("#sqliteTransferCartWrap")?.querySelector("table");if(table){table.style.setProperty("width","100%","important");table.style.setProperty("min-width","0","important");table.style.setProperty("table-layout","fixed","important");}body.querySelectorAll("[data-transfer-cart-remove]").forEach(button=>button.addEventListener("click",()=>{sqliteTransferCart.splice(Number(button.dataset.transferCartRemove),1);delete $("sqliteTransferForm").dataset.requestKey;renderSqliteTransferCart();}));}
+function renderSqliteTransferCart(){const body=$("sqliteTransferCartRows");if(!body)return;body.innerHTML=sqliteTransferCart.map((item,index)=>`<tr><td>${index+1}</td><td>${esc(item.productName)}</td><td>${Number(item.availableQuantity??0)}</td><td>${item.productType==="mobile"?item.deviceIds.length+" IMEI(s)":item.quantity+" units"}</td><td><button type="button" class="secondary" data-transfer-cart-remove="${index}">Remove</button></td></tr>`).join("")||'<tr><td colspan="5">No items added yet.</td></tr>';const table=body.closest("#sqliteTransferCartWrap")?.querySelector("table");if(table){table.style.setProperty("width","100%","important");table.style.setProperty("min-width","0","important");table.style.setProperty("table-layout","fixed","important");}body.querySelectorAll("[data-transfer-cart-remove]").forEach(button=>button.addEventListener("click",()=>{sqliteTransferCart.splice(Number(button.dataset.transferCartRemove),1);delete $("sqliteTransferForm").dataset.requestKey;renderSqliteTransferCart();}));}
 function selectedValues(select){return Array.from(select?.selectedOptions||[]).map(option=>option.value).filter(Boolean);}
+async function getSqliteTransferAvailableCount(productId,locationId,productType){if(!productId||!locationId)return 0;const token=window.shekhDesktopSession.token;if(productType==="mobile"){const devices=await window.shekhDesktop.getAvailableDevices({token,filters:{locationId,productId}});return devices.length;}const batches=await window.shekhDesktop.getAvailableBatches({token,filters:{locationId,productId}});return batches.reduce((sum,batch)=>sum+Number(batch.quantityRemaining||0),0);}
+async function refreshSqliteTransferAvailability(){const productId=$("sqliteTransferProduct")?.value,locationId=$("sqliteTransferFrom")?.value,product=sqliteTransferProductTypes.get(productId),node=$("sqliteTransferAvailable");if(!node)return;node.textContent="Loading…";try{node.textContent=String(await getSqliteTransferAvailableCount(productId,locationId,product?.product_type));}catch(error){node.textContent="—";const status=$("sqliteTransferStatus");if(status)status.textContent=error.message||"Available stock could not be loaded.";}}
 async function refreshSqliteTransferImeis(){
  const productId=$("sqliteTransferProduct").value,locationId=$("sqliteTransferFrom").value,product=sqliteTransferProductTypes.get(productId),wrap=$("sqliteTransferImeiWrap"),qtyWrap=$("sqliteTransferQtyWrap"),list=$("sqliteTransferImeis");
  const mobile=product?.product_type==="mobile";
@@ -1038,24 +1040,28 @@ async function loadSqliteTransferDetails(){
   if(status)status.textContent=t.status==="requested"?"Awaiting owner approval. Stock has not moved.":t.status==="approved"?"Approved. Dispatch from the source, then record the actual quantities or IMEIs received at the destination.":pendingItems.length?"Record the actual quantities or IMEIs received at the destination.":"All dispatched items have been received.";
  }catch(error){if(status)status.textContent=error.message||"Transfer details could not be loaded.";}
 }
+function setSqliteTransferDate(){const field=$("sqliteTransferDate");if(!field)return;const now=new Date();field.value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");}
 async function bindNormalizedTransfer(){
  const form=$("sqliteTransferForm");if(!form||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
+ setSqliteTransferDate();
  if(!form.dataset.bound){
   form.dataset.bound="1";form.addEventListener("input",()=>delete form.dataset.requestKey);form.addEventListener("change",()=>delete form.dataset.requestKey);
-  $("sqliteTransferProduct").addEventListener("change",refreshSqliteTransferImeis);
-  $("sqliteTransferAddItem").addEventListener("click",()=>{
+  $("sqliteTransferProduct").addEventListener("change",()=>{void refreshSqliteTransferImeis();void refreshSqliteTransferAvailability();});
+  $("sqliteTransferAddItem").addEventListener("click",async()=>{
    const status=$("sqliteTransferStatus"),productId=$("sqliteTransferProduct").value,product=sqliteTransferProductTypes.get(productId),mobile=product?.product_type==="mobile",deviceIds=mobile?selectedValues($("sqliteTransferImeis")):[],quantity=mobile?deviceIds.length:Number($("sqliteTransferQty").value);
    if(!productId||!Number.isInteger(quantity)||quantity<1){if(status)status.textContent=mobile?"Select at least one exact mobile IMEI.":"Enter a valid quantity before adding the item.";return;}
+   let availableQuantity=0;try{availableQuantity=await getSqliteTransferAvailableCount(productId,$("sqliteTransferFrom").value,product?.product_type);}catch(error){if(status)status.textContent=error.message||"Could not verify available stock.";return;}if(quantity>availableQuantity){if(status)status.textContent="Only "+availableQuantity+" unit(s) are available at the selected source location.";return;}
    const existingDevices=new Set(sqliteTransferCart.flatMap(item=>item.deviceIds||[]));
    if(deviceIds.some(id=>existingDevices.has(id))){if(status)status.textContent="An IMEI is already included in this transfer list.";return;}
    const existing=sqliteTransferCart.find(item=>item.productId===productId&&item.productType!=="mobile"&&!mobile);
-   if(existing)existing.quantity+=quantity;
-   else sqliteTransferCart.push({productId,productName:product.name,productType:product.product_type,quantity,deviceIds});
+   if(existing){existing.quantity+=quantity;existing.availableQuantity=availableQuantity;}
+   else sqliteTransferCart.push({productId,productName:product.name,productType:product.product_type,quantity,deviceIds,availableQuantity});
    if(mobile)Array.from($("sqliteTransferImeis").options).forEach(option=>{if(deviceIds.includes(option.value))option.selected=false;});
    else $("sqliteTransferQty").value="1";
    delete form.dataset.requestKey;renderSqliteTransferCart();if(status)status.textContent=product.name+" added to transfer list.";
   });
-  $("sqliteTransferFrom").addEventListener("change",refreshSqliteTransferImeis);
+  $("sqliteTransferFrom").addEventListener("change",()=>{void refreshSqliteTransferImeis();void refreshSqliteTransferAvailability();});
+  form.addEventListener("reset",()=>{setTimeout(()=>{sqliteTransferCart=[];renderSqliteTransferCart();setSqliteTransferDate();void refreshSqliteTransferImeis();void refreshSqliteTransferAvailability();},0);});
   form.addEventListener("submit",async e=>{
    e.preventDefault();const status=$("sqliteTransferStatus"),fromLocationId=$("sqliteTransferFrom").value,toLocationId=$("sqliteTransferTo").value;
    if(!fromLocationId||!toLocationId||fromLocationId===toLocationId||!sqliteTransferCart.length){if(status)status.textContent="Choose two different locations and add at least one item to the transfer list.";return;}
@@ -1088,7 +1094,7 @@ async function bindNormalizedTransfer(){
   const options=locations.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");from.innerHTML=options;to.innerHTML=options;
   sqliteTransferProductTypes=new Map(products.map(x=>[x.id,x]));prod.innerHTML=products.filter(x=>["accessory","other","mobile"].includes(x.product_type)).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+(x.product_type==="mobile"?" · Mobile":"")+'</option>').join("");
   if(locations.some(x=>x.id===oldFrom))from.value=oldFrom;if(locations.some(x=>x.id===oldTo))to.value=oldTo;else if(!oldTo){const defaultDestination=locations.find(x=>x.id!==from.value);if(defaultDestination)to.value=defaultDestination.id;}if(products.some(x=>x.id===oldProd))prod.value=oldProd;
-  await refreshSqliteTransferImeis();renderSqliteTransferCart();
+  await refreshSqliteTransferImeis();await refreshSqliteTransferAvailability();renderSqliteTransferCart();
   if(!locations.length||!prod.options.length){const status=$("sqliteTransferStatus");if(status)status.textContent="Add at least one shop or godown and an active product before creating a transfer.";}
  }catch(error){const status=$("sqliteTransferStatus");if(status)status.textContent=error.message||"Transfer setup could not be loaded.";}
 }
