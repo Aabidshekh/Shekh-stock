@@ -131,6 +131,21 @@ jobs:
                 barcode: 'BATCH-SMOKE-01', purchaseNumber: 'PO-SMOKE-001', supplierName: 'Demo Supplier',
                 purchaseRateMinor: 25000, sellingRateMinor: 50000
               }],
+              getCustomerAccountSummary: async () => ({
+                customers: [{ id: 'customer-smoke-1', name: 'Demo Customer', phone: '9000000002', is_active: 1, entry_count: 3, balance_minor: 125000 }],
+                totalReceivableMinor: 125000, totalAdvanceMinor: 20000, outstandingCustomers: 1, customerCount: 1,
+                aging: { notDueMinor: 25000, noDueDateMinor: 50000, overdue1To30Minor: 30000, overdue31To60Minor: 10000, overdue61To90Minor: 5000, overdueOver90Minor: 5000, totalOverdueMinor: 50000 }
+              }),
+              listCustomers: async () => [{ id: 'customer-smoke-1', name: 'Demo Customer', phone: '9000000002', is_active: 1, entry_count: 3, balance_minor: 125000 }],
+              getCustomerLedger: async () => ({
+                customer: { id: 'customer-smoke-1', name: 'Demo Customer', phone: '9000000002' },
+                balanceMinor: 125000,
+                entries: [{ entry_date: '2026-12-20', entry_type: 'udhaar', note: 'Repair balance', reference: 'U-001', location_name: 'Shop 1', direction: 'debit', amount_minor: 125000, running_balance_minor: 125000, allocation_references: [] }]
+              }),
+              getCustomerInvoiceBalances: async () => [{
+                entry_date: '2026-12-18', invoice_number: 'INV-SMOKE-01', sale_id: 'sale-smoke-1',
+                location_name: 'Shop 1', original_minor: 50000, allocated_minor: 20000, outstanding_minor: 30000
+              }],
               createSupplier: async ({ supplier }) => {
                 if (window.__suppliers.some(row => row.name.toLowerCase() === supplier.name.toLowerCase())) throw new Error('A supplier with this name already exists.');
                 const row = { id: 'supplier-' + crypto.randomUUID(), ...supplier };
@@ -277,6 +292,7 @@ jobs:
               window.scrollTo(0, Math.min(400, maxScroll));
               return window.scrollY;
             });
+            if (id === "customerAccounts") await page.evaluate(() => { window.shekhDesktopSession.role = "owner"; });
             await navButton.click();
             if (scrollBeforeNavigation > 0) {
               await page.waitForFunction(() => window.scrollY === 0, { timeout: 3000 });
@@ -1130,6 +1146,25 @@ jobs:
               }
               await page.screenshot({ path: 'shekh-stock-suppliers-batches-1440x900.png', fullPage: false });
               await page.locator('#supplierLedgerTab').click();
+            }
+            if (id === 'customerAccounts') {
+              await page.locator('#customerLedgerCustomer').selectOption('customer-smoke-1');
+              await page.waitForTimeout(80);
+              const customerState = await page.evaluate(() => ({
+                status: document.getElementById('customerAccountsStatus')?.textContent || '',
+                receivable: document.getElementById('customerTotalReceivable')?.textContent || '',
+                directory: document.getElementById('customerAccountRows')?.innerText || '',
+                ledger: document.getElementById('customerLedgerRows')?.innerText || '',
+                invoices: document.getElementById('customerInvoiceBalanceRows')?.innerText || '',
+                accessPanel: getComputedStyle(document.getElementById('customerAccountsAccessPanel')).display
+              }));
+              if (!customerState.status.includes('1 customer record') || !customerState.receivable.includes('1,250') ||
+                  !customerState.directory.includes('Demo Customer') || !customerState.ledger.includes('Repair balance') ||
+                  !customerState.invoices.includes('INV-SMOKE-01') || customerState.accessPanel !== 'none') {
+                throw new Error('Customer Accounts owner workspace did not render its deterministic fixture: ' + JSON.stringify(customerState));
+              }
+              await page.screenshot({ path: 'shekh-stock-customerAccounts-owner-1440x900.png', fullPage: false });
+              await page.evaluate(() => { window.shekhDesktopSession.role = undefined; });
             }
             if (pageGeometry.headingTop !== null && pageGeometry.headingTop > 180) {
               throw new Error('Page heading is pushed too far below the workspace top: ' + id + ' ' + JSON.stringify(pageGeometry));
