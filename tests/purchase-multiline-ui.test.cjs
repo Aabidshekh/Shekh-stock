@@ -61,3 +61,8 @@ test("supplier bill number and bill date are stored and shown in purchase histor
   assert.ok(database.includes("043_purchase_supplier_bill_date.sql"));
   assert.match(billDateMigration,/ALTER TABLE purchases ADD COLUMN supplier_bill_date TEXT/);
 });
+
+test("Purchase Entry workspace removes the stale guide rail and fills the panel width",()=>{
+  assert.ok(html.includes("body.ss-desktop-mode #purchase>.panel#sqlitePurchaseEntryPanel{display:block!important;grid-template-columns:1fr!important;width:100%!important;min-width:0!important}"));
+  assert.ok(html.includes("body.ss-desktop-mode #purchase>.panel#sqlitePurchaseEntryPanel>form#sqlitePurchaseEntryForm{grid-column:1/-1!important;grid-row:auto!important;width:100%!important;max-width:none!important}"));
+});
