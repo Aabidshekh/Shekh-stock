@@ -175,6 +175,24 @@ jobs:
               listUsers: async () => [],
               getPurchaseHistory: async () => [],
               getPurchaseDetails: async () => ({ purchase: {}, items: [] }),
+              getSalesHistory: async () => [{
+                id: 'sale-ci-1', invoice_number: 'INV-CI-1', customer_name: 'CI Customer', location_name: 'Shop 1',
+                created_at: '2026-12-27T10:00:00.000Z', total_minor: 15000
+              }],
+              getSaleDetails: async ({ saleId }) => {
+                if (saleId !== 'sale-ci-1') throw new Error('Sale not found in browser smoke fixture.');
+                return {
+                  sale: { id: 'sale-ci-1', invoice_number: 'INV-CI-1', customer_name: 'CI Customer', location_name: 'Shop 1' },
+                  items: [{ id: 'sale-item-ci-1', product_id: 'scan-accessory', product_name: 'CI Scan Accessory',
+                    quantity: 1, returnable_quantity: 1, unit_price_minor: 15000, gst_percent: 18 }]
+                };
+              },
+              createReturn: async ({ return: payload }) => {
+                window.__returnCalls = window.__returnCalls || [];
+                window.__returnCalls.push(payload);
+                return { returnNumber: 'RET-CI-' + window.__returnCalls.length,
+                  damagedItemCount: payload.items.some(item => item.condition === 'damaged') ? payload.items.reduce((sum,item)=>sum+item.quantity,0) : 0 };
+              },
               getNotifications: async () => ({ notifications: [], unreadCount: 0 }),
               markNotificationRead: async () => ({ success: true }),
               markAllNotificationsRead: async () => ({ success: true }),
