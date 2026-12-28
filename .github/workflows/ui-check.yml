@@ -202,7 +202,7 @@ jobs:
                 };
                 if (Number(openingStock.quantity) > 0) snapshot.batches.push({
                   id: 'batch-' + id, product_id: id, location_id: locationId, location_name: 'Shop 1',
-                  batch_number: 'OPEN-' + id, quantity_received: openingStock.quantity, quantity_remaining: openingStock.quantity,
+                  batch_number: 'opening-stock', quantity_received: openingStock.quantity, quantity_remaining: openingStock.quantity,
                   unit_cost_minor: product.purchasePriceMinor, unit_selling_price_minor: product.sellingPriceMinor,
                   barcode: product.barcode, received_at: '2026-12-28T00:00:00.000Z', supplier_name: ''
                 });
