@@ -1291,7 +1291,12 @@ jobs:
                   statement: statement && { x: statement.x, y: statement.y, width: statement.width, right: statement.right },
                   forms: firstForms && { x: firstForms.x, y: firstForms.y, width: firstForms.width },
                   paymentForms: rect('#customerAccountPaymentForms') && { x: rect('#customerAccountPaymentForms').x, y: rect('#customerAccountPaymentForms').y, width: rect('#customerAccountPaymentForms').width },
-                  columns: getComputedStyle(document.getElementById('customerAccounts')).gridTemplateColumns
+                  columns: getComputedStyle(document.getElementById('customerAccounts')).gridTemplateColumns,
+                  directoryMatch: document.getElementById('customerAccountDirectoryPanel')?.matches('#customerAccounts>#customerAccountDirectoryPanel'),
+                  directoryGrid: document.getElementById('customerAccountDirectoryPanel') && { column: getComputedStyle(document.getElementById('customerAccountDirectoryPanel')).gridColumn, row: getComputedStyle(document.getElementById('customerAccountDirectoryPanel')).gridRow, columnStart: getComputedStyle(document.getElementById('customerAccountDirectoryPanel')).gridColumnStart, parent: document.getElementById('customerAccountDirectoryPanel').parentElement?.id },
+                  statementGrid: document.getElementById('customerStatementPanel') && { column: getComputedStyle(document.getElementById('customerStatementPanel')).gridColumn, row: getComputedStyle(document.getElementById('customerStatementPanel')).gridRow, parent: document.getElementById('customerStatementPanel').parentElement?.id },
+                  formsGrid: document.getElementById('customerAccountEntryForms') && { column: getComputedStyle(document.getElementById('customerAccountEntryForms')).gridColumn, row: getComputedStyle(document.getElementById('customerAccountEntryForms')).gridRow, parent: document.getElementById('customerAccountEntryForms').parentElement?.id },
+                  customerCssLoaded: [...document.querySelectorAll('style')].some(style => style.textContent.includes('#customerAccounts>#customerAccountDirectoryPanel'))
                 };
               });
               if (!customerLayout.directory || !customerLayout.statement ||
