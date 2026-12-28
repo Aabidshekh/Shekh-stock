@@ -206,6 +206,13 @@ jobs:
                   unit_cost_minor: product.purchasePriceMinor, unit_selling_price_minor: product.sellingPriceMinor,
                   barcode: product.barcode, received_at: '2026-12-28T00:00:00.000Z', supplier_name: ''
                 });
+                if (product.productType === 'mobile') {
+                  for (const [index, imei] of (openingStock.imeis || []).entries()) snapshot.devices.push({
+                    id: 'device-' + id + '-' + index, imei, product_id: id, location_id: locationId,
+                    batch_id: 'batch-' + id, status: 'in_stock',
+                    purchase_price_minor: product.purchasePriceMinor, selling_price_minor: product.sellingPriceMinor
+                  });
+                }
                 if (!snapshot.scopes.some(scope => scope.product_id === id && scope.location_id === locationId)) snapshot.scopes.push({ product_id: id, location_id: locationId });
                 window.__batchSnapshot = snapshot;
                 return { product: { id } };
