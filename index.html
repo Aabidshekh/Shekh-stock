@@ -4337,7 +4337,7 @@ body.ss-desktop-mode #transfer.active #sqliteTransferCartWrap{display:block!impo
 <style>
 /* Final desktop route override: use a single flex row for source and destination. */
 @media (min-width: 851px) {
- html body #transfer #sqliteTransferForm>.transfer-route-grid {
+ html body.ss-desktop-mode #transfer.active #sqliteTransferForm>.transfer-route-grid {
   display:flex!important;
   flex-direction:row!important;
   flex-wrap:nowrap!important;
@@ -4346,14 +4346,14 @@ body.ss-desktop-mode #transfer.active #sqliteTransferCartWrap{display:block!impo
   width:100%!important;
   min-width:0!important;
  }
- html body #transfer #sqliteTransferForm>.transfer-route-grid>label {
+ html body.ss-desktop-mode #transfer.active #sqliteTransferForm>.transfer-route-grid>label {
   display:block!important;
   flex:0 0 140px!important;
   width:140px!important;
   min-width:140px!important;
   margin:0!important;
  }
- html body #transfer #sqliteTransferForm>.transfer-route-grid>select {
+ html body.ss-desktop-mode #transfer.active #sqliteTransferForm>.transfer-route-grid>select {
   display:block!important;
   flex:1 1 0!important;
   width:0!important;
