@@ -147,8 +147,12 @@ let sqliteCatalogRefreshPromise=null;
 async function refreshSqliteCatalogCache(){
  const token=window.shekhDesktopSession?.token;
  if(!token||window.shekhDesktopSession?.role!=="owner"||!window.shekhDesktop?.getBatchInventoryOverview)return false;
- if(sqliteCatalogRefreshPromise)return sqliteCatalogRefreshPromise;
- sqliteCatalogRefreshPromise=(async()=>{
+ if(sqliteCatalogRefreshPromise){
+  const pendingRefresh=sqliteCatalogRefreshPromise;
+  try{await pendingRefresh;}catch{}
+  if(sqliteCatalogRefreshPromise===pendingRefresh)sqliteCatalogRefreshPromise=null;
+ }
+ const refreshPromise=(async()=>{
   const [products,sqliteLocations,snapshot]=await Promise.all([window.shekhDesktop.getProducts({token}),window.shekhDesktop.getLocations({token}),window.shekhDesktop.getBatchInventoryOverview({token})]);
   const oldBySqliteId=new Map((db.products||[]).map(p=>[p.sqliteId||p.id,p]));
   const locationById=new Map(sqliteLocations.map(l=>[l.id,l]));
@@ -196,7 +200,8 @@ async function refreshSqliteCatalogCache(){
   db.categories=[...new Set([...nextProducts.map(p=>p.category).filter(Boolean),...Object.keys(normalizedCategoryLocations)])];
   save();return true;
  })();
- try{return await sqliteCatalogRefreshPromise;}finally{sqliteCatalogRefreshPromise=null;}
+ sqliteCatalogRefreshPromise=refreshPromise;
+ try{return await refreshPromise;}finally{if(sqliteCatalogRefreshPromise===refreshPromise)sqliteCatalogRefreshPromise=null;}
 }
 
 async function createSqliteProductRecord(p,locationName,opening){
