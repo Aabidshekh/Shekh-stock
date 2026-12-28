@@ -1113,6 +1113,70 @@ async function bindNormalizedSaleEntry(){
  try{const token=window.shekhDesktopSession.token,[locations,products]=await Promise.all([window.shekhDesktop.getLocations({token}),window.shekhDesktop.getProducts({token})]);sqliteSaleProducts=products;const loc=$("sqliteSaleLocation"),prod=$("sqliteSaleProduct"),oldLoc=loc.value,oldProd=prod.value;loc.innerHTML=locations.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");const gstinHint=$("sqliteSaleGstinHint");const updateGstinHint=()=>{const selected=locations.find(x=>x.id===loc.value);if(gstinHint)gstinHint.textContent=selected?.gstin?"Shop GSTIN saved: "+selected.gstin:"This shop has no GSTIN saved. GST invoices will be blocked until the owner adds one.";};if(!loc.dataset.gstinHintBound){loc.dataset.gstinHintBound="1";loc.addEventListener("change",updateGstinHint);}updateGstinHint();prod.innerHTML=products.filter(x=>x.product_type!=="service").map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");if(locations.some(x=>x.id===oldLoc))loc.value=oldLoc;if(products.some(x=>x.id===oldProd))prod.value=oldProd;if(locations.length&&prod.options.length)await syncSqliteSaleProduct();else{const status=$("sqliteSaleEntryStatus");if(status)status.textContent="Add a shop or godown and at least one product before recording a purchase.";}}
  catch(error){const status=$("sqliteSaleEntryStatus");if(status)status.textContent=error.message||"Sale details could not be loaded.";}
 }
+async function bindNormalizedStockIn(){
+ const form=$("stockForm");if(!form||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
+ const productSelect=$("stockProduct"),locationSelect=$("stockLocation"),scan=$("stockScanCode"),cost=$("stockUnitCost"),imeiWrap=$("stockMobile"),imeis=$("stockImeis"),qtyWrap=$("stockAccessory"),qty=$("stockQty"),statusId="stockInStatus";
+ let products=[],locations=[];
+ const status=()=>$(statusId);
+ const syncType=()=>{
+  const p=products.find(item=>item.id===productSelect.value),mobile=p?.product_type==="mobile";
+  if(imeiWrap)imeiWrap.style.display=mobile?"flex":"none";
+  if(qtyWrap)qtyWrap.style.display=mobile?"none":"flex";
+  if(cost&&p&&(!cost.value||Number(cost.value)<=0))cost.value=(Number(p.purchase_price_minor||0)/100).toFixed(2);
+  if(qty&&!qty.value)qty.value="1";
+ };
+ const selectByBarcode=value=>{
+  const code=String(value||"").trim().toUpperCase();
+  if(!code)return false;
+  const matches=products.filter(p=>String(p.barcode||"").trim().toUpperCase()===code);
+  if(matches.length!==1){if(status())status().textContent=matches.length?"More than one product uses this barcode. Select the product manually.":"No product matched this barcode. You can select it manually.";return false;}
+  productSelect.value=matches[0].id;syncType();scan.value="";
+  if(status())status().textContent="Product selected: "+matches[0].name+". Enter received quantity or IMEIs.";
+  return true;
+ };
+ if(!form.dataset.normalizedStockInBound){
+  form.dataset.normalizedStockInBound="1";
+  form.addEventListener("submit",async event=>{
+   event.preventDefault();event.stopImmediatePropagation();
+   const message=status(),product=products.find(p=>p.id===productSelect.value),locationId=locationSelect.value;
+   if(!product||!locationId){if(message)message().textContent="Select a product and receiving location.";return;}
+   const unitCostMinor=Math.round(Number(cost.value)*100);
+   if(!Number.isSafeInteger(unitCostMinor)||unitCostMinor<0){if(message)message().textContent="Enter a valid purchase cost.";return;}
+   const mobile=product.product_type==="mobile";
+   const deviceImeis=mobile?imeis.value.split(/[\\n,]+/).map(value=>value.trim()).filter(Boolean):[];
+   const quantity=mobile?deviceImeis.length:Number(qty.value);
+   if(!Number.isSafeInteger(quantity)||quantity<1||(!mobile&&!Number.isSafeInteger(Number(qty.value)))){if(message)message().textContent=mobile?"Enter at least one 15-digit IMEI.":"Enter a valid whole-number quantity.";return;}
+   if(mobile&&(deviceImeis.some(value=>!/^\\d{15}$/.test(value))||new Set(deviceImeis).size!==deviceImeis.length)){if(message)message().textContent="Every mobile device needs a unique 15-digit IMEI.";return;}
+   const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;
+   try{
+    const result=await window.shekhDesktop.createPurchase({token:window.shekhDesktopSession.token,purchase:{locationId,supplierName:"",purchaseNumber:"STOCK-IN-"+Date.now().toString(36).toUpperCase(),items:[{productId:product.id,quantity,unitCostMinor,unitSellingPriceMinor:Number(product.selling_price_minor||0),gstPercent:0,imeis:mobile?deviceImeis:[],batchNumber:"MANUAL-STOCK-IN"}],idempotencyKey:crypto.randomUUID()}});
+    if(message)message().textContent="Stock received successfully. "+quantity+" unit(s) added to "+(locations.find(x=>x.id===locationId)?.name||"the selected location")+". Batch barcode generated.";
+    cost.value=(unitCostMinor/100).toFixed(2);if(imeis)imeis.value="";if(qty)qty.value="1";
+    await refreshSqliteCatalogCache();await renderSqliteInventoryOverview();
+    form.dataset.requestKey="";
+   }catch(error){if(message)message().textContent=error.message||"Stock could not be received.";}
+   finally{if(button)button.disabled=false;}
+  },true);
+  productSelect.addEventListener("change",syncType);
+  scan.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();selectByBarcode(scan.value);}});
+  scan.addEventListener("change",()=>selectByBarcode(scan.value));
+ }
+ try{
+  const token=window.shekhDesktopSession.token;
+  [products,locations]=await Promise.all([window.shekhDesktop.getProducts({token}),window.shekhDesktop.getLocations({token})]);
+  const oldProduct=productSelect.value,oldLocation=locationSelect.value;
+  productSelect.innerHTML=products.filter(p=>["mobile","accessory","other"].includes(p.product_type)).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name+(p.brand?" · "+p.brand:"")+(p.model?" "+p.model:""))+'</option>').join("");
+  locationSelect.innerHTML=locations.map(item=>'<option value="'+esc(item.id)+'">'+esc(item.name)+'</option>').join("");
+  if(products.some(p=>p.id===oldProduct))productSelect.value=oldProduct;
+  if(locations.some(item=>item.id===oldLocation))locationSelect.value=oldLocation;
+  else if(locations.some(item=>item.name===activeLocation))locationSelect.value=locations.find(item=>item.name===activeLocation).id;
+  syncType();
+  if(window.shekhDesktopSession.role!=="owner"){
+   form.querySelectorAll("input,select,textarea,button").forEach(control=>control.disabled=true);
+   if(status())status().textContent="Only the owner can receive new stock.";
+  }
+ }catch(error){if(status())status().textContent=error.message||"Stock In setup could not be loaded.";}
+}
 async function syncSqlitePurchaseType(){
  const token=window.shekhDesktopSession?.token,products=await window.shekhDesktop.getProducts({token}),p=products.find(x=>x.id===$("sqlitePurchaseProduct").value),mobile=p?.product_type==="mobile";
  $("sqlitePurchaseMobileWrap").style.display=mobile?"block":"none";$("sqlitePurchaseQtyWrap").style.display=mobile?"none":"block";
@@ -2648,7 +2712,7 @@ $("saleProduct").innerHTML=catalogProducts().map(p=>`<option value="${esc(p.id)}
 $("customerReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${esc(p.id)}">${esc(pname(p))}</option>`).join("");syncReturnForms();
 $("shopReturnProduct").innerHTML=catalogProducts().map(p=>`<option value="${esc(p.id)}">${esc(pname(p))}</option>`).join("");
 $("damageProduct").innerHTML=catalogProducts().map(p=>`<option value="${esc(p.id)}">${esc(pname(p))}</option>`).join("");
-syncSale();renderSaleCart();renderSalesHistory();bindSqliteSalesHistory();bindSqliteInventoryOverview();bindSqlitePurchaseHistory();bindNormalizedTransfer();bindNormalizedSaleEntry();bindNormalizedPurchase();bindSqliteSupplierSummary();bindSqlitePurchaseReturn();bindNormalizedCustomerReturn();bindSqliteOperationalHistory();bindNormalizedStockOut();bindNormalizedStockAdjustment();bindNormalizedDamage();bindNormalizedReplacement();bindOwnerNotifications();
+syncSale();renderSaleCart();renderSalesHistory();bindSqliteSalesHistory();bindSqliteInventoryOverview();bindSqlitePurchaseHistory();bindNormalizedTransfer();bindNormalizedSaleEntry();bindNormalizedPurchase();bindNormalizedStockIn();bindSqliteSupplierSummary();bindSqlitePurchaseReturn();bindNormalizedCustomerReturn();bindSqliteOperationalHistory();bindNormalizedStockOut();bindNormalizedStockAdjustment();bindNormalizedDamage();bindNormalizedReplacement();bindOwnerNotifications();
 if($("outProduct")){$("outProduct").innerHTML=catalogProducts().map(p=>`<option value="${esc(p.id)}">${esc(pname(p))}</option>`).join("");syncOut();}
 let loc=activeLocation,scope=[activeLocation];
 let devices=db.devices.filter(d=>d.location===activeLocation),accessories=db.accessories.filter(a=>a.location===activeLocation);
