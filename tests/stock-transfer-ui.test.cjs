@@ -69,6 +69,12 @@ test("Stock Transfer keeps the optional mobile IMEI selector hidden until a mobi
   assert.ok(html.includes('#sqliteTransferQtyWrap[style*="none"]{display:none!important}'));
 });
 
+test("Stock Transfer preserves staff quantity requests and owner-only exact IMEI assignment",()=>{
+  assert.ok(appUi.includes('ownerMobile=mobile&&window.shekhDesktopSession?.role==="owner"'));
+  assert.ok(appUi.includes("$(\"sqliteTransferQty\").required=!ownerMobile;list.required=ownerMobile;"));
+  assert.ok(appUi.includes("deviceIds=ownerMobile?selectedValues($(\"sqliteTransferImeis\")):[]"));
+});
+
 test("Stock Transfer supports multiple accessory and mobile item lines with per-item approval and receipt",()=>{
   assert.ok(appUi.includes("let sqliteTransferCart=[]"));
   assert.ok(appUi.includes("const defaultDestination=locations.find(x=>x.id!==from.value);if(defaultDestination)to.value=defaultDestination.id;"));
