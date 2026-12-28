@@ -268,3 +268,10 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - Windows Installer run `52251546686`: **SUCCESS** (job `161583755725`). Installer artifact `18031754502` includes `Shekh Stock Setup 1.0.0.exe`; ZIP SHA-256 `4748812e779c3fc292a4107a01a046fc3f39ed6dd65ef31b12aa3bdc12fbdadd`. Do not treat as Authenticode-signed without signature verification.
 - Visual reference acceptance remains `0/16`. Existing screenshots are useful smoke evidence only; no pixel-perfect page is accepted by this checkpoint. Dashboard and Sale/Invoice remain locked.
 - Next UI/functional work: multi-line normalized Purchase invoice entry. Current normalized renderer submits one item despite service accepting `items[]`; design and test proper repeatable rows before claiming Purchase reference parity.
+
+
+## 2026-12-28 Purchase multi-line UI implementation (verification pending)
+- Code SHA `c8afcc894fe4fffe5e8ce2d77c8a6ff7be19f089` on `desktop-foundation`.
+- Purchase now supports multiple invoice item lines, row-level barcode/IMEI scan, accessory quantity/mobile IMEIs, unit cost, selling price and GST; totals are calculated in paise. Single submit calls existing atomic SQLite multi-item purchase service. Cross-line duplicate IMEIs rejected.
+- Added focused UI tests and browser smoke coverage for adding a second line and checking subtotal/GST/grand total. Browser Smoke `52271830901` and Windows Installer `52271830877` pending.
+- Purchase reference parity and pixel-perfect acceptance remain unverified until fresh screenshots at 1440×900 and 1024×700 are reviewed. Dashboard and Sale/Invoice remain locked.
