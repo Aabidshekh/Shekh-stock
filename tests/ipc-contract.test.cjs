@@ -143,7 +143,9 @@ test("staff mobile transfer requests defer IMEI assignment to owner approval",()
   const renderer=read("index.html");
   const inventory=read("electron/inventory/service.cjs");
   const main=read("electron/main.cjs");
-  assert.match(renderer,/sqliteTransferApproveImeis/);
+  assert.match(renderer,/sqliteTransferApproveImeiWrap/);
+  assert.match(read("renderer/app-ui.js"),/data-transfer-assign-item/);
+  assert.match(read("renderer/app-ui.js"),/Select exactly .* available IMEI/);
   assert.match(renderer,/Owner must assign the exact IMEIs before approval/);
   assert.match(renderer,/Enter the number of phones needed/);
   assert.match(inventory,/staff mobile requests must specify quantity only/i);
