@@ -21,5 +21,5 @@ test("Purchase Return desktop form uses the full panel width and aligned field c
   assert.ok(html.includes("#purchaseReturns>.panel#sqlitePurchaseReturnPanel{display:block!important;grid-template-columns:1fr!important;width:100%!important;min-width:0!important}"));
   assert.ok(html.includes("#purchaseReturns>.panel#sqlitePurchaseReturnPanel>form#sqlitePurchaseReturnForm{display:grid!important;grid-column:1/-1!important;grid-row:auto!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;"));
   assert.ok(html.includes("#purchaseReturns #sqlitePurchaseReturnForm>button{grid-column:2!important;"));
-  assert.ok(html.includes("@media(max-width:760px){\n #purchaseReturns #sqlitePurchaseReturnPanel"));
+  assert.ok(html.includes("@media(max-width:760px){\n #purchaseReturns>.panel#sqlitePurchaseReturnPanel"));
 });
