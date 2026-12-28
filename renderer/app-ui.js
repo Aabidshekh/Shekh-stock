@@ -1145,7 +1145,7 @@ async function bindNormalizedSaleEntry(){
    finally{if(button)button.disabled=false;}
   });
  }
- try{const token=window.shekhDesktopSession.token,[locations,products]=await Promise.all([window.shekhDesktop.getLocations({token}),window.shekhDesktop.getProducts({token})]);sqliteSaleProducts=products;const loc=$("sqliteSaleLocation"),prod=$("sqliteSaleProduct"),oldLoc=loc.value,oldProd=prod.value;loc.innerHTML=locations.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");const gstinHint=$("sqliteSaleGstinHint");const updateGstinHint=()=>{const selected=locations.find(x=>x.id===loc.value);if(gstinHint)gstinHint.textContent=selected?.gstin?"Shop GSTIN saved: "+selected.gstin:"This shop has no GSTIN saved. GST invoices will be blocked until the owner adds one.";};if(!loc.dataset.gstinHintBound){loc.dataset.gstinHintBound="1";loc.addEventListener("change",updateGstinHint);}updateGstinHint();prod.innerHTML=products.filter(x=>x.product_type!=="service").map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");if(locations.some(x=>x.id===oldLoc))loc.value=oldLoc;if(products.some(x=>x.id===oldProd))prod.value=oldProd;if(locations.length&&prod.options.length)await syncSqliteSaleProduct();else{const status=$("sqliteSaleEntryStatus");if(status)status.textContent="Add a shop or godown and at least one product before recording a purchase.";}}
+ try{const dateField=$("sqliteOutDate");if(dateField){const now=new Date();dateField.value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0").join("-");}const token=window.shekhDesktopSession.token,[locations,products]=await Promise.all([window.shekhDesktop.getLocations({token}),window.shekhDesktop.getProducts({token})]);sqliteSaleProducts=products;const loc=$("sqliteSaleLocation"),prod=$("sqliteSaleProduct"),oldLoc=loc.value,oldProd=prod.value;loc.innerHTML=locations.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");const gstinHint=$("sqliteSaleGstinHint");const updateGstinHint=()=>{const selected=locations.find(x=>x.id===loc.value);if(gstinHint)gstinHint.textContent=selected?.gstin?"Shop GSTIN saved: "+selected.gstin:"This shop has no GSTIN saved. GST invoices will be blocked until the owner adds one.";};if(!loc.dataset.gstinHintBound){loc.dataset.gstinHintBound="1";loc.addEventListener("change",updateGstinHint);}updateGstinHint();prod.innerHTML=products.filter(x=>x.product_type!=="service").map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");if(locations.some(x=>x.id===oldLoc))loc.value=oldLoc;if(products.some(x=>x.id===oldProd))prod.value=oldProd;if(locations.length&&prod.options.length)await syncSqliteSaleProduct();else{const status=$("sqliteSaleEntryStatus");if(status)status.textContent="Add a shop or godown and at least one product before recording a purchase.";}}
  catch(error){const status=$("sqliteSaleEntryStatus");if(status)status.textContent=error.message||"Sale details could not be loaded.";}
 }
 let sqliteStockInProducts=[],sqliteStockInLocations=[];
@@ -2367,22 +2367,28 @@ async function bindNormalizedStockAdjustment(){
 async function loadSqliteStockOutBatches(){
  const productId=$("sqliteOutProduct")?.value,locationId=$("sqliteOutLocation")?.value,method=$("sqliteOutMethod")?.value,wrap=$("sqliteOutBatchWrap"),batchSelect=$("sqliteOutBatch"),imeiWrap=$("sqliteOutImeiWrap"),imeiSelect=$("sqliteOutImeis"),methodWrap=$("sqliteOutMethodWrap");
  if(!batchSelect||!wrap)return;
- const selected=$("sqliteOutProduct")?.selectedOptions?.[0],type=selected?.dataset?.type||"",isMobile=type==="mobile";
+ const selected=$("sqliteOutProduct")?.selectedOptions?.[0],type=selected?.dataset?.type||"",isMobile=type==="mobile",available=$("sqliteOutAvailable");
+ const locationName=$("sqliteOutLocation")?.selectedOptions?.[0]?.textContent||"Select location";
+ if($("sqliteOutLocationName"))$("sqliteOutLocationName").textContent=locationName;
+ if(available)available.textContent="Loading…";
  if(methodWrap)methodWrap.style.display=isMobile?"none":"block";
  wrap.style.display=!isMobile&&method==="manual"?"block":"none";
  if(imeiWrap)imeiWrap.style.display=isMobile?"block":"none";
+ if(!productId||!locationId){if(available)available.textContent="—";return;}
  if(isMobile){
   batchSelect.innerHTML="";
   if(!imeiSelect)return;
   imeiSelect.innerHTML='<option>Loading IMEIs…</option>';
-  try{const rows=await window.shekhDesktop.getAvailableDevices({token:window.shekhDesktopSession.token,filters:{productId,locationId}});imeiSelect.innerHTML=rows.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.imei)+' · '+esc(d.product_name)+'</option>').join("")||'<option value="">No available IMEIs at this location</option>';}
-  catch(error){imeiSelect.innerHTML='<option value="">Could not load IMEIs</option>';const status=$("sqliteStockOutStatus");if(status)status.textContent=error.message||"IMEI list could not be loaded.";}
+  try{const rows=await window.shekhDesktop.getAvailableDevices({token:window.shekhDesktopSession.token,filters:{productId,locationId}});imeiSelect.innerHTML=rows.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.imei)+' · '+esc(d.product_name)+'</option>').join("")||'<option value="">No available IMEIs at this location</option>';if(available)available.textContent=String(rows.length);}
+  catch(error){imeiSelect.innerHTML='<option value="">Could not load IMEIs</option>';if(available)available.textContent="—";const status=$("sqliteStockOutStatus");if(status)status.textContent=error.message||"IMEI list could not be loaded.";}
   return;
  }
- if(method!=="manual")return;
- batchSelect.innerHTML='<option value="">Loading batches…</option>';
- try{const rows=await window.shekhDesktop.getAvailableBatches({token:window.shekhDesktopSession.token,filters:{productId,locationId}});batchSelect.innerHTML=rows.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.batchNumber||"Batch")+' · '+Number(b.quantityRemaining)+' units</option>').join("")||'<option value="">No available batches</option>';}
- catch(error){batchSelect.innerHTML='<option value="">Could not load batches</option>';const status=$("sqliteStockOutStatus");if(status)status.textContent=error.message||"Batch list could not be loaded.";}
+ try{
+  const rows=await window.shekhDesktop.getAvailableBatches({token:window.shekhDesktopSession.token,filters:{productId,locationId}});
+  if(available)available.textContent=String(rows.reduce((sum,b)=>sum+Number(b.quantityRemaining||0),0));
+  if(method!=="manual")return;
+  batchSelect.innerHTML=rows.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.batchNumber||"Batch")+' · '+Number(b.quantityRemaining)+' units</option>').join("")||'<option value="">No available batches</option>';
+ }catch(error){if(available)available.textContent="—";if(method==="manual")batchSelect.innerHTML='<option value="">Could not load batches</option>';const status=$("sqliteStockOutStatus");if(status)status.textContent=error.message||"Batch list could not be loaded.";}
 }
 async function processNormalizedStockOutScan(){
  const field=$("sqliteOutScanCode"),status=$("sqliteOutScanStatus"),code=String(field?.value||"").trim();
