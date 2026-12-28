@@ -1447,6 +1447,27 @@ body.ss-desktop-mode #suppliers>.panel:has(#supplierLedgerRows) td{padding:8px 7
 
 
 
+/* Supplier account tabs and batch provenance table. */
+body.ss-desktop-mode #suppliers .supplier-ledger-tabs{
+ display:flex!important;gap:6px!important;margin:9px 0 12px!important;padding:4px!important;
+ width:max-content!important;max-width:100%!important;border:1px solid #e9e3f2!important;border-radius:10px!important;background:#f8f6fc!important
+}
+body.ss-desktop-mode #suppliers .supplier-ledger-tabs button{
+ min-height:31px!important;padding:6px 15px!important;border:0!important;background:transparent!important;
+ color:#716a80!important;box-shadow:none!important;font-size:10px!important
+}
+body.ss-desktop-mode #suppliers .supplier-ledger-tabs button.active{
+ background:#fff!important;color:#5c35b8!important;box-shadow:0 1px 5px rgba(40,24,70,.12)!important
+}
+body.ss-desktop-mode #suppliers #supplierLedgerView[hidden],
+body.ss-desktop-mode #suppliers #supplierBatchesView[hidden]{display:none!important}
+body.ss-desktop-mode #suppliers #supplierBatchesStatus{margin:0 0 9px!important;font-size:10px!important}
+body.ss-desktop-mode #suppliers #supplierBatchesView .tablewrap{max-height:390px!important;overflow:auto!important}
+body.ss-desktop-mode #suppliers #supplierBatchesView table{min-width:760px!important}
+body.ss-desktop-mode #suppliers #supplierBatchesView th,
+body.ss-desktop-mode #suppliers #supplierBatchesView td{padding:8px 7px!important;font-size:10px!important}
+body.ss-desktop-mode #suppliers #supplierBatchesView td small{color:#858096!important;font-size:9px!important}
+
 /* Stock Transfer: compact route + item selection layout; retain request/approve/dispatch/receipt controls. */
 body.ss-desktop-mode #transfer #sqliteTransferPanel{padding:17px!important}
 body.ss-desktop-mode #transfer #sqliteTransferPanel>form#sqliteTransferForm{
