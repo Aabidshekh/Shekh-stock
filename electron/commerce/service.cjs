@@ -47,6 +47,7 @@ function createCommerceService(db, auth) {
     VALUES (?,?,?,CURRENT_TIMESTAMP)
     ON CONFLICT(product_id,location_id) DO UPDATE SET quantity=excluded.quantity,updated_at=CURRENT_TIMESTAMP`);
   const audit = db.prepare("INSERT INTO audit_logs(id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)");
+  const purchaseHasBillDate = db.prepare("PRAGMA table_info(purchases)").all().some(column => column.name === "supplier_bill_date");
   const movement = db.prepare(`INSERT INTO stock_movements(id,product_id,from_location_id,to_location_id,quantity,movement_type,reference_type,reference_id,created_by,note)
     VALUES (?,?,?,?,?,?,?,?,?,?)`);
 
@@ -127,8 +128,14 @@ function createCommerceService(db, auth) {
     }
     const purchaseId = randomUUID();
     const purchaseNumber = String(input.purchaseNumber || "").trim() || "PO-" + Date.now().toString(36).toUpperCase() + "-" + randomUUID().slice(0,6).toUpperCase();
-    db.prepare(`INSERT INTO purchases(id,purchase_number,location_id,supplier_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by,supplier_bill_date)
-      VALUES (?,?,?,?,?,?,?,?,'received',?,?)`).run(purchaseId,purchaseNumber,input.locationId,supplierId,supplierName,subtotal,tax,subtotal+tax,user.id,supplierBillDate);
+    if (purchaseHasBillDate) {
+      db.prepare(`INSERT INTO purchases(id,purchase_number,location_id,supplier_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by,supplier_bill_date)
+        VALUES (?,?,?,?,?,?,?,?,'received',?,?)`).run(purchaseId,purchaseNumber,input.locationId,supplierId,supplierName,subtotal,tax,subtotal+tax,user.id,supplierBillDate);
+    } else {
+      // Older isolated service fixtures may intentionally model schema v42.
+      db.prepare(`INSERT INTO purchases(id,purchase_number,location_id,supplier_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by)
+        VALUES (?,?,?,?,?,?,?,?,'received',?)`).run(purchaseId,purchaseNumber,input.locationId,supplierId,supplierName,subtotal,tax,subtotal+tax,user.id);
+    }
     if (idempotencyKey) db.prepare("UPDATE purchases SET idempotency_key=?,request_fingerprint=? WHERE id=?").run(idempotencyKey,fingerprint,purchaseId);
     for (const item of prepared) {
       db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(item.productId,input.locationId);
@@ -1190,7 +1197,8 @@ function createCommerceService(db, auth) {
     if(user.role!=="owner") throw new Error("Purchase history is available to the owner only.");
     const locationId=filters.locationId||null,from=filters.from||null,to=filters.to||null;
     return db.prepare(`SELECT p.id,p.purchase_number,p.supplier_name,p.location_id,l.name AS location_name,
-      p.subtotal_minor,p.tax_minor,p.total_minor,p.status,p.created_at,p.supplier_bill_date,
+      p.subtotal_minor,p.tax_minor,p.total_minor,p.status,p.created_at,
+      ${purchaseHasBillDate ? "p.supplier_bill_date" : "NULL AS supplier_bill_date"},
       COUNT(pi.id) AS item_count,COALESCE(SUM(pi.quantity),0) AS total_units
       FROM purchases p JOIN locations l ON l.id=p.location_id
       LEFT JOIN purchase_items pi ON pi.purchase_id=p.id
@@ -1205,7 +1213,8 @@ function createCommerceService(db, auth) {
     if(user.role!=="owner") throw new Error("Purchase details are available to the owner only.");
     if(typeof purchaseId!=="string"||!purchaseId.trim()) throw new Error("Select a valid purchase.");
     const purchase=db.prepare(`SELECT p.id,p.purchase_number,p.supplier_name,p.location_id,l.name AS location_name,
-      p.subtotal_minor,p.tax_minor,p.total_minor,p.status,p.created_at,p.supplier_bill_date
+      p.subtotal_minor,p.tax_minor,p.total_minor,p.status,p.created_at,
+      ${purchaseHasBillDate ? "p.supplier_bill_date" : "NULL AS supplier_bill_date"}
       FROM purchases p JOIN locations l ON l.id=p.location_id
       WHERE p.id=? AND p.status='received'`).get(purchaseId);
     if(!purchase) throw new Error("Received purchase was not found.");
