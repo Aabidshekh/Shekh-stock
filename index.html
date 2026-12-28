@@ -3834,5 +3834,22 @@ body.ss-desktop-mode #barcodes #barcodeMissingTab[aria-selected="false"]{
 
 
 
+<style>
+.purchase-invoice-meta{display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(180px,1fr) minmax(170px,1fr) minmax(160px,.9fr);gap:14px;grid-column:1/-1;align-items:end}
+.purchase-invoice-meta>div{min-width:0}
+.purchase-lines-table{width:100%;overflow-x:auto}
+.purchase-lines-header,.purchase-line-main{display:grid;grid-template-columns:minmax(220px,2.1fr) minmax(90px,.65fr) minmax(125px,.9fr) minmax(85px,.6fr) minmax(145px,1fr) 36px;gap:10px;align-items:center;min-width:760px}
+.purchase-lines-header{padding:0 12px 9px;color:#706b7d;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.sqlite-purchase-line{border:1px solid #e8e5ef;border-radius:10px;background:#fff;padding:10px 12px}
+.purchase-line-product{display:grid;gap:7px}
+.purchase-line-main input,.purchase-line-main select{width:100%;min-width:0;margin:0}
+.purchase-line-main small{display:block;color:#777184;font-size:10px;margin-top:3px}
+.purchase-line-amount strong{display:block;color:#29213f;font-size:13px;margin-bottom:5px}
+.purchase-line-remove{width:32px;height:32px;border:0;border-radius:8px;background:#fff0f1;color:#c43b51;font-size:20px;cursor:pointer}
+.purchase-line-imei{margin:10px 46px 2px 0;padding:10px 12px;background:#f8f7fb;border-radius:8px}
+.purchase-line-imei textarea{width:100%;min-height:52px}
+@media(max-width:1100px){.purchase-invoice-meta{grid-template-columns:repeat(2,minmax(180px,1fr))}}
+@media(max-width:700px){.purchase-invoice-meta{grid-template-columns:1fr}.purchase-lines-header{display:none}.purchase-line-main{grid-template-columns:minmax(210px,1fr) 90px 110px 78px 130px 32px;min-width:720px}.purchase-line-imei{margin-right:0}}
+</style>
 </body>
 </html>
