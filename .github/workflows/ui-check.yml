@@ -490,7 +490,13 @@ jobs:
           }
           console.log('END-TO-END PRODUCT EDIT TEST PASSED: Product List → Edit → SQLite API.');
           // Restore the original current-price fixture for the following barcode price-selection checks.
-          await page.evaluate(productId => { const product = db.products.find(item => item.id === productId); product.salePrice = 250; save(); }, accessory.id);
+          await page.evaluate(productId => {
+            const product = db.products.find(item => item.id === productId);
+            product.salePrice = 250;
+            const sqliteProduct = (window.__products || []).find(item => item.id === product.sqliteId);
+            if (sqliteProduct) sqliteProduct.selling_price_minor = 25000;
+            save();
+          }, accessory.id);
 
           // Enable desktop mode for normalized SQLite sale-entry checks.
           await page.evaluate(() => document.body.classList.add('ss-desktop-mode'));
