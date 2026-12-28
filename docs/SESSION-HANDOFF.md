@@ -2,6 +2,19 @@
 
 > Single source of truth: `docs/MASTER-PROJECT-ROADMAP.md`. Detailed evidence: `docs/CURRENT-AUDIT-REGISTER.md`. Owner blockers: `docs/OWNER-RELEASE-DECISIONS.md` and `docs/LICENCE-INTEGRATION-READINESS.md`.
 
+Last updated: 28 December 2026 — Supplier Accounts directory/detail workspace styling and focused UI regression test added on `desktop-foundation`; CI validation pending. Latest previously verified Windows package/test SHA: `2194eef8056b20d9e6e32bafcf23f44ce239048c`, Windows CI #2013 / run `52284748520` SUCCESS (445 app tests, schema v43, installer/recovery/native SQLite/DPAPI gates). Latest previously verified Browser Smoke #559 / run `52284632399` SUCCESS. Do not treat the new Supplier Accounts UI change as tested until its new CI run and screenshots are reviewed.
+
+## Current continuation checkpoint — 28 December 2026
+
+- Work only on `desktop-foundation`; the branch was rechecked at `b8624db86ac59a76948f6cc138492e257114a8fc` before this batch. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816` and untouched.
+- New Supplier Accounts work: CSS composition changed to a left-side supplier directory and right-side selected supplier ledger, with Add Supplier, SQLite account summary and SQLite payment panels arranged in a compact workspace. Existing element IDs and handlers were retained. Duplicate legacy payment/summary panels are hidden only in desktop mode; the browser fallback markup remains.
+- Added `tests/supplier-accounts-ui.test.cjs` to assert the workspace layout, preserved controls and selected-supplier SQLite ledger path.
+- Current Supplier Accounts UI commit: `c28c44efdf419c2639046b6bdbca60c300527e0b` (follow-up commits on the same branch include CSS layout refinements). CI result and screenshot review are pending; do not call this page pixel-perfect.
+- The reference asks for Ledger / Batches tabs, but the current markup and renderer contain no supplier-batches view or dedicated batch-list API. Do not add a cosmetic Batches tab or fabricate data. Inspect existing purchase-batch services and implement a real supplier-scoped batch query before adding that tab.
+- Schema remains v43. Latest verified package/test baseline is CI #2013 / run `52284748520`; it predates the current UI-only change. Installer remains unsigned because no Authenticode certificate is configured. Physical PC/LAN/scanner/printer/second-drive acceptance W01–W12 remains Owner-pending.
+- Next: inspect CI for the current commits; fix any regression; obtain and review Browser Smoke screenshots at 1440×900 and 1024×700; then continue Customer Accounts and Purchase Return while preserving Dashboard/Sale. Update this handoff after each verified batch.
+
+
 Last updated: 25 December 2026 — Software pending-work closeout verified by Windows CI #1902 (437/437 app tests, schema v42, full Windows installer/recovery/native SQLite/DPAPI gates).
 
 ## Live repository checkpoint — 21 December 2026
