@@ -994,6 +994,7 @@ jobs:
                 const backupPanel = document.getElementById('sqliteBackupPanel');
                 if (backupPanel) backupPanel.style.display = 'block';
               }
+              if (pageId === 'barcodes') setBarcodeMode('print');
               window.scrollTo(0, 0);
             }, id);
             if (id === 'productList') {
