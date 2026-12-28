@@ -1252,6 +1252,29 @@ jobs:
               }
             }
 
+            if (id === 'damage') {
+              const layout = await page.evaluate(() => {
+                const damage = document.getElementById('sqliteDamagePanel');
+                const replacement = document.getElementById('sqliteReplacementPanel');
+                const damageForm = document.getElementById('sqliteDamageForm');
+                const replacementForm = document.getElementById('sqliteReplacementForm');
+                return {
+                  damage: damage && { x: damage.getBoundingClientRect().left, y: damage.getBoundingClientRect().top, width: damage.getBoundingClientRect().width, height: damage.getBoundingClientRect().height },
+                  replacement: replacement && { x: replacement.getBoundingClientRect().left, y: replacement.getBoundingClientRect().top, width: replacement.getBoundingClientRect().width },
+                  damageForm: damageForm?.getBoundingClientRect().width || 0,
+                  replacementForm: replacementForm?.getBoundingClientRect().width || 0
+                };
+              });
+              if (!layout.damage || !layout.replacement ||
+                  Math.abs(layout.damage.x - layout.replacement.x) > 8 ||
+                  layout.replacement.y < layout.damage.y + layout.damage.height - 8 ||
+                  layout.damage.width < 680 ||
+                  layout.replacement.width < 680 ||
+                  layout.damageForm < layout.damage.width - 50 ||
+                  layout.replacementForm < layout.replacement.width - 50) {
+                throw new Error('Damage and Replacement must stack into full-width workspaces at 1024×700: ' + JSON.stringify(layout));
+              }
+            }
             if (id === 'transfer') {
               const layout = await page.evaluate(() => ({
                 panel: document.getElementById('sqliteTransferPanel')?.getBoundingClientRect().width || 0,
