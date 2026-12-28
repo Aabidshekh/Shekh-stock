@@ -64,7 +64,7 @@ test("Stock Transfer route uses the approved side-by-side source and destination
 });
 
 test("Stock Transfer keeps the optional mobile IMEI selector hidden until a mobile product is chosen",()=>{
-  assert.ok(html.includes('id="sqliteTransferImeiWrap" style="display:none"'));
+  assert.ok(/id="sqliteTransferImeiWrap"[^>]*style="display:none"/.test(html));
   assert.ok(html.includes('#sqliteTransferImeiWrap[style*="none"]'));
   assert.ok(html.includes('#sqliteTransferQtyWrap[style*="none"]{display:none!important}'));
 });
