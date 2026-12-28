@@ -4,9 +4,9 @@ Last reconciled: 28 December 2026
 Work branch: `desktop-foundation`
 Current branch HEAD at handoff: `60bb66c5cb4f2d532e10a18708890cc348c2adab`
 Latest Purchase Return app-code checkpoint: `55547adae5b6c6684646d674b97e1c550e4ce5bc`
-Latest browser verification: #614 SUCCESS, run `52302671190`, artifact `18052224651`; Purchase Return full-width form geometry passed.
+Latest browser verification: #616 SUCCESS, run `52305066127`, artifact `18053152953`; Purchase Entry full-width geometry passed. Purchase Return full-width form passed in #614, artifact `18052224651`.
 Customer Accounts browser verification: #610 SUCCESS, run `52301353156`; both fixed viewport checks passed.
-Latest Windows CI: #2071 / run `52303846669` includes Purchase Return UI/service test corrections and is pending.
+Latest Windows CI: #2072 passed automated tests, signed fixture and encrypted SQLite/WAL/backup; #2074 / run `52305124042` includes the latest Purchase Entry UI test and is pending.
 `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
 
 ## Goal
@@ -36,7 +36,7 @@ Before styling individual screens, identify and reuse the existing page-header, 
 3. Purchase Return: compact supplier/return header and item table; preserve exact-batch/IMEI checks, reason, history and stock/accounting effects.
 4. Purchase: retain multi-line purchase and supplier bill-date functionality; finish reference-table visual refinement.
 
-Batch 1 progress: Supplier Accounts workspace and functional Ledger/Batches tabs are implemented; Customer Accounts directory/statement layout and forms are smoke-verified at both fixed viewports; Purchase Return full-width form and label/control geometry are browser-verified. Purchase Return service tests now cover stock/batch deduction, GST-inclusive supplier credit, idempotency, over-return and original mobile IMEI selection. Windows CI #2071 is pending. Purchase and the full reference-image comparisons remain open.
+Batch 1 progress: Supplier Accounts workspace and functional Ledger/Batches tabs are implemented; Customer Accounts directory/statement layout and forms are smoke-verified at both fixed viewports; Purchase Return full-width form and Purchase Entry full-width invoice form are browser-verified. Purchase Return service tests cover stock/batch deduction, GST-inclusive supplier credit, idempotency, over-return and original mobile IMEI selection. Purchase remains due for detailed reference-table refinement. Windows CI #2074 is pending. Purchase and the full reference-image comparisons remain open.
 
 ### Batch 2 — Stock workflows
 5. Stock In / Receive.
