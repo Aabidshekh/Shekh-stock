@@ -1528,9 +1528,9 @@ jobs:
                 form: document.getElementById('sqliteTransferForm')?.getBoundingClientRect().width || 0,
                 cart: document.getElementById('sqliteTransferCartWrap')?.getBoundingClientRect().width || 0,
                 cartTable: document.querySelector('#sqliteTransferCartWrap table')?.getBoundingClientRect().width || 0,
-                columns: getComputedStyle(document.getElementById('sqliteTransferForm')).gridTemplateColumns
+                routeColumns: getComputedStyle(document.querySelector('#sqliteTransferForm>.transfer-reference-route')).gridTemplateColumns
               }));
-              if (!layout.panel || layout.form < layout.panel - 50 || layout.cart < layout.form - 20 || layout.cartTable < layout.cart - 30 || layout.columns.split(' ').length !== 2) {
+              if (!layout.panel || layout.form < layout.panel - 50 || layout.cart < layout.form - 20 || layout.cartTable < layout.cart - 30 || !layout.routeColumns || layout.routeColumns.split(' ').length !== 4) {
                 throw new Error('Stock Transfer must fill the workspace at 1024×700: ' + JSON.stringify(layout));
               }
             }
