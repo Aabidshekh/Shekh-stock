@@ -3943,6 +3943,22 @@ body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:h
  white-space:nowrap!important;min-width:42px!important;width:auto!important;max-width:none!important;
  padding:5px 8px!important;overflow:visible!important;word-break:keep-all!important
 }
+
+/* Keep all visible supplier directory columns readable inside the fixed left rail. */
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:has(>#supplierSearch) table{
+ width:100%!important;min-width:0!important;table-layout:fixed!important
+}
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:has(>#supplierSearch) th:nth-child(1),
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:has(>#supplierSearch) td:nth-child(1){width:36%!important}
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:has(>#supplierSearch) th:nth-child(2),
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:has(>#supplierSearch) td:nth-child(2){width:29%!important;white-space:nowrap!important}
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:has(>#supplierSearch) th:nth-child(3),
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:has(>#supplierSearch) td:nth-child(3){width:16%!important;white-space:nowrap!important}
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:has(>#supplierSearch) th:nth-child(4),
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:has(>#supplierSearch) td:nth-child(4){display:none!important}
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:has(>#supplierSearch) th:nth-child(5),
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:has(>#supplierSearch) td:nth-child(5){width:19%!important;white-space:nowrap!important}
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:has(>#supplierSearch) td:nth-child(1){overflow-wrap:normal!important;word-break:normal!important}
 </style>
 </body>
 </html>
