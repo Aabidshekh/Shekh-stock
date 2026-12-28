@@ -3461,31 +3461,7 @@ body.ss-desktop-mode #barcodes #barcodeMissingTab[aria-selected="false"]{
     <p id="customerAccountsStatus" class="muted" role="status">Loading customer accounts…</p>
     <div class="tablewrap"><table><thead><tr><th>Customer</th><th>Mobile</th><th>Entries</th><th>Balance</th><th>Actions</th></tr></thead><tbody id="customerAccountRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
   </div>
-  <section id="customerAccounts">
-  <div class="ca-page-head">
-    <div><p class="eyebrow">CUSTOMER RELATIONSHIPS</p><h2>Customer Accounts</h2><p class="muted">Manage customer udhaar, receipts and balances separately from supplier accounts.</p></div>
-    <button type="button" class="secondary" id="refreshCustomerAccounts">Refresh Accounts</button>
-  </div>
-  <div class="cards">
-    <div class="card"><small>Total Receivable</small><div class="num" id="customerTotalReceivable">₹0</div><p class="muted">Amount customers owe</p></div>
-    <div class="card"><small>Advance Credit</small><div class="num" id="customerTotalAdvance">₹0</div><p class="muted">Extra amount received</p></div>
-    <div class="card"><small>Customers with Due</small><div class="num" id="customerOutstandingCount">0</div><p class="muted">Open customer balances</p></div>
-    <div class="card"><small>Customers</small><div class="num" id="customerCount">0</div><p class="muted">Active customer records</p></div>
-    <div class="card"><small>Overdue</small><div class="num" id="customerOverdueTotal">₹0</div><p class="muted">Past due-date balance</p></div>
-  </div>
-  <div class="panel"><div class="workspace-step-heading"><span>00</span><div><strong>Due ageing</strong><small>Outstanding dues grouped by due date; entries without a due date stay separate</small></div></div><div class="tablewrap"><table><thead><tr><th>Age</th><th>Outstanding</th></tr></thead><tbody id="customerAgingRows"><tr><td>Loading</td><td>₹0</td></tr></tbody></table></div></div>
-  <div class="panel" id="customerAccountsAccessPanel" style="display:none"><h3>Owner access required</h3><p class="muted">Customer financial records are currently restricted to the owner account.</p></div>
-  <div class="panel">
-    <div class="workspace-step-heading"><span>01</span><div><strong>Customer directory</strong><small>Search customers and review their due or advance balance by shop</small></div></div>
-    <div class="ca-form-grid">
-      <div><label for="customerAccountSearch">Search customer</label><input id="customerAccountSearch" placeholder="Name or mobile number"></div>
-      <div><label for="customerAccountLocationFilter">Shop / Godown</label><select id="customerAccountLocationFilter"><option value="">All locations</option></select></div>
-    </div>
-    <label class="ca-check-row"><input id="customerShowArchived" type="checkbox"> Show archived customers</label>
-    <p id="customerAccountsStatus" class="muted" role="status">Loading customer accounts…</p>
-    <div class="tablewrap"><table><thead><tr><th>Customer</th><th>Mobile</th><th>Entries</th><th>Balance</th><th>Actions</th></tr></thead><tbody id="customerAccountRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
-  </div>
-  
+    <div class="ca-two-col" id="customerAccountEntryForms">
     <div class="panel">
       <div class="workspace-step-heading"><span>02</span><div><strong>Add customer</strong><small>Create a customer profile once and reuse it</small></div></div>
       <form id="customerCreateForm">
