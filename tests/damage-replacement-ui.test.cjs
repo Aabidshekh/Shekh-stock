@@ -5,7 +5,6 @@ const fs=require("node:fs");
 const path=require("node:path");
 const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
 const appUi=fs.readFileSync(path.join(__dirname,"..","renderer","app-ui.js"),"utf8");
-const appUi=fs.readFileSync(path.join(__dirname,"..","renderer","app-ui.js"),"utf8");
 
 test("Damage and Replacement preserve independent forms and mobile IMEI controls",()=>{
   for(const id of [
