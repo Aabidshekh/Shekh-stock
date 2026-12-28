@@ -5,6 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
 const appUi=fs.readFileSync(path.join(__dirname,"..","renderer","app-ui.js"),"utf8");
+const appUi=fs.readFileSync(path.join(__dirname,"..","renderer","app-ui.js"),"utf8");
 
 test("Damage and Replacement preserve independent forms and mobile IMEI controls",()=>{
   for(const id of [
@@ -35,4 +36,11 @@ test("Damage and Replacement stack at compact desktop widths while remaining sid
   assert.ok(html.includes("body.ss-desktop-mode #damage.active{grid-template-columns:minmax(0,1fr)!important;column-gap:0!important;row-gap:14px!important}"));
   assert.ok(html.includes("body.ss-desktop-mode #damage.active>.panel#sqliteDamagePanel,"));
   assert.ok(html.includes("body.ss-desktop-mode #damage.active>.panel#sqliteReplacementPanel{grid-column:1!important;width:100%!important;min-width:0!important}"));
+});
+
+test("Damage and Replacement toggle required fields with mobile/accessory mode",()=>{
+  const damage=appUi.slice(appUi.indexOf("async function syncSqliteDamageDevices"),appUi.indexOf("async function bindNormalizedDamage"));
+  const replacement=appUi.slice(appUi.indexOf("async function syncSqliteReplacementFields"),appUi.indexOf("async function bindNormalizedReplacement"));
+  assert.ok(damage.includes('$("sqliteDamageImei").required=mobile;$("sqliteDamageQty").required=!mobile;'));
+  assert.ok(replacement.includes('$("sqliteReplacementImei").required=mobile;$("sqliteReplacementQty").required=!mobile;'));
 });
