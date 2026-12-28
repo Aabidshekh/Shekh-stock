@@ -157,3 +157,38 @@ test("transfer dispatch rejects unsafe extended batch cost totals without changi
   assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE product_id='cable-overflow' AND location_id='shop-a'").get().quantity_remaining, 2);
   db.close();
 });
+
+test("mixed accessory and mobile multi-item transfer preserves separate quantities and partial receipts", async () => {
+  const { db, auth } = setup();
+  const owner = await createOwner(auth);
+  seedLocations(db);
+  db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('cart-cable','Cart Cable','accessory',100,150),('cart-phone','Cart Phone','mobile',50000,70000)").run();
+  const commerce=createCommerceService(db,auth),inventory=createInventoryService(db,auth);
+  commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Cart Supplier",items:[
+    {productId:"cart-cable",quantity:3,unitCostMinor:100,unitSellingPriceMinor:150},
+    {productId:"cart-phone",quantity:1,unitCostMinor:50000,unitSellingPriceMinor:70000,imeis:["333333333333333"]}
+  ]});
+  const device=db.prepare("SELECT id FROM devices WHERE product_id='cart-phone'").get();
+  const transfer=inventory.createTransfer(owner,{fromLocationId:"shop-a",toLocationId:"shop-b",items:[
+    {productId:"cart-cable",quantity:2},
+    {productId:"cart-phone",quantity:1,deviceIds:[device.id]}
+  ]});
+  const details=inventory.getTransferDetails(owner,transfer.transferId);
+  assert.equal(details.items.length,2);
+  assert.deepEqual(details.items.map(item=>item.product_type),["accessory","mobile"]);
+  inventory.dispatchTransfer(owner,transfer.transferId);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='cart-cable' AND location_id='shop-a'").get().quantity,1);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='cart-phone' AND location_id='shop-a'").get().quantity,0);
+  const [accessory,mobile]=details.items;
+  inventory.receiveTransfer(owner,transfer.transferId,[
+    {itemId:accessory.id,quantity:1},
+    {itemId:mobile.id,quantity:1,deviceIds:[device.id]}
+  ]);
+  assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(transfer.transferId).status,"partially_received");
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='cart-cable' AND location_id='shop-b'").get().quantity,1);
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='cart-phone' AND location_id='shop-b'").get().quantity,1);
+  inventory.receiveTransfer(owner,transfer.transferId,[{itemId:accessory.id,quantity:1}]);
+  assert.equal(db.prepare("SELECT status FROM transfers WHERE id=?").get(transfer.transferId).status,"received");
+  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='cart-cable' AND location_id='shop-b'").get().quantity,2);
+  db.close();
+});
