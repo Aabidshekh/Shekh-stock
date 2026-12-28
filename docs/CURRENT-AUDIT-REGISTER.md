@@ -1,3 +1,16 @@
+## Latest continuation checkpoint — 28 December 2026, 23:24 IST
+
+- Repository `Aabidshekh/Shekh-stock`; continue only on `desktop-foundation`. Current branch HEAD: `fb5b6de52c69ca11c6df68eb6512409d22f42e1d`. Latest app-code checkpoint: `5b6078adb58bc219e9d56c70d9c17a74402b0b32`. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
+- Browser Smoke #711 / run `52355312737` SUCCESS on test SHA `fbfe28f39b2d631a8b65e51f19d7ea04b44372c8`: 24 sections navigated, 23 page designs captured; Stock Out barcode/FIFO/IMEI, Customer Return good/damaged submissions, desktop cutover, dashboard and report source-of-truth checks passed. Earlier #699, #703, #704, #708, #709 and #710 also passed their respective page/test checkpoints.
+- Stock Transfer: corrected shared mobile-device fixture to follow the selected source location; mobile IMEI mode hides accessory quantity input; first destination defaults to another active location when available. The cart-table width check now compares against the padded content area. Browser Smoke #708 and #710 passed after correcting the over-strict geometry assertion. Screenshot artifact #699 showed the IMEI control and hidden quantity state.
+- Customer Return: invoice-linked form expanded to the full workspace. Browser Smoke #709 and #711 passed; fixed viewport geometry is covered in the browser workflow and unit tests.
+- Stock Adjustment: outdated copy claiming Owner-only access was still pending has been corrected. The normalized workspace is Owner-only and accessory/other-product only; mobile IMEI adjustment is explicitly marked unavailable in this workspace. Browser Smoke #703 passed the copy/layout update. Do not claim mobile adjustment is implemented.
+- Sales History: added regression coverage protecting read-only invoice viewing and printing. Windows CI #2149 / run `52355437246` is validating that test with the latest branch test set. Windows CI #2140 exposed an outdated test selector for the singular damaged-device IMEI control; a test-only selector correction followed in commit `125c5dd7d97de9bcde1cf12356629ab308d34d38`. Do not treat #2140 as an app-code failure or claim the corrected full Windows run passed until #2149 finishes.
+- Prior Windows CI #2124 passed the full installer, encrypted SQLite/WAL/wrong-key/backup, Owner recovery, native SQLite and DPAPI gates. Mobile damage/replacement service tests passed in #2131. Other later Windows CI runs are still in progress.
+- Preserve Dashboard and Sale designs. Pixel-perfect certification remains 0/16; physical W01–W12 acceptance remains pending. Installer remains unsigned pending Authenticode certificate.
+
+---
+
 ## Latest continuation checkpoint — 28 December 2026, 23:09 IST
 
 - Repository: `Aabidshekh/Shekh-stock`. Continue only on `desktop-foundation`; latest verified browser-test SHA: `13d1f7d2997c8c08623bb6699dd16612dea6e99c`. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
