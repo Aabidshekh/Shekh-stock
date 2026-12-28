@@ -39,6 +39,16 @@ test("Stock Transfer cart and approval/receipt panels have distinct responsive w
   assert.ok(html.includes("@media(max-width:850px){"));
 });
 
+test("Stock Transfer route uses the approved side-by-side source and destination layout",()=>{
+  assert.ok(html.includes("body.ss-desktop-mode #transfer.active>.panel#sqliteTransferPanel>form#sqliteTransferForm{"));
+  assert.ok(html.includes("grid-template-columns:minmax(105px,140px) minmax(0,1fr) minmax(105px,140px) minmax(0,1fr)!important;"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>label:nth-of-type(1){grid-column:1!important}"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferFrom{grid-column:2!important;"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>label:nth-of-type(2){grid-column:3!important}"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferTo{grid-column:4!important;"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferCartWrap{grid-column:1/-1!important;"));
+});
+
 test("Stock Transfer keeps the optional mobile IMEI selector hidden until a mobile product is chosen",()=>{
   assert.ok(html.includes('id="sqliteTransferImeiWrap" style="display:none"'));
   assert.ok(html.includes('#sqliteTransferImeiWrap[style*="none"]'));
