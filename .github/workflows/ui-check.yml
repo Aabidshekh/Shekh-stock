@@ -626,6 +626,8 @@ jobs:
             const batch = db.batches.find(item => item.productId === db.products.find(product => product.name === 'CI Test Charger')?.id && item.location === 'Shop 1');
             if (!batch) throw new Error('Accessory batch missing before barcode test.');
             batch.barcode = '';
+            const sqliteBatch = (window.__batchSnapshot?.batches || []).find(item => item.id === batch.id);
+            if (sqliteBatch) sqliteBatch.barcode = '';
             save();
             show('barcodes');
           });
