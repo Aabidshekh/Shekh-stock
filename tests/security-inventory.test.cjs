@@ -2366,3 +2366,25 @@ test("GST invoices preserve mixed-rate line rounding and inter-state tax snapsho
   assert.deepEqual(detail.items.map(item=>item.line_total_minor),[11224,9988]);
   db.close();
 });
+
+test("supplier bill date is validated, persisted and returned by purchase history", async () => {
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-purchase-bill-date-"));
+  const opened=openDatabase(folder);
+  try {
+    const db=opened.db;
+    const auth=createAuthService(db);
+    await auth.setupFirstOwner({username:"bill-date-owner",displayName:"Owner",password:"Bill-Date-Password-43!"});
+    const owner=(await auth.login({username:"bill-date-owner",password:"Bill-Date-Password-43!"})).token;
+    db.prepare("INSERT INTO locations(id,name,type) VALUES ('bill-date-shop','Bill Date Shop','shop')").run();
+    db.prepare("INSERT INTO products(id,name,product_type) VALUES ('bill-date-product','Bill Date Product','accessory')").run();
+    const commerce=createCommerceService(db,auth);
+    const result=commerce.createPurchase(owner,{locationId:"bill-date-shop",supplierName:"Bill Date Supplier",supplierBillDate:"2026-12-28",items:[{productId:"bill-date-product",quantity:2,unitCostMinor:12500,unitSellingPriceMinor:18000,gstPercent:18}]});
+    const history=commerce.getPurchaseHistory(owner);
+    assert.equal(history[0].supplier_bill_date,"2026-12-28");
+    assert.equal(commerce.getPurchaseDetails(owner,result.purchaseId).purchase.supplier_bill_date,"2026-12-28");
+    assert.throws(()=>commerce.createPurchase(owner,{locationId:"bill-date-shop",supplierName:"Bill Date Supplier",supplierBillDate:"2026-02-30",items:[{productId:"bill-date-product",quantity:1,unitCostMinor:100,unitSellingPriceMinor:200,gstPercent:0}]}),/valid YYYY-MM-DD/);
+  } finally {
+    opened.close();
+    fs.rmSync(folder,{recursive:true,force:true});
+  }
+});
