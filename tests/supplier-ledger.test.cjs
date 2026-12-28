@@ -584,3 +584,29 @@ test("supplier directory, ledger, payments and purchase returns are owner-only",
   assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='supplier-permission-item' AND location_id='supplier-permission-shop'").get().quantity,2);
   db.close();
 });
+
+
+test("supplier batch history is owner-scoped and follows the original supplier through purchase provenance", async () => {
+  const {db,auth}=setup();
+  await auth.setupFirstOwner({username:"owner-supplier-batches",displayName:"Owner",password:TEST_PASSWORD});
+  const owner=(await auth.login({username:"owner-supplier-batches",password:TEST_PASSWORD})).token;
+  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-batches','Shop Batches','shop')").run();
+  db.prepare("INSERT INTO products(id,name,product_type,gst_percent,selling_price_minor) VALUES ('batch-item','Batch Item','accessory',18,900)").run();
+  db.prepare("INSERT INTO suppliers(id,name) VALUES ('supplier-batches','Batch Supplier')").run();
+  const commerce=createCommerceService(db,auth);
+  const purchase=commerce.createPurchase(owner,{locationId:"shop-batches",supplierName:"Batch Supplier",items:[
+    {productId:"batch-item",quantity:7,unitCostMinor:350,unitSellingPriceMinor:900}
+  ]});
+  const batches=commerce.getSupplierBatchHistory(owner,"supplier-batches");
+  assert.equal(batches.length,1);
+  assert.equal(batches[0].purchaseNumber,purchase.purchaseNumber);
+  assert.equal(batches[0].productName,"Batch Item");
+  assert.equal(batches[0].locationName,"Shop Batches");
+  assert.equal(batches[0].receivedQuantity,7);
+  assert.equal(batches[0].remainingQuantity,7);
+  assert.equal(batches[0].purchaseRateMinor,350);
+  const staff=await auth.createStaff(owner,{username:"supplier-batch-staff",displayName:"Staff",locationId:"shop-batches",password:TEST_PASSWORD});
+  await assert.rejects(()=>commerce.getSupplierBatchHistory(staff.token,"supplier-batches"),/owner only/i);
+  await assert.rejects(()=>commerce.getSupplierBatchHistory(owner,"missing-supplier"),/Active supplier was not found/);
+  db.close();
+});
