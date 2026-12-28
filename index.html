@@ -4118,6 +4118,13 @@ body.ss-desktop-mode #transfer.active #sqliteTransferCartWrap{display:block!impo
  body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>#sqliteAdjustMethodWrap>#sqliteAdjustBatchWrap{grid-column:1!important}
  body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>#sqliteAdjustMethodWrap>#sqliteAdjustBatchWrap{grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* Damage and Replacement: stack the paired workspaces below the wide-desktop breakpoint. */
+@media(min-width:761px) and (max-width:1120px){
+ body.ss-desktop-mode #damage.active{grid-template-columns:minmax(0,1fr)!important;column-gap:0!important;row-gap:14px!important}
+ body.ss-desktop-mode #damage.active>.panel#sqliteDamagePanel,
+ body.ss-desktop-mode #damage.active>.panel#sqliteReplacementPanel{grid-column:1!important;width:100%!important;min-width:0!important}
+}
 </style>
 </body>
 </html>
