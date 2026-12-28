@@ -6,13 +6,13 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 
 ## Current continuation status — 28 December 2026
 
-- Current branch HEAD before this documentation update: `90bef75a94a4d3f9b62c570ebc28294562437168` on `desktop-foundation`. Latest Stock In app-code SHA: `b90f92b6571c828449386b8b6a8705a803e2d0cc`. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
+- Current branch HEAD before this documentation update: `f21a12c9baa776f099b475ca1aecb7eb51ccb93f` on `desktop-foundation`. Latest Stock In app-code SHA: `ed2e068a7f6eb3cb8fb927ac493d4ea43191068`. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
 - Supplier Accounts and Customer Accounts workspace refinements remain implemented; Customer Accounts Browser Smoke #610 passed both fixed viewports.
 - Purchase Return full-width form passed Browser Smoke #614; Purchase Entry full-width multi-line invoice passed #616 at 1440×900 and 1024×700.
-- Stock In is now a distinct desktop workspace instead of redirecting to Purchase. It records supplierless manual receipts through normalized purchase batches, supports product barcode selection, accessory quantities, mobile IMEIs and actual unit cost, and is Owner-only. It does not create supplier dues. Browser Smoke #638 / run `52310512598` validates the latest end-to-end workflow; Windows CI #2090/#2091 validates new service/UI assertions.
+- Stock In is now a distinct desktop workspace instead of redirecting to Purchase. It records supplierless manual receipts through normalized purchase batches, supports product barcode selection, accessory quantities, mobile IMEIs and actual unit cost, and is Owner-only. It does not create supplier dues. Browser Smoke #643 / run `52312286332` validates the latest end-to-end workflow and SQLite refresh concurrency fix. Windows CI #2090/#2091 passed the supplierless receipt service test and Stock In UI assertions; #2092/#2093 validate the refresh concurrency change.
 - Windows CI #2089 / run `52309863680` passed automated tests, signed offline fixture, encrypted SQLite/WAL/backup, installer build/upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI.
 - Schema v43. Installer unsigned until Authenticode certificate is configured. Physical W01–W12 acceptance and production licence/signing remain Owner gates. Pixel-perfect certification remains 0/16.
-- Next: complete Stock In browser and service tests, then refine Stock Out and Stock Transfer. Dashboard and Sale designs remain locked.
+- Next: complete Browser Smoke #643 and Windows CI #2092/#2093, inspect Stock In screenshots at both fixed viewports, then refine Stock Out and Stock Transfer. Dashboard and Sale designs remain locked.
 
 
 
