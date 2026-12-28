@@ -3829,7 +3829,7 @@ body.ss-desktop-mode #barcodes #barcodeMissingTab[aria-selected="false"]{
 <button type="submit">Confirm Stock Out</button>
 </form>
 </div>
-<div class="panel" id="sqliteStockOutPanel"><h3>Stock Out Workspace</h3><p class="muted">Owner-only while staff access is being finalized. Accessories use FIFO or a selected batch. Mobile phones must be selected by exact IMEI. Every removal updates stock, batch cost layers and immutable operational history.</p><form id="sqliteStockOutForm"><div class="workspace-step-heading"><span>01</span><div><strong>Choose stock and location</strong><small>Select where the item is being removed from</small></div></div><label>Location</label><select id="sqliteOutLocation" required></select><label>Product</label><select id="sqliteOutProduct" required></select><div class="stockout-scan-field"><label for="sqliteOutScanCode">Scan Barcode / IMEI</label><input id="sqliteOutScanCode" autocomplete="off" inputmode="text" placeholder="Scan product barcode, batch barcode or mobile IMEI"><p id="sqliteOutScanStatus" class="muted" role="status">Scan a barcode or 15-digit IMEI to select stock automatically. You can also choose the product manually.</p></div><div class="workspace-step-heading"><span>02</span><div><strong>Choose item and quantity</strong><small>Use FIFO or select a specific batch or IMEI</small></div></div><div id="sqliteOutMethodWrap"><label>Removal Method</label><select id="sqliteOutMethod"><option value="fifo">Automatic FIFO</option><option value="manual">Select specific batch</option></select></div><div id="sqliteOutBatchWrap" style="display:none"><label>Available Batch</label><select id="sqliteOutBatch"></select></div><div id="sqliteOutImeiWrap" style="display:none"><label>Select exact IMEI(s)</label><select id="sqliteOutImeis" multiple size="5" style="min-height:110px"></select><small class="muted">Use Ctrl-click to select multiple IMEIs.</small></div><label>Quantity</label><input id="sqliteOutQty" type="number" min="1" step="1" value="1" required><div class="workspace-step-heading"><span>03</span><div><strong>Removal reason</strong><small>Record why this stock is leaving usable inventory</small></div></div><label>Reason</label><input id="sqliteOutReason" required maxlength="160" placeholder="Internal use / sample / write-off"><label>Note (optional)</label><input id="sqliteOutNote" maxlength="200"><button type="submit">Confirm Stock Out</button></form><p id="sqliteStockOutStatus" class="muted" role="status"></p></div></section>
+<div class="panel stockout-reference-panel" id="sqliteStockOutPanel"><div class="stockout-panel-heading"><div><h3>Stock Out</h3><p class="muted">Scan a barcode or select a product. Mobile stock is removed by exact IMEI; accessories use FIFO unless a batch is selected.</p></div><span class="stockout-owner-tag">Owner workspace</span></div><form id="sqliteStockOutForm"><div class="stockout-meta-grid"><div class="stockout-field"><label for="sqliteOutReason">To / Purpose</label><input id="sqliteOutReason" required maxlength="160" list="sqliteOutPurposeOptions" placeholder="Customer / Sale Use"><datalist id="sqliteOutPurposeOptions"><option value="Customer / Sale Use"></option><option value="Internal Use"></option><option value="Sample"></option><option value="Damaged / Write-off"></option></datalist></div><div class="stockout-field"><label for="sqliteOutLocation">Location</label><select id="sqliteOutLocation" required></select></div><div class="stockout-field"><label for="sqliteOutDate">Date (automatic)</label><input id="sqliteOutDate" type="date" readonly aria-readonly="true"></div></div><div class="stockout-scan-field"><span class="stockout-scan-icon" aria-hidden="true">▥</span><label for="sqliteOutScanCode">Scan Barcode / Enter Product</label><input id="sqliteOutScanCode" autocomplete="off" inputmode="text" placeholder="Scan barcode, batch barcode or mobile IMEI"><p id="sqliteOutScanStatus" class="muted" role="status">Scan to select stock automatically, or choose a product below.</p></div><div class="stockout-table-wrap"><table class="stockout-items-table"><thead><tr><th>#</th><th>Product</th><th>Available</th><th>Qty</th><th>Location</th></tr></thead><tbody><tr><td>1</td><td><select id="sqliteOutProduct" required aria-label="Product"></select></td><td><strong id="sqliteOutAvailable">—</strong></td><td><input id="sqliteOutQty" type="number" min="1" step="1" value="1" required aria-label="Quantity"></td><td><span id="sqliteOutLocationName">Select location</span></td></tr></tbody></table></div><div class="stockout-advanced-grid"><div id="sqliteOutMethodWrap"><label>Removal Method</label><select id="sqliteOutMethod"><option value="fifo">Automatic FIFO</option><option value="manual">Select specific batch</option></select></div><div id="sqliteOutBatchWrap" style="display:none"><label>Available Batch</label><select id="sqliteOutBatch"></select></div><div id="sqliteOutImeiWrap" style="display:none"><label>Select exact IMEI(s)</label><select id="sqliteOutImeis" multiple size="5" style="min-height:110px"></select><small class="muted">Select one IMEI for each mobile unit.</small></div></div><div class="stockout-note-grid"><div><label for="sqliteOutNote">Note (optional)</label><input id="sqliteOutNote" maxlength="200" placeholder="Add a short note"></div><div class="stockout-help">Available stock is shown for the selected location. The system records the actual transaction date and time.</div></div><div class="stockout-actions"><button type="reset" class="secondary" id="sqliteOutCancel">Cancel</button><button type="submit">Stock Out</button></div></form><p id="sqliteStockOutStatus" class="muted" role="status"></p></div></section>
 <section id="returns">
 <h2>Stock Returns</h2>
 <p class="muted">Customer returns can be added back to stock after checking condition. Shop returns move existing stock back to Main Godown.</p>
@@ -4361,6 +4361,48 @@ body.ss-desktop-mode #transfer.active #sqliteTransferCartWrap{display:block!impo
   margin:0!important;
  }
 }
+</style>
+
+<style>
+/* Stock Out: align the approved compact reference while retaining the existing FIFO/IMEI workflow. */
+#stockout .stockout-reference-panel{padding:20px 22px!important}
+#stockout .stockout-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+#stockout .stockout-panel-heading h3{font-size:19px;margin:0 0 3px;color:#292d40}
+#stockout .stockout-panel-heading p{margin:0;max-width:760px;font-size:12px}
+#stockout .stockout-owner-tag{white-space:nowrap;border:1px solid #e5def4;background:#f6f2fd;color:#6244ad;border-radius:20px;padding:5px 10px;font-size:11px;font-weight:700}
+#stockout #sqliteStockOutForm{display:block!important;width:100%!important;max-width:none!important}
+#stockout .stockout-meta-grid{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:16px;align-items:end;margin-bottom:14px}
+#stockout .stockout-field{min-width:0}
+#stockout .stockout-field label{margin:0 0 5px;font-size:12px}
+#stockout .stockout-field input,#stockout .stockout-field select{margin:0;min-width:0;width:100%;height:42px}
+#stockout #sqliteOutDate{background:#f8f8fb;color:#666d80}
+#stockout .stockout-scan-field{display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;grid-template-rows:auto auto;align-items:center;gap:0 12px!important;padding:10px 14px!important;margin:0 0 16px!important;border:1px solid #cdb9ef!important;border-radius:10px!important;background:#fbf9ff!important}
+#stockout .stockout-scan-icon{grid-row:1/3;display:grid;place-items:center;width:42px;height:42px;border-radius:8px;background:#f0e9fc;color:#6541c8;font-size:25px;font-weight:700}
+#stockout .stockout-scan-field label{grid-column:2;margin:0 0 2px;font-size:12px;color:#6043a7}
+#stockout .stockout-scan-field input{grid-column:2;margin:0;height:38px;min-height:38px;border:0!important;box-shadow:none!important;background:transparent!important;padding:4px 0!important;font-size:14px}
+#stockout .stockout-scan-field p{grid-column:2;margin:1px 0 0;font-size:10px}
+#stockout .stockout-table-wrap{overflow-x:auto;border:1px solid #e9e6f1;border-radius:9px;margin-bottom:14px}
+#stockout .stockout-items-table{width:100%;min-width:620px;table-layout:fixed;border-collapse:separate;border-spacing:0}
+#stockout .stockout-items-table th,#stockout .stockout-items-table td{padding:9px 11px;vertical-align:middle}
+#stockout .stockout-items-table th{background:#f4f1fa;color:#4e4761;font-size:12px}
+#stockout .stockout-items-table th:nth-child(1){width:6%}#stockout .stockout-items-table th:nth-child(2){width:39%}#stockout .stockout-items-table th:nth-child(3){width:17%}#stockout .stockout-items-table th:nth-child(4){width:15%}#stockout .stockout-items-table th:nth-child(5){width:23%}
+#stockout .stockout-items-table td select,#stockout .stockout-items-table td input{margin:0;min-height:36px;height:36px;padding:6px 9px}
+#stockout .stockout-items-table td:nth-child(3),#stockout .stockout-items-table td:nth-child(4){text-align:center}
+#stockout #sqliteOutAvailable{color:#21845a;font-size:14px}
+#stockout #sqliteOutLocationName{font-size:12px;color:#555b70}
+#stockout .stockout-advanced-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 12px}
+#stockout .stockout-advanced-grid>div{min-width:0}
+#stockout .stockout-advanced-grid label{font-size:11px;margin:0 0 4px}
+#stockout .stockout-advanced-grid select{margin:0;width:100%;min-width:0}
+#stockout #sqliteOutMethodWrap[style*="none"],#stockout #sqliteOutBatchWrap[style*="none"],#stockout #sqliteOutImeiWrap[style*="none"]{display:none!important}
+#stockout .stockout-note-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:end}
+#stockout .stockout-note-grid label{margin:0 0 4px;font-size:11px}
+#stockout .stockout-note-grid input{margin:0;min-height:38px}
+#stockout .stockout-help{font-size:11px;color:#777d90;padding:8px 0}
+#stockout .stockout-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;padding-top:13px;border-top:1px solid #efedf4}
+#stockout .stockout-actions button{min-width:130px}
+#stockout #sqliteStockOutStatus{margin:10px 0 0}
+@media(max-width:760px){#stockout .stockout-reference-panel{padding:14px!important}#stockout .stockout-meta-grid{grid-template-columns:1fr;gap:8px}#stockout .stockout-panel-heading{flex-direction:column;gap:8px}#stockout .stockout-note-grid{grid-template-columns:1fr}#stockout .stockout-advanced-grid{grid-template-columns:1fr}#stockout .stockout-actions{justify-content:stretch}#stockout .stockout-actions button{flex:1}}
 </style>
 </body>
 </html>
