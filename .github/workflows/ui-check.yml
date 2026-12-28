@@ -1093,6 +1093,7 @@ jobs:
                 throw new Error('Stock Transfer must fill the workspace and keep the optional IMEI selector hidden: ' + JSON.stringify(transferLayout));
               }
               await page.evaluate(() => bindNormalizedTransfer());
+              await page.evaluate(async () => { if (typeof bindNormalizedTransfer === 'function') await bindNormalizedTransfer(); });
               await page.waitForFunction(() => (document.querySelector('#sqliteTransferProduct')?.options.length || 0) >= 2);
               const transferOptions = await page.locator('#sqliteTransferProduct').evaluate(select => [...select.options].map(option => ({ value: option.value, label: option.textContent.trim() })));
               const accessoryOption = transferOptions.find(option => /accessory/i.test(option.label));
