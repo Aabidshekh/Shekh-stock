@@ -2,7 +2,7 @@
 
 Last reconciled: 28 December 2026
 Work branch: `desktop-foundation`
-Branch checkpoint reviewed: `5b049615932ddc086f44b30316ae28f25d5e36e0`
+Branch checkpoint reviewed before current UI batch: `b8624db86ac59a76948f6cc138492e257114a8fc`
 `main` remains untouched.
 
 ## Goal
@@ -64,7 +64,15 @@ Product List, Add Product and Barcode already have implementation improvements a
 
 ## Immediate next task
 
-Inspect the existing Supplier Accounts markup, event bindings and supplier-ledger service before changing its composition. Rework the existing screen into the directory/detail layout and Ledger / Batches tab structure without changing business behavior. Add focused regression assertions for preserved controls and selected-supplier behavior, then run UI tests, Browser Smoke, Windows CI and screenshot review at both fixed viewports.
+Supplier Accounts directory/detail composition has now been committed, and `tests/supplier-accounts-ui.test.cjs` covers its layout and preserved workflows. Validate the current change with CI and fixed-viewport screenshots before acceptance. The requested Ledger / Batches tabs remain incomplete because the current renderer exposes a supplier ledger API but no supplier-scoped batch-list view/API; inspect purchase batch services and add a real query before rendering a Batches tab. Do not use a decorative tab. After validation, continue with Customer Accounts and Purchase Return.
+
+## Latest work in progress — 28 December 2026
+
+- Supplier Accounts UI commit: `c28c44efdf419c2639046b6bdbca60c300527e0b`; later documentation commits record this batch. The directory is assigned to the left column, selected supplier ledger to the right, and Add Supplier / SQLite summary / payment panels remain in the workspace.
+- Existing supplier IDs, SQLite ledger calls, payment form and legacy browser fallback remain in place. Duplicate legacy payment and summary panels are hidden only in desktop mode to avoid showing two versions of the same Owner account workflow.
+- Focused UI test added: `tests/supplier-accounts-ui.test.cjs`. CI and screenshot review are pending.
+- Do not mark Supplier Accounts complete or pixel-perfect until tests pass and both 1440×900 and 1024×700 screenshots have been compared against the approved reference.
+
 
 ## Documentation reconciliation required
 
