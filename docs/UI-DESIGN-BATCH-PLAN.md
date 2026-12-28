@@ -2,10 +2,10 @@
 
 Last reconciled: 28 December 2026
 Work branch: `desktop-foundation`
-Current branch HEAD at handoff: `01230edcd2889ef1c1613f56287ec029c263106d`
+Current branch HEAD at handoff: `b18555ba71904b33e91ee4ad8cf691cde750ceca`
 Latest Stock In app-code checkpoint: `e5ff042dc6458ff68974fec68c717d92540ce1be`; layout CSS checkpoint: `e6fd63f7448195833c37c4f32f3f86b9b42fc3f6`
 Browser Smoke #610 Customer Accounts, #614 Purchase Return and #616 Purchase Entry passed.
-Browser Smoke #659 / run `52317861968` validates the latest Stock In barcode flow and diagnoses downstream Stock Out scanner/manual-batch/mobile IMEI checks.
+Browser Smoke #662 / run `52318647268` is queued with corrected Stock Out product barcode and createStockOut bridge mock.
 Windows CI #2089 / run `52309863680` and #2096/#2097 passed automated tests, encrypted storage, installer lifecycle, recovery, native SQLite and DPAPI gates.
 Stock In screenshot #653 confirms the title/helper layout fix; #655 confirms the correct barcode selection.
 `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
@@ -39,7 +39,7 @@ Before styling individual screens, identify and reuse the existing page-header, 
 
 Batch 1 progress: Supplier Accounts and Customer Accounts workspace layouts are implemented and browser-verified; Purchase Return and Purchase Entry full-width forms passed Browser Smoke #614 and #616. Purchase Return service tests cover stock/batch deduction, GST-inclusive supplier credit, idempotency, over-return and original mobile IMEI selection. Purchase remains due for detailed reference-table refinement. Pixel-perfect reference comparisons remain open.
 
-Batch 2 progress: Dedicated Stock In now opens independently of Purchase and uses normalized batches with product-barcode selection, accessory quantities, mobile IMEIs, actual cost and Owner-only enforcement; supplierless manual receipts do not create supplier dues. Stock In accessory receipt and barcode selection are browser-verified; supplierless service/UI tests passed in Windows CI #2090/#2091 and full installer/recovery gates passed in #2096/#2097. Browser Smoke #659 is still checking the full suite; Stock Out scanner/manual-batch/mobile IMEI checks remain under diagnosis.
+Batch 2 progress: Dedicated Stock In now opens independently of Purchase and uses normalized batches with product-barcode selection, accessory quantities, mobile IMEIs, actual cost and Owner-only enforcement; supplierless manual receipts do not create supplier dues. Stock In accessory receipt and barcode selection are browser-verified; supplierless service/UI tests passed in Windows CI #2090/#2091 and full installer/recovery gates passed in #2096/#2097. Browser Smoke #662 is checking the full suite; Stock Out manual-batch/mobile IMEI checks remain to be confirmed.
 
 ### Batch 2 — Stock workflows
 5. Stock In / Receive.
