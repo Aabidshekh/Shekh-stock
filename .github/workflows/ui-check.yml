@@ -1072,6 +1072,72 @@ jobs:
               }
               await page.screenshot({ path: 'shekh-stock-purchaseReturns-owner-1440x900.png', fullPage: false });
             }
+            if (id === 'reports') {
+              const reportLayout = await page.evaluate(() => {
+                const section = document.getElementById('reports');
+                const filter = section?.querySelector(':scope > .panel');
+                const nav = section?.querySelector('.reports-subnav');
+                const kpis = filter?.querySelector('.cards');
+                return {
+                  section: section && { width: section.getBoundingClientRect().width, scrollWidth: section.scrollWidth, clientWidth: section.clientWidth },
+                  filter: filter && { width: filter.getBoundingClientRect().width, display: getComputedStyle(filter).display },
+                  nav: nav && { links: nav.querySelectorAll('a').length, display: getComputedStyle(nav).display, position: getComputedStyle(nav).position },
+                  kpis: kpis && { count: kpis.children.length, columns: getComputedStyle(kpis).gridTemplateColumns },
+                  datesVisible: ['reportFrom','reportTo'].every(id => { const el=document.getElementById(id); return el && getComputedStyle(el).display!=='none'; })
+                };
+              });
+              if (!reportLayout.section || !reportLayout.filter || !reportLayout.nav || !reportLayout.kpis ||
+                  reportLayout.filter.display === 'none' ||
+                  reportLayout.nav.links !== 4 ||
+                  reportLayout.kpis.count !== 4 ||
+                  !reportLayout.datesVisible ||
+                  reportLayout.section.scrollWidth > reportLayout.section.clientWidth + 2) {
+                throw new Error('Reports must keep the date filter, four section links, KPI summary and report content within the workspace: ' + JSON.stringify(reportLayout));
+              }
+              await page.screenshot({ path: 'shekh-stock-reports-owner-1440x900.png', fullPage: false });
+            }
+            if (id === 'settings') {
+              const settingsLayout = await page.evaluate(() => {
+                const section = document.getElementById('settings');
+                const form = document.getElementById('staffCreateForm');
+                const panel = form?.closest('.panel');
+                return {
+                  section: section && { scrollWidth: section.scrollWidth, clientWidth: section.clientWidth },
+                  titleCase: Boolean(document.getElementById('autoTitleCaseToggle')),
+                  staffForm: form && { width: form.getBoundingClientRect().width, display: getComputedStyle(form).display },
+                  staffPanel: panel && { width: panel.getBoundingClientRect().width, display: getComputedStyle(panel).display },
+                  staffFields: ['staffDisplayName','staffUsername','staffPassword','staffShop'].every(id => Boolean(document.getElementById(id)))
+                };
+              });
+              if (!settingsLayout.section || !settingsLayout.staffForm || !settingsLayout.staffPanel ||
+                  !settingsLayout.titleCase || !settingsLayout.staffFields ||
+                  settingsLayout.staffForm.display !== 'grid' ||
+                  settingsLayout.staffForm.width < settingsLayout.staffPanel.width - 50 ||
+                  settingsLayout.section.scrollWidth > settingsLayout.section.clientWidth + 2) {
+                throw new Error('Settings must keep staff access controls and typing preferences within the workspace: ' + JSON.stringify(settingsLayout));
+              }
+              await page.screenshot({ path: 'shekh-stock-settings-owner-1440x900.png', fullPage: false });
+            }
+            if (id === 'backup') {
+              const backupLayout = await page.evaluate(() => {
+                const section = document.getElementById('backup');
+                const panel = document.getElementById('sqliteBackupPanel');
+                const controls = ['sqliteCreateBackup','sqliteRestoreBackup','sqliteBackupStatus','sqliteConfigureBackup'];
+                return {
+                  section: section && { scrollWidth: section.scrollWidth, clientWidth: section.clientWidth },
+                  panel: panel && { width: panel.getBoundingClientRect().width, display: getComputedStyle(panel).display },
+                  controlsPresent: controls.every(id => Boolean(document.getElementById(id))),
+                  legacyPanels: ['legacyJsonDownloadPanel','legacyJsonRestorePanel'].map(id => {
+                    const el=document.getElementById(id); return el ? getComputedStyle(el).display : 'missing';
+                  })
+                };
+              });
+              if (!backupLayout.section || !backupLayout.panel || !backupLayout.controlsPresent ||
+                  backupLayout.section.scrollWidth > backupLayout.section.clientWidth + 2) {
+                throw new Error('Backup & Restore must expose the Windows database backup controls without horizontal overflow: ' + JSON.stringify(backupLayout));
+              }
+              await page.screenshot({ path: 'shekh-stock-backup-owner-1440x900.png', fullPage: false });
+            }
             if (id === 'adjustment') {
               const adjustmentLayout = await page.evaluate(() => {
                 const panel = document.getElementById('sqliteStockAdjustmentPanel');
