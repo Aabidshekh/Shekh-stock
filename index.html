@@ -3662,6 +3662,7 @@ body.ss-desktop-mode #barcodes #barcodeMissingTab[aria-selected="false"]{
 <div class="panel stock-in-panel">
 <div class="workspace-step-heading"><span>01</span><div><strong>Receive stock</strong><small>Choose the product, destination and actual purchase cost</small></div></div>
 <form id="stockForm" class="stock-in-form">
+<div class="stock-in-field stock-in-field-wide"><label for="stockScanCode">Scan Product Barcode</label><input id="stockScanCode" type="text" autocomplete="off" placeholder="Scan barcode or enter product barcode"></div>
 <div class="stock-in-field"><label for="stockProduct">Product</label><select id="stockProduct"></select></div>
 <div class="stock-in-field"><label for="stockLocation">Location</label><select id="stockLocation"></select></div>
 <div class="stock-in-field"><label for="stockUnitCost">Purchase Cost per Unit (₹)</label><input id="stockUnitCost" type="number" min="0.01" step="0.01" required placeholder="Enter actual purchase cost per unit"></div>
