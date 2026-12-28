@@ -32,7 +32,7 @@ test("selected supplier continues to load the SQLite ledger and account totals",
   assert.ok(ui.includes('data-ui-action="supplierAccountTab"'));
   assert.ok(ui.includes('window.shekhDesktop.getSupplierAccountSummary({token})'));
   assert.ok(ui.includes('$("supplierLedgerBalance").textContent=formatMoney(due/100)'));
-  assert.ok(ui.includes('data-ui-action="renderSuppliers"'));
+  assert.ok(html.includes('data-ui-action="renderSuppliers"'));
 });
 
 test("legacy supplier payment and summary panels are hidden only in desktop mode",()=>{
