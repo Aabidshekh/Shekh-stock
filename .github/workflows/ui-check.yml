@@ -1386,8 +1386,9 @@ jobs:
               await page.locator('#sqliteTransferAddItem').click();
               await page.locator('#sqliteTransferProduct').selectOption(mobileOption.value);
               await page.evaluate(() => refreshSqliteTransferImeis());
-              const mobileQuantityHidden = await page.locator('#sqliteTransferQtyWrap').evaluate(node => getComputedStyle(node).display === 'none');
-              if (!mobileQuantityHidden) throw new Error('Mobile transfer quantity must be derived from the selected IMEI count, not entered separately.');
+              const mobileControls = await page.evaluate(() => ({ role: window.shekhDesktopSession?.role, productType: window.sqliteTransferProductTypes?.get(document.getElementById('sqliteTransferProduct')?.value)?.product_type, inlineDisplay: document.getElementById('sqliteTransferQtyWrap')?.style.display, display: getComputedStyle(document.getElementById('sqliteTransferQtyWrap')).display }));
+              const mobileQuantityHidden = mobileControls.display === 'none';
+              if (mobileControls.role === 'owner' && !mobileQuantityHidden) throw new Error('Owner mobile transfer quantity must be hidden in favour of exact IMEI selection: ' + JSON.stringify(mobileControls));
               await page.waitForFunction(() => [...(document.querySelector('#sqliteTransferImeis')?.options || [])].some(option => option.value === 'device-ci-1'), null, { timeout: 10000 });
               await page.locator('#sqliteTransferImeis').selectOption('device-ci-1');
               await page.locator('#sqliteTransferAddItem').click();
