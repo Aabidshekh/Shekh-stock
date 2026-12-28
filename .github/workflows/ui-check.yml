@@ -336,6 +336,10 @@ jobs:
           await page.locator('#pSalePrice').fill('199');
           await page.locator('#pQty').fill('5');
           await page.locator('#productForm button[type="submit"]').click();
+          await page.waitForFunction(() => {
+            const saved = JSON.parse(localStorage.getItem('shekh-stock-v3') || '{}');
+            return Array.isArray(saved.products) && saved.products.some(product => product.name === 'CI Test Charger');
+          }, null, { timeout: 5000 });
           let inventory = await page.evaluate(() => JSON.parse(localStorage.getItem('shekh-stock-v3')));
           const accessory = inventory.products.find(product => product.name === 'CI Test Charger');
           if (!accessory) throw new Error('Add Product did not save the accessory.');
