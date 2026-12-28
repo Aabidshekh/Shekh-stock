@@ -1057,12 +1057,16 @@ jobs:
                 const header = rect('#purchase .purchase-lines-header');
                 const body = rect('#sqlitePurchaseLines');
                 const row = rect('#sqlitePurchaseLines [data-purchase-line]');
-                return { header: header && { x:header.x, width:header.width }, body:body && { x:body.x, width:body.width }, row:row && { x:row.x, width:row.width } };
+                const headerColumns = [...(document.querySelector('#purchase .purchase-lines-header')?.children||[])].map(node=>node.getBoundingClientRect().x);
+                const rowColumns = [...(document.querySelector('#sqlitePurchaseLines [data-purchase-line] .purchase-line-main')?.children||[])].map(node=>node.getBoundingClientRect().x);
+                return { header: header && { x:header.x, width:header.width }, body:body && { x:body.x, width:body.width }, row:row && { x:row.x, width:row.width }, headerColumns, rowColumns };
               });
               console.log('PURCHASE ROW GEOMETRY ' + JSON.stringify(purchaseRowsGeometry));
               if (!purchaseRowsGeometry.header || !purchaseRowsGeometry.body || !purchaseRowsGeometry.row ||
                   purchaseRowsGeometry.row.x > purchaseRowsGeometry.header.x + 6 ||
-                  purchaseRowsGeometry.row.width < purchaseRowsGeometry.header.width * 0.9) {
+                  purchaseRowsGeometry.row.width < purchaseRowsGeometry.header.width * 0.9 ||
+                  purchaseRowsGeometry.headerColumns.length !== purchaseRowsGeometry.rowColumns.length ||
+                  purchaseRowsGeometry.headerColumns.some((x,index)=>Math.abs(x-purchaseRowsGeometry.rowColumns[index])>10)) {
                 throw new Error('Purchase invoice rows must align with the table header and use its full width: ' + JSON.stringify(purchaseRowsGeometry));
               }
             }
