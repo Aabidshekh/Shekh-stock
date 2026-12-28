@@ -1115,7 +1115,7 @@ async function bindNormalizedPurchase(){
    const cost=Math.round(Number(row.querySelector("[data-line-cost]").value)*100),gst=Number(row.querySelector("[data-line-gst]").value);
    if(!Number.isInteger(qty)||qty<1||!Number.isSafeInteger(cost)||cost<0||!Number.isFinite(gst)||gst<0||gst>100){valid=false;row.querySelector("[data-line-total]").textContent="Complete this line to calculate its total";continue;}
    const line=qty*cost,lineTax=Math.round(line*gst/100);if(!Number.isSafeInteger(line)||!Number.isSafeInteger(lineTax)){valid=false;continue;}
-   subtotal+=line;tax+=lineTax;row.querySelector("[data-line-total]").textContent="Qty: "+qty+" · Subtotal: "+money(line)+" · GST: "+money(lineTax)+" · Total: "+money(line+lineTax);
+   subtotal+=line;tax+=lineTax;row.querySelector("[data-line-total]").textContent=money(line+lineTax);
   }
   const total=subtotal+tax;if(!Number.isSafeInteger(total))valid=false;
   $("sqlitePurchaseSubtotal").textContent=money(subtotal);$("sqlitePurchaseTaxTotal").textContent=money(tax);$("sqlitePurchaseGrandTotal").textContent=money(total);
