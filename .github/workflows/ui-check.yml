@@ -1218,13 +1218,16 @@ jobs:
                   directory: directory && { x: directory.x, y: directory.y, width: directory.width, right: directory.right },
                   statement: statement && { x: statement.x, y: statement.y, width: statement.width, right: statement.right },
                   forms: firstForms && { x: firstForms.x, y: firstForms.y, width: firstForms.width },
+                  paymentForms: rect('#customerAccountPaymentForms') && { x: rect('#customerAccountPaymentForms').x, y: rect('#customerAccountPaymentForms').y, width: rect('#customerAccountPaymentForms').width },
                   columns: getComputedStyle(document.getElementById('customerAccounts')).gridTemplateColumns
                 };
               });
               if (!customerLayout.directory || !customerLayout.statement ||
                   customerLayout.statement.x <= customerLayout.directory.right - 2 ||
                   Math.abs(customerLayout.statement.y - customerLayout.directory.y) > 24 ||
-                  !customerLayout.forms || customerLayout.forms.width < customerLayout.directory.width + customerLayout.statement.width - 8) {
+                  !customerLayout.forms || Math.abs(customerLayout.forms.x - customerLayout.directory.x) > 4 ||
+                  Math.abs(customerLayout.forms.width - customerLayout.directory.width) > 8 ||
+                  !customerLayout.paymentForms || Math.abs(customerLayout.paymentForms.width - customerLayout.directory.width) > 8) {
                 throw new Error('Customer Accounts must place the directory beside the selected customer statement and keep entry forms full width: ' + JSON.stringify(customerLayout));
               }
               await page.screenshot({ path: 'shekh-stock-customerAccounts-owner-1440x900.png', fullPage: false });
