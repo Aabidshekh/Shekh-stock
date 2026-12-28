@@ -1,15 +1,15 @@
 # Shekh Stock — Current Release Audit Register
 
-Last reviewed: 28 December 2026 — Schema v43. Windows CI #2035 / run `52290493512` SUCCESS on app-code SHA `582ce775ed74d543e0e22c9522525ba6987285fe`: 450/450 app tests, signed fixture 1/1, encrypted-storage 29/29, zero known dependency vulnerabilities, and all Windows installer/recovery/native SQLite/DPAPI gates passed. Current CSS table-width refinement is pending Windows CI #2040. Browser Smoke #574 / run `52291212652` SUCCESS; Browser Smoke #575 is validating the latest compact directory table. Physical W01–W12 remains Owner-pending; `main` remains untouched.
+Last reviewed: 28 December 2026 — Schema v43. Supplier Accounts has a functional Ledger / Batches workspace with owner-only batch history through trusted IPC/preload. Customer Accounts layout now uses explicit directory/statement grid areas and two named form groups; duplicate markup was corrected. Current Browser Smoke #591 / run `52295216425` and Windows CI #2048 / run `52295216494` are validating the latest markup. Earlier Windows CI #2035 passed 450/450 app tests and all installer/recovery/native SQLite/DPAPI gates on an earlier app-code SHA; it is not evidence for the newest Customer Accounts changes. Physical W01–W12 remains Owner-pending; `main` remains untouched.
 
 ## Live continuation checkpoint — 28 December 2026
 
-- Branch: `desktop-foundation`; current app-code commit `737f554c20b928cfcdc2e4cf72abf8627135bd99`. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
-- Supplier Accounts uses a left directory and right selected-account detail panel, with Add Supplier below the directory and SQLite account summary/payment below the ledger. Browser Smoke #574 verified layout and tab interaction at fixed desktop viewports.
-- Ledger / Batches tabs are functional. Owner-only supplier batch history is exposed through trusted IPC/preload and follows direct and source-purchase provenance; the table includes product, batch, location, received/remaining quantities and purchase/selling rates.
-- UI/service tests cover preserved supplier controls, tab action, batch fields, source-purchase provenance and owner-only access. IPC surface assertion updated to 98 invoke channels and explicitly requires `suppliers:batches`.
-- Windows CI #2035 passed all 450 app tests and all installer/recovery/native SQLite/DPAPI gates on SHA `582ce775ed74d543e0e22c9522525ba6987285fe`. The current app-code SHA `737f554c20b928cfcdc2e4cf72abf8627135bd99` contains only subsequent UI/CSS refinement and awaits CI #2040. Browser Smoke #575 pending for the final directory table-width change.
-- Supplier Accounts is not pixel-perfect yet; compare the final screenshots to the approved reference tile before acceptance. Installer unsigned; physical W01–W12 pending.
+- Branch: `desktop-foundation`; latest checkpoint `22b0ac9b8d73be5e93ad93c96f6b3f2e5781d530`. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
+- Supplier Accounts functional work: directory/ledger split, Ledger / Batches tabs, owner-only supplier batch history with source-purchase provenance; prior smoke #574 verified layout/tab interaction at 1440×900 and 1024×700. Pixel-perfect reference comparison remains outstanding.
+- Customer Accounts: new explicit grid layout places customer directory beside statement and invoice-wise outstanding. Add Customer/Udhaar and Receive Payment/Opening Balance forms are separate groups below. IDs added for form groups; existing operational IDs/handlers preserved. HTML duplicate section found during smoke and corrected; exactly one section remains.
+- Current smoke #591 and Windows CI #2048 are pending. Browser test mocks now keep SQLite product and batch fixtures consistent after product creation/stock-in, and section selectors no longer assume direct-child nesting. Treat any previous smoke failures as failed runs, not passes.
+- Previous Windows CI #2035 passed 450/450 app tests, signed offline fixture, encrypted storage, dependency audit and Windows installer/recovery/native SQLite/DPAPI gates on an earlier SHA only. Current app code awaits #2048.
+- Schema v43. Installer unsigned; W01–W12 physical acceptance and release/signing/licensing Owner gates remain open.
 
 
 
