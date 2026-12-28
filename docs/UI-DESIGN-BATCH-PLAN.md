@@ -64,7 +64,7 @@ Product List, Add Product and Barcode already have implementation improvements a
 
 ## Immediate next task
 
-Supplier Accounts directory/detail composition has now been committed, and `tests/supplier-accounts-ui.test.cjs` covers its layout and preserved workflows. Validate the current change with CI and fixed-viewport screenshots before acceptance. The requested Ledger / Batches tabs remain incomplete because the current renderer exposes a supplier ledger API but no supplier-scoped batch-list view/API; inspect purchase batch services and add a real query before rendering a Batches tab. Do not use a decorative tab. After validation, continue with Customer Accounts and Purchase Return.
+Supplier Accounts directory/detail composition and functional Ledger / Batches tabs are now committed. The Batches tab calls an owner-only supplier-scoped batch-history service through trusted IPC/preload; transferred stock is attributed through source-purchase provenance. UI and service regression tests cover preserved controls, supplier selection and owner authorization. An earlier CI #2017 failed due to a faulty test assertion, which was corrected; current Windows CI #2029 and Browser Smoke #566 are pending. Review actual desktop-mode screenshots at 1440×900 and 1024×700 before acceptance. After validation, continue with Customer Accounts and Purchase Return.
 
 ## Latest work in progress — 28 December 2026
 
