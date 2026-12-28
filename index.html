@@ -1469,6 +1469,72 @@ body.ss-desktop-mode #suppliers #supplierBatchesView th,
 body.ss-desktop-mode #suppliers #supplierBatchesView td{padding:8px 7px!important;font-size:10px!important}
 body.ss-desktop-mode #suppliers #supplierBatchesView td small{color:#858096!important;font-size:9px!important}
 
+/* Stock Transfer: distinct route, item cart and approval/receipt surfaces. */
+body.ss-desktop-mode #transfer #sqliteTransferPanel{
+ padding:19px 21px!important;border:1px solid #e9e3f2!important;border-radius:13px!important;
+ background:#fff!important;box-shadow:0 2px 10px rgba(42,25,70,.035)!important
+}
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferFrom,
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferTo,
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferProduct{
+ border:1px solid #e5deef!important;border-radius:8px!important;background:#fff!important
+}
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferAddItem{
+ grid-column:1/-1!important;justify-self:start!important;min-height:34px!important;margin:4px 0 2px!important;
+ padding:7px 15px!important;border:1px solid #d9ccec!important;border-radius:8px!important;
+ background:#f7f3fc!important;color:#5d3b9a!important;font-size:10px!important;font-weight:650!important
+}
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferCartWrap{
+ grid-column:1/-1!important;margin:5px 0 8px!important;padding:10px!important;
+ border:1px solid #e9e3f2!important;border-radius:10px!important;background:#fbfaff!important
+}
+body.ss-desktop-mode #transfer #sqliteTransferCartWrap table{
+ width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:separate!important;border-spacing:0!important
+}
+body.ss-desktop-mode #transfer #sqliteTransferCartWrap th{
+ padding:9px 10px!important;background:#f2edf9!important;color:#625778!important;
+ font-size:9px!important;font-weight:700!important;text-align:left!important
+}
+body.ss-desktop-mode #transfer #sqliteTransferCartWrap td{
+ padding:9px 10px!important;border-bottom:1px solid #eee9f4!important;
+ color:#383246!important;font-size:10px!important;vertical-align:middle!important;overflow-wrap:anywhere!important
+}
+body.ss-desktop-mode #transfer #sqliteTransferCartWrap th:first-child,
+body.ss-desktop-mode #transfer #sqliteTransferCartWrap td:first-child{width:48%!important}
+body.ss-desktop-mode #transfer #sqliteTransferCartWrap th:nth-child(2),
+body.ss-desktop-mode #transfer #sqliteTransferCartWrap td:nth-child(2){width:30%!important}
+body.ss-desktop-mode #transfer #sqliteTransferCartWrap th:last-child,
+body.ss-desktop-mode #transfer #sqliteTransferCartWrap td:last-child{width:22%!important;text-align:right!important}
+body.ss-desktop-mode #transfer #sqliteTransferCartWrap td button{
+ min-height:28px!important;padding:5px 10px!important;font-size:9px!important
+}
+body.ss-desktop-mode #transfer #sqliteTransferForm>button[type=submit]{
+ min-height:40px!important;border-radius:9px!important;font-weight:700!important
+}
+body.ss-desktop-mode #transfer #sqliteTransferActions{
+ margin-top:13px!important;padding:15px!important;border:1px solid #e3d9f0!important;
+ border-radius:11px!important;background:#faf8fd!important
+}
+body.ss-desktop-mode #transfer #sqliteTransferApproveImeiWrap,
+body.ss-desktop-mode #transfer #sqliteTransferReceiveItems{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:10px 0!important
+}
+body.ss-desktop-mode #transfer .transfer-imei-assignment,
+body.ss-desktop-mode #transfer .transfer-receive-item{
+ min-width:0!important;padding:11px!important;border:1px solid #e9e3f2!important;
+ border-radius:9px!important;background:#fff!important
+}
+body.ss-desktop-mode #transfer .transfer-imei-assignment label,
+body.ss-desktop-mode #transfer .transfer-receive-item label{
+ display:block!important;margin:0 0 7px!important;color:#514763!important;font-size:10px!important;font-weight:650!important
+}
+body.ss-desktop-mode #transfer .transfer-imei-assignment select,
+body.ss-desktop-mode #transfer .transfer-receive-item select,
+body.ss-desktop-mode #transfer .transfer-receive-item input{width:100%!important;min-width:0!important}
+@media(max-width:850px){
+ body.ss-desktop-mode #transfer #sqliteTransferApproveImeiWrap,
+ body.ss-desktop-mode #transfer #sqliteTransferReceiveItems{grid-template-columns:minmax(0,1fr)!important}
+}
 /* Stock Transfer: compact route + item selection layout; retain request/approve/dispatch/receipt controls. */
 body.ss-desktop-mode #transfer #sqliteTransferPanel{padding:17px!important}
 body.ss-desktop-mode #transfer #sqliteTransferPanel>form#sqliteTransferForm{
