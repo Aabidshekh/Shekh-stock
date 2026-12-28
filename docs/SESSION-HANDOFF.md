@@ -1,3 +1,15 @@
+## Latest continuation checkpoint — 29 December 2026 (Stock Out + Stock Transfer visual batch)
+
+- Repository: `Aabidshekh/Shekh-stock`; continue only on `desktop-foundation`, never `main`. Latest source/test checkpoint: `dcda412b3b991a9e747eacdfd2b8db695fa21f26`. Dashboard and Sale / Invoice remain locked and unchanged.
+- Stock Out now follows the compact reference structure: To/Purpose, Location and automatic Date row; barcode scan panel; full-width Product / Available / Qty / Location item grid; FIFO/manual batch and exact-IMEI controls remain. The former narrow table was replaced with a responsive CSS grid after screenshot inspection exposed a real width-collapse issue. Final 1440×900 and 1024×700 screenshots were opened and visually checked in Browser Smoke run `52385879568`, success, artifact `18086613362`.
+- Stock Transfer now follows a compact From / To / Date route row, Product / Available / Transfer Qty entry, multi-item cart and Cancel / Create Request actions. Source availability is read from location batches (or available IMEIs for mobile) and add-to-cart blocks quantities above available stock. Owner mobile transfers require exact IMEIs; staff mobile requests retain quantity entry so the owner can assign IMEIs during approval. Existing owner approval, dispatch and partial receipt workflows remain intact. Owner-route smoke passed in run `52385231253`; 1440×900 and 1024×700 screenshots are in artifact `18088031290`. Latest shared UI smoke `52385879568` also passed.
+- The Stock Out and Stock Transfer pages are visually closer to their reference tiles, but they are **not pixel-perfect certified**. The overall operational-page certification remains 0/16 until all reference tiles are compared and accepted. Dashboard and Sale / Invoice remain excluded from redesign.
+- Windows CI for latest source/test checkpoint `dcda412b3b991a9e747eacdfd2b8db695fa21f26` is run `52385902042` and was still running automated tests at checkpoint time. Do not claim Windows CI success until that run completes. A prior app-code Windows test run passed its automated-test stage, but it is not the latest checkpoint.
+- Next visual work: Stock Adjustment, Customer Return, Damage & Replacement, then Purchase / Purchase Return / Stock In, followed by Product List / Add Product / Barcode, Accounts / Sales History / Reports / Settings. Preserve all existing business logic and IDs/handlers; do not change the Dashboard or Sale / Invoice.
+- Latest verified screenshot paths in the current run artifact: `shekh-stock-stockout-owner-1440x900.png`, `shekh-stock-stockout-1024x700.png`, `shekh-stock-transfer-owner-1440x900.png`, `shekh-stock-transfer-1024x700.png`. Re-download artifact `18086613362` if a fresh container needs the files.
+
+---
+
 ## Stock Out reference-layout batch checkpoint — 29 December 2026
 
 - Repository: `Aabidshekh/Shekh-stock`; work only on `desktop-foundation`; Dashboard and Sale/Invoice remain locked.
