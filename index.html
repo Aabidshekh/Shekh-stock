@@ -4333,5 +4333,26 @@ body.ss-desktop-mode #transfer.active #sqliteTransferCartWrap{display:block!impo
  body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferImeiWrap>select{grid-column:1!important}
 }
 </style>
+
+<style>
+/* Final desktop route override: keep both location selectors on one line. */
+@media (min-width: 851px) {
+ html body.ss-desktop-mode #transfer #sqliteTransferForm .transfer-route-grid {
+  display:grid!important;
+  grid-template-columns:minmax(110px,140px) minmax(180px,1fr) minmax(110px,140px) minmax(180px,1fr)!important;
+  grid-auto-flow:row!important;
+  align-items:center!important;
+  gap:10px 12px!important;
+  width:100%!important;
+ }
+ html body.ss-desktop-mode #transfer #sqliteTransferForm .transfer-route-grid>label,
+ html body.ss-desktop-mode #transfer #sqliteTransferForm .transfer-route-grid>select {
+  grid-column:auto!important;
+  width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+ }
+}
+</style>
 </body>
 </html>
