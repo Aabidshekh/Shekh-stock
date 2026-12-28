@@ -3985,6 +3985,11 @@ body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:h
  body.ss-desktop-mode #purchase>.panel#sqlitePurchaseEntryPanel:after{content:none!important;display:none!important}
  body.ss-desktop-mode #purchase>.panel#sqlitePurchaseEntryPanel>form#sqlitePurchaseEntryForm{grid-column:1/-1!important;grid-row:auto!important;width:100%!important;max-width:none!important}
 }
+
+/* Purchase invoice lines: use table-like separators instead of separate rounded cards. */
+#purchase .purchase-lines-header{border-bottom:1px solid #e8eaf3!important;padding:0 8px 10px!important}
+#purchase .sqlite-purchase-line{border:0!important;border-bottom:1px solid #e8eaf3!important;border-radius:0!important;background:transparent!important;padding:10px 8px!important}
+#purchase .purchase-line-imei{margin:8px 0 3px!important;border:1px solid #eceaf2!important;background:#f8f7fb!important}
 </style>
 </body>
 </html>
