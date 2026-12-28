@@ -24,6 +24,8 @@ test("Stock Out layout matches the compact reference with purpose, location, aut
   assert.ok(html.includes("Date (automatic)"));
   assert.ok(html.includes('<span role="columnheader">Available</span><span role="columnheader">Qty</span><span role="columnheader">Location</span>'));
   assert.ok(html.includes("stockout-meta-grid") && html.includes("stockout-items-grid"));
+  assert.ok(html.includes('class="stockout-grid-row" role="row"'));
+  assert.ok(html.includes("stockout-grid-header,html body.ss-desktop-mode #stockout.active .stockout-grid-row{display:grid!important;"));
   assert.ok(html.includes("grid-template-columns:minmax(36px,.06fr) minmax(180px,.39fr) minmax(90px,.17fr) minmax(80px,.15fr) minmax(120px,.23fr)!important;"));
   assert.ok(html.includes('class="stockout-grid-header" role="row"'));
   assert.ok(html.includes('aria-label="Product"'));
