@@ -24,6 +24,7 @@ test("Stock Transfer uses compact route/date and source-availability layout",()=
   assert.ok(html.includes("transfer-reference-route") && html.includes("transfer-reference-entry"));
   assert.ok(html.includes("<th>Available</th>") && html.includes("transfer-reference-cart"));
   assert.ok(html.includes("transfer-reference-actions"));
+  assert.ok(html.includes('#sqliteTransferQtyWrap[style*="none"]{display:none!important}'));
 });
 
 test("Stock Transfer desktop form fills the workspace and aligns route/item controls",()=>{
