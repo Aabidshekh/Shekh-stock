@@ -1087,7 +1087,7 @@ async function bindNormalizedTransfer(){
   const token=window.shekhDesktopSession.token,locations=await window.shekhDesktop.getLocations({token}),products=await window.shekhDesktop.getProducts({token}),from=$("sqliteTransferFrom"),to=$("sqliteTransferTo"),prod=$("sqliteTransferProduct"),oldFrom=from.value,oldTo=to.value,oldProd=prod.value;
   const options=locations.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");from.innerHTML=options;to.innerHTML=options;
   sqliteTransferProductTypes=new Map(products.map(x=>[x.id,x]));prod.innerHTML=products.filter(x=>["accessory","other","mobile"].includes(x.product_type)).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+(x.product_type==="mobile"?" · Mobile":"")+'</option>').join("");
-  if(locations.some(x=>x.id===oldFrom))from.value=oldFrom;if(locations.some(x=>x.id===oldTo))to.value=oldTo;if(products.some(x=>x.id===oldProd))prod.value=oldProd;
+  if(locations.some(x=>x.id===oldFrom))from.value=oldFrom;if(locations.some(x=>x.id===oldTo))to.value=oldTo;else if(!oldTo){const defaultDestination=locations.find(x=>x.id!==from.value);if(defaultDestination)to.value=defaultDestination.id;}if(products.some(x=>x.id===oldProd))prod.value=oldProd;
   await refreshSqliteTransferImeis();renderSqliteTransferCart();
   if(!locations.length||!prod.options.length){const status=$("sqliteTransferStatus");if(status)status.textContent="Add at least one shop or godown and an active product before creating a transfer.";}
  }catch(error){const status=$("sqliteTransferStatus");if(status)status.textContent=error.message||"Transfer setup could not be loaded.";}
