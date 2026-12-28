@@ -280,6 +280,37 @@ jobs:
               },
               getAvailableBatches: async ({ filters }) => filters.productId === 'scan-accessory' ? [{ id: 'batch-old-price', batchNumber: 'OLD-PRICE', barcode: 'CI-BATCH-OLD-001', quantityRemaining: 3, sellingPriceMinor: 12500, receivedAt: '2026-12-01' }] : [],
               getAvailableDevices: async ({ filters } = {}) => [{ id: 'device-ci-1', imei: '356789012345678', product_id: 'scan-mobile', location_id: filters?.locationId || 'test-shop-1', batch_id: 'mobile-batch-ci', status: 'in_stock', purchase_price_minor: 900000, selling_price_minor: 1100000 }].filter(device => (!filters?.productId || device.product_id === filters.productId)),
+              getOperationalHistory: async () => ({
+                customerReturns: [], purchaseReturns: [],
+                damages: structuredClone(window.__damageRecords || []),
+                replacements: structuredClone(window.__replacementRecords || []),
+                transfers: [], stockAdjustments: [], stockOuts: [], supplierPayments: []
+              }),
+              createDamage: async ({ damage }) => {
+                window.__damageCalls ||= [];
+                window.__damageRecords ||= [];
+                const product = (window.__products || []).find(row => row.id === damage.productId);
+                const id = 'damage-ci-' + (window.__damageCalls.length + 1);
+                const record = { id, damage_number: 'DMG-CI-' + window.__damageCalls.length, location_id: damage.locationId,
+                  location_name: 'Shop 1', product_id: damage.productId, product_name: product?.name || 'CI Product',
+                  product_type: product?.product_type || 'accessory', quantity: damage.quantity, imei: damage.deviceId ? '356789012345678' : null,
+                  reason: damage.reason, loss_minor: 5000, created_at: '2026-12-28T10:00:00.000Z' };
+                window.__damageCalls.push(structuredClone(damage)); window.__damageRecords.push(record);
+                return { damageId: id, damageNumber: record.damage_number };
+              },
+              createReplacement: async ({ replacement }) => {
+                window.__replacementCalls ||= [];
+                window.__replacementRecords ||= [];
+                const damage = (window.__damageRecords || []).find(row => row.id === replacement.damageRecordId);
+                const product = (window.__products || []).find(row => row.id === damage?.product_id);
+                const id = 'replacement-ci-' + (window.__replacementCalls.length + 1);
+                const record = { id, damage_record_id: replacement.damageRecordId, replacement_number: 'RPL-CI-' + window.__replacementCalls.length,
+                  damage_number: damage?.damage_number || 'DMG-CI', product_name: product?.name || 'CI Product',
+                  location_name: damage?.location_name || 'Shop 1', quantity: replacement.quantity, imei: replacement.imei || null,
+                  unit_cost_minor: replacement.unitCostMinor, company_name: replacement.companyName || '', created_at: '2026-12-28T11:00:00.000Z' };
+                window.__replacementCalls.push(structuredClone(replacement)); window.__replacementRecords.push(record);
+                return { replacementId: id, replacementNumber: record.replacement_number };
+              },
               getBatchByBarcode: async ({ filters }) => {
                 window.__batchBarcodeCalls ||= [];
                 window.__batchBarcodeCalls.push(structuredClone(filters || {}));
