@@ -1145,22 +1145,22 @@ async function bindNormalizedStockIn(){
   form.addEventListener("submit",async event=>{
    event.preventDefault();event.stopImmediatePropagation();
    const message=status(),product=sqliteStockInProducts.find(p=>p.id===productSelect.value),locationId=locationSelect.value;
-   if(!product||!locationId){if(message)message().textContent="Select a product and receiving location.";return;}
+   if(!product||!locationId){if(message)message.textContent="Select a product and receiving location.";return;}
    const unitCostMinor=Math.round(Number(cost.value)*100);
-   if(!Number.isSafeInteger(unitCostMinor)||unitCostMinor<0){if(message)message().textContent="Enter a valid purchase cost.";return;}
+   if(!Number.isSafeInteger(unitCostMinor)||unitCostMinor<0){if(message)message.textContent="Enter a valid purchase cost.";return;}
    const mobile=product.product_type==="mobile";
    const deviceImeis=mobile?imeis.value.split(/[\\n,]+/).map(value=>value.trim()).filter(Boolean):[];
    const quantity=mobile?deviceImeis.length:Number(qty.value);
-   if(!Number.isSafeInteger(quantity)||quantity<1||(!mobile&&!Number.isSafeInteger(Number(qty.value)))){if(message)message().textContent=mobile?"Enter at least one 15-digit IMEI.":"Enter a valid whole-number quantity.";return;}
-   if(mobile&&(deviceImeis.some(value=>!/^\\d{15}$/.test(value))||new Set(deviceImeis).size!==deviceImeis.length)){if(message)message().textContent="Every mobile device needs a unique 15-digit IMEI.";return;}
+   if(!Number.isSafeInteger(quantity)||quantity<1||(!mobile&&!Number.isSafeInteger(Number(qty.value)))){if(message)message.textContent=mobile?"Enter at least one 15-digit IMEI.":"Enter a valid whole-number quantity.";return;}
+   if(mobile&&(deviceImeis.some(value=>!/^\\d{15}$/.test(value))||new Set(deviceImeis).size!==deviceImeis.length)){if(message)message.textContent="Every mobile device needs a unique 15-digit IMEI.";return;}
    const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;
    try{
     const result=await window.shekhDesktop.createPurchase({token:window.shekhDesktopSession.token,purchase:{locationId,supplierName:"",purchaseNumber:"STOCK-IN-"+Date.now().toString(36).toUpperCase(),items:[{productId:product.id,quantity,unitCostMinor,unitSellingPriceMinor:Number(product.selling_price_minor||0),gstPercent:0,imeis:mobile?deviceImeis:[],batchNumber:"MANUAL-STOCK-IN"}],idempotencyKey:crypto.randomUUID()}});
-    if(message)message().textContent="Stock received successfully. "+quantity+" unit(s) added to "+(sqliteStockInLocations.find(x=>x.id===locationId)?.name||"the selected location")+". Batch barcode generated.";
+    if(message)message.textContent="Stock received successfully. "+quantity+" unit(s) added to "+(sqliteStockInLocations.find(x=>x.id===locationId)?.name||"the selected location")+". Batch barcode generated.";
     cost.value=(unitCostMinor/100).toFixed(2);if(imeis)imeis.value="";if(qty)qty.value="1";
     await refreshSqliteCatalogCache();await renderSqliteInventoryOverview();
     form.dataset.requestKey="";
-   }catch(error){if(message)message().textContent=error.message||"Stock could not be received.";}
+   }catch(error){if(message)message.textContent=error.message||"Stock could not be received.";}
    finally{if(button)button.disabled=false;}
   },true);
   productSelect.addEventListener("change",()=>syncType(true));
