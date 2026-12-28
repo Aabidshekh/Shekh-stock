@@ -36,6 +36,7 @@ test("Customer Accounts desktop workspace pairs the directory with its selected 
   assert.match(ui,/@media\(min-width:851px\)/);
   assert.ok(ui.includes("#customerAccounts.active{display:grid!important"));
   assert.ok(ui.includes("#customerAccounts>#customerAccountDirectoryPanel{grid-column:1!important;grid-row:5!important"));
+  assert.ok(ui.includes("#customerAccounts>#customerAgingPanel{grid-column:2!important;grid-row:8!important"));
   assert.ok(ui.includes("#customerAccounts>#customerStatementPanel{grid-column:2!important;grid-row:5 / span 3!important"));
   assert.ok(ui.includes("#customerAccounts>#customerAccountEntryForms{grid-column:1!important;grid-row:6!important"));
   assert.ok(ui.includes("#customerAccounts>#customerAccountPaymentForms{grid-column:1!important;grid-row:7!important"));
