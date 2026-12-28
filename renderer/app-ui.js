@@ -996,9 +996,9 @@ async function getSqliteTransferAvailableCount(productId,locationId,productType)
 async function refreshSqliteTransferAvailability(){const productId=$("sqliteTransferProduct")?.value,locationId=$("sqliteTransferFrom")?.value,product=sqliteTransferProductTypes.get(productId),node=$("sqliteTransferAvailable");if(!node)return;node.textContent="Loading…";try{node.textContent=String(await getSqliteTransferAvailableCount(productId,locationId,product?.product_type));}catch(error){node.textContent="—";const status=$("sqliteTransferStatus");if(status)status.textContent=error.message||"Available stock could not be loaded.";}}
 async function refreshSqliteTransferImeis(){
  const productId=$("sqliteTransferProduct").value,locationId=$("sqliteTransferFrom").value,product=sqliteTransferProductTypes.get(productId),wrap=$("sqliteTransferImeiWrap"),qtyWrap=$("sqliteTransferQtyWrap"),list=$("sqliteTransferImeis");
- const mobile=product?.product_type==="mobile";
- $("sqliteTransferQty").required=!mobile;list.required=mobile;
- if(!mobile){wrap.style.display="none";qtyWrap.style.display="block";list.innerHTML="";return;}
+ const mobile=product?.product_type==="mobile",ownerMobile=mobile&&window.shekhDesktopSession?.role==="owner";
+ $("sqliteTransferQty").required=!ownerMobile;list.required=ownerMobile;
+ if(!ownerMobile){wrap.style.display="none";qtyWrap.style.display="block";list.innerHTML="";return;}
  wrap.style.display="block";qtyWrap.style.display="none";list.innerHTML="";
  if(!locationId)return;
  try{const devices=await window.shekhDesktop.getAvailableDevices({token:window.shekhDesktopSession.token,filters:{locationId,productId}});list.innerHTML=devices.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.imei)+'</option>').join("")||'<option disabled>No available IMEIs at this location</option>';Array.from(list.options).forEach(option=>{option.selected=false;});}
@@ -1048,7 +1048,7 @@ async function bindNormalizedTransfer(){
   form.dataset.bound="1";form.addEventListener("input",()=>delete form.dataset.requestKey);form.addEventListener("change",()=>delete form.dataset.requestKey);
   $("sqliteTransferProduct").addEventListener("change",()=>{void refreshSqliteTransferImeis();void refreshSqliteTransferAvailability();});
   $("sqliteTransferAddItem").addEventListener("click",async()=>{
-   const status=$("sqliteTransferStatus"),productId=$("sqliteTransferProduct").value,product=sqliteTransferProductTypes.get(productId),mobile=product?.product_type==="mobile",deviceIds=mobile?selectedValues($("sqliteTransferImeis")):[],quantity=mobile?deviceIds.length:Number($("sqliteTransferQty").value);
+   const status=$("sqliteTransferStatus"),productId=$("sqliteTransferProduct").value,product=sqliteTransferProductTypes.get(productId),mobile=product?.product_type==="mobile",ownerMobile=mobile&&window.shekhDesktopSession?.role==="owner",deviceIds=ownerMobile?selectedValues($("sqliteTransferImeis")):[],quantity=ownerMobile?deviceIds.length:Number($("sqliteTransferQty").value);
    if(!productId||!Number.isInteger(quantity)||quantity<1){if(status)status.textContent=mobile?"Select at least one exact mobile IMEI.":"Enter a valid quantity before adding the item.";return;}
    let availableQuantity=0;try{availableQuantity=await getSqliteTransferAvailableCount(productId,$("sqliteTransferFrom").value,product?.product_type);}catch(error){if(status)status.textContent=error.message||"Could not verify available stock.";return;}if(quantity>availableQuantity){if(status)status.textContent="Only "+availableQuantity+" unit(s) are available at the selected source location.";return;}
    const existingDevices=new Set(sqliteTransferCart.flatMap(item=>item.deviceIds||[]));
@@ -1056,7 +1056,7 @@ async function bindNormalizedTransfer(){
    const existing=sqliteTransferCart.find(item=>item.productId===productId&&item.productType!=="mobile"&&!mobile);
    if(existing){existing.quantity+=quantity;existing.availableQuantity=availableQuantity;}
    else sqliteTransferCart.push({productId,productName:product.name,productType:product.product_type,quantity,deviceIds,availableQuantity});
-   if(mobile)Array.from($("sqliteTransferImeis").options).forEach(option=>{if(deviceIds.includes(option.value))option.selected=false;});
+   if(ownerMobile)Array.from($("sqliteTransferImeis").options).forEach(option=>{if(deviceIds.includes(option.value))option.selected=false;});
    else $("sqliteTransferQty").value="1";
    delete form.dataset.requestKey;renderSqliteTransferCart();if(status)status.textContent=product.name+" added to transfer list.";
   });
