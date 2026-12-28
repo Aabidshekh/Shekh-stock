@@ -218,6 +218,8 @@ jobs:
                 return { product: { id } };
               },
               createPurchase: async ({ purchase }) => {
+                window.__stockInCalls ||= [];
+                window.__stockInCalls.push(structuredClone(purchase));
                 const snapshot = window.__batchSnapshot;
                 if (!snapshot) throw new Error('Stock In fixture has no normalized batch snapshot.');
                 const product = (window.__products || []).find(row => row.id === purchase.items[0].productId);
@@ -475,10 +477,14 @@ jobs:
           await setSelect('#stockProduct', accessory.sqliteId);
           await page.locator('#stockQty').fill('3');
           await page.locator('#stockForm button[type="submit"]').click();
+          await page.waitForFunction(() => (window.__stockInCalls || []).length > 0);
           inventory = await page.evaluate(() => JSON.parse(localStorage.getItem('shekh-stock-v3')));
           const updatedStock = inventory.accessories.find(item => item.productId === accessory.id && item.location === 'Shop 1');
           const stockInBatch = inventory.batches.find(batch => batch.productId === accessory.id && batch.location === 'Shop 1' && batch.source === 'MANUAL-STOCK-IN');
-          if (Number(updatedStock?.qty) !== 8 || Number(stockInBatch?.qty) !== 3) throw new Error('Stock In did not increase the accessory quantity and create its batch.');
+          if (Number(updatedStock?.qty) !== 8 || Number(stockInBatch?.qty) !== 3) {
+            const diagnostic = await page.evaluate(() => ({ calls: window.__stockInCalls?.length, status: document.getElementById('stockInStatus')?.textContent, role: window.shekhDesktopSession?.role, bound: document.getElementById('stockForm')?.dataset.normalizedStockInBound, batches: window.__batchSnapshot?.batches?.filter(batch => batch.batch_number === 'MANUAL-STOCK-IN') }));
+            throw new Error('Stock In did not increase the accessory quantity and create its batch: ' + JSON.stringify({updatedStock,stockInBatch,diagnostic}));
+          }
           const batchValuation = await page.evaluate(productId => {
             const opening = db.batches.find(batch => batch.productId === productId && batch.location === 'Shop 1' && batch.source === 'opening-stock');
             const stockIn = db.batches.find(batch => batch.productId === productId && batch.location === 'Shop 1' && batch.source === 'MANUAL-STOCK-IN');
