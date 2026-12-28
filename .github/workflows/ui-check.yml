@@ -478,7 +478,7 @@ jobs:
             if (sqliteProduct) sqliteProduct.selling_price_minor = 25000;
             save();
           }, accessory.id);
-          await page.evaluate(async () => { window.shekhDesktopSession.role = 'owner'; show('stock'); await bindNormalizedStockIn(); });
+          await page.evaluate(async () => { window.__stockInCalls = []; window.shekhDesktopSession.role = 'owner'; show('stock'); await bindNormalizedStockIn(); });
           const stockProductOption = await page.locator('#stockProduct option').filter({ hasText: 'CI Test Charger' }).first().getAttribute('value');
           if (!stockProductOption) throw new Error('New accessory is missing from the normalized Stock In product selector.');
           const stockProductMapping = await page.evaluate(({ localId, sqliteId }) => {
