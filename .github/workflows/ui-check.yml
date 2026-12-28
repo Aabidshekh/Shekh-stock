@@ -487,10 +487,10 @@ jobs:
           await page.locator('#stockProduct').selectOption(stockProductOption);
           await page.locator('#stockQty').fill('3');
           await page.locator('#stockForm button[type="submit"]').click();
-          await page.waitForFunction(() => {
+          await page.waitForFunction(productId => {
             const current = JSON.parse(localStorage.getItem('shekh-stock-v3') || '{}');
-            return current.accessories?.some(item => item.productId === '${accessory.id}' && item.location === 'Shop 1' && Number(item.qty) >= 8);
-          }, { timeout: 10000 }).catch(() => {});
+            return current.accessories?.some(item => item.productId === productId && item.location === 'Shop 1' && Number(item.qty) >= 8);
+          }, accessory.id, { timeout: 10000 }).catch(() => {});
           const stockInDebug = await page.evaluate(() => ({
             calls: window.__stockInCalls?.length || 0,
             status: document.getElementById('stockInStatus')?.textContent || '',
