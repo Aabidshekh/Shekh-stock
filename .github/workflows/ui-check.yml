@@ -803,7 +803,7 @@ jobs:
               if (filters.locationId === 'shop-2') return makeSummary(1, 20000, 1000, 2, 3000, 600, '2026-12-05');
               return makeSummary(2, 30000, 2000, 3, 5000, 1000, '2026-12-05');
             };
-            window.shekhDesktop.getOperationalHistory = async () => ({ counts: { customerReturns: 2, damages: 3 } });
+            window.shekhDesktop.getOperationalHistory = async () => ({ counts: { customerReturns: 2, damages: (window.__damageRecords || []).length }, customerReturns: [], purchaseReturns: [], damages: structuredClone(window.__damageRecords || []), replacements: structuredClone(window.__replacementRecords || []), transfers: [], stockAdjustments: [], stockOuts: [], supplierPayments: [] });
             await renderNormalizedReports();
             return {
               sales: document.getElementById('reportSales').textContent,
