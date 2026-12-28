@@ -29,7 +29,7 @@ test("selected supplier continues to load the SQLite ledger and account totals",
   assert.ok(ui.includes('const token=window.shekhDesktopSession?.token,supplierId=$("supplierLedgerSelect").value'));
   assert.ok(ui.includes('window.shekhDesktop.getSupplierLedger({token,supplierId})'));
   assert.ok(ui.includes('window.shekhDesktop.getSupplierBatchHistory({token,supplierId})'));
-  assert.ok(ui.includes('data-ui-action="supplierAccountTab"'));
+  assert.ok(html.includes('data-ui-action="supplierAccountTab"'));
   assert.ok(ui.includes('window.shekhDesktop.getSupplierAccountSummary({token})'));
   assert.ok(ui.includes('$("supplierLedgerBalance").textContent=formatMoney(due/100)'));
   assert.ok(html.includes('data-ui-action="renderSuppliers"'));
