@@ -4073,6 +4073,18 @@ body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:h
  body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferQtyWrap>input,
  body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferImeiWrap>select{grid-column:1!important}
 }
+
+/* Multi-item Stock Transfer cart and per-line mobile assignment/receipt controls. */
+@media(min-width:761px){
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferAddItem{grid-column:2!important;justify-self:start!important;min-width:210px!important}
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferCartWrap{grid-column:1/-1!important;width:100%!important;min-width:0!important}
+}
+#transfer.active #sqliteTransferCartWrap table{width:100%!important;min-width:0!important;table-layout:fixed}
+#transfer.active #sqliteTransferCartWrap th:nth-child(1),#transfer.active #sqliteTransferCartWrap td:nth-child(1){width:48%}
+#transfer.active #sqliteTransferCartWrap th:nth-child(2),#transfer.active #sqliteTransferCartWrap td:nth-child(2){width:32%}
+#transfer.active #sqliteTransferCartWrap th:nth-child(3),#transfer.active #sqliteTransferCartWrap td:nth-child(3){width:20%}
+#transfer.active .transfer-imei-assignment,#transfer.active .transfer-receive-item{padding:10px 0;border-bottom:1px solid #e8e3f4}
+#transfer.active .transfer-imei-assignment select,#transfer.active .transfer-receive-item select,#transfer.active .transfer-receive-item input{width:100%;max-width:none}
 </style>
 </body>
 </html>
