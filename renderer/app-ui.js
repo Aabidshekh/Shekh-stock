@@ -766,7 +766,6 @@ function setupDatabaseSecurity(){
 
 function show(id){
  if(document.body.classList.contains("ss-desktop-mode")){
-  if(id==="stock")id="purchase";
   if(id==="history"||id==="outHistory")id="reports";
  }
  document.querySelectorAll("main > section").forEach(s=>s.classList.remove("active"));
