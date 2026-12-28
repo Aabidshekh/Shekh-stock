@@ -777,7 +777,7 @@ function show(id){
  }
  document.querySelectorAll("main > section").forEach(s=>s.classList.remove("active"));
  $(id).classList.add("active");
- document.querySelectorAll("#sidebar button").forEach(b=>b.classList.toggle("nav-active",b.getAttribute("onclick")==="show('"+id+"')"));
+ document.querySelectorAll("#sidebar button").forEach(b=>b.classList.toggle("nav-active",b.getAttribute("data-ui-page")===id||b.getAttribute("onclick")==="show('"+id+"')"));
  // Start every workspace at its heading instead of preserving the previous page scroll.
  window.scrollTo(0,0);
  render();
