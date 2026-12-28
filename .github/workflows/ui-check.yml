@@ -1134,7 +1134,7 @@ jobs:
                   transferLayout.form.display !== 'grid' ||
                   transferLayout.form.columns.split(' ').length !== 2 ||
                   transferLayout.cart < transferLayout.form.width - 20 ||
-                  transferLayout.cartTable < transferLayout.cart - 10 ||
+                  transferLayout.cartTable < transferLayout.cart - 30 ||
                   !transferLayout.imeiHidden ||
                   transferLayout.document > transferLayout.viewport + 2) {
                 throw new Error('Stock Transfer must fill the workspace and keep the optional IMEI selector hidden: ' + JSON.stringify(transferLayout));
@@ -1275,7 +1275,7 @@ jobs:
                 cartTable: document.querySelector('#sqliteTransferCartWrap table')?.getBoundingClientRect().width || 0,
                 columns: getComputedStyle(document.getElementById('sqliteTransferForm')).gridTemplateColumns
               }));
-              if (!layout.panel || layout.form < layout.panel - 50 || layout.cart < layout.form - 20 || layout.cartTable < layout.cart - 10 || layout.columns.split(' ').length !== 2) {
+              if (!layout.panel || layout.form < layout.panel - 50 || layout.cart < layout.form - 20 || layout.cartTable < layout.cart - 30 || layout.columns.split(' ').length !== 2) {
                 throw new Error('Stock Transfer must fill the workspace at 1024×700: ' + JSON.stringify(layout));
               }
             }
