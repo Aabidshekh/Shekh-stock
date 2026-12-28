@@ -9,9 +9,9 @@ test("Damage and Replacement preserve independent forms and mobile IMEI controls
   for(const id of [
     "damage","sqliteDamagePanel","sqliteReplacementPanel","sqliteDamageForm",
     "sqliteReplacementForm","sqliteDamageLocation","sqliteDamageProduct",
-    "sqliteDamageQty","sqliteDamageImeiWrap","sqliteDamageImeis","sqliteDamageReason",
-    "sqliteReplacementDamage","sqliteReplacementQty","sqliteReplacementImeis",
-    "sqliteReplacementUnitCost","sqliteReplacementSellingPrice","sqliteReplacementCompany",
+    "sqliteDamageQty","sqliteDamageImeiWrap","sqliteDamageImei","sqliteDamageReason",
+    "sqliteReplacementDamage","sqliteReplacementMobileWrap","sqliteReplacementImei","sqliteReplacementQty",
+    "sqliteReplacementCost","sqliteReplacementPrice","sqliteReplacementCompany",
     "sqliteReplacementNote"
   ]) assert.ok(html.includes('id="'+id+'"'),id);
   assert.ok(html.includes("Damaged items are removed from usable stock."));
