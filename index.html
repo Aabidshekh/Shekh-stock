@@ -3962,8 +3962,8 @@ body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:h
 
 /* Purchase Return: remove the stale guide rail and let the original-purchase form use the complete workspace width. */
 @media(min-width:761px){
- #purchaseReturns #sqlitePurchaseReturnPanel{display:block!important;width:100%!important;min-width:0!important}
- #purchaseReturns #sqlitePurchaseReturnForm{display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;column-gap:18px!important;row-gap:10px!important;width:100%!important;max-width:none!important}
+ #purchaseReturns>.panel#sqlitePurchaseReturnPanel{display:block!important;grid-template-columns:1fr!important;width:100%!important;min-width:0!important}
+ #purchaseReturns>.panel#sqlitePurchaseReturnPanel>form#sqlitePurchaseReturnForm{display:grid!important;grid-column:1/-1!important;grid-row:auto!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;column-gap:18px!important;row-gap:10px!important;width:100%!important;max-width:none!important}
  #purchaseReturns #sqlitePurchaseReturnForm>.workspace-step-heading{grid-column:1/-1!important;margin:5px 0 2px!important}
  #purchaseReturns #sqlitePurchaseReturnForm>label{grid-column:1!important;align-self:center!important;margin:5px 0!important}
  #purchaseReturns #sqlitePurchaseReturnForm>select,
@@ -3974,8 +3974,8 @@ body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:h
  #purchaseReturns #sqlitePurchaseReturnForm>button{grid-column:2!important;justify-self:end!important;width:min(100%,340px)!important;min-height:40px!important;margin:5px 0 0!important}
 }
 @media(max-width:760px){
- #purchaseReturns #sqlitePurchaseReturnPanel{display:block!important;width:100%!important}
- #purchaseReturns #sqlitePurchaseReturnForm{display:grid!important;grid-template-columns:1fr!important;gap:8px!important;width:100%!important}
+ #purchaseReturns>.panel#sqlitePurchaseReturnPanel{display:block!important;grid-template-columns:1fr!important;width:100%!important}
+ #purchaseReturns>.panel#sqlitePurchaseReturnPanel>form#sqlitePurchaseReturnForm{display:grid!important;grid-column:1!important;grid-row:auto!important;grid-template-columns:1fr!important;gap:8px!important;width:100%!important}
  #purchaseReturns #sqlitePurchaseReturnForm>*{grid-column:1!important}
 }
 </style>
