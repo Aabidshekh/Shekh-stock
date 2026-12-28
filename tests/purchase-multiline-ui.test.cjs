@@ -7,6 +7,8 @@ const root=path.resolve(__dirname,"..");
 const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const ui=fs.readFileSync(path.join(root,"renderer","app-ui.js"),"utf8");
 const service=fs.readFileSync(path.join(root,"electron","commerce","service.cjs"),"utf8");
+const database=fs.readFileSync(path.join(root,"electron","database","database.cjs"),"utf8");
+const billDateMigration=fs.readFileSync(path.join(root,"electron","database","migrations","043_purchase_supplier_bill_date.sql"),"utf8");
 
 test("normalized Purchase workspace supports repeatable invoice item lines",()=>{
   for(const id of ["sqlitePurchaseLines","sqlitePurchaseAddLine","sqlitePurchaseSubtotal","sqlitePurchaseTaxTotal","sqlitePurchaseGrandTotal","sqlitePurchaseTotalLines"])assert.ok(html.includes('id="'+id+'"'),id);
@@ -38,4 +40,19 @@ test("Purchase invoice totals are calculated from all lines in integer paise",()
   assert.ok(ui.includes("const line=qty*cost,lineTax=Math.round(line*gst/100)"));
   assert.ok(ui.includes('$("sqlitePurchaseGrandTotal").textContent=money(total)'));
   assert.ok(ui.includes("items.push({productId:p.id,quantity,unitCostMinor:cost,unitSellingPriceMinor:selling,gstPercent:gst"));
+});
+
+test("supplier bill number and bill date are stored and shown in purchase history",()=>{
+  assert.ok(html.includes('id="sqlitePurchaseNumber"'));
+  assert.ok(html.includes('id="sqlitePurchaseBillDate"'));
+  assert.ok(html.includes("purchase-lines-header"));
+  assert.ok(ui.includes('supplierBillDate:$("sqlitePurchaseBillDate").value'));
+  assert.ok(ui.includes('localDateKey(new Date())'));
+  assert.ok(service.includes("supplierBillDate"));
+  assert.ok(service.includes("supplier_bill_date"));
+  assert.ok(service.includes("Supplier bill date must be a valid YYYY-MM-DD date."));
+  assert.ok(service.includes("p.supplier_bill_date"));
+  assert.ok(database.includes("const SCHEMA_VERSION = 43;"));
+  assert.ok(database.includes("043_purchase_supplier_bill_date.sql"));
+  assert.match(billDateMigration,/ALTER TABLE purchases ADD COLUMN supplier_bill_date TEXT/);
 });
