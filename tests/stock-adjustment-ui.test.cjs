@@ -21,6 +21,11 @@ test("Stock Adjustment preserves location, accessory, before/after preview, batc
   assert.ok(!html.includes("Secure Owner-only access will be enabled with the real login/backend system."));
 });
 
+test("Stock Adjustment uses compact section headings without changing the correction workflow",()=>{
+  for(const heading of ["Choose stock to correct","Set quantity change","Explain the correction"]) assert.ok(html.includes('class="stock-adjustment-section-heading"><strong>'+heading+'</strong>'));
+  assert.ok(html.includes("html body.ss-desktop-mode #adjustment.active #sqliteStockAdjustmentForm>.stock-adjustment-section-heading{grid-column:1/-1!important;"));
+});
+
 test("Stock Adjustment desktop workspace fills the panel and keeps the preview across all columns",()=>{
   assert.ok(html.includes("body.ss-desktop-mode #adjustment.active>.panel#sqliteStockAdjustmentPanel{display:block!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;min-width:0!important}"));
   assert.ok(html.includes("body.ss-desktop-mode #adjustment.active>.panel#sqliteStockAdjustmentPanel>form#sqliteStockAdjustmentForm{display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;"));
