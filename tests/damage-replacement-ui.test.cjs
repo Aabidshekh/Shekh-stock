@@ -4,6 +4,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+const appUi=fs.readFileSync(path.join(__dirname,"..","renderer","app-ui.js"),"utf8");
 
 test("Damage and Replacement preserve independent forms and mobile IMEI controls",()=>{
   for(const id of [
@@ -16,6 +17,15 @@ test("Damage and Replacement preserve independent forms and mobile IMEI controls
   ]) assert.ok(html.includes('id="'+id+'"'),id);
   assert.ok(html.includes("Damaged items are removed from usable stock."));
   assert.ok(html.includes("Only received replacement items are added back to usable stock."));
+});
+
+test("Damage and Replacement submit exact mobile IMEIs and link received replacements to the original damage record",()=>{
+  assert.ok(appUi.includes('const damage={locationId:$("sqliteDamageLocation").value,productId:product.id,quantity,...(deviceId?{deviceId}:{}),reason:'));
+  assert.ok(appUi.includes('filters:{locationId,productId}});$("sqliteDamageImei").innerHTML=devices.map'));
+  assert.ok(appUi.includes('damageRecordId:damage.id,locationId:damage.location_id,quantity,unitCostMinor:Math.round(cost*100),'));
+  assert.ok(appUi.includes('...(mobile?{imei}:{}),'));
+  assert.ok(appUi.includes("Mobile replacements need a new 15-digit IMEI."));
+  assert.ok(appUi.includes('window.sqliteReplacementDamages=(history.damages||[]).filter(d=>Number(d.quantity)-Number(received[d.id]||0)>0)'));
 });
 
 test("Damage and Replacement stack at compact desktop widths while remaining side-by-side on wide screens",()=>{
