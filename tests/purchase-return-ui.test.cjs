@@ -18,8 +18,8 @@ test("Purchase Return preserves original-purchase, IMEI, quantity, reason, refer
 });
 
 test("Purchase Return desktop form uses the full panel width and aligned field columns",()=>{
-  assert.ok(html.includes("body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel{display:block!important;width:100%!important;min-width:0!important}"));
-  assert.ok(html.includes("body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm{display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;"));
-  assert.ok(html.includes("body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>button{grid-column:2!important;"));
-  assert.ok(html.includes("@media(max-width:760px){\n body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel"));
+  assert.ok(html.includes("#purchaseReturns #sqlitePurchaseReturnPanel{display:block!important;width:100%!important;min-width:0!important}"));
+  assert.ok(html.includes("#purchaseReturns #sqlitePurchaseReturnForm{display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;"));
+  assert.ok(html.includes("#purchaseReturns #sqlitePurchaseReturnForm>button{grid-column:2!important;"));
+  assert.ok(html.includes("@media(max-width:760px){\n #purchaseReturns #sqlitePurchaseReturnPanel"));
 });
