@@ -30,6 +30,7 @@ test("renderer changes select focused checks and the browser workflow", () => {
   assert.equal(result.mode, "focused");
   assert.ok(result.tests.includes("tests/pairing-ui.test.cjs"));
   assert.ok(result.tests.includes("tests/purchase-multiline-ui.test.cjs"));
+  assert.ok(result.tests.includes("tests/add-product-preview.test.cjs"));
   assert.ok(result.workflows.includes(".github/workflows/ui-check.yml"));
 });
 
