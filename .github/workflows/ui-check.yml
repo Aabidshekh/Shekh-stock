@@ -1088,6 +1088,19 @@ jobs:
                   transferLayout.document > transferLayout.viewport + 2) {
                 throw new Error('Stock Transfer must fill the workspace and keep the optional IMEI selector hidden: ' + JSON.stringify(transferLayout));
               }
+              await page.waitForFunction(() => document.querySelector('#sqliteTransferProduct option[value="scan-accessory"]') && document.querySelector('#sqliteTransferProduct option[value="scan-mobile"]'));
+              await page.locator('#sqliteTransferProduct').selectOption('scan-accessory');
+              await page.locator('#sqliteTransferQty').fill('3');
+              await page.locator('#sqliteTransferAddItem').click();
+              await page.locator('#sqliteTransferProduct').selectOption('scan-mobile');
+              await page.waitForFunction(() => [...(document.querySelector('#sqliteTransferImeis')?.options || [])].some(option => option.value === 'device-ci-1'));
+              await page.locator('#sqliteTransferImeis').selectOption('device-ci-1');
+              await page.locator('#sqliteTransferAddItem').click();
+              const transferCart = await page.locator('#sqliteTransferCartRows tr').count();
+              const transferCartText = await page.locator('#sqliteTransferCartRows').innerText();
+              if (transferCart !== 2 || !transferCartText.includes('CI Scan Accessory') || !transferCartText.includes('CI Scan Mobile') || !transferCartText.includes('3 units') || !transferCartText.includes('1 IMEI')) {
+                throw new Error('Stock Transfer multi-item cart did not preserve accessory quantity and mobile IMEI: ' + transferCartText);
+              }
               await page.screenshot({ path: 'shekh-stock-transfer-owner-1440x900.png', fullPage: false });
             }
             if (pageGeometry.headingTop !== null && pageGeometry.headingTop > 180) {
