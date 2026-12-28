@@ -12,7 +12,7 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 - Stock In is now a distinct desktop workspace instead of redirecting to Purchase. It records supplierless manual receipts through normalized purchase batches, supports product barcode selection, accessory quantities, mobile IMEIs and actual unit cost, and is Owner-only. It does not create supplier dues. Browser Smoke #657 / run `52316938543` validates the latest Stock In barcode and downstream Stock Out mobile IMEI flow. Stock In screenshot #653 confirms title/helper layout; #655 confirms barcode selection. Windows CI #2096/#2097 passed supplierless Stock In service/UI tests, installer lifecycle, Owner recovery, encrypted storage, native SQLite and DPAPI.
 - Windows CI #2089 / run `52309863680` passed automated tests, signed offline fixture, encrypted SQLite/WAL/backup, installer build/upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI.
 - Schema v43. Installer unsigned until Authenticode certificate is configured. Physical W01–W12 acceptance and production licence/signing remain Owner gates. Pixel-perfect certification remains 0/16.
-- Next: complete Browser Smoke #662 and confirm Stock Out manual-batch/mobile IMEI flows; then inspect Stock In at both fixed viewports and continue Stock Out/Stock Transfer UI work. Dashboard and Sale designs remain locked.
+- Next: complete Browser Smoke #663 passed Stock Out barcode/manual-batch/mobile IMEI checks and Customer Return Good/Damaged UI interactions, then exposed a stale assertion expecting Stock In to redirect to Purchase. The current app correctly opens the dedicated Stock In workspace; Browser Smoke #664 / run `52348318828` validates the corrected expectation.
 
 
 
