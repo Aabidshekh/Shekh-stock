@@ -5,7 +5,7 @@ Work branch: `desktop-foundation`
 Branch checkpoint reviewed before current UI batch: `b8624db86ac59a76948f6cc138492e257114a8fc`
 Current app-code checkpoint: `22b0ac9b8d73be5e93ad93c96f6b3f2e5781d530`
 Latest verified Windows package/test checkpoint: `582ce775ed74d543e0e22c9522525ba6987285fe` — CI #2035 SUCCESS, 450/450 tests and all Windows installer gates.
-Latest Supplier Accounts Browser Smoke checkpoint: #574 SUCCESS for layout/tab interaction; Customer Accounts directory/statement grid and named form groups are implemented; duplicate section markup was corrected. Windows CI #2048 passed all installer and application gates on the current app-code SHA. Browser Smoke #597 is pending after correcting test fixture assumptions for mobile opening stock.
+Latest Supplier Accounts Browser Smoke checkpoint: #574 SUCCESS for layout/tab interaction; Customer Accounts directory/statement grid and named form groups are implemented; duplicate section markup was corrected. Windows CI #2048 passed all installer and application gates on the current app-code SHA. Browser Smoke #599 is pending after correcting mobile opening-stock and batch-barcode test fixtures.
 `main` remains untouched.
 
 ## Goal
