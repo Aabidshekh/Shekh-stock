@@ -16,6 +16,9 @@ test("Stock Adjustment preserves location, accessory, before/after preview, batc
   ]) assert.ok(html.includes('id="'+id+'"'),id);
   assert.ok(html.includes("Increase creates a cost batch; decrease consumes FIFO or a selected batch."));
   assert.ok(html.includes("Save Stock Adjustment"));
+  assert.ok(html.includes("Owner-only stock corrections are recorded with the before/after quantity, reason and permanent audit history."));
+  assert.ok(html.includes("Mobile IMEI adjustments are not available in this accessory-only workspace."));
+  assert.ok(!html.includes("Secure Owner-only access will be enabled with the real login/backend system."));
 });
 
 test("Stock Adjustment desktop workspace fills the panel and keeps the preview across all columns",()=>{
