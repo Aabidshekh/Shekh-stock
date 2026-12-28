@@ -18,7 +18,7 @@ style.textContent=`
 #customerAccounts .ca-statement-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 /* Customer directory + selected ledger workspace. Financial forms remain below and independent. */
 @media(min-width:851px){
- #customerAccounts{display:grid;grid-template-columns:minmax(270px,.82fr) minmax(0,1.38fr);column-gap:16px;row-gap:14px;align-items:start}
+ #customerAccounts{display:grid!important;grid-template-columns:minmax(270px,.82fr) minmax(0,1.38fr);column-gap:16px;row-gap:14px;align-items:start}
  #customerAccounts>.ca-page-head{grid-column:1/-1!important;grid-row:1!important}
  #customerAccounts>.cards{grid-column:1/-1!important;grid-row:2!important;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
  #customerAccounts>#customerAgingPanel{grid-column:1/-1!important;grid-row:3!important}
