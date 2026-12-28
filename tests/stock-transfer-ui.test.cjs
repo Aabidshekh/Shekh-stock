@@ -4,12 +4,13 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+const appUi=fs.readFileSync(path.join(__dirname,"..","renderer","app-ui.js"),"utf8");
 
 test("Stock Transfer preserves route, product, quantity, IMEI and receipt controls",()=>{
   for(const id of [
     "transfer","sqliteTransferPanel","sqliteTransferForm","sqliteTransferFrom",
     "sqliteTransferTo","sqliteTransferProduct","sqliteTransferQtyWrap","sqliteTransferQty",
-    "sqliteTransferImeiWrap","sqliteTransferImeis","sqliteTransferStatus",
+    "sqliteTransferImeiWrap","sqliteTransferImeis","sqliteTransferAddItem","sqliteTransferCartWrap","sqliteTransferCartRows","sqliteTransferStatus",
     "sqliteTransferActions","sqliteTransferApprove","sqliteTransferReject",
     "sqliteTransferDispatch","sqliteTransferReceiveWrap","sqliteTransferReceive"
   ]) assert.ok(html.includes('id="'+id+'"'),id);
@@ -28,4 +29,15 @@ test("Stock Transfer desktop form fills the workspace and aligns route/item cont
 test("Stock Transfer keeps the optional mobile IMEI selector hidden until a mobile product is chosen",()=>{
   assert.ok(html.includes('id="sqliteTransferImeiWrap" style="display:none"'));
   assert.ok(html.includes('#sqliteTransferImeiWrap[style*="none"]'));
+});
+
+test("Stock Transfer supports multiple accessory and mobile item lines with per-item approval and receipt",()=>{
+  assert.ok(appUi.includes("let sqliteTransferCart=[]"));
+  assert.ok(appUi.includes("function renderSqliteTransferCart()"));
+  assert.ok(appUi.includes("items,idempotencyKey"));
+  assert.ok(appUi.includes("data-transfer-assign-item"));
+  assert.ok(appUi.includes("data-transfer-receive-imeis"));
+  assert.ok(appUi.includes("data-transfer-receive-qty"));
+  assert.ok(appUi.includes("Requested "+dateLabel));
+  assert.ok(html.includes("id=\"sqliteTransferReceiveItems\""));
 });
