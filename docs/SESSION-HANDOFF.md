@@ -539,3 +539,13 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Latest Browser Smoke run `52271830901` and Windows Installer run `52271830877` are **in progress**; do not claim PASS until completed. Earlier browser smoke attempts `52271386812` and `52271397730` failed because the old workflow scanner selectors were still present; the workflow test was subsequently updated. Latest run is the authoritative verification.
 - Resume next: poll runs `52271830901` and `52271830877`; diagnose any failure from job logs. If green, inspect fresh Purchase screenshots at 1440×900 and 1024×700, then continue next operational page gap. Do not mark Purchase pixel-perfect without reference comparison.
 - Prior installer success on SHA `7ba9e5e...` remains valid only for that earlier code; latest Purchase changes require current Windows CI result.
+
+
+## 2026-12-28 Multi-line Purchase browser verification checkpoint
+- Latest application SHA: `8889a455b2da3c09b8068c11edf0678806cd42aa` on `desktop-foundation`; `main` unchanged.
+- Normalized Purchase now supports repeatable invoice lines with per-line product selection, barcode scan, mobile IMEI scan, accessory quantity, unit cost, selling price and GST. It calculates line/invoice subtotal, tax and grand total in paise and submits all validated `items[]` in one idempotent call to the existing atomic SQLite purchase service. Duplicate IMEIs across lines are rejected.
+- Added `tests/purchase-multiline-ui.test.cjs`, updated `tests/ipc-contract.test.cjs` for the new renderer-owned scanner, and added Purchase test to impact map. Browser smoke validates barcode, IMEI, second line and invoice totals.
+- Browser Smoke run `52273299102`: **PASS**, artifact `18039558710`, tested SHA `8889a455...`. Also fixed browser capture viewport to exactly 1440×900 and retained 1024×700 checks. Purchase screenshots reviewed; lines now stack full width. This is functional/browser smoke proof, not reference pixel-perfect acceptance.
+- Windows Installer run `52273299239` on SHA `8889a455...` is still in progress; automated test suite has passed and upgrade installer build is running. Do not mark installer complete until job concludes.
+- A previous run exposed stale scanner contract assertions and one test checking the wrong source file; both tests were updated. The browser test also exposed a block-scope bug in Purchase binder setup; fixed by moving row helpers to function scope. Latest browser run passes.
+- Next: poll Windows run `52273299239`; if green, inspect artifact/metadata and update docs. Then next visual gap: Add/Edit Product reference requires left-side product icon preview; current form is compact 4-column and lacks this preview. Keep Dashboard/Sale locked. Pixel-perfect remains 0/16.
