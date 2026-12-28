@@ -1314,8 +1314,8 @@ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>label:nth-of-type(4){gri
 body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseScanCode{grid-column:4!important}
 body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseMobileWrap,
 body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseQtyWrap{grid-column:1/-1!important}
-body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseMobileWrap:not([style*="display:none"]),
-body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseQtyWrap:not([style*="display:none"]){
+body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseMobileWrap:not([style*="none"]),
+body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseQtyWrap:not([style*="none"]){
  display:grid!important;grid-template-columns:minmax(105px,145px) minmax(150px,1fr) minmax(105px,145px) minmax(150px,1fr)!important;gap:8px 12px!important;align-items:center!important
 }
 body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseMobileWrap>label,
@@ -1344,8 +1344,8 @@ body.ss-desktop-mode #purchase #sqlitePurchaseEntryPanel>p.muted{margin:4px 0 10
  body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>input,
  body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>select,
  body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>textarea{grid-column:1/-1!important}
- body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseMobileWrap:not([style*="display:none"]),
- body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseQtyWrap:not([style*="display:none"]){grid-template-columns:1fr!important}
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseMobileWrap:not([style*="none"]),
+ body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseQtyWrap:not([style*="none"]){grid-template-columns:1fr!important}
  body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseMobileWrap>label,
  body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseMobileWrap>textarea,
  body.ss-desktop-mode #purchase #sqlitePurchaseEntryForm>#sqlitePurchaseQtyWrap>label,
@@ -1515,7 +1515,7 @@ body.ss-desktop-mode #transfer #sqliteTransferActions>button{margin:5px 6px 0 0!
 
 
 /* Respect the app's live visibility toggles for mobile IMEI selection. */
-body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferImeiWrap[style*="display:none"]{display:none!important}
+body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferImeiWrap[style*="none"]{display:none!important}
 
 
 /* Stock Out and Stock Adjustment: compact operational forms */
@@ -1560,11 +1560,11 @@ body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferImeiWrap[style
  body.ss-desktop-mode #adjustment #sqliteAdjustBatchWrap{
   display:block
  }
- body.ss-desktop-mode #stockout #sqliteOutMethodWrap[style*="display:none"],
- body.ss-desktop-mode #stockout #sqliteOutBatchWrap[style*="display:none"],
- body.ss-desktop-mode #stockout #sqliteOutImeiWrap[style*="display:none"],
- body.ss-desktop-mode #adjustment #sqliteAdjustMethodWrap[style*="display:none"],
- body.ss-desktop-mode #adjustment #sqliteAdjustBatchWrap[style*="display:none"]{
+ body.ss-desktop-mode #stockout #sqliteOutMethodWrap[style*="none"],
+ body.ss-desktop-mode #stockout #sqliteOutBatchWrap[style*="none"],
+ body.ss-desktop-mode #stockout #sqliteOutImeiWrap[style*="none"],
+ body.ss-desktop-mode #adjustment #sqliteAdjustMethodWrap[style*="none"],
+ body.ss-desktop-mode #adjustment #sqliteAdjustBatchWrap[style*="none"]{
   display:none!important
  }
  body.ss-desktop-mode #stockout #sqliteOutMethodWrap>label,
@@ -2183,7 +2183,7 @@ body.ss-desktop-mode section[id] .panel:has(> form[id^="sqlite"])>h3{margin:0 0 
 body.ss-desktop-mode section[id] .panel:has(> form[id^="sqlite"])>p.muted{margin:0 0 15px!important;color:#778295!important;font-size:11px!important;line-height:1.6!important;max-width:850px}
 body.ss-desktop-mode section[id] .panel:has(> form[id^="sqlite"])>form[id^="sqlite"]{display:grid;grid-template-columns:minmax(0,1fr);gap:0;max-width:760px;width:100%;margin:0}
 body.ss-desktop-mode section[id] .panel:has(> form[id^="sqlite"]) form[id^="sqlite"]>label,
-body.ss-desktop-mode section[id] .panel:has(> form[id^="sqlite"]) form[id^="sqlite"]>div:not([style*="display:none"])>label{display:block;margin:10px 0 5px!important;color:#465266!important;font-size:12px!important;font-weight:750!important;line-height:1.4}
+body.ss-desktop-mode section[id] .panel:has(> form[id^="sqlite"]) form[id^="sqlite"]>div:not([style*="none"])>label{display:block;margin:10px 0 5px!important;color:#465266!important;font-size:12px!important;font-weight:750!important;line-height:1.4}
 body.ss-desktop-mode section[id] .panel:has(> form[id^="sqlite"]) form[id^="sqlite"] input:not([type="checkbox"]):not([type="radio"]),
 body.ss-desktop-mode section[id] .panel:has(> form[id^="sqlite"]) form[id^="sqlite"] select,
 body.ss-desktop-mode section[id] .panel:has(> form[id^="sqlite"]) form[id^="sqlite"] textarea{display:block;width:100%;min-width:0;min-height:42px;margin:0 0 7px!important;padding:10px 12px!important;border:1px solid #dce2ea!important;border-radius:9px!important;background:#fff!important;color:#202b3b!important;font-size:13px!important;box-shadow:none!important}
@@ -4006,9 +4006,9 @@ body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:h
  body.ss-desktop-mode #stockout.active #sqliteStockOutForm>label{grid-column:1!important;align-self:center!important;margin:4px 0!important}
  body.ss-desktop-mode #stockout.active #sqliteStockOutForm>label+input,
  body.ss-desktop-mode #stockout.active #sqliteStockOutForm>label+select{grid-column:2!important;width:100%!important;min-width:0!important;margin:0!important}
- body.ss-desktop-mode #stockout.active #sqliteStockOutForm>#sqliteOutMethodWrap[style*="display:none"],
- body.ss-desktop-mode #stockout.active #sqliteStockOutForm>#sqliteOutBatchWrap[style*="display:none"],
- body.ss-desktop-mode #stockout.active #sqliteStockOutForm>#sqliteOutImeiWrap[style*="display:none"]{display:none!important}
+ body.ss-desktop-mode #stockout.active #sqliteStockOutForm>#sqliteOutMethodWrap[style*="none"],
+ body.ss-desktop-mode #stockout.active #sqliteStockOutForm>#sqliteOutBatchWrap[style*="none"],
+ body.ss-desktop-mode #stockout.active #sqliteStockOutForm>#sqliteOutImeiWrap[style*="none"]{display:none!important}
  body.ss-desktop-mode #stockout.active #sqliteStockOutForm>.stockout-scan-field,
  body.ss-desktop-mode #stockout.active #sqliteStockOutForm>#sqliteOutMethodWrap,
  body.ss-desktop-mode #stockout.active #sqliteStockOutForm>#sqliteOutBatchWrap,
