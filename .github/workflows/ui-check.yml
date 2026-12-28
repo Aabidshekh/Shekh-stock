@@ -976,7 +976,21 @@ jobs:
           await page.locator('#stockUnitCost').fill('1000.00');
           await page.locator('#stockImeis').fill('356789012345678');
           await page.locator('#stockForm button[type="submit"]').click();
-          await page.waitForFunction(() => (window.__stockInCalls || []).length === 2);
+          await page.waitForTimeout(250);
+          const mobileStockInDebug = await page.evaluate(() => ({
+            calls: window.__stockInCalls?.length || 0,
+            status: document.getElementById('stockInStatus')?.textContent || '',
+            role: window.shekhDesktopSession?.role,
+            product: document.getElementById('stockProduct')?.value,
+            mobileDisplay: document.getElementById('stockMobile')?.style.display,
+            accessoryDisplay: document.getElementById('stockAccessory')?.style.display,
+            imei: document.getElementById('stockImeis')?.value,
+            cost: document.getElementById('stockUnitCost')?.value,
+            quantity: document.getElementById('stockQty')?.value,
+            buttonDisabled: document.querySelector('#stockForm button[type="submit"]')?.disabled
+          }));
+          console.log('MOBILE STOCK IN DEBUG ' + JSON.stringify(mobileStockInDebug));
+          if (mobileStockInDebug.calls !== 2) throw new Error('Mobile Stock In did not submit: ' + JSON.stringify(mobileStockInDebug));
           const mobileStockIn = await page.evaluate(() => window.__stockInCalls[1]);
           if (mobileStockIn.items[0].quantity !== 1 || mobileStockIn.items[0].imeis[0] !== '356789012345678' ||
               mobileStockIn.items[0].unitCostMinor !== 100000) {
