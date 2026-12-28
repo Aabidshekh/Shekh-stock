@@ -1,0 +1,71 @@
+# Shekh Stock — Operational UI Design Batch Plan
+
+Last reconciled: 28 December 2026
+Work branch: `desktop-foundation`
+Branch checkpoint reviewed: `5b049615932ddc086f44b30316ae28f25d5e36e0`
+`main` remains untouched.
+
+## Goal
+
+Complete the remaining operational screen design work efficiently by using shared visual components and grouped implementation batches. The approved Dashboard and Sale / Invoice layouts are locked and must not be changed. The final product remains Windows-installed Electron software.
+
+## Acceptance rules
+
+- Match each operational screen to its corresponding approved reference tile at fixed 1440×900 and 1024×700 viewports, using the same deterministic fixture and selected location.
+- A browser smoke pass proves rendering/navigation and tested interactions only; it does not prove pixel-perfect parity.
+- Mark a screen pixel-perfect only after inspecting both viewport screenshots against the reference tile and recording the exact source SHA and artifact.
+- Preserve existing DOM IDs, event handlers, IPC contracts, validation, permissions, database/service logic, stock ledger, IMEI, batch provenance, supplier/customer ledgers and audit protections.
+- Do not remove or hide required workflows merely to simplify the screenshot.
+- Keep all work on `desktop-foundation`; do not change `main`.
+- Run the relevant UI tests and Browser Smoke after each batch; run Windows Installer CI after source changes that affect packaged app code. Inspect resulting screenshots before accepting a batch.
+- Physical W01–W12 acceptance remains Owner-pending and cannot be replaced by CI.
+
+## Shared design-system pass
+
+Before styling individual screens, identify and reuse the existing page-header, summary-card, filter-toolbar, table, form-field, tab, side-panel, status, empty-state and confirmation patterns. Prefer scoped CSS and existing components over broad global selectors. Keep responsive rules aligned with the actual desktop workspace widths.
+
+## Implementation order
+
+### Batch 1 — Supplier and account workflows
+1. Supplier Accounts: supplier directory on the left; selected supplier profile and account summary on the right; Ledger / Batches tabs. Preserve supplier create, payment, returns, history and ledger operations.
+2. Customer Accounts: review existing customer-account workspace against its reference; preserve separate ledgers, direct udhaar, independent receipts, invoice allocations and statement export.
+3. Purchase Return: compact supplier/return header and item table; preserve exact-batch/IMEI checks, reason, history and stock/accounting effects.
+4. Purchase: retain multi-line purchase and supplier bill-date functionality; finish reference-table visual refinement.
+
+### Batch 2 — Stock workflows
+5. Stock In / Receive.
+6. Stock Out.
+7. Stock Transfer.
+8. Stock Adjustment.
+9. Damage & Replacement.
+
+### Batch 3 — Returns and history
+10. Customer Return.
+11. Sales History.
+
+### Batch 4 — Product, barcode, reporting and administration review
+12. Product List.
+13. Add / Edit Product.
+14. Barcode & Print.
+15. Reports.
+16. Settings & Backup.
+
+Product List, Add Product and Barcode already have implementation improvements and smoke evidence; review them against the reference rather than restarting them. Purchase has functional multi-line entry and schema v43 supplier bill date, but its compact row layout is not yet pixel-perfect. No operational page is currently certified pixel-perfect (0/16).
+
+## Current verified checkpoint
+
+- Branch HEAD reviewed: `5b049615932ddc086f44b30316ae28f25d5e36e0`.
+- Schema version: 43.
+- Browser Smoke run `52284632399`: SUCCESS; artifact `18046390461`; screenshots at 1440×900 and 1024×700. Purchase flow and fixed viewport captures are present, but visual acceptance is still open.
+- Windows Installer run `52284748520`: SUCCESS; artifact `18044514160`. Automated application tests 445/445, signed test fixture 1/1, encrypted-storage suite 29/29, dependency audit 0 known vulnerabilities, installer upgrade/reinstall/uninstall/data-preservation and first-run recovery checks passed. Installer remains unsigned because no Authenticode certificate is configured.
+- Product List category grid has been smoke-verified at four columns (1440×900) and three columns (1024×700); this is not whole-page pixel-perfect acceptance.
+- Add Product live preview and Barcode two-tab/preview work have prior Browser Smoke evidence; they still need reference-by-reference visual acceptance.
+- Physical PC, LAN, scanner, printer and second-drive acceptance W01–W12 remains pending.
+
+## Immediate next task
+
+Inspect the existing Supplier Accounts markup, event bindings and supplier-ledger service before changing its composition. Rework the existing screen into the directory/detail layout and Ledger / Batches tab structure without changing business behavior. Add focused regression assertions for preserved controls and selected-supplier behavior, then run UI tests, Browser Smoke, Windows CI and screenshot review at both fixed viewports.
+
+## Documentation reconciliation required
+
+The existing `docs/SESSION-HANDOFF.md` and `docs/CURRENT-AUDIT-REGISTER.md` contain stale historical top-level checkpoints (schema v38/v42 and older CI runs). Reconcile their current-status headers and handoff sections with the v43 / CI #2013 checkpoint before relying on them as the next-session entry point. Preserve historical entries as history; do not rewrite them as if the older evidence never existed.
