@@ -62,6 +62,10 @@ test("supplier bill number and bill date are stored and shown in purchase histor
   assert.match(billDateMigration,/ALTER TABLE purchases ADD COLUMN supplier_bill_date TEXT/);
 });
 
+test("Purchase invoice items use compact table-like separators rather than rounded row cards",()=>{
+  assert.ok(html.includes("#purchase .sqlite-purchase-line{border:0!important;border-bottom:1px solid #e8eaf3!important;border-radius:0!important;background:transparent!important;padding:10px 8px!important}"));
+  assert.ok(html.includes("#purchase .purchase-lines-header{border-bottom:1px solid #e8eaf3!important;"));
+});
 test("Purchase Entry workspace removes the stale guide rail and fills the panel width",()=>{
   assert.ok(html.includes("body.ss-desktop-mode #purchase>.panel#sqlitePurchaseEntryPanel{display:block!important;grid-template-columns:1fr!important;width:100%!important;min-width:0!important}"));
   assert.ok(html.includes("body.ss-desktop-mode #purchase>.panel#sqlitePurchaseEntryPanel>form#sqlitePurchaseEntryForm{grid-column:1/-1!important;grid-row:auto!important;width:100%!important;max-width:none!important}"));
