@@ -77,6 +77,36 @@ test("mobile purchase return requires the original IMEI and transfers only that 
  assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='history-mobile' AND location_id='shop-a'").get().quantity,1);
 });
 
+
+test("mobile customer returns require the original sold IMEI and keep damaged phones out of usable stock",async(t)=>{
+ const {db,commerce,owner}=await setup();
+ t.after(()=>{if(db.open)db.close();});
+ db.prepare("INSERT INTO products(id,name,product_type) VALUES ('history-return-mobile','Android Phone','mobile')").run();
+ const imeis=["356789012345681","356789012345682"];
+ const purchase=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Mobile Return Supplier",purchaseNumber:"PO-CUSTOMER-RETURN-MOBILE",items:[
+  {productId:"history-return-mobile",quantity:2,unitCostMinor:500000,unitSellingPriceMinor:600000,gstPercent:0,imeis}
+ ]});
+ const devices=db.prepare("SELECT * FROM devices WHERE product_id='history-return-mobile' ORDER BY imei").all();
+ const sale=commerce.createSale(owner,{locationId:"shop-a",customerName:"Mobile Return Customer",paymentMethod:"Cash",items:devices.map(device=>({productId:"history-return-mobile",quantity:1,deviceId:device.id,unitPriceMinor:600000,gstPercent:0}))});
+ const saleItems=db.prepare("SELECT * FROM sale_items WHERE sale_id=? ORDER BY rowid").all(sale.saleId);
+ assert.equal(saleItems.length,2);
+ assert.ok(devices.every(device=>db.prepare("SELECT status FROM devices WHERE id=?").get(device.id).status==="sold"));
+ assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='history-return-mobile' AND location_id='shop-a'").get().quantity,0);
+ assert.throws(()=>commerce.createReturn(owner,{saleId:sale.saleId,reason:"Wrong device",idempotencyKey:"mobile-return-wrong-device",items:[{saleItemId:saleItems[0].id,quantity:1,deviceId:devices[1].id,condition:"good"}]}),/match the original sold IMEI/);
+ const good=commerce.createReturn(owner,{saleId:sale.saleId,reason:"Unwanted phone",idempotencyKey:"mobile-return-good-01",items:[{saleItemId:saleItems[0].id,quantity:1,deviceId:devices[0].id,condition:"good"}]});
+ assert.equal(good.goodItemCount,1);
+ assert.equal(db.prepare("SELECT status,location_id FROM devices WHERE id=?").get(devices[0].id).status,"returned");
+ assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='history-return-mobile' AND location_id='shop-a'").get().quantity,1);
+ const damaged=commerce.createReturn(owner,{saleId:sale.saleId,reason:"Screen broken on arrival",idempotencyKey:"mobile-return-damaged-01",items:[{saleItemId:saleItems[1].id,quantity:1,deviceId:devices[1].id,condition:"damaged"}]});
+ assert.equal(damaged.damagedItemCount,1);
+ assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(devices[1].id).status,"damaged");
+ assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='history-return-mobile' AND location_id='shop-a'").get().quantity,1);
+ const damage=db.prepare("SELECT sale_return_id,sale_return_item_id,total_cost_minor FROM damage_records WHERE device_id=?").get(devices[1].id);
+ assert.equal(damage.sale_return_id,damaged.returnId);
+ assert.equal(damage.total_cost_minor,500000);
+ assert.throws(()=>commerce.createReturn(owner,{saleId:sale.saleId,reason:"Duplicate return",items:[{saleItemId:saleItems[1].id,quantity:1,deviceId:devices[1].id,condition:"good"}]}),/cannot exceed the quantity sold/);
+});
+
 test("customer-returned accessory batches retain original supplier and purchase lineage",async(t)=>{
  const {db,commerce,owner}=await setup();
  t.after(()=>{if(db.open)db.close();});
