@@ -1099,6 +1099,8 @@ jobs:
                   bound: form?.dataset.bound || '',
                   tokenReady: Boolean(window.shekhDesktopSession?.token),
                   bridgeReady: Boolean(window.shekhDesktop?.getProducts && window.shekhDesktop?.getLocations),
+                  fromValue: document.getElementById('sqliteTransferFrom')?.value || '',
+                  fromOptions: [...(document.getElementById('sqliteTransferFrom')?.options || [])].map(option => ({ value: option.value, label: option.textContent.trim() })),
                   products: [...(document.getElementById('sqliteTransferProduct')?.options || [])].map(option => ({ value: option.value, label: option.textContent.trim() })),
                   status: document.getElementById('sqliteTransferStatus')?.textContent || ''
                 };
