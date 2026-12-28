@@ -859,9 +859,14 @@ jobs:
             Object.assign(window.shekhDesktop, {
               getLocations: async () => [{ id: 'test-shop-1', name: 'Shop 1', type: 'shop' }],
               getProducts: async () => [
-                { id: 'scan-accessory', name: 'CI Scan Accessory', product_type: 'accessory', barcode: 'CI-PRODUCT-001' },
-                { id: 'scan-mobile', name: 'CI Scan Mobile', product_type: 'mobile', barcode: 'CI-MOBILE-001' }
+                { id: 'scan-accessory', name: 'CI Scan Accessory', product_type: 'accessory', barcode: 'CI-PRODUCT-001', purchase_price_minor: 1000, selling_price_minor: 1500 },
+                { id: 'scan-mobile', name: 'CI Scan Mobile', product_type: 'mobile', barcode: 'CI-MOBILE-001', purchase_price_minor: 100000, selling_price_minor: 120000 }
               ],
+              createPurchase: async ({ purchase }) => {
+                window.__stockInCalls ||= [];
+                window.__stockInCalls.push(structuredClone(purchase));
+                return { purchaseId: 'stock-in-ci-' + window.__stockInCalls.length, purchaseNumber: purchase.purchaseNumber, totalMinor: purchase.items.reduce((sum,item)=>sum+item.quantity*item.unitCostMinor,0), itemCount: purchase.items.length };
+              },
               getAvailableBatches: async ({ filters }) => filters.productId === 'scan-accessory'
                 ? [{ id: 'batch-old-price', batchNumber: 'OLD-PRICE', quantityRemaining: 3 }]
                 : [],
@@ -895,6 +900,32 @@ jobs:
             await bindNormalizedStockOut();
             await bindNormalizedCustomerReturn();
           });
+          await page.evaluate(() => { window.shekhDesktopSession.role = 'owner'; show('stock'); });
+          await page.waitForTimeout(120);
+          await page.locator('#stockScanCode').fill('CI-PRODUCT-001');
+          await page.locator('#stockScanCode').press('Enter');
+          await page.locator('#stockUnitCost').fill('12.50');
+          await page.locator('#stockQty').fill('4');
+          await page.locator('#stockForm button[type="submit"]').click();
+          await page.waitForFunction(() => (window.__stockInCalls || []).length === 1);
+          const accessoryStockIn = await page.evaluate(() => window.__stockInCalls[0]);
+          if (accessoryStockIn.supplierName !== '' || accessoryStockIn.items[0].productId !== 'scan-accessory' ||
+              accessoryStockIn.items[0].quantity !== 4 || accessoryStockIn.items[0].unitCostMinor !== 1250 ||
+              accessoryStockIn.items[0].gstPercent !== 0) {
+            throw new Error('Accessory Stock In did not create a normalized no-supplier batch receipt: ' + JSON.stringify(accessoryStockIn));
+          }
+          await page.locator('#stockProduct').selectOption('scan-mobile');
+          await page.locator('#stockUnitCost').fill('1000.00');
+          await page.locator('#stockImeis').fill('356789012345678');
+          await page.locator('#stockForm button[type="submit"]').click();
+          await page.waitForFunction(() => (window.__stockInCalls || []).length === 2);
+          const mobileStockIn = await page.evaluate(() => window.__stockInCalls[1]);
+          if (mobileStockIn.items[0].quantity !== 1 || mobileStockIn.items[0].imeis[0] !== '356789012345678' ||
+              mobileStockIn.items[0].unitCostMinor !== 100000) {
+            throw new Error('Mobile Stock In did not preserve its IMEI and actual unit cost: ' + JSON.stringify(mobileStockIn));
+          }
+          await page.screenshot({ path: 'shekh-stock-stockIn-owner-1440x900.png', fullPage: false });
+          await page.evaluate(() => { window.shekhDesktopSession.role = undefined; });
           await page.evaluate(() => show('stockout'));
           await setSelect('#sqliteOutLocation', 'test-shop-1');
           await page.locator('#sqliteOutScanCode').fill('CI-BATCH-OLD-001');
