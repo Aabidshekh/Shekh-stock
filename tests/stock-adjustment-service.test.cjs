@@ -12,7 +12,7 @@ async function setup(){
  const db=new Database(":memory:");db.pragma("foreign_keys=ON");
  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/schema.sql"),"utf8"));
  const dir=path.join(__dirname,"../electron/database/migrations");
- for(const file of fs.readdirSync(dir).filter(name=>/^[0-9]+_.*\\.sql$/.test(name)).sort())db.exec(fs.readFileSync(path.join(dir,file),"utf8"));
+ for(const file of fs.readdirSync(dir).filter(name=>/^[0-9]+_.*\.sql$/.test(name)).sort())db.exec(fs.readFileSync(path.join(dir,file),"utf8"));
  const auth=createAuthService(db);
  await auth.setupFirstOwner({username:"adjustment-owner",displayName:"Owner",password:"Adjustment-Test-Password-42!"});
  const owner=(await auth.login({username:"adjustment-owner",password:"Adjustment-Test-Password-42!"})).token;
