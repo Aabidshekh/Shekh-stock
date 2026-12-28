@@ -33,7 +33,7 @@ style.textContent=`
  #customerAccounts>#customerStatementPanel .tablewrap{max-width:100%}
  #customerAccounts>#customerStatementPanel table{min-width:680px}
  #customerAccounts>#customerAccountDirectoryPanel .tablewrap{overflow-x:auto}
- #customerAccounts>#customerAccountDirectoryPanel table{width:100%;min-width:0;table-layout:fixed}
+ #customerAccounts>#customerAccountDirectoryPanel table{width:100%!important;min-width:0!important;table-layout:fixed!important}
  #customerAccounts>#customerAccountDirectoryPanel th,#customerAccounts>#customerAccountDirectoryPanel td{padding:7px 4px;font-size:9px;white-space:normal;overflow-wrap:anywhere}
  #customerAccounts>#customerAccountDirectoryPanel th:nth-child(1),#customerAccounts>#customerAccountDirectoryPanel td:nth-child(1){width:22%}
  #customerAccounts>#customerAccountDirectoryPanel th:nth-child(2),#customerAccounts>#customerAccountDirectoryPanel td:nth-child(2){width:18%}
