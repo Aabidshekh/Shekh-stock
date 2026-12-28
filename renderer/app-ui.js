@@ -1126,7 +1126,7 @@ async function bindNormalizedPurchase(){
   const p=purchaseProducts.find(x=>x.id===productId),mobile=p?.product_type==="mobile";
   row.querySelector("[data-line-product]").value=p?.id||"";
   row.querySelector("[data-line-imei-wrap]").style.display=mobile?"block":"none";
-  row.querySelector("[data-line-qty-wrap]").style.display=mobile?"none":"block";
+  row.querySelector("[data-line-qty-wrap]").style.display="block";row.querySelector("[data-line-qty-wrap]").style.visibility=mobile?"hidden":"visible";
   if(p&&!keepValues){
    row.querySelector("[data-line-cost]").value=(Number(p.purchase_price_minor||0)/100).toFixed(2);
    row.querySelector("[data-line-selling]").value=(Number(p.selling_price_minor||0)/100).toFixed(2);
