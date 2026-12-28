@@ -210,7 +210,18 @@ jobs:
                 window.__batchSnapshot = snapshot;
                 return { product: { id } };
               },
-              updateProduct: async input => { window.__productUpdateInput = input; return { id: input.productId, name: input.product.name, productType: 'accessory' }; },
+              updateProduct: async input => {
+                window.__productUpdateInput = input;
+                const row = (window.__products || []).find(item => item.id === input.productId);
+                if (row) Object.assign(row, {
+                  name: input.product.name, brand: input.product.brand, model: input.product.model,
+                  category: input.product.category, barcode: input.product.barcode,
+                  selling_price_minor: input.product.sellingPriceMinor,
+                  purchase_price_minor: input.product.purchasePriceMinor,
+                  gst_percent: input.product.gstPercent, low_stock_limit: input.product.lowStockLimit
+                });
+                return { id: input.productId, name: input.product.name, productType: 'accessory' };
+              },
               getAvailableBatches: async ({ filters }) => filters.productId === 'scan-accessory' ? [{ id: 'batch-old-price', batchNumber: 'OLD-PRICE', barcode: 'CI-BATCH-OLD-001', quantityRemaining: 3, sellingPriceMinor: 12500, receivedAt: '2026-12-01' }] : [],
               getAvailableDevices: async ({ filters } = {}) => [{ id: 'device-ci-1', imei: '356789012345678', product_id: 'scan-mobile', location_id: 'test-shop-1', batch_id: 'mobile-batch-ci', status: 'in_stock', purchase_price_minor: 900000, selling_price_minor: 1100000 }].filter(device => (!filters?.locationId || device.location_id === filters.locationId) && (!filters?.productId || device.product_id === filters.productId)),
               getBatchByBarcode: async ({ filters }) => filters.barcode === 'CI-BATCH-OLD-001' ? { id: 'batch-old-price', product_id: 'scan-accessory', product_type: 'accessory', barcode: 'CI-BATCH-OLD-001', quantity_remaining: 3, unit_selling_price_minor: 12500 } : null,
