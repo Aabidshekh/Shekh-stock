@@ -4465,5 +4465,20 @@ html body.ss-desktop-mode #stockout.active #sqliteOutAvailable{display:block!imp
 html body.ss-desktop-mode #stockout.active #sqliteOutLocationName{display:block!important;overflow-wrap:anywhere!important;font-size:12px!important;color:#555b70!important}
 @media(max-width:760px){html body.ss-desktop-mode #stockout.active .stockout-grid-header,html body.ss-desktop-mode #stockout.active .stockout-grid-row{grid-template-columns:28px minmax(130px,1fr) 56px 70px 88px!important;min-width:520px!important}html body.ss-desktop-mode #stockout.active .stockout-table-wrap{overflow-x:auto!important}}
 </style>
+
+<style>
+/* Purchase: compact reference-style invoice header while preserving multi-line IMEI/GST entry. */
+@media(min-width:1101px){html body.ss-desktop-mode #purchase.active #sqlitePurchaseEntryForm .purchase-invoice-meta{display:grid!important;grid-template-columns:minmax(190px,1.4fr) minmax(170px,1fr) minmax(160px,1fr) minmax(160px,1fr)!important;gap:12px!important;align-items:end!important}}
+@media(min-width:701px) and (max-width:1100px){html body.ss-desktop-mode #purchase.active #sqlitePurchaseEntryForm .purchase-invoice-meta{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}}
+@media(max-width:700px){html body.ss-desktop-mode #purchase.active #sqlitePurchaseEntryForm .purchase-invoice-meta{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}}
+html body.ss-desktop-mode #purchase.active #sqlitePurchaseEntryForm .purchase-invoice-meta>div{grid-column:auto!important;min-width:0!important}
+html body.ss-desktop-mode #purchase.active #sqlitePurchaseEntryForm>.workspace-step-heading{grid-column:1/-1!important;display:flex!important;align-items:center!important;gap:9px!important;margin:10px 0 7px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html body.ss-desktop-mode #purchase.active #sqlitePurchaseEntryForm>.workspace-step-heading>span{display:none!important}
+html body.ss-desktop-mode #purchase.active #sqlitePurchaseEntryForm>.workspace-step-heading strong{font-size:14px!important;font-weight:750!important;color:#343047!important}
+html body.ss-desktop-mode #purchase.active #sqlitePurchaseEntryForm>.workspace-step-heading small{display:none!important}
+html body.ss-desktop-mode #purchase.active #sqlitePurchaseEntryForm .purchase-lines-table{margin-top:0!important}
+html body.ss-desktop-mode #purchase.active #sqlitePurchaseEntryForm .purchase-lines-header{padding:0 8px 8px!important}
+html body.ss-desktop-mode #purchase.active #sqlitePurchaseEntryForm .sqlite-purchase-line{padding:9px 8px!important}
+</style>
 </body>
 </html>
