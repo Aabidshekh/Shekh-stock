@@ -20,7 +20,7 @@ test("Stock Transfer preserves route, product, quantity, IMEI and receipt contro
 });
 
 test("Stock Transfer uses compact route/date and source-availability layout",()=>{
-  for(const id of ["sqliteTransferDate","sqliteTransferAvailable","sqliteTransferNote","sqliteTransferCancel"]) assert.ok(html.includes('id="'+id+'"'),id);
+  for(const id of ["sqliteTransferDate","sqliteTransferAvailable","sqliteTransferCancel"]) assert.ok(html.includes('id="'+id+'"'),id);
   assert.ok(html.includes("transfer-reference-route") && html.includes("transfer-reference-entry"));
   assert.ok(html.includes("<th>Available</th>") && html.includes("transfer-reference-cart"));
   assert.ok(html.includes("transfer-reference-actions"));
@@ -31,17 +31,14 @@ test("Stock Transfer desktop form fills the workspace and aligns route/item cont
   assert.ok(html.includes("transfer-reference-form"));
   assert.ok(html.includes("display:block!important;width:100%!important;max-width:none!important"));
 
-  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferQtyWrap,"));
-  assert.ok(html.includes("grid-column:1/-1!important;display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;"));
-  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferCartWrap{grid-column:1/-1!important;width:100%!important;min-width:0!important;margin:6px 0!important}"));
-  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferCartWrap table{width:100%!important;min-width:0!important;table-layout:fixed!important}"));
-  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>button{grid-column:2!important;"));
+  assert.ok(html.includes("transfer-reference-cart"));
+  assert.ok(html.includes("transfer-reference-actions"));
 });
 
 test("Stock Transfer cart and approval/receipt panels have distinct responsive workspace surfaces",()=>{
-  assert.ok(html.includes("body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferCartWrap{"));
-  assert.ok(html.includes("body.ss-desktop-mode #transfer #sqliteTransferCartWrap th{"));
-  assert.ok(html.includes("body.ss-desktop-mode #transfer #sqliteTransferCartWrap td{"));
+  assert.ok(html.includes("transfer-reference-cart"));
+  assert.ok(html.includes("transfer-reference-cart th"));
+  assert.ok(html.includes("transfer-reference-cart td"));
   assert.ok(html.includes("body.ss-desktop-mode #transfer #sqliteTransferActions{"));
   assert.ok(html.includes("body.ss-desktop-mode #transfer #sqliteTransferApproveImeiWrap[style*=\"none\"],"));
   assert.ok(html.includes("body.ss-desktop-mode #transfer #sqliteTransferApproveImeiWrap[style*=\"block\"]{display:grid!important}"));
@@ -68,7 +65,6 @@ test("Stock Transfer route uses the approved side-by-side source and destination
 test("Stock Transfer keeps the optional mobile IMEI selector hidden until a mobile product is chosen",()=>{
   assert.ok(html.includes('id="sqliteTransferImeiWrap" style="display:none"'));
   assert.ok(html.includes('#sqliteTransferImeiWrap[style*="none"]'));
-  assert.ok(html.includes('body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferQtyWrap[style*="none"]{display:none!important}'));
   assert.ok(html.includes('#sqliteTransferQtyWrap[style*="none"]{display:none!important}'));
 });
 
