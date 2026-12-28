@@ -38,8 +38,8 @@ Reference exclusions: Dashboard and Sale / Invoice are locked and must not be re
 | 5 | Supplier Accounts / Ledger | `suppliers` | In progress; visual verification pending |
 | 6 | Purchase Return | `purchaseReturns` | Pending visual audit |
 | 7 | Stock In (Receive) | `stock` | Pending visual audit |
-| 8 | Stock Out | `stockout` | In progress; visual verification pending |
-| 9 | Stock Transfer | `transfer` | In progress; visual verification pending |
+| 8 | Stock Out | `stockout` | In progress; compact To/Purpose/Location/Date row, scan panel and full-width item grid verified at 1440×900 and 1024×700; final reference acceptance pending |
+| 9 | Stock Transfer | `transfer` | In progress; compact From/To/Date row, source availability and multi-item cart verified at 1440×900 and 1024×700; final reference acceptance pending |
 | 10 | Stock Adjustment | `adjustment` | In progress; visual verification pending |
 | 11 | Customer Return | `returns` | In progress; visual verification pending |
 | 12 | Damage & Replacement | `damage` | In progress; visual verification pending |
@@ -50,7 +50,7 @@ Reference exclusions: Dashboard and Sale / Invoice are locked and must not be re
 
 ## Latest screenshot comparison audit — 29 December 2026
 
-Browser Smoke #734 (run `52361346680`, app/test SHA `ac55b02abb96ff3a792d55cec0812708105147a4`) succeeded. Artifact `18077977454` contains 37 screenshots at 1440×900 and 24 at 1024×700. All 16 reference pages have a current 1440×900 screenshot. The original design board was compared side-by-side against the current app captures. This confirms screenshot evidence exists; it does **not** certify pixel-perfect matching.
+Stock Out + Stock Transfer follow-up — Browser Smoke #756 / run `52385879568` succeeded on app SHA `2a82bb1abe5a49924535ec5c87e3c799259f9436`, artifact `18086613362`. Both pages were captured at 1440×900 and 1024×700. Stock Out now uses a full-width CSS grid item row after a narrow-table width defect was observed and corrected. Transfer owner workflow smoke passed separately in run `52385231253` (artifact `18088031290`), including exact mobile IMEI selection and the multi-item cart. Browser screenshot success confirms layout/runtime smoke only; pixel-perfect certification remains 0/16.\n\nBrowser Smoke #734 (run `52361346680`, app/test SHA `ac55b02abb96ff3a792d55cec0812708105147a4`) succeeded. Artifact `18077977454` contains 37 screenshots at 1440×900 and 24 at 1024×700. All 16 reference pages have a current 1440×900 screenshot. The original design board was compared side-by-side against the current app captures. This confirms screenshot evidence exists; it does **not** certify pixel-perfect matching.
 
 | # | Reference screen | Latest screenshot | Comparison result |
 |---:|---|---|---|
@@ -61,8 +61,8 @@ Browser Smoke #734 (run `52361346680`, app/test SHA `ac55b02abb96ff3a792d55cec08
 | 5 | Supplier Accounts / Ledger | `shekh-stock-suppliers-1440x900.png` | Closest structural match; left directory/right ledger present, but exact density/spacing and full-page composition remain. |
 | 6 | Purchase Return | `shekh-stock-purchaseReturns-owner-1440x900.png` | Captured; current step/form structure differs from compact reference. |
 | 7 | Stock In (Receive) | `shekh-stock-stockIn-owner-1440x900.png` | Captured; current layout is more segmented than reference. |
-| 8 | Stock Out | `shekh-stock-stockout-owner-1440x900.png` | Captured; known mismatch: scan-first step form vs reference To/Location/Date row and compact product table. |
-| 9 | Stock Transfer | `shekh-stock-transfer-owner-1440x900.png` | From/To are now horizontal at 1440×900 and 1024×700; reference Date field and compact route/table composition remain. |
+| 8 | Stock Out | `shekh-stock-stockout-owner-1440x900.png` | Compact reference structure captured at 1440×900 and 1024×700; full-width product/available/qty/location grid now readable. Compare final spacing and density before acceptance. |
+| 9 | Stock Transfer | `shekh-stock-transfer-owner-1440x900.png` | Compact From/To/Date row, Product/Available entry, multi-item cart and owner IMEI selection captured at 1440×900 and 1024×700. Compare final spacing and density before acceptance. |
 | 10 | Stock Adjustment | `shekh-stock-adjustment-owner-1440x900.png` | Captured; current step layout differs from compact reference. |
 | 11 | Customer Return | `shekh-stock-customer-return-owner-1440x900.png` | Captured; current workflow is more segmented than reference. |
 | 12 | Damage & Replacement | `shekh-stock-damage-replacement-owner-1440x900.png` | Captured; current side-by-side damage/replacement workspace differs from reference's tabbed composition. |
