@@ -4,17 +4,19 @@ Last updated: 25 December 2026 — Software pending-work closeout verified by Wi
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
-Last updated: 28 December 2026 — Schema v43; latest verified Windows package/test baseline CI #2013 / run `52284748520` SUCCESS (445/445 app tests). Browser Smoke #559 / run `52284632399` SUCCESS. A new Supplier Accounts directory/detail UI batch and focused regression test are now committed on `desktop-foundation`; validation and screenshot review are pending. Next engineering work remains operational UI completion, not a claim of whole-project closeout.
+Last updated: 28 December 2026 — Schema v43; previous verified Windows package baseline CI #2013 / run `52284748520` SUCCESS (445/445 app tests). Supplier Accounts directory/detail workspace and owner-only supplier batch-history path are implemented on `desktop-foundation`. Browser Smoke #569 / run `52290194264` passed fixed-viewport geometry and produced inspected screenshots (artifact `18047299046`). Final tab styling and realistic batch-fixture smoke updates are pending in runs #570/#571; latest Windows CI #2035 / `52290493512` is in progress. Do not treat this as full release closeout.
 Branch: `desktop-foundation`
 
 ## Current live continuation checkpoint — 28 December 2026
 
-- The current working branch is `desktop-foundation`; `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
-- Supplier Accounts now has a directory/detail workspace and functional Ledger / Batches tabs. The Batches tab uses a new owner-only supplier-scoped service query and trusted IPC/preload bridge; it follows direct and source-purchase provenance so transferred batches retain their original supplier attribution.
-- Added UI and service regression coverage for preserved supplier controls, selected-supplier ledger loading, batch fields and owner-only access. Earlier CI #2017 exposed one bad test assertion, which was corrected; current Windows CI #2029 and Browser Smoke #566 are pending. Browser Smoke #564 passed for the initial UI tab implementation.
-- Supplier Accounts remains pending visual acceptance; compare actual desktop-mode screenshots at 1440×900 and 1024×700 against its reference before counting it complete or pixel-perfect.
-- Continue in this order: validate Supplier Accounts; then Customer Accounts, Purchase Return, Purchase visual refinement, stock workflows, returns/history, and remaining product/barcode/report/settings pages. Dashboard and Sale remain locked.
-- Latest previously verified Windows package baseline predates this UI/service update: commit `2194eef8056b20d9e6e32bafcf23f44ce239048c`, CI #2013 / run `52284748520`, schema v43. Physical W01–W12 and release/signing/licensing owner gates remain open.
+- Current app-code commit: `582ce775ed74d543e0e22c9522525ba6987285fe`; latest branch head includes Browser Smoke fixture commit `39ccfd4f5def8478e1ff7119da987667683fb5f0`. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
+- Supplier Accounts has a left supplier directory, right selected supplier account/ledger, functional Ledger / Batches tabs, Add Supplier below the directory, and account summary/payment below the ledger. Final explicit grid placement supersedes older CSS rules. Browser Smoke #569 passed the fixed 1440×900 and 1024×700 geometry checks; artifact `18047299046` was inspected.
+- Supplier Batches uses owner-only `getSupplierBatchHistory`, registered via trusted `suppliers:batches` IPC and preload bridge. It returns batch quantities/rates and resolves direct/source purchase provenance for transferred stock. UI and service regression tests added; IPC surface test updated to 98 channels.
+- Earlier CI failures exposed stale/misplaced test assertions and conflicting older supplier CSS; those are corrected. Latest Windows CI #2035 is pending; Browser Smoke #570/#571 are validating final tab contrast and realistic sample batch rendering. Supplier Accounts is not yet pixel-perfect; compare the final screenshots to the approved reference before acceptance.
+- Continue in this order: complete Supplier Accounts verification; then Customer Accounts review, Purchase Return review, Purchase visual refinement, stock workflows, returns/history, and remaining product/barcode/report/settings pages. Dashboard and Sale remain locked.
+- Previous verified Windows baseline CI #2013 / run `52284748520` predates the current app changes. Schema v43. Physical W01–W12 and release/signing/licensing Owner gates remain open.
+
+
 
 
 ## Live repository checkpoint — 21 December 2026 (reverified)
