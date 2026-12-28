@@ -4,6 +4,19 @@ Last updated: 25 December 2026 — Software pending-work closeout verified by Wi
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
+Last updated: 28 December 2026 — Schema v43; latest verified Windows package/test baseline CI #2013 / run `52284748520` SUCCESS (445/445 app tests). Browser Smoke #559 / run `52284632399` SUCCESS. A new Supplier Accounts directory/detail UI batch and focused regression test are now committed on `desktop-foundation`; validation and screenshot review are pending. Next engineering work remains operational UI completion, not a claim of whole-project closeout.
+Branch: `desktop-foundation`
+
+## Current live continuation checkpoint — 28 December 2026
+
+- The current working branch is `desktop-foundation`; `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
+- Supplier Accounts CSS now arranges the supplier directory left and selected supplier ledger right, with supplier creation, SQLite account summary and payment panels retained. A focused `tests/supplier-accounts-ui.test.cjs` test covers layout, preserved controls and selected-supplier ledger loading.
+- Current UI change is pending CI and visual review. Do not count Supplier Accounts as pixel-perfect until same-fixture screenshots at 1440×900 and 1024×700 are compared with its reference tile.
+- A reference Ledger / Batches tab pair is not yet implemented: the current renderer has no dedicated supplier-scoped batch-list API or batch view. Build the data path first; do not create a nonfunctional tab.
+- Continue in this order: validate Supplier Accounts; complete its real batch view if service support can be added safely; then Customer Accounts, Purchase Return, Purchase visual refinement, stock workflows, returns/history, and remaining product/barcode/report/settings pages. Dashboard and Sale remain locked.
+- Latest verified Windows package baseline predates this UI update: commit `2194eef8056b20d9e6e32bafcf23f44ce239048c`, CI #2013 / run `52284748520`, schema v43. Physical W01–W12 and release/signing/licensing owner gates remain open.
+
+
 ## Live repository checkpoint — 21 December 2026 (reverified)
 
 - Latest verified Windows package/test SHA remains `1e4b1493450e8f6e980ca35cd3843038cdb8daa6`; CI #1789 / run `50786160245` is SUCCESS (22/22 steps; 410/410 app tests; 1/1 signed fixture; 29/29 encrypted-storage tests; dependency audit 0 known vulnerabilities).
