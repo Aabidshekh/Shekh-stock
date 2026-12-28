@@ -18,10 +18,19 @@ test("Stock Out workspace preserves scan, FIFO/manual batch, mobile IMEI and rea
   assert.ok(html.includes("Mobile phones must be selected by exact IMEI"));
 });
 
+test("Stock Out layout matches the compact reference with purpose, location, automatic date, scan and stock table",()=>{
+  for(const id of ["sqliteOutReason","sqliteOutLocation","sqliteOutDate","sqliteOutScanCode","sqliteOutProduct","sqliteOutAvailable","sqliteOutQty","sqliteOutLocationName","sqliteOutNote"]) assert.ok(html.includes('id="'+id+'"'),id);
+  assert.ok(html.includes("To / Purpose"));
+  assert.ok(html.includes("Date (automatic)"));
+  assert.ok(html.includes("<th>Available</th><th>Qty</th><th>Location</th>"));
+  assert.ok(html.includes("stockout-meta-grid") && html.includes("stockout-items-table"));
+});
+
 test("Stock Out desktop workspace makes barcode scanning the primary first action",()=>{
   assert.ok(html.includes("body.ss-desktop-mode #stockout>.panel#sqliteStockOutPanel,"));
   assert.ok(html.includes("body.ss-desktop-mode #stockout #sqliteStockOutForm>.stockout-scan-field{"));
-  assert.ok(html.includes("grid-column:1/-1!important;grid-row:2!important;display:grid!important;"));
+  assert.ok(html.includes("stockout-scan-field"));
+  assert.ok(html.includes("grid-template-columns:48px minmax(0,1fr)!important;"));
   assert.ok(html.includes("body.ss-desktop-mode #stockout #sqliteOutScanCode{"));
   assert.ok(html.includes("min-height:48px!important;height:48px!important;"));
   assert.ok(html.includes("body.ss-desktop-mode #stockout #sqliteOutScanStatus{"));
