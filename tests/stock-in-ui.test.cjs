@@ -6,6 +6,11 @@ const path=require("node:path");
 const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
 const ui=fs.readFileSync(path.join(__dirname,"..","renderer","app-ui.js"),"utf8");
 
+test("sidebar active state follows delegated data-ui-page navigation",()=>{
+  assert.ok(ui.includes('b.getAttribute("data-ui-page")===id'));
+  assert.ok(ui.includes('b.getAttribute("onclick")==="show(\'"+id+"\')"'));
+});
+
 test("desktop Stock In opens its own normalized workspace instead of redirecting to Purchase",()=>{
   assert.ok(html.includes('<section id="stock" class="stock-in-page">'));
   assert.ok(html.includes('id="stockForm"'));
