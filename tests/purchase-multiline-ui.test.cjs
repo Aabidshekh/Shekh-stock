@@ -62,6 +62,12 @@ test("supplier bill number and bill date are stored and shown in purchase histor
   assert.match(billDateMigration,/ALTER TABLE purchases ADD COLUMN supplier_bill_date TEXT/);
 });
 
+test("Purchase invoice header keeps supplier, location, bill number and date in one compact desktop row",()=>{
+  assert.ok(html.includes("grid-template-columns:minmax(190px,1.4fr) minmax(170px,1fr) minmax(160px,1fr) minmax(160px,1fr)!important"));
+  assert.ok(html.includes("html body.ss-desktop-mode #purchase.active #sqlitePurchaseEntryForm>.workspace-step-heading>span{display:none!important}"));
+  assert.ok(html.includes("html body.ss-desktop-mode #purchase.active #sqlitePurchaseEntryForm .purchase-invoice-meta>div{grid-column:auto!important;"));
+});
+
 test("Purchase invoice items use compact table-like separators rather than rounded row cards",()=>{
   assert.ok(html.includes("#purchase .sqlite-purchase-line{border:0!important;border-bottom:1px solid #e8eaf3!important;border-radius:0!important;background:transparent!important;padding:10px 8px!important}"));
   assert.ok(html.includes("#purchase .purchase-lines-header{border-bottom:1px solid #e8eaf3!important;"));
