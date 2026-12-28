@@ -255,7 +255,7 @@ jobs:
           const shopOption = await page.locator('#locationFilter option').evaluateAll(options => options.find(option => !/godown/i.test(option.textContent))?.value);
           if (shopOption) { await page.locator('#locationFilter').evaluate((node, value) => { node.value = value; node.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(150); }
           await page.evaluate(() => { const shop = [...document.querySelectorAll('#locationFilter option')].find(option => /shop/i.test(option.textContent)); if (shop) setActiveLocation(shop.value); });
-          const sectionIds = await page.locator('main > section[id]').evaluateAll(nodes => nodes.map(node => node.id));
+          const sectionIds = await page.locator('main section[id]').evaluateAll(nodes => nodes.map(node => node.id));
           // Add Product icon preview must react to identity and icon changes without saving.
           await page.evaluate(() => {
             show('addProduct');
@@ -349,7 +349,7 @@ jobs:
               const diagnostic = await page.evaluate(() => ({button: document.querySelector('#sidebar button[data-ui-page="productList"]')?.outerHTML, showType: typeof show, active: document.getElementById('productList')?.className, dashboard: document.getElementById('dashboard')?.className, errors: window.__testErrors || []}));
               console.log('PRODUCT LIST NAV DIAGNOSTIC ' + JSON.stringify(diagnostic));
             }
-            const state = await page.locator(`main > section#${id}`).evaluate(node => ({ active: node.classList.contains('active'), display: getComputedStyle(node).display, visibility: getComputedStyle(node).visibility, rect: node.getBoundingClientRect().toJSON() }));
+            const state = await page.locator(`#${id}`).evaluate(node => ({ active: node.classList.contains('active'), display: getComputedStyle(node).display, visibility: getComputedStyle(node).visibility, rect: node.getBoundingClientRect().toJSON() }));
             if (!state.active || state.display === 'none' || state.visibility === 'hidden' || state.rect.height === 0) throw new Error(`Page did not become visible: ${id} ${JSON.stringify(state)}`);
             if (id === 'productList') {
               await page.locator('#productSearch').fill('test');
@@ -362,7 +362,7 @@ jobs:
           if (godownOption) {
             await page.evaluate(value => setActiveLocation(value), godownOption);
             await page.evaluate(() => show('transfer'));
-            const transferVisible = await page.locator('main > section#transfer').evaluate(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().height > 0);
+            const transferVisible = await page.locator('#transfer').evaluate(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().height > 0);
             if (!transferVisible) throw new Error('Godown transfer page did not become visible');
           }
           // End-to-end regression: create an accessory with opening stock, find it in Product List, then add more stock.
@@ -1290,7 +1290,7 @@ jobs:
             const geometry = await page.evaluate(() => ({
               viewport: window.innerWidth,
               document: document.documentElement.scrollWidth,
-              activeSections: [...document.querySelectorAll('main>section.active')].length
+              activeSections: [...document.querySelectorAll('main section.active')].length
             }));
             if (geometry.document > geometry.viewport + 2 || geometry.activeSections !== 1) {
               throw new Error('Minimum desktop viewport layout check failed for ' + id + ': ' + JSON.stringify(geometry));
