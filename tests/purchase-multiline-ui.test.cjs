@@ -21,7 +21,7 @@ test("each Purchase line validates mobile IMEIs and accessory quantities before 
   assert.ok(ui.includes('row.querySelector("[data-line-imeis]")'));
   assert.ok(ui.includes('row.querySelector("[data-line-qty]")'));
   assert.ok(ui.includes("Duplicate IMEI appears on more than one purchase line."));
-  assert.ok(ui.includes("Every purchased mobile phone must have one unique 15-digit IMEI."));
+  assert.ok(service.includes("Every purchased mobile phone must have one unique 15-digit IMEI."));
   assert.ok(service.includes("const createPurchaseTx = db.transaction"));
   assert.ok(service.includes("for (const item of prepared)"));
   assert.ok(service.includes("if (idempotencyKey)"));
