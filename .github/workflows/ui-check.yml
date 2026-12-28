@@ -1115,6 +1115,8 @@ jobs:
               await page.locator('#sqliteTransferAddItem').click();
               await page.locator('#sqliteTransferProduct').selectOption(mobileOption.value);
               await page.evaluate(() => refreshSqliteTransferImeis());
+              const mobileQuantityHidden = await page.locator('#sqliteTransferQtyWrap').evaluate(node => getComputedStyle(node).display === 'none');
+              if (!mobileQuantityHidden) throw new Error('Mobile transfer quantity must be derived from the selected IMEI count, not entered separately.');
               const transferImeiDebug = await page.evaluate(async () => {
                 const locationId = document.querySelector('#sqliteTransferFrom')?.value;
                 const productId = document.querySelector('#sqliteTransferProduct')?.value;
