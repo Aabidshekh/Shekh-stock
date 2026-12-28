@@ -55,6 +55,16 @@ function createCommerceService(db, auth) {
     const target = location.get(input.locationId);
     if (!target) throw new Error("Select a valid active shop or godown.");
     if (!Array.isArray(input.items) || input.items.length === 0) throw new Error("Purchase must contain at least one item.");
+    const supplierBillDate = input.supplierBillDate === undefined || input.supplierBillDate === null || input.supplierBillDate === "" ? null : String(input.supplierBillDate);
+    const validBillDate = value => {
+      if (value === null) return true;
+      const match = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(value);
+      if (!match) return false;
+      const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
+      const parsed=new Date(Date.UTC(year,month-1,day));
+      return parsed.getUTCFullYear()===year && parsed.getUTCMonth()===month-1 && parsed.getUTCDate()===day;
+    };
+    if (!validBillDate(supplierBillDate)) throw new Error("Supplier bill date must be a valid YYYY-MM-DD date.");
     const prepared = input.items.map(item => {
       const p = product.get(item.productId);
       if (!p || !Number.isSafeInteger(item.quantity) || item.quantity <= 0 ||
@@ -86,6 +96,7 @@ function createCommerceService(db, auth) {
       createdBy: user.id,
       supplierName: String(input.supplierName || "").trim(),
       purchaseNumber: String(input.purchaseNumber || "").trim(),
+      supplierBillDate,
       subtotal,
       tax,
       items: prepared.map(item => ({
@@ -116,8 +127,8 @@ function createCommerceService(db, auth) {
     }
     const purchaseId = randomUUID();
     const purchaseNumber = String(input.purchaseNumber || "").trim() || "PO-" + Date.now().toString(36).toUpperCase() + "-" + randomUUID().slice(0,6).toUpperCase();
-    db.prepare(`INSERT INTO purchases(id,purchase_number,location_id,supplier_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by)
-      VALUES (?,?,?,?,?,?,?,?,'received',?)`).run(purchaseId,purchaseNumber,input.locationId,supplierId,supplierName,subtotal,tax,subtotal+tax,user.id);
+    db.prepare(`INSERT INTO purchases(id,purchase_number,location_id,supplier_id,supplier_name,subtotal_minor,tax_minor,total_minor,status,created_by,supplier_bill_date)
+      VALUES (?,?,?,?,?,?,?,?,'received',?,?)`).run(purchaseId,purchaseNumber,input.locationId,supplierId,supplierName,subtotal,tax,subtotal+tax,user.id,supplierBillDate);
     if (idempotencyKey) db.prepare("UPDATE purchases SET idempotency_key=?,request_fingerprint=? WHERE id=?").run(idempotencyKey,fingerprint,purchaseId);
     for (const item of prepared) {
       db.prepare("INSERT OR IGNORE INTO product_location_catalog(product_id,location_id) VALUES (?,?)").run(item.productId,input.locationId);
@@ -1179,7 +1190,7 @@ function createCommerceService(db, auth) {
     if(user.role!=="owner") throw new Error("Purchase history is available to the owner only.");
     const locationId=filters.locationId||null,from=filters.from||null,to=filters.to||null;
     return db.prepare(`SELECT p.id,p.purchase_number,p.supplier_name,p.location_id,l.name AS location_name,
-      p.subtotal_minor,p.tax_minor,p.total_minor,p.status,p.created_at,
+      p.subtotal_minor,p.tax_minor,p.total_minor,p.status,p.created_at,p.supplier_bill_date,
       COUNT(pi.id) AS item_count,COALESCE(SUM(pi.quantity),0) AS total_units
       FROM purchases p JOIN locations l ON l.id=p.location_id
       LEFT JOIN purchase_items pi ON pi.purchase_id=p.id
@@ -1194,7 +1205,7 @@ function createCommerceService(db, auth) {
     if(user.role!=="owner") throw new Error("Purchase details are available to the owner only.");
     if(typeof purchaseId!=="string"||!purchaseId.trim()) throw new Error("Select a valid purchase.");
     const purchase=db.prepare(`SELECT p.id,p.purchase_number,p.supplier_name,p.location_id,l.name AS location_name,
-      p.subtotal_minor,p.tax_minor,p.total_minor,p.status,p.created_at
+      p.subtotal_minor,p.tax_minor,p.total_minor,p.status,p.created_at,p.supplier_bill_date
       FROM purchases p JOIN locations l ON l.id=p.location_id
       WHERE p.id=? AND p.status='received'`).get(purchaseId);
     if(!purchase) throw new Error("Received purchase was not found.");
