@@ -1145,3 +1145,11 @@ The generated reference pictures may have different canvas dimensions from the a
 - UI reference acceptance is still 0/16. Dashboard and Sale/Invoice remain locked. No all-pages pixel-perfect claim.
 - Next priority: normalized Purchase multi-line invoice UI + row-level validation/scanning/totals and tests; service layer already accepts multiple items, renderer currently submits a single item. Next chat should continue from `docs/SESSION-HANDOFF.md` on `desktop-foundation`, not repeat completed tasks.
 - Release blockers unchanged: public repository, Authenticode certificate/secrets, production licence policy and Ed25519 key custody.
+
+
+## 2026-12-28 Multi-line Purchase implementation checkpoint
+- Latest application SHA: `c8afcc894fe4fffe5e8ce2d77c8a6ff7be19f089` on `desktop-foundation`; `main` untouched.
+- Normalized Purchase now has repeatable item lines with barcode/IMEI scan, accessory quantity/mobile IMEI capture, per-line cost/selling/GST, invoice totals, duplicate IMEI validation and a single idempotent submit to the atomic multi-item SQLite service.
+- Added `tests/purchase-multiline-ui.test.cjs`, updated focused test mapping and browser smoke assertions for two-line invoice totals.
+- Current Browser Smoke `52271830901` and Windows Installer `52271830877` are in progress. Earlier browser attempts failed against stale test selectors; the browser workflow has since been updated. Await the latest run before acceptance.
+- Next: poll current CI, inspect Purchase screenshots at both fixed viewports, then move to the next reference gap. Pixel-perfect acceptance remains pending; Dashboard/Sale locked.
