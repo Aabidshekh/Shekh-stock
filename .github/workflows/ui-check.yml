@@ -485,6 +485,13 @@ jobs:
           await page.waitForTimeout(120);
           await page.locator('#stockScanCode').fill('CI-PRODUCT-001');
           await page.locator('#stockScanCode').press('Enter');
+          const stockInProductDebug = await page.evaluate(() => ({
+            products: sqliteStockInProducts.map(p => ({ id:p.id, name:p.name, barcode:p.barcode, type:p.product_type })),
+            selected: document.getElementById('stockProduct')?.value,
+            scan: document.getElementById('stockScanCode')?.value,
+            status: document.getElementById('stockInStatus')?.textContent
+          }));
+          console.log('STOCK IN BARCODE DEBUG ' + JSON.stringify(stockInProductDebug));
           const scannedStockProduct = await page.locator('#stockProduct').inputValue();
           if (scannedStockProduct !== 'scan-accessory') throw new Error('Stock In barcode scanner did not select the matching accessory: ' + scannedStockProduct);
           await page.screenshot({ path: 'shekh-stock-stockIn-owner-1440x900.png', fullPage: false });
