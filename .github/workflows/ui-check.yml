@@ -478,7 +478,12 @@ jobs:
           await page.evaluate(async () => { window.shekhDesktopSession.role = 'owner'; show('stock'); await bindNormalizedStockIn(); });
           const stockProductOption = await page.locator('#stockProduct option').filter({ hasText: 'CI Test Charger' }).first().getAttribute('value');
           if (!stockProductOption) throw new Error('New accessory is missing from the normalized Stock In product selector.');
-          await page.evaluate(productId => { window.__stockInLocalProductId = productId; }, accessory.id);
+          const stockProductMapping = await page.evaluate(({ localId, sqliteId }) => {
+            const row = db.products.find(item => item.id === localId) || db.products.find(item => item.name === 'CI Test Charger');
+            if (row) { row.sqliteId = sqliteId; save(); }
+            return { found: Boolean(row), id: row?.id, name: row?.name, sqliteId: row?.sqliteId };
+          }, { localId: accessory.id, sqliteId: stockProductOption });
+          if (!stockProductMapping.found) throw new Error('Stock In test could not map the newly created product to its SQLite ID: ' + JSON.stringify(stockProductMapping));
           await page.locator('#stockProduct').selectOption(stockProductOption);
           await page.locator('#stockQty').fill('3');
           await page.locator('#stockForm button[type="submit"]').click();
