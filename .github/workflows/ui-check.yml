@@ -338,12 +338,26 @@ jobs:
           await page.locator('#pPurchasePrice').fill('125');
           await page.locator('#pSalePrice').fill('199');
           await page.locator('#pQty').fill('5');
+          const productFormState = await page.locator('#productForm').evaluate(form => ({
+            valid: form.checkValidity(),
+            invalid: [...form.querySelectorAll(':invalid')].map(field => ({ id: field.id, value: field.value, message: field.validationMessage })),
+            location: document.getElementById('pLocation')?.value || '',
+            locationOptions: [...(document.getElementById('pLocation')?.options || [])].map(option => ({ value: option.value, text: option.textContent })),
+            type: document.getElementById('pType')?.value
+          }));
+          if (!productFormState.valid) throw new Error('Add Product smoke form has invalid fields: ' + JSON.stringify(productFormState));
           await page.locator('#productForm button[type="submit"]').click();
-          await page.waitForFunction(() => {
-            const saved = JSON.parse(localStorage.getItem('shekh-stock-v3') || '{}');
-            return Array.isArray(saved.products) && saved.products.some(product => product.name === 'CI Test Charger');
-          }, null, { timeout: 5000 });
-          let inventory = await page.evaluate(() => JSON.parse(localStorage.getItem('shekh-stock-v3')));
+          await page.waitForTimeout(250);
+          let inventory = await page.evaluate(() => JSON.parse(localStorage.getItem('shekh-stock-v3') || '{}'));
+          if (!Array.isArray(inventory.products) || !inventory.products.some(product => product.name === 'CI Test Charger')) {
+            const diagnostic = await page.evaluate(() => ({
+              toast: document.getElementById('appToastRegion')?.innerText || '',
+              products: (JSON.parse(localStorage.getItem('shekh-stock-v3') || '{}').products || []).map(product => ({ name: product.name, id: product.id })),
+              formValid: document.getElementById('productForm')?.checkValidity(),
+              productForm: Object.fromEntries(['pType','pName','pCategory','pPurchasePrice','pSalePrice','pQty','pLocation'].map(id => [id, document.getElementById(id)?.value]))
+            }));
+            throw new Error('Add Product did not persist the accessory fixture: ' + JSON.stringify({ productFormState, diagnostic }));
+          }
           const accessory = inventory.products.find(product => product.name === 'CI Test Charger');
           if (!accessory) throw new Error('Add Product did not save the accessory.');
           const accessoryStock = inventory.accessories.find(item => item.productId === accessory.id && item.location === 'Shop 1');
