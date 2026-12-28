@@ -1117,11 +1117,11 @@ async function bindNormalizedStockIn(){
  const productSelect=$("stockProduct"),locationSelect=$("stockLocation"),scan=$("stockScanCode"),cost=$("stockUnitCost"),imeiWrap=$("stockMobile"),imeis=$("stockImeis"),qtyWrap=$("stockAccessory"),qty=$("stockQty"),statusId="stockInStatus";
  let products=[],locations=[];
  const status=()=>$(statusId);
- const syncType=()=>{
+ const syncType=(resetCost=false)=>{
   const p=products.find(item=>item.id===productSelect.value),mobile=p?.product_type==="mobile";
   if(imeiWrap)imeiWrap.style.display=mobile?"flex":"none";
   if(qtyWrap)qtyWrap.style.display=mobile?"none":"flex";
-  if(cost&&p&&(!cost.value||Number(cost.value)<=0))cost.value=(Number(p.purchase_price_minor||0)/100).toFixed(2);
+  if(cost&&p&&(resetCost||!cost.value||Number(cost.value)<=0))cost.value=(Number(p.purchase_price_minor||0)/100).toFixed(2);
   if(qty&&!qty.value)qty.value="1";
  };
  const selectByBarcode=value=>{
@@ -1129,7 +1129,7 @@ async function bindNormalizedStockIn(){
   if(!code)return false;
   const matches=products.filter(p=>String(p.barcode||"").trim().toUpperCase()===code);
   if(matches.length!==1){if(status())status().textContent=matches.length?"More than one product uses this barcode. Select the product manually.":"No product matched this barcode. You can select it manually.";return false;}
-  productSelect.value=matches[0].id;syncType();scan.value="";
+  productSelect.value=matches[0].id;syncType(true);scan.value="";
   if(status())status().textContent="Product selected: "+matches[0].name+". Enter received quantity or IMEIs.";
   return true;
  };
@@ -1156,7 +1156,7 @@ async function bindNormalizedStockIn(){
    }catch(error){if(message)message().textContent=error.message||"Stock could not be received.";}
    finally{if(button)button.disabled=false;}
   },true);
-  productSelect.addEventListener("change",syncType);
+  productSelect.addEventListener("change",()=>syncType(true));
   scan.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();selectByBarcode(scan.value);}});
   scan.addEventListener("change",()=>selectByBarcode(scan.value));
  }
