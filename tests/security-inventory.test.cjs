@@ -467,10 +467,10 @@ test("duplicate IMEI values are rejected by the database", () => {
   db.close();
 });
 
-test("database migrations reach version 42 and app data survives reopening", () => {
+test("database migrations reach version 43 and app data survives reopening", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-test-"));
   let opened=openDatabase(folder);
-  assert.equal(opened.schemaVersion,42);
+  assert.equal(opened.schemaVersion,43);
   assert.ok(opened.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='customer_account_allocations'").get());
   assert.ok(opened.db.pragma("table_info(sale_items)").some(column=>column.name==="cost_total_minor"));
   assert.ok(opened.db.pragma("table_info(sale_items)").some(column=>column.name==="cost_layers_json"));
@@ -653,7 +653,7 @@ test("renderer escapes imported identifiers before inserting them into HTML", ()
   assert.equal(renderer.includes("onclick=\"printInvoice('${savedSale.id}')\""),false);
 });
 
-test("schema version 5 upgrades to version 42 without losing existing locations or invoice fields", () => {
+test("schema version 5 upgrades to version 43 without losing existing locations or invoice fields", () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"shekh-stock-v5-upgrade-"));
   const file=path.join(folder,"shekh-stock.sqlite");
   const legacy=new Database(file);
