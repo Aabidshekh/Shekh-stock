@@ -256,6 +256,16 @@ jobs:
                 }
                 return { ...snapshot, batches };
               },
+              setBatchBarcode: async ({ batchId, barcode }) => {
+                const local = JSON.parse(localStorage.getItem('shekh-stock-v3') || '{}');
+                const batch = (local.batches || []).find(item => item.id === batchId);
+                const snapshotBatch = (window.__batchSnapshot?.batches || []).find(item => item.id === batchId);
+                if (!batch && !snapshotBatch) throw new Error('Batch not found in browser smoke fixture.');
+                if (batch) batch.barcode = barcode;
+                if (snapshotBatch) snapshotBatch.barcode = barcode;
+                localStorage.setItem('shekh-stock-v3', JSON.stringify(local));
+                return { barcode };
+              },
               getInventoryOverview: async () => [
                 { name: 'CI Scan Accessory', category: 'Accessories', product_type: 'accessory', location_name: 'Shop 1', quantity: 3, is_low_stock: false }
               ]
