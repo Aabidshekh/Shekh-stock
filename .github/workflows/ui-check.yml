@@ -1105,7 +1105,7 @@ jobs:
                 scan: document.getElementById('sqliteOutScanCode')?.getBoundingClientRect().width || 0,
                 columns: getComputedStyle(document.getElementById('sqliteStockOutForm')).gridTemplateColumns
               }));
-              if (!layout.panel || layout.form < layout.panel - 50 || layout.scan < 250 || layout.columns.split(' ').length !== 1) {
+              if (!layout.panel || layout.form < layout.panel - 50 || layout.scan < 350 || layout.columns.split(' ').length !== 2) {
                 throw new Error('Stock Out must fit the full workspace at 1024×700: ' + JSON.stringify(layout));
               }
             }
