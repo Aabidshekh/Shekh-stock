@@ -1362,14 +1362,15 @@ body.ss-desktop-mode #suppliers{
  grid-template-columns:minmax(290px,0.78fr) minmax(0,1.42fr)!important;
  grid-template-rows:auto auto auto auto!important;
  grid-template-areas:
-  "head head"
+  "title title"
+  "intro intro"
   "directory ledger"
   "create summary"
   "create payment"!important;
  column-gap:16px!important;row-gap:14px!important;align-items:start!important
 }
-body.ss-desktop-mode #suppliers>h2{grid-area:head!important;margin:0 0 -5px!important}
-body.ss-desktop-mode #suppliers>p.muted{grid-area:head!important;align-self:end!important;margin:27px 0 0!important}
+body.ss-desktop-mode #suppliers>h2{grid-area:title!important;margin:0!important}
+body.ss-desktop-mode #suppliers>p.muted{grid-area:intro!important;margin:0 0 2px!important}
 body.ss-desktop-mode #suppliers>.panel,
 body.ss-desktop-mode #suppliers>#sqliteSupplierSummaryPanel,
 body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel{min-width:0!important;margin:0!important;padding:16px!important;border:1px solid #e9e3f1!important;border-radius:13px!important;background:#fff!important;box-shadow:0 3px 14px rgba(35,20,65,.045)!important}
@@ -1437,10 +1438,10 @@ body.ss-desktop-mode #suppliers>.panel:has(#supplierLedgerRows) td{padding:8px 7
 @media(max-width:850px){
  body.ss-desktop-mode #suppliers{
   grid-template-columns:minmax(0,1fr)!important;
-  grid-template-areas:"head" "directory" "ledger" "create" "summary" "payment"!important
+  grid-template-areas:"title" "intro" "directory" "ledger" "create" "summary" "payment"!important
  }
- body.ss-desktop-mode #suppliers>h2,
- body.ss-desktop-mode #suppliers>p.muted{grid-area:head!important}
+ body.ss-desktop-mode #suppliers>h2{grid-area:title!important}
+ body.ss-desktop-mode #suppliers>p.muted{grid-area:intro!important}
  body.ss-desktop-mode #suppliers .cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 
