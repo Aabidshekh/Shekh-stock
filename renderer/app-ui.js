@@ -1061,7 +1061,7 @@ async function bindNormalizedTransfer(){
    delete form.dataset.requestKey;renderSqliteTransferCart();if(status)status.textContent=product.name+" added to transfer list.";
   });
   $("sqliteTransferFrom").addEventListener("change",()=>{void refreshSqliteTransferImeis();void refreshSqliteTransferAvailability();});
-  form.addEventListener("reset",()=>{setTimeout(()=>{sqliteTransferCart=[];renderSqliteTransferCart();setSqliteTransferDate();void refreshSqliteTransferImeis();void refreshSqliteTransferAvailability();},0);});
+  form.addEventListener("reset",()=>{setTimeout(()=>{sqliteTransferCart=[];renderSqliteTransferCart();setSqliteTransferDate();const from=$("sqliteTransferFrom"),to=$("sqliteTransferTo");if(from&&to&&from.value===to.value){const next=Array.from(to.options).find(option=>option.value!==from.value);if(next)to.value=next.value;}void refreshSqliteTransferImeis();void refreshSqliteTransferAvailability();},0);});
   form.addEventListener("submit",async e=>{
    e.preventDefault();const status=$("sqliteTransferStatus"),fromLocationId=$("sqliteTransferFrom").value,toLocationId=$("sqliteTransferTo").value;
    if(!fromLocationId||!toLocationId||fromLocationId===toLocationId||!sqliteTransferCart.length){if(status)status.textContent="Choose two different locations and add at least one item to the transfer list.";return;}
