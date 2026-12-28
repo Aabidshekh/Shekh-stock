@@ -3957,6 +3957,24 @@ body.ss-desktop-mode main>section#suppliers .panel:has(>#supplierSearch) td:last
  white-space:nowrap!important;min-width:42px!important;width:auto!important;max-width:none!important;
  padding:5px 8px!important;overflow:visible!important;word-break:keep-all!important
 }
+
+/* Outrank the shared desktop button skin for the two account tabs and compact row action. */
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel.supplier-account-detail-panel .supplier-ledger-tabs button:not(.active){
+ background-image:none!important;background:#f1ebfa!important;color:#655a7b!important;
+ border:1px solid #e5dcf2!important;box-shadow:none!important
+}
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel.supplier-account-detail-panel .supplier-ledger-tabs button.active{
+ background-image:none!important;background:#fff!important;color:#5c35b8!important;
+ border:1px solid #d8cbed!important;box-shadow:0 1px 5px rgba(40,24,70,.10)!important
+}
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:has(>#supplierSearch) td:nth-child(2),
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:has(>#supplierSearch) td:last-child{white-space:nowrap!important}
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:has(>#supplierSearch) td:last-child{width:58px!important;min-width:58px!important}
+body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:has(>#supplierSearch) td:last-child button{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ white-space:nowrap!important;min-width:42px!important;width:auto!important;max-width:none!important;
+ padding:5px 8px!important;overflow:visible!important;word-break:keep-all!important
+}
 </style>
 </body>
 </html>
