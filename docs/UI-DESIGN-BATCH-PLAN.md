@@ -5,7 +5,7 @@ Work branch: `desktop-foundation`
 Current branch HEAD at handoff: `b18555ba71904b33e91ee4ad8cf691cde750ceca`
 Latest Stock In app-code checkpoint: `e5ff042dc6458ff68974fec68c717d92540ce1be`; layout CSS checkpoint: `e6fd63f7448195833c37c4f32f3f86b9b42fc3f6`
 Browser Smoke #610 Customer Accounts, #614 Purchase Return and #616 Purchase Entry passed.
-Browser Smoke #662 / run `52318647268` is queued with corrected Stock Out product barcode and createStockOut bridge mock.
+Browser Smoke #663 passed Stock Out barcode/manual-batch/mobile IMEI checks and Customer Return Good/Damaged UI interactions, then exposed a stale assertion expecting Stock In to redirect to Purchase. The current app correctly opens the dedicated Stock In workspace; Browser Smoke #664 / run `52348318828` validates the corrected expectation.
 Windows CI #2089 / run `52309863680` and #2096/#2097 passed automated tests, encrypted storage, installer lifecycle, recovery, native SQLite and DPAPI gates.
 Stock In screenshot #653 confirms the title/helper layout fix; #655 confirms the correct barcode selection.
 `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
