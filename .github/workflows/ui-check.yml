@@ -214,11 +214,30 @@ jobs:
               getAvailableBatches: async ({ filters }) => filters.productId === 'scan-accessory' ? [{ id: 'batch-old-price', batchNumber: 'OLD-PRICE', barcode: 'CI-BATCH-OLD-001', quantityRemaining: 3, sellingPriceMinor: 12500, receivedAt: '2026-12-01' }] : [],
               getAvailableDevices: async ({ filters } = {}) => [{ id: 'device-ci-1', imei: '356789012345678', product_id: 'scan-mobile', location_id: 'test-shop-1', batch_id: 'mobile-batch-ci', status: 'in_stock', purchase_price_minor: 900000, selling_price_minor: 1100000 }].filter(device => (!filters?.locationId || device.location_id === filters.locationId) && (!filters?.productId || device.product_id === filters.productId)),
               getBatchByBarcode: async ({ filters }) => filters.barcode === 'CI-BATCH-OLD-001' ? { id: 'batch-old-price', product_id: 'scan-accessory', product_type: 'accessory', barcode: 'CI-BATCH-OLD-001', quantity_remaining: 3, unit_selling_price_minor: 12500 } : null,
-              getBatchInventoryOverview: async () => window.__batchSnapshot || ({
-                batches: [{ id: 'batch-old-price', product_id: 'scan-accessory', location_id: 'test-shop-1', batch_number: 'OLD-PRICE', quantity_received: 3, quantity_remaining: 3, unit_cost_minor: 5000, unit_selling_price_minor: 12500, barcode: 'CI-BATCH-OLD-001', received_at: '2026-12-01', supplier_name: 'CI Supplier', product_name: 'CI Scan Accessory', product_type: 'accessory', category: 'Accessories', location_name: 'Shop 1' }],
-                devices: [{ id: 'device-ci-1', imei: '356789012345678', product_id: 'scan-mobile', location_id: 'test-shop-1', batch_id: 'mobile-batch-ci', status: 'in_stock', purchase_price_minor: 900000, selling_price_minor: 1100000, location_name: 'Shop 1' }],
-                scopes: [{ product_id: 'scan-accessory', location_id: 'test-shop-1' }, { product_id: 'scan-mobile', location_id: 'test-shop-1' }]
-              }),
+              getBatchInventoryOverview: async () => {
+                const snapshot = window.__batchSnapshot || {
+                  batches: [{ id: 'batch-old-price', product_id: 'scan-accessory', location_id: 'test-shop-1', batch_number: 'OLD-PRICE', quantity_received: 3, quantity_remaining: 3, unit_cost_minor: 5000, unit_selling_price_minor: 12500, barcode: 'CI-BATCH-OLD-001', received_at: '2026-12-01', supplier_name: 'CI Supplier', product_name: 'CI Scan Accessory', product_type: 'accessory', category: 'Accessories', location_name: 'Shop 1' }],
+                  devices: [{ id: 'device-ci-1', imei: '356789012345678', product_id: 'scan-mobile', location_id: 'test-shop-1', batch_id: 'mobile-batch-ci', status: 'in_stock', purchase_price_minor: 900000, selling_price_minor: 1100000, location_name: 'Shop 1' }],
+                  scopes: [{ product_id: 'scan-accessory', location_id: 'test-shop-1' }, { product_id: 'scan-mobile', location_id: 'test-shop-1' }]
+                };
+                let local = {};
+                try { local = JSON.parse(localStorage.getItem('shekh-stock-v3') || '{}'); } catch {}
+                const batches = [...snapshot.batches];
+                for (const batch of local.batches || []) {
+                  if (batch.source !== 'stock-in') continue;
+                  const product = (local.products || []).find(item => item.id === batch.productId);
+                  if (!product) continue;
+                  batches.push({
+                    id: batch.id, product_id: product.sqliteId || product.id, location_id: 'test-shop-1',
+                    location_name: batch.location, batch_number: 'stock-in', quantity_received: batch.qty,
+                    quantity_remaining: batch.qty, unit_cost_minor: Math.round(Number(batch.unitCost || 0) * 100),
+                    unit_selling_price_minor: Math.round(Number(batch.sellingPrice || product.salePrice || 0) * 100),
+                    barcode: batch.barcode || '', received_at: batch.createdAt || '2026-12-28T00:00:00.000Z',
+                    supplier_name: '', product_name: product.name, product_type: product.type, category: product.category
+                  });
+                }
+                return { ...snapshot, batches };
+              },
               getInventoryOverview: async () => [
                 { name: 'CI Scan Accessory', category: 'Accessories', product_type: 'accessory', location_name: 'Shop 1', quantity: 3, is_low_stock: false }
               ]
