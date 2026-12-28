@@ -32,7 +32,17 @@ style.textContent=`
  #customerAccounts>#customerAgingPanel table{min-width:0;width:100%;table-layout:fixed}
  #customerAccounts>#customerStatementPanel .tablewrap{max-width:100%}
  #customerAccounts>#customerStatementPanel table{min-width:680px}
+ #customerAccounts>#customerAccountDirectoryPanel .tablewrap{overflow-x:auto}
+ #customerAccounts>#customerAccountDirectoryPanel table{width:100%;min-width:0;table-layout:fixed}
+ #customerAccounts>#customerAccountDirectoryPanel th,#customerAccounts>#customerAccountDirectoryPanel td{padding:7px 4px;font-size:9px;white-space:normal;overflow-wrap:anywhere}
+ #customerAccounts>#customerAccountDirectoryPanel th:nth-child(1),#customerAccounts>#customerAccountDirectoryPanel td:nth-child(1){width:22%}
+ #customerAccounts>#customerAccountDirectoryPanel th:nth-child(2),#customerAccounts>#customerAccountDirectoryPanel td:nth-child(2){width:18%}
+ #customerAccounts>#customerAccountDirectoryPanel th:nth-child(3),#customerAccounts>#customerAccountDirectoryPanel td:nth-child(3){width:10%}
+ #customerAccounts>#customerAccountDirectoryPanel th:nth-child(4),#customerAccounts>#customerAccountDirectoryPanel td:nth-child(4){width:22%}
+ #customerAccounts>#customerAccountDirectoryPanel th:nth-child(5),#customerAccounts>#customerAccountDirectoryPanel td:nth-child(5){width:28%}
+ #customerAccounts>#customerAccountDirectoryPanel td:last-child button{min-width:0;padding:4px 5px;margin:2px;font-size:8px;white-space:normal}
 }
+@media(min-width:1121px){#customerAccounts>#customerAccountDirectoryPanel .tablewrap{overflow-x:visible}}
 @media(min-width:851px) and (max-width:1120px){
  #customerAccounts{grid-template-columns:minmax(250px,.78fr) minmax(0,1.22fr)}
  #customerAccounts>.cards{grid-template-columns:repeat(3,minmax(0,1fr))}
