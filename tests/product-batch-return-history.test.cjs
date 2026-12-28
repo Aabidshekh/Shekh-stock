@@ -6,6 +6,7 @@ const path=require("node:path");
 const Database=require("better-sqlite3-multiple-ciphers");
 const {createAuthService}=require("../electron/security/auth.cjs");
 const {createCommerceService}=require("../electron/commerce/service.cjs");
+const {createSupplierLedgerService}=require("../electron/commerce/supplier-ledger.cjs");
 async function setup(){
  const db=new Database(":memory:");db.pragma("foreign_keys=ON");
  db.exec(fs.readFileSync(path.join(__dirname,"../electron/database/schema.sql"),"utf8"));
@@ -15,8 +16,50 @@ async function setup(){
  const owner=(await auth.login({username:"history-owner",password:"History-Test-Password-42!"})).token;
  db.prepare("INSERT INTO locations(id,name,type) VALUES ('shop-a','Shop A','shop'),('shop-b','Shop B','shop')").run();
  db.prepare("INSERT INTO products(id,name,product_type) VALUES ('history-product','USB Cable','accessory')").run();
- return {db,auth,owner,commerce:createCommerceService(db,auth)};
+ return {db,auth,owner,commerce:createCommerceService(db,auth),supplierLedger:createSupplierLedgerService(db,auth)};
 }
+
+test("purchase return reduces only the original batch, credits the supplier, and replays idempotently",async(t)=>{
+ const {db,commerce,owner,supplierLedger}=await setup();
+ t.after(()=>{if(db.open)db.close();});
+ const purchase=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Purchase Return Supplier",purchaseNumber:"PO-SUPPLIER-RETURN",items:[{productId:"history-product",quantity:3,unitCostMinor:10000,unitSellingPriceMinor:15000,gstPercent:18}]});
+ const item=db.prepare("SELECT * FROM purchase_items WHERE purchase_id=?").get(purchase.purchaseId);
+ const batch=db.prepare("SELECT * FROM batches WHERE id=?").get(item.batch_id);
+ const input={purchaseId:purchase.purchaseId,items:[{purchaseItemId:item.id,quantity:1}],reason:"Defective cable",reference:"DEBIT-01",idempotencyKey:"purchase-return-idem-01"};
+ const returned=supplierLedger.createPurchaseReturn(owner,input);
+ assert.equal(returned.creditMinor,11800);
+ assert.equal(returned.itemCount,1);
+ assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(batch.id).quantity_remaining,2);
+ assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='history-product' AND location_id='shop-a'").get().quantity,2);
+ const stored=db.prepare("SELECT reason,reference,supplier_name_snapshot FROM purchase_returns WHERE id=?").get(returned.returnId);
+ assert.deepEqual(stored,{reason:"Defective cable",reference:"DEBIT-01",supplier_name_snapshot:"Purchase Return Supplier"});
+ const replay=supplierLedger.createPurchaseReturn(owner,input);
+ assert.equal(replay.replayed,true);
+ assert.equal(replay.returnId,returned.returnId);
+ assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(batch.id).quantity_remaining,2);
+ assert.throws(()=>supplierLedger.createPurchaseReturn(owner,{...input,items:[{purchaseItemId:item.id,quantity:2}]}),/request key was already used/);
+ assert.throws(()=>supplierLedger.createPurchaseReturn(owner,{purchaseId:purchase.purchaseId,items:[{purchaseItemId:item.id,quantity:3}],idempotencyKey:"purchase-return-overflow"}),/cannot exceed the quantity purchased/);
+ assert.equal(db.prepare("SELECT COUNT(*) AS count FROM purchase_returns").get().count,1);
+});
+
+test("mobile purchase return requires the original IMEI and transfers only that device out of stock",async(t)=>{
+ const {db,commerce,owner,supplierLedger}=await setup();
+ t.after(()=>{if(db.open)db.close();});
+ db.prepare("INSERT INTO products(id,name,product_type) VALUES ('history-mobile','Android Phone','mobile')").run();
+ const imeis=["356789012345678","356789012345679"];
+ const purchase=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Mobile Return Supplier",purchaseNumber:"PO-MOBILE-RETURN",items:[{productId:"history-mobile",quantity:2,unitCostMinor:500000,unitSellingPriceMinor:600000,gstPercent:0,imeis}]});
+ const item=db.prepare("SELECT * FROM purchase_items WHERE purchase_id=?").get(purchase.purchaseId);
+ const devices=db.prepare("SELECT * FROM devices WHERE product_id='history-mobile' ORDER BY imei").all();
+ assert.equal(devices.length,2);
+ assert.throws(()=>supplierLedger.createPurchaseReturn(owner,{purchaseId:purchase.purchaseId,items:[{purchaseItemId:item.id,quantity:1}],idempotencyKey:"mobile-return-missing-imei"}),/must select the original IMEI/);
+ const returned=supplierLedger.createPurchaseReturn(owner,{purchaseId:purchase.purchaseId,items:[{purchaseItemId:item.id,quantity:1,deviceId:devices[0].id}],reason:"Wrong model",idempotencyKey:"mobile-return-imei-01"});
+ assert.equal(returned.creditMinor,500000);
+ assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(devices[0].id).status,"transferred");
+ assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(devices[1].id).status,"in_stock");
+ assert.equal(db.prepare("SELECT quantity_remaining FROM batches WHERE id=?").get(item.batch_id).quantity_remaining,1);
+ assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='history-mobile' AND location_id='shop-a'").get().quantity,1);
+});
+
 test("customer-returned accessory batches retain original supplier and purchase lineage",async(t)=>{
  const {db,commerce,owner}=await setup();
  t.after(()=>{if(db.open)db.close();});
