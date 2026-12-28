@@ -1133,7 +1133,7 @@ jobs:
                   transferLayout.panel.display !== 'block' ||
                   transferLayout.form.width < transferLayout.panel.width - 50 ||
                   transferLayout.form.display !== 'grid' ||
-                  transferLayout.form.columns.split(' ').length !== 2 ||
+                  transferLayout.form.columns.split(' ').length !== 4 ||
                   transferLayout.cart < transferLayout.form.width - 20 ||
                   transferLayout.cartTable < transferLayout.cart - 30 ||
                   !transferLayout.imeiHidden ||
