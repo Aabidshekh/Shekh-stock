@@ -21,7 +21,7 @@ test("Stock Transfer preserves route, product, quantity, IMEI and receipt contro
 
 test("Stock Transfer desktop form fills the workspace and aligns route/item controls",()=>{
   assert.ok(html.includes("body.ss-desktop-mode #transfer.active>.panel#sqliteTransferPanel{display:block!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;min-width:0!important}"));
-  assert.ok(html.includes("body.ss-desktop-mode #transfer.active>.panel#sqliteTransferPanel>form#sqliteTransferForm{display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer.active>.panel#sqliteTransferPanel>form#sqliteTransferForm{display:grid!important;grid-template-columns:minmax(105px,140px) minmax(0,1fr) minmax(105px,140px) minmax(0,1fr)!important;"));
   assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferQtyWrap,"));
   assert.ok(html.includes("grid-column:1/-1!important;display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;"));
   assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferCartWrap{grid-column:1/-1!important;width:100%!important;min-width:0!important;margin:6px 0!important}"));
