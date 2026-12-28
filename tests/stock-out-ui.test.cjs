@@ -29,7 +29,7 @@ test("Stock Out keeps conditional batch and IMEI selectors hidden until their me
   for(const id of ["sqliteOutMethodWrap","sqliteOutBatchWrap","sqliteOutImeiWrap"]) {
     assert.ok(html.includes('id="'+id+'" style="display:none"') || html.includes('id="'+id+'" style="display:none;'));
   }
-  assert.ok(html.includes('#sqliteOutMethodWrap[style*="display:none"]'));
-  assert.ok(html.includes('#sqliteOutBatchWrap[style*="display:none"]'));
-  assert.ok(html.includes('#sqliteOutImeiWrap[style*="display:none"]'));
+  assert.ok(html.includes('#sqliteOutMethodWrap[style*="none"]'));
+  assert.ok(html.includes('#sqliteOutBatchWrap[style*="none"]'));
+  assert.ok(html.includes('#sqliteOutImeiWrap[style*="none"]'));
 });
