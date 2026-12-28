@@ -48,7 +48,7 @@ Each screen must be checked against its own reference tile, not merely against t
 
 ## First inspection findings
 
-The latest Browser Smoke artifact at commit `97c41a903734e2a6435fb974008269d982f3869b` is green, but that confirms navigation/smoke behavior, not pixel-level reference parity.
+Browser Smoke #666 / run `52349129983` is green at commit `a5a927056b567a6de24ec25c283c3e5aa70d233a`; artifact `18073690076`. The run confirms navigation and tested interactions, not pixel-level reference parity. Screenshot inspection also found and fixed the stale sidebar active-state selector; Stock Out and Stock Transfer still need reference-specific composition changes.
 
 - **#1 Product List:** current screenshot contains vertically stacked Current Stock, Manage Products, Price-wise Batch Stock and Inventory Overview workspaces. Reference tile #1 is a compact product list with search/category controls and one stock table. Secondary capabilities need to be organized in their dedicated screens or reference-consistent secondary access, not deleted.
 - **#2 Add / Edit Product:** current screen uses a tall, three-stage form with a right-side explanatory rail. Reference tile #2 is a compact single-card product form with product icon, identity fields, IMEI/barcode, purchase/selling price and GST arranged in compact rows. Recompose the form without changing field IDs or validation.
