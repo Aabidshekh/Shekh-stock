@@ -840,6 +840,24 @@ async function refreshSqliteSuppliers(){
  db.suppliers=suppliers.map(row=>({id:row.id,name:row.name,phone:row.phone||"",gstin:row.gstin||"",address:row.address||"",note:row.note||"",createdAt:row.created_at}));
  sqliteSupplierSummary=summary||[];sqliteSuppliersLoaded=true;await renderSqliteSupplierSummary();await loadSqliteSupplierPaymentOptions();return true;
 }
+async function renderSqliteSupplierBatches(){
+ const token=window.shekhDesktopSession?.token,supplierId=$("supplierLedgerSelect").value;
+ if(!token||!supplierId){$("supplierBatchesStatus").textContent="Select a supplier to view its purchase batches.";$("supplierBatchesRows").innerHTML='<tr><td colspan="8">Select a supplier</td></tr>';return;}
+ $("supplierBatchesStatus").textContent="Loading supplier batches…";
+ try{
+  const rows=await window.shekhDesktop.getSupplierBatchHistory({token,supplierId});
+  $("supplierBatchesRows").innerHTML=rows.map(row=>'<tr><td><strong>'+esc(row.productName)+'</strong><br><small>'+esc(row.category||row.productType||"")+'</small></td><td>'+esc(row.batchNumber||"-")+(row.barcode?'<br><small>'+esc(row.barcode)+'</small>':"")+'</td><td>'+esc(row.locationName||"-")+'</td><td>'+date(row.receivedAt)+'</td><td>'+Number(row.receivedQuantity||0)+'</td><td><strong>'+Number(row.remainingQuantity||0)+'</strong></td><td>'+formatMoney(Number(row.purchaseRateMinor||0)/100)+'</td><td>'+formatMoney(Number(row.sellingRateMinor||0)/100)+'</td></tr>').join("")||'<tr><td colspan="8">No batches found for this supplier</td></tr>';
+  $("supplierBatchesStatus").textContent=rows.length+" supplier batch record(s). Remaining quantity includes the current stock at each location.";
+ }catch(error){$("supplierBatchesStatus").textContent=error.message||"Supplier batches could not be loaded.";$("supplierBatchesRows").innerHTML='<tr><td colspan="8">Could not load supplier batches.</td></tr>';}
+}
+function supplierAccountTab(el){
+ const tab=el?.dataset?.tab==="batches"?"batches":"ledger";
+ const ledger=tab==="ledger";
+ $("supplierLedgerView").hidden=!ledger;$("supplierBatchesView").hidden=ledger;
+ $("supplierLedgerTab").classList.toggle("active",ledger);$("supplierLedgerTab").setAttribute("aria-selected",String(ledger));
+ $("supplierBatchesTab").classList.toggle("active",!ledger);$("supplierBatchesTab").setAttribute("aria-selected",String(!ledger));
+ if(!ledger)void renderSqliteSupplierBatches();
+}
 async function renderSqliteSupplierLedger(){
  const token=window.shekhDesktopSession?.token,supplierId=$("supplierLedgerSelect").value;
  if(!token||!supplierId){$("supplierLedgerRows").innerHTML='<tr><td colspan="6">Select a supplier</td></tr>';return;}
@@ -2415,7 +2433,7 @@ else{let found=arr.map(imei=>db.devices.find(d=>d.imei===imei&&d.productId===p.i
 save();e.target.reset();syncAdjustment();render();appNotify("Stock adjustment saved with history.");
 };
 function syncPurchase(){let p=product($("purchaseProduct").value),mobile=p&&p.type==="mobile";$("purchaseMobileFields").style.display=mobile?"block":"none";$("purchaseAccessoryFields").style.display=mobile?"none":"block";}
-$("supplierLedgerSelect").onchange=renderSupplierLedger;
+$("supplierLedgerSelect").onchange=()=>{renderSupplierLedger();if(!$("supplierBatchesView")?.hidden)void renderSqliteSupplierBatches();};
 $("supplierPaymentForm").onsubmit=e=>{e.preventDefault();const s=db.suppliers.find(x=>x.id===$("supplierPaymentSupplier").value),amount=Number($("supplierPaymentAmount").value),dateValue=$("supplierPaymentDate").value,staff=$("supplierPaymentStaff").value.trim();if(!s||!Number.isFinite(amount)||amount<=0||!dateValue||!staff)return appNotify("Supplier, valid amount, date and staff name are required");db.supplierPayments.push({id:crypto.randomUUID(),supplierId:s.id,supplier:s.name,amount,mode:$("supplierPaymentMode").value,reference:$("supplierPaymentReference").value.trim(),note:$("supplierPaymentNote").value.trim(),staff,at:new Date(dateValue+"T12:00:00").toISOString()});save();e.target.reset();$("supplierPaymentDate").value=new Date().toISOString().slice(0,10);renderSuppliers();appNotify("Supplier payment recorded");};
 $("supplierForm").onsubmit=async e=>{
  e.preventDefault();
@@ -2718,6 +2736,7 @@ const staticUiActions = {
  renderSqliteSalesHistory: () => renderSqliteSalesHistory(),
  renderOutHistory: () => renderOutHistory(),
  editSupplier: el => editSupplier(el.dataset.recordId),
+ supplierAccountTab: el => supplierAccountTab(el),
  saleLineTax: el => updateSaleLineTax(Number(el.dataset.uiIndex), el.dataset.uiKey, el.value),
  saleLinePrice: el => updateSaleLinePrice(Number(el.dataset.uiIndex), el.value),
  saleRemove: el => removeSaleItem(Number(el.dataset.uiIndex)),
