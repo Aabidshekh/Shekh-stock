@@ -40,13 +40,14 @@ test("Stock Transfer cart and approval/receipt panels have distinct responsive w
 });
 
 test("Stock Transfer route uses the approved side-by-side source and destination layout",()=>{
-  assert.ok(html.includes("body.ss-desktop-mode #transfer.active>.panel#sqliteTransferPanel>form#sqliteTransferForm{"));
-  assert.ok(html.includes("grid-template-columns:minmax(105px,140px) minmax(0,1fr) minmax(105px,140px) minmax(0,1fr)!important;"));
-  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>label:nth-of-type(1){grid-column:1!important}"));
-  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferFrom{grid-column:2!important;"));
-  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>label:nth-of-type(2){grid-column:3!important}"));
-  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferTo{grid-column:4!important;"));
-  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferCartWrap{grid-column:1/-1!important;"));
+  assert.ok(html.includes('<div class="transfer-route-grid"><label for="sqliteTransferFrom">From Location</label><select id="sqliteTransferFrom" required></select><label for="sqliteTransferTo">To Location</label><select id="sqliteTransferTo" required></select></div>'));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>.transfer-route-grid{"));
+  assert.ok(html.includes("grid-template-columns:minmax(100px,140px) minmax(0,1fr) minmax(100px,140px) minmax(0,1fr)!important;"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>.transfer-route-grid>label{margin:0!important;grid-column:auto!important}"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>.transfer-route-grid>select{width:100%!important;min-width:0!important;margin:0!important}"));
+  assert.ok(html.includes("@media(max-width:850px){"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>.transfer-route-grid>label{grid-column:1!important;margin:0!important}"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>.transfer-route-grid>select{grid-column:2!important;width:100%!important;min-width:0!important}"));
 });
 
 test("Stock Transfer keeps the optional mobile IMEI selector hidden until a mobile product is chosen",()=>{
