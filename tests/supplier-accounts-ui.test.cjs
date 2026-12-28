@@ -9,7 +9,10 @@ const ui=fs.readFileSync(path.join(root,"renderer","app-ui.js"),"utf8");
 
 test("desktop Supplier Accounts uses a directory and selected-account workspace",()=>{
   assert.match(html,/Supplier Accounts — directory \+ selected supplier account workspace/);
-  assert.match(html,/grid-template-columns:minmax\(290px,0\.78fr\) minmax\(0,1\.42fr\)/);
+  assert.match(html,/Final Supplier Accounts composition override/);
+  assert.match(html,/grid-template-columns:minmax\(290px,320px\) minmax\(0,1fr\)/);
+  assert.match(html,/panel:has\(>#supplierSearch\)\{grid-column:1!important;grid-row:3!important/);
+  assert.match(html,/panel:has\(#supplierLedgerRows\)\{grid-column:2!important;grid-row:3!important/);
   assert.match(html,/grid-template-areas:[\s\S]*"directory ledger"[\s\S]*"create summary"[\s\S]*"create payment"/);
   assert.match(html,/grid-template-areas:"title" "intro" "directory" "ledger" "create" "summary" "payment"/);
 });
