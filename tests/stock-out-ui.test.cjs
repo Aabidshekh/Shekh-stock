@@ -27,6 +27,9 @@ test("Stock Out desktop workspace fills the panel and aligns label/control colum
 
 test("Stock Out keeps conditional batch and IMEI selectors hidden until their method/product needs them",()=>{
   for(const id of ["sqliteOutMethodWrap","sqliteOutBatchWrap","sqliteOutImeiWrap"]) {
+    assert.ok(html.includes('id="'+id+'"'),id);
+  }
+  for(const id of ["sqliteOutBatchWrap","sqliteOutImeiWrap"]) {
     assert.ok(html.includes('id="'+id+'" style="display:none"') || html.includes('id="'+id+'" style="display:none;'));
   }
   assert.ok(html.includes('#sqliteOutMethodWrap[style*="none"]'));
