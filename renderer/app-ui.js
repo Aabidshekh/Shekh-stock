@@ -1170,10 +1170,9 @@ async function bindNormalizedStockIn(){
   if(locations.some(item=>item.id===oldLocation))locationSelect.value=oldLocation;
   else if(locations.some(item=>item.name===activeLocation))locationSelect.value=locations.find(item=>item.name===activeLocation).id;
   syncType();
-  if(window.shekhDesktopSession.role!=="owner"){
-   form.querySelectorAll("input,select,textarea,button").forEach(control=>control.disabled=true);
-   if(status())status().textContent="Only the owner can receive new stock.";
-  }
+  const ownerCanReceive=window.shekhDesktopSession.role==="owner";
+  form.querySelectorAll("input,select,textarea,button").forEach(control=>control.disabled=!ownerCanReceive);
+  if(!ownerCanReceive&&status())status().textContent="Only the owner can receive new stock.";
  }catch(error){if(status())status().textContent=error.message||"Stock In setup could not be loaded.";}
 }
 async function syncSqlitePurchaseType(){
