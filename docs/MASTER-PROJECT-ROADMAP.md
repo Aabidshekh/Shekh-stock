@@ -6,13 +6,13 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 
 ## Current continuation status — 28 December 2026
 
-- Current branch HEAD before this documentation update: `69735aeb99e54f0b2db8c31ccb8ba54c3490836d` on `desktop-foundation`. Latest Stock In app-code SHA: `e5ff042dc6458ff68974fec68c717d92540ce1be`; layout CSS SHA `e6fd63f7448195833c37c4f32f3f86b9b42fc3f6`. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
+- Current branch HEAD before this documentation update: `01230edcd2889ef1c1613f56287ec029c263106d` on `desktop-foundation`. Latest Stock In app-code SHA: `e5ff042dc6458ff68974fec68c717d92540ce1be`; layout CSS SHA `e6fd63f7448195833c37c4f32f3f86b9b42fc3f6`. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
 - Supplier Accounts and Customer Accounts workspace refinements remain implemented; Customer Accounts Browser Smoke #610 passed both fixed viewports.
 - Purchase Return full-width form passed Browser Smoke #614; Purchase Entry full-width multi-line invoice passed #616 at 1440×900 and 1024×700.
 - Stock In is now a distinct desktop workspace instead of redirecting to Purchase. It records supplierless manual receipts through normalized purchase batches, supports product barcode selection, accessory quantities, mobile IMEIs and actual unit cost, and is Owner-only. It does not create supplier dues. Browser Smoke #657 / run `52316938543` validates the latest Stock In barcode and downstream Stock Out mobile IMEI flow. Stock In screenshot #653 confirms title/helper layout; #655 confirms barcode selection. Windows CI #2096/#2097 passed supplierless Stock In service/UI tests, installer lifecycle, Owner recovery, encrypted storage, native SQLite and DPAPI.
 - Windows CI #2089 / run `52309863680` passed automated tests, signed offline fixture, encrypted SQLite/WAL/backup, installer build/upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI.
 - Schema v43. Installer unsigned until Authenticode certificate is configured. Physical W01–W12 acceptance and production licence/signing remain Owner gates. Pixel-perfect certification remains 0/16.
-- Next: complete Browser Smoke #657 and diagnose the Stock Out mobile IMEI submit state; then inspect Stock In at both fixed viewports and continue Stock Out/Stock Transfer UI work. Dashboard and Sale designs remain locked.
+- Next: complete Browser Smoke #659 and resolve the Stock Out scanner test fixture; then inspect Stock In at both fixed viewports and continue Stock Out/Stock Transfer UI work. Dashboard and Sale designs remain locked.
 
 
 
