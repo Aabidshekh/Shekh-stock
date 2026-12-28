@@ -99,7 +99,7 @@ jobs:
           if (demoErrors.length) throw new Error('Browser demo runtime errors: ' + demoErrors.join(' | '));
           console.log('ISOLATED BROWSER DEMO TEST PASSED: sample data, namespaced storage, demo-only reset and no desktop bridge.');
           await demoPage.close();
-          const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+          const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
           const errors = [];
           page.on('dialog', dialog => dialog.accept());
           page.on('pageerror', error => errors.push(error.message));
