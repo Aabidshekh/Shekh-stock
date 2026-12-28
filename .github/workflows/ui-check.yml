@@ -1092,10 +1092,19 @@ jobs:
                   transferLayout.document > transferLayout.viewport + 2) {
                 throw new Error('Stock Transfer must fill the workspace and keep the optional IMEI selector hidden: ' + JSON.stringify(transferLayout));
               }
-              await page.evaluate(() => bindNormalizedTransfer());
-              await page.evaluate(async () => { if (typeof bindNormalizedTransfer === 'function') await bindNormalizedTransfer(); });
-              await page.waitForFunction(() => (document.querySelector('#sqliteTransferProduct')?.options.length || 0) >= 2);
-              const transferOptions = await page.locator('#sqliteTransferProduct').evaluate(select => [...select.options].map(option => ({ value: option.value, label: option.textContent.trim() })));
+              const transferSetup = await page.evaluate(async () => {
+                if (typeof bindNormalizedTransfer === 'function') await bindNormalizedTransfer();
+                const form = document.getElementById('sqliteTransferForm');
+                return {
+                  bound: form?.dataset.bound || '',
+                  tokenReady: Boolean(window.shekhDesktopSession?.token),
+                  bridgeReady: Boolean(window.shekhDesktop?.getProducts && window.shekhDesktop?.getLocations),
+                  products: [...(document.getElementById('sqliteTransferProduct')?.options || [])].map(option => ({ value: option.value, label: option.textContent.trim() })),
+                  status: document.getElementById('sqliteTransferStatus')?.textContent || ''
+                };
+              });
+              const transferOptions = transferSetup.products;
+              if (transferOptions.length < 2) throw new Error('Stock Transfer product setup did not load: ' + JSON.stringify(transferSetup));
               const accessoryOption = transferOptions.find(option => /accessory/i.test(option.label));
               const mobileOption = transferOptions.find(option => /mobile/i.test(option.label));
               if (!accessoryOption || !mobileOption) throw new Error('Transfer fixture products missing accessory/mobile options: ' + JSON.stringify(transferOptions));
