@@ -1177,3 +1177,14 @@ The generated reference pictures may have different canvas dimensions from the a
 - Windows Installer `52274195432`: SUCCESS, code/test SHA `250e2de3775450210fe2fa293c8f9fd32cf44374`; artifact `18042311450`. ZIP SHA-256 `61a2efd95bdfabcdb762519d1a7cedf3b0d290da895b0ff92515116f5c86d10d`; EXE SHA-256 `b7fbaf30f5cceb54d67fdd661479435f89052a1099e6d126c1f45087262e9fd3`. Do not call signed; Authenticode not established.
 - Branch head `0896e32ee0537241f834317313798b00f8657d24`; `main` unchanged at `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
 - Next: Purchase visual parity (reference invoice table + bill number/date) then remaining pages. Dashboard/Sale locked. Pixel-perfect remains 0/16.
+
+## 2026-12-28 Purchase invoice layout + supplier bill date checkpoint
+- Added database migration 043: `purchases.supplier_bill_date`; schema version advanced 42 → 43. Existing purchase rows retain NULL and continue to use their recorded receipt timestamp in history.
+- Purchase service validates real calendar dates in YYYY-MM-DD, persists the supplier bill date, includes it in the idempotency fingerprint, and returns it from purchase history/details.
+- Purchase form now has Supplier, Receiving Location, Supplier Bill No. and Supplier Bill Date in a compact invoice header. Item cards changed to compact horizontal invoice rows with product/barcode, qty/IMEI, purchase rate, GST, line amount, selling price and remove control. Mobile IMEI capture remains below its row.
+- Purchase history/details now show supplier bill date separately from received date. Added static regression coverage in `tests/purchase-multiline-ui.test.cjs` and browser assertions in `.github/workflows/ui-check.yml`.
+- Browser run `52281411880` failed only because CSS text-transform uppercased header labels while the new assertion was case-sensitive. Assertion was corrected to compare lowercase text; verification run `52281662630` is pending at checkpoint time.
+- Windows installer/test runs `52281557513` and `52281499947` were still running at checkpoint time. Do not treat them as passed until completed.
+- Screenshots are expected from the browser artifact at exact 1440×900 and 1024×700 viewports. Do not mark Purchase pixel-perfect solely from this layout change; inspect the captured screenshots against the reference board first.
+- Current branch code SHA at this checkpoint: `505aebddf5703bb155c04d6e7c210649fbcb4352`. `main` remains untouched at `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
+- Next: verify the latest Browser Smoke and Windows Installer runs, download and inspect Purchase screenshots, fix any real layout/test regressions, then update this checkpoint with exact run/artifact IDs and screenshot paths. Dashboard and Sale/Invoice remain locked. Overall pixel-perfect acceptance remains 0/16.
