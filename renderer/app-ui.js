@@ -989,6 +989,8 @@ async function renderSqliteSupplierSummary(){
 let sqliteActiveTransferId="";
 let sqlitePendingMobileItemId="";
 let sqliteTransferProductTypes=new Map();
+let sqliteTransferCart=[];
+function renderSqliteTransferCart(){const body=$("sqliteTransferCartRows");if(!body)return;body.innerHTML=sqliteTransferCart.map((item,index)=>`<tr><td>${esc(item.productName)}</td><td>${item.productType==="mobile"?item.deviceIds.length+" IMEI(s)":item.quantity+" units"}</td><td><button type="button" class="secondary" data-transfer-cart-remove="${index}">Remove</button></td></tr>`).join("")||'<tr><td colspan="3">No items added yet.</td></tr>';body.querySelectorAll("[data-transfer-cart-remove]").forEach(button=>button.addEventListener("click",()=>{sqliteTransferCart.splice(Number(button.dataset.transferCartRemove),1);delete $("sqliteTransferForm").dataset.requestKey;renderSqliteTransferCart();}));}
 function selectedValues(select){return Array.from(select?.selectedOptions||[]).map(option=>option.value).filter(Boolean);}
 async function refreshSqliteTransferImeis(){
  const productId=$("sqliteTransferProduct").value,locationId=$("sqliteTransferFrom").value,product=sqliteTransferProductTypes.get(productId),wrap=$("sqliteTransferImeiWrap"),qtyWrap=$("sqliteTransferQtyWrap"),list=$("sqliteTransferImeis");
@@ -1033,12 +1035,24 @@ async function bindNormalizedTransfer(){
  if(!form.dataset.bound){
   form.dataset.bound="1";form.addEventListener("input",()=>delete form.dataset.requestKey);form.addEventListener("change",()=>delete form.dataset.requestKey);
   $("sqliteTransferProduct").addEventListener("change",refreshSqliteTransferImeis);
+  $("sqliteTransferAddItem").addEventListener("click",()=>{
+   const status=$("sqliteTransferStatus"),productId=$("sqliteTransferProduct").value,product=sqliteTransferProductTypes.get(productId),mobile=product?.product_type==="mobile",deviceIds=mobile?selectedValues($("sqliteTransferImeis")):[],quantity=mobile?deviceIds.length:Number($("sqliteTransferQty").value);
+   if(!productId||!Number.isInteger(quantity)||quantity<1){if(status)status.textContent=mobile?"Select at least one exact mobile IMEI.":"Enter a valid quantity before adding the item.";return;}
+   const existingDevices=new Set(sqliteTransferCart.flatMap(item=>item.deviceIds||[]));
+   if(deviceIds.some(id=>existingDevices.has(id))){if(status)status.textContent="An IMEI is already included in this transfer list.";return;}
+   const existing=sqliteTransferCart.find(item=>item.productId===productId&&item.productType!=="mobile"&&!mobile);
+   if(existing)existing.quantity+=quantity;
+   else sqliteTransferCart.push({productId,productName:product.name,productType:product.product_type,quantity,deviceIds});
+   if(mobile)Array.from($("sqliteTransferImeis").options).forEach(option=>{if(deviceIds.includes(option.value))option.selected=false;});
+   else $("sqliteTransferQty").value="1";
+   delete form.dataset.requestKey;renderSqliteTransferCart();if(status)status.textContent=product.name+" added to transfer list.";
+  });
   $("sqliteTransferFrom").addEventListener("change",refreshSqliteTransferImeis);
   form.addEventListener("submit",async e=>{
-   e.preventDefault();const status=$("sqliteTransferStatus"),fromLocationId=$("sqliteTransferFrom").value,toLocationId=$("sqliteTransferTo").value,productId=$("sqliteTransferProduct").value,product=sqliteTransferProductTypes.get(productId),mobile=product?.product_type==="mobile",deviceIds=mobile?selectedValues($("sqliteTransferImeis")):[],quantity=mobile?deviceIds.length:Number($("sqliteTransferQty").value);
-   if(!fromLocationId||!toLocationId||fromLocationId===toLocationId||!productId||!Number.isInteger(quantity)||quantity<1){if(status)status.textContent=mobile?"Choose two different locations, a mobile product and at least one IMEI.":"Choose two different locations, a product and a valid quantity.";return;}
+   e.preventDefault();const status=$("sqliteTransferStatus"),fromLocationId=$("sqliteTransferFrom").value,toLocationId=$("sqliteTransferTo").value;
+   if(!fromLocationId||!toLocationId||fromLocationId===toLocationId||!sqliteTransferCart.length){if(status)status.textContent="Choose two different locations and add at least one item to the transfer list.";return;}
    const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;
-   try{const result=await window.shekhDesktop.createTransfer({token:window.shekhDesktopSession.token,transfer:{fromLocationId,toLocationId,items:[{productId,quantity,...(mobile?{deviceIds}:{})}],idempotencyKey:(form.dataset.requestKey||(form.dataset.requestKey=crypto.randomUUID()))}});delete form.dataset.requestKey;sqliteActiveTransferId=result.transferId;if(status)status.textContent="Transfer request "+result.transferNumber+" created. Dispatch it when stock is ready.";await loadSqliteTransferDetails();await renderSqliteOperationalHistory();}
+   try{const items=sqliteTransferCart.map(item=>({productId:item.productId,quantity:item.quantity,...(item.productType==="mobile"?{deviceIds:item.deviceIds}:{})}));const result=await window.shekhDesktop.createTransfer({token:window.shekhDesktopSession.token,transfer:{fromLocationId,toLocationId,items,idempotencyKey:(form.dataset.requestKey||(form.dataset.requestKey=crypto.randomUUID()))}});delete form.dataset.requestKey;sqliteTransferCart=[];renderSqliteTransferCart();sqliteActiveTransferId=result.transferId;if(status)status.textContent="Transfer request "+result.transferNumber+" created with "+items.length+" item line(s).";await loadSqliteTransferDetails();await renderSqliteOperationalHistory();}
    catch(error){if(status)status.textContent=error.message||"Transfer request could not be created.";}finally{if(button)button.disabled=false;}
   });
   $("sqliteTransferApprove").addEventListener("click",async()=>{const status=$("sqliteTransferStatus");try{const deviceAssignments=[];if(sqlitePendingMobileItemId){const deviceIds=selectedValues($("sqliteTransferApproveImeis"));const requested=Number((await window.shekhDesktop.getTransferDetails({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId})).items.find(item=>item.id===sqlitePendingMobileItemId)?.requested_quantity||0);if(deviceIds.length!==requested)throw new Error("Select exactly "+requested+" available IMEI(s) before approval.");deviceAssignments.push({itemId:sqlitePendingMobileItemId,deviceIds});}await window.shekhDesktop.approveTransfer({token:window.shekhDesktopSession.token,transferId:sqliteActiveTransferId,deviceAssignments});if(status)status.textContent="Transfer request approved. It can now be dispatched.";await loadSqliteTransferDetails();await renderSqliteOperationalHistory();}catch(error){if(status)status.textContent=error.message||"Transfer approval failed."; }});
@@ -1059,7 +1073,7 @@ async function bindNormalizedTransfer(){
   const options=locations.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");from.innerHTML=options;to.innerHTML=options;
   sqliteTransferProductTypes=new Map(products.map(x=>[x.id,x]));prod.innerHTML=products.filter(x=>["accessory","other","mobile"].includes(x.product_type)).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+(x.product_type==="mobile"?" · Mobile":"")+'</option>').join("");
   if(locations.some(x=>x.id===oldFrom))from.value=oldFrom;if(locations.some(x=>x.id===oldTo))to.value=oldTo;if(products.some(x=>x.id===oldProd))prod.value=oldProd;
-  await refreshSqliteTransferImeis();
+  await refreshSqliteTransferImeis();renderSqliteTransferCart();
   if(!locations.length||!prod.options.length){const status=$("sqliteTransferStatus");if(status)status.textContent="Add at least one shop or godown and an active product before creating a transfer.";}
  }catch(error){const status=$("sqliteTransferStatus");if(status)status.textContent=error.message||"Transfer setup could not be loaded.";}
 }
