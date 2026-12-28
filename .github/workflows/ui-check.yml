@@ -223,6 +223,8 @@ jobs:
                 const snapshot = window.__batchSnapshot;
                 if (!snapshot) throw new Error('Stock In fixture has no normalized batch snapshot.');
                 const product = (window.__products || []).find(row => row.id === purchase.items[0].productId);
+                const localProduct = db.products.find(row => row.name === product?.name || row.barcode === product?.barcode);
+                if (localProduct) { localProduct.sqliteId = purchase.items[0].productId; save(); }
                 const item = purchase.items[0];
                 const batchId = 'batch-stock-in-' + crypto.randomUUID();
                 snapshot.batches.push({
