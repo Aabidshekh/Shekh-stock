@@ -267,6 +267,11 @@ jobs:
                 window.__batchBarcodeCalls.push(structuredClone(filters || {}));
                 return filters.barcode === 'CI-BATCH-OLD-001' ? { id: 'batch-old-price', product_id: 'scan-accessory', product_type: 'accessory', barcode: 'CI-BATCH-OLD-001', quantity_remaining: 3, unit_selling_price_minor: 12500 } : null;
               },
+              createStockOut: async ({ stockOut }) => {
+                window.__stockOutCalls ||= [];
+                window.__stockOutCalls.push(structuredClone(stockOut));
+                return { stockOutId: 'stock-out-ci-' + window.__stockOutCalls.length, itemCount: stockOut.items.length };
+              },
               getBatchInventoryOverview: async () => {
                 const snapshot = window.__batchSnapshot || {
                   batches: [{ id: 'batch-old-price', product_id: 'scan-accessory', location_id: 'test-shop-1', batch_number: 'OLD-PRICE', quantity_received: 3, quantity_remaining: 3, unit_cost_minor: 5000, unit_selling_price_minor: 12500, barcode: 'CI-BATCH-OLD-001', received_at: '2026-12-01', supplier_name: 'CI Supplier', product_name: 'CI Scan Accessory', product_type: 'accessory', category: 'Accessories', location_name: 'Shop 1' }],
