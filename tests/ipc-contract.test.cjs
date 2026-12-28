@@ -194,12 +194,14 @@ test("normalized SQLite invoice details remain read-only and can print a saved i
 });
 
 
-test("normalized stock-in supports product barcode selection and mobile IMEI scanning",()=>{
-  const renderer=read("index.html");
-  assert.match(renderer,/id="sqlitePurchaseScanCode"/);
-  assert.match(renderer,/processNormalizedPurchaseScan/);
-  assert.match(renderer,/Product barcode not found in the normalized catalog/);
-  assert.match(renderer,/Select a mobile product before scanning its new IMEI/);
+test("normalized multi-line Purchase supports product barcode selection and mobile IMEI scanning",()=>{
+  const renderer=read("renderer/app-ui.js");
+  const markup=read("index.html");
+  assert.match(markup,/id="sqlitePurchaseLines"/);
+  assert.match(markup,/id="sqlitePurchaseAddLine"/);
+  assert.match(renderer,/row\.querySelector\("\[data-line-scan\]"\)/);
+  assert.match(renderer,/Product barcode not found in the active catalogue/);
+  assert.match(renderer,/Select a mobile product on this line before scanning a new IMEI/);
   assert.match(renderer,/imeiField\.value=\[\.\.\.existing,code\]\.join/);
 });
 
