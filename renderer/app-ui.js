@@ -1102,70 +1102,66 @@ async function syncSqlitePurchaseType(){
 }
 async function bindNormalizedPurchase(){
  const form=$("sqlitePurchaseEntryForm");if(!form||!window.shekhDesktop||!window.shekhDesktopSession?.token)return;
+ const rows=$("sqlitePurchaseLines"),addButton=$("sqlitePurchaseAddLine"),status=$("sqlitePurchaseEntryStatus");
+ let purchaseProducts=[];
+ const lineElements=()=>Array.from(rows.querySelectorAll("[data-purchase-line]"));
+ const options=()=>purchaseProducts.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name+(p.brand?' · '+p.brand:'')+(p.model?' '+p.model:''))+'</option>').join("");
+ const money=value=>"₹"+(Number(value||0)/100).toFixed(2);
+ const updateTotals=()=>{
+  let subtotal=0,tax=0,valid=true;
+  for(const row of lineElements()){
+   const mobile=row.querySelector("[data-line-imei-wrap]").style.display!=="none";
+   const qty=mobile?row.querySelector("[data-line-imeis]").value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean).length:Number(row.querySelector("[data-line-qty]").value);
+   const cost=Math.round(Number(row.querySelector("[data-line-cost]").value)*100),gst=Number(row.querySelector("[data-line-gst]").value);
+   if(!Number.isInteger(qty)||qty<1||!Number.isSafeInteger(cost)||cost<0||!Number.isFinite(gst)||gst<0||gst>100){valid=false;row.querySelector("[data-line-total]").textContent="Complete this line to calculate its total";continue;}
+   const line=qty*cost,lineTax=Math.round(line*gst/100);if(!Number.isSafeInteger(line)||!Number.isSafeInteger(lineTax)){valid=false;continue;}
+   subtotal+=line;tax+=lineTax;row.querySelector("[data-line-total]").textContent="Qty: "+qty+" · Subtotal: "+money(line)+" · GST: "+money(lineTax)+" · Total: "+money(line+lineTax);
+  }
+  const total=subtotal+tax;if(!Number.isSafeInteger(total))valid=false;
+  $("sqlitePurchaseSubtotal").textContent=money(subtotal);$("sqlitePurchaseTaxTotal").textContent=money(tax);$("sqlitePurchaseGrandTotal").textContent=money(total);
+  $("sqlitePurchaseTotalLines").textContent=String(lineElements().length);
+  return valid;
+ };
+ const setRowProduct=async(row,productId,keepValues=false)=>{
+  const p=purchaseProducts.find(x=>x.id===productId),mobile=p?.product_type==="mobile";
+  row.querySelector("[data-line-product]").value=p?.id||"";
+  row.querySelector("[data-line-imei-wrap]").style.display=mobile?"block":"none";
+  row.querySelector("[data-line-qty-wrap]").style.display=mobile?"none":"block";
+  if(p&&!keepValues){
+   row.querySelector("[data-line-cost]").value=(Number(p.purchase_price_minor||0)/100).toFixed(2);
+   row.querySelector("[data-line-selling]").value=(Number(p.selling_price_minor||0)/100).toFixed(2);
+   row.querySelector("[data-line-gst]").value=Number(p.gst_percent||0);
+  }
+  updateTotals();
+ };
+ const rowTemplate=()=>'<article class="sqlite-purchase-line" data-purchase-line style="border:1px solid var(--border,#ddd);border-radius:12px;padding:14px;margin:10px 0;background:var(--surface,#fff)"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>Purchase item</strong><button type="button" class="secondary" data-remove-purchase-line>Remove line</button></div><label>Product</label><select data-line-product required><option value="">Select product</option>'+options()+'</select><label>Scan product barcode / new mobile IMEI</label><input data-line-scan autocomplete="off" placeholder="Scan barcode or 15-digit IMEI"><div data-line-imei-wrap style="display:none"><label>Received IMEI(s), one per line</label><textarea data-line-imeis rows="3" placeholder="Each IMEI must contain 15 digits"></textarea></div><div data-line-qty-wrap><label>Received quantity</label><input data-line-qty type="number" min="1" step="1" value="1"></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px"><div><label>Purchase cost / unit (₹)</label><input data-line-cost type="number" min="0" step="0.01" value="0" required></div><div><label>Selling price / unit (₹)</label><input data-line-selling type="number" min="0" step="0.01" value="0" required></div><div><label>GST (%)</label><input data-line-gst type="number" min="0" max="100" step="0.01" value="0" required></div></div><p data-line-total class="muted" style="margin:8px 0 0">Line total: ₹0.00</p></article>';
+ const addLine=productId=>{
+  rows.insertAdjacentHTML("beforeend",rowTemplate());
+  const row=lineElements().at(-1);
+  if(productId)setRowProduct(row,productId);else updateTotals();
+  return row;
+ };
+ const scanLine=async row=>{
+  const field=row.querySelector("[data-line-scan]"),code=field.value.trim();if(!code||row.dataset.scanBusy==="1")return;
+  row.dataset.scanBusy="1";
+  try{
+   if(/^\d{15}$/.test(code)){
+    const p=purchaseProducts.find(x=>x.id===row.querySelector("[data-line-product]").value);
+    if(!p||p.product_type!=="mobile")throw new Error("Select a mobile product on this line before scanning a new IMEI.");
+    const imeiField=row.querySelector("[data-line-imeis]"),existing=imeiField.value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
+    if(existing.includes(code))throw new Error("This IMEI is already listed on this purchase line.");
+    imeiField.value=[...existing,code].join("\n");if(status)status.textContent="IMEI added to this purchase line.";
+   }else{
+    const p=purchaseProducts.find(x=>x.barcode&&String(x.barcode).toLowerCase()===code.toLowerCase());
+    if(!p||p.product_type==="service")throw new Error("Product barcode not found in the active catalogue.");
+    await setRowProduct(row,p.id);if(status)status.textContent=p.name+" added to this purchase line.";
+   }
+   field.value="";
+  }catch(error){if(status)status.textContent=error.message||"Purchase scan failed.";field.select();}
+  finally{row.dataset.scanBusy="0";updateTotals();}
+ };
  if(!form.dataset.bound){
   form.dataset.bound="1";
-  const rows=$("sqlitePurchaseLines"),addButton=$("sqlitePurchaseAddLine"),status=$("sqlitePurchaseEntryStatus");
-  let purchaseProducts=[];
-  const options=()=>purchaseProducts.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name+(p.brand?' · '+p.brand:'')+(p.model?' '+p.model:''))+'</option>').join("");
-  const rowTemplate=(selectedId="")=>'<article class="sqlite-purchase-line" data-purchase-line style="border:1px solid var(--border,#ddd);border-radius:12px;padding:14px;margin:10px 0;background:var(--surface,#fff)"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>Purchase item</strong><button type="button" class="secondary" data-remove-purchase-line>Remove line</button></div><label>Product</label><select data-line-product required><option value="">Select product</option>'+options()+'</select><label>Scan product barcode / new mobile IMEI</label><input data-line-scan autocomplete="off" placeholder="Scan barcode or 15-digit IMEI"><div data-line-imei-wrap style="display:none"><label>Received IMEI(s), one per line</label><textarea data-line-imeis rows="3" placeholder="Each IMEI must contain 15 digits"></textarea></div><div data-line-qty-wrap><label>Received quantity</label><input data-line-qty type="number" min="1" step="1" value="1"></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px"><div><label>Purchase cost / unit (₹)</label><input data-line-cost type="number" min="0" step="0.01" value="0" required></div><div><label>Selling price / unit (₹)</label><input data-line-selling type="number" min="0" step="0.01" value="0" required></div><div><label>GST (%)</label><input data-line-gst type="number" min="0" max="100" step="0.01" value="0" required></div></div><p data-line-total class="muted" style="margin:8px 0 0">Line total: ₹0.00</p></article>';
-  const lineElements=()=>Array.from(rows.querySelectorAll("[data-purchase-line]"));
-  const money=value=>"₹"+(Number(value||0)/100).toFixed(2);
-  const updateTotals=()=>{
-   let subtotal=0,tax=0,valid=true;
-   for(const row of lineElements()){
-    const qtyWrap=row.querySelector("[data-line-qty-wrap]"),imeiWrap=row.querySelector("[data-line-imei-wrap]"),mobile=imeiWrap.style.display!=="none";
-    const qty=mobile?row.querySelector("[data-line-imeis]").value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean).length:Number(row.querySelector("[data-line-qty]").value);
-    const cost=Math.round(Number(row.querySelector("[data-line-cost]").value)*100),gst=Number(row.querySelector("[data-line-gst]").value);
-    if(!Number.isInteger(qty)||qty<1||!Number.isSafeInteger(cost)||cost<0||!Number.isFinite(gst)||gst<0||gst>100){valid=false;row.querySelector("[data-line-total]").textContent="Complete this line to calculate its total";continue;}
-    const line=qty*cost,lineTax=Math.round(line*gst/100);if(!Number.isSafeInteger(line)||!Number.isSafeInteger(lineTax)){valid=false;continue;}
-    subtotal+=line;tax+=lineTax;row.querySelector("[data-line-total]").textContent="Qty: "+qty+" · Subtotal: "+money(line)+" · GST: "+money(lineTax)+" · Total: "+money(line+lineTax);
-   }
-   const total=subtotal+tax;if(!Number.isSafeInteger(total))valid=false;
-   $("sqlitePurchaseSubtotal").textContent=money(subtotal);$("sqlitePurchaseTaxTotal").textContent=money(tax);$("sqlitePurchaseGrandTotal").textContent=money(total);
-   $("sqlitePurchaseTotalLines").textContent=String(lineElements().length);
-   return valid;
-  };
-  const setRowProduct=async(row,productId,keepValues=false)=>{
-   const p=purchaseProducts.find(x=>x.id===productId),mobile=p?.product_type==="mobile";
-   row.querySelector("[data-line-product]").value=p?.id||"";
-   row.querySelector("[data-line-imei-wrap]").style.display=mobile?"block":"none";
-   row.querySelector("[data-line-qty-wrap]").style.display=mobile?"none":"block";
-   if(p&&!keepValues){
-    row.querySelector("[data-line-cost]").value=(Number(p.purchase_price_minor||0)/100).toFixed(2);
-    row.querySelector("[data-line-selling]").value=(Number(p.selling_price_minor||0)/100).toFixed(2);
-    row.querySelector("[data-line-gst]").value=Number(p.gst_percent||0);
-   }
-   updateTotals();
-  };
-  const addLine=(productId="",keepValues=false)=>{
-   rows.insertAdjacentHTML("beforeend",rowTemplate(productId));
-   const row=lineElements().at(-1);
-   row.querySelector("[data-line-product]").value=productId;
-   if(productId)setRowProduct(row,productId,keepValues);
-   else updateTotals();
-   return row;
-  };
-  const scanLine=async(row)=>{
-   const field=row.querySelector("[data-line-scan]"),code=field.value.trim();if(!code||row.dataset.scanBusy==="1")return;
-   row.dataset.scanBusy="1";
-   try{
-    if(/^\d{15}$/.test(code)){
-     const p=purchaseProducts.find(x=>x.id===row.querySelector("[data-line-product]").value);
-     if(!p||p.product_type!=="mobile")throw new Error("Select a mobile product on this line before scanning a new IMEI.");
-     const imeiField=row.querySelector("[data-line-imeis]"),existing=imeiField.value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
-     if(existing.includes(code))throw new Error("This IMEI is already listed on this purchase line.");
-     imeiField.value=[...existing,code].join("\n");
-     if(status)status.textContent="IMEI added to this purchase line.";
-    }else{
-     const p=purchaseProducts.find(x=>x.barcode&&String(x.barcode).toLowerCase()===code.toLowerCase());
-     if(!p||p.product_type==="service")throw new Error("Product barcode not found in the active catalogue.");
-     await setRowProduct(row,p.id);
-     if(status)status.textContent=p.name+" added to this purchase line.";
-    }
-    field.value="";
-   }catch(error){if(status)status.textContent=error.message||"Purchase scan failed.";field.select();}
-   finally{row.dataset.scanBusy="0";updateTotals();}
-  };
   addButton.addEventListener("click",()=>addLine());
   rows.addEventListener("click",event=>{
    const remove=event.target.closest("[data-remove-purchase-line]");if(!remove)return;
@@ -1174,8 +1170,7 @@ async function bindNormalizedPurchase(){
   });
   rows.addEventListener("change",event=>{
    const row=event.target.closest("[data-purchase-line]");if(!row)return;
-   if(event.target.matches("[data-line-product]"))setRowProduct(row,event.target.value);
-   else updateTotals();
+   if(event.target.matches("[data-line-product]"))setRowProduct(row,event.target.value);else updateTotals();
   });
   rows.addEventListener("input",event=>{
    const row=event.target.closest("[data-purchase-line]");if(!row)return;
@@ -1211,16 +1206,22 @@ async function bindNormalizedPurchase(){
     const purchase={locationId,supplierName,purchaseNumber:$("sqlitePurchaseNumber").value.trim(),idempotencyKey:(form.dataset.requestKey||(form.dataset.requestKey=crypto.randomUUID())),items};
     const result=await window.shekhDesktop.createPurchase({token,purchase});delete form.dataset.requestKey;
     if(status)status.textContent="Purchase "+result.purchaseNumber+" saved with "+result.itemCount+" item line(s). Total "+money(result.totalMinor)+".";
-    form.reset();rows.innerHTML="";addLine();await renderSqlitePurchaseHistory();sqliteSuppliersLoaded=false;await refreshSqliteSuppliers();renderSuppliers();await renderSqliteSupplierSummary();await loadSqliteSupplierPaymentOptions();await renderSqliteOperationalHistory();await renderSqliteInventoryOverview();await bindNormalizedPurchase();
+    form.reset();rows.innerHTML="";addLine();await renderSqlitePurchaseHistory();sqliteSuppliersLoaded=false;await refreshSqliteSuppliers();renderSuppliers();await renderSqliteSupplierSummary();await loadSqliteSupplierPaymentOptions();await renderSqliteOperationalHistory();await renderSqliteInventoryOverview();
    }catch(error){if(status)status.textContent=error.message||"Purchase could not be saved.";}
    finally{if(button)button.disabled=false;}
   });
  }
  try{
   const token=window.shekhDesktopSession.token,[locations,products]=await Promise.all([window.shekhDesktop.getLocations({token}),window.shekhDesktop.getProducts({token})]);
-  const loc=$("sqlitePurchaseLocation");purchaseProducts=products.filter(x=>x.product_type!=="service");const oldLoc=loc.value;
+  purchaseProducts=products.filter(x=>x.product_type!=="service");
+  const loc=$("sqlitePurchaseLocation"),oldLoc=loc.value;
   loc.innerHTML=locations.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");if(locations.some(x=>x.id===oldLoc))loc.value=oldLoc;
-  if(!rows.children.length)addLine();else for(const row of lineElements()){const select=row.querySelector("[data-line-product]"),old=select.value;select.innerHTML='<option value="">Select product</option>'+options();if(purchaseProducts.some(x=>x.id===old))await setRowProduct(row,old,true);}
+  for(const row of lineElements()){
+   const select=row.querySelector("[data-line-product]"),old=select.value;
+   select.innerHTML='<option value="">Select product</option>'+options();
+   if(purchaseProducts.some(x=>x.id===old))await setRowProduct(row,old,true);
+  }
+  if(!lineElements().length)addLine();
   if(!locations.length||!purchaseProducts.length){if(status)status.textContent="Add a shop or godown and at least one product before recording a purchase.";}
  }catch(error){if(status)status.textContent=error.message||"Purchase setup could not be loaded.";}
 }
