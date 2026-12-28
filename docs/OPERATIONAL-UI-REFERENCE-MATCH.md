@@ -1,3 +1,16 @@
+## Latest continuation checkpoint — 29 December 2026 (Stock Adjustment and Customer Return)
+
+- Latest branch/test head: `f7a167b2a949cc59216969ee86bcf0f6f9fdf4e6` on `desktop-foundation`; never modify `main`. Dashboard and Sale / Invoice remain locked.
+- **Stock Adjustment:** replaced three large numbered step banners with compact section headings; location/product controls, live Current Stock / Adjustment / New Stock preview, increase/decrease selection, quantity, conditional FIFO/manual batch, reason/note and permanent audit history remain unchanged. App markup/CSS commit `05ff5ba88fb76e1045a3fb48ff3e18e80be84f8d`; UI test commit `7c7f035e4be4dfb870288911f75761ea58be3aea`.
+- **Customer Return:** replaced numbered banners with compact section headings. Original invoice, sold item, accessory return quantity, mobile sold-IMEI match, condition (usable vs damaged), reason, and invoice-linked return/audit logic remain unchanged. App markup/CSS commit `ebe2a34e81795b70881768104ea1f9fa789a8e48`; UI test commit `f7a167b2a949cc59216969ee86bcf0f6f9fdf4e6`.
+- Browser Smoke run `52388744750` passed on app SHA `ebe2a34e81795b70881768104ea1f9fa789a8e48`, artifact `18090145519`. The Stock Adjustment and Customer Return 1440×900 screenshots were opened and inspected. Browser Smoke covers all pages at desktop and minimum desktop viewport; this run passed.
+- Damage & Replacement remains the previously approved side-by-side wide-screen / stacked narrow-screen workspace; do not replace it with a tab design without new authorization.
+- Windows CI run `52388752556` is running on latest test SHA `f7a167b2a949cc59216969ee86bcf0f6f9fdf4e6`; automated tests were still running at checkpoint time. Earlier run `52387707709` on SHA `523999234ec6bc5dd2fb2cff4603f59939cfb2be` passed automated tests, signed offline licence fixture, encrypted SQLite/WAL/wrong-key rejection and backup checks; installer/upgrade steps must be checked separately.
+- Overall operational UI pixel-perfect certification remains **0/16**. Do not claim all pages are pixel-perfect or the Windows installer is fully accepted. Physical Owner W01–W12 PC/LAN/scanner/printer/backup acceptance and Authenticode signing remain pending.
+- Next visual batch: Damage & Replacement detail polish (without changing approved side-by-side layout), then Product List / Add Product / Barcode, followed by Reports / Settings / Backup. Preserve business logic, IDs, IPC, ledger, batch provenance and permissions. Do not change Dashboard or Sale / Invoice.
+
+---
+
 ## Latest continuation checkpoint — 29 December 2026 (Stock Out, Purchase, Purchase Return and Stock In)
 
 - Repository: `Aabidshekh/Shekh-stock`; continue only on `desktop-foundation`, never `main`. Latest branch/test head: `a2949da207c901779c5aece7717d577f37f6a175`. Latest app-code visual commit: `62b51a391c6cc546fc2b9709a869200518780c76`. Dashboard and Sale / Invoice remain locked and unchanged.
