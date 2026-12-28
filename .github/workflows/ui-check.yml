@@ -1220,6 +1220,12 @@ jobs:
               if (mobileDamage.productId !== 'scan-mobile' || mobileDamage.quantity !== 1 || mobileDamage.deviceId !== 'device-ci-1') {
                 throw new Error('Mobile damage must submit exactly the selected original IMEI: ' + JSON.stringify(mobileDamage));
               }
+              const damageHistoryProbe = await page.evaluate(async () => ({
+                calls: window.__damageCalls || [],
+                records: window.__damageRecords || [],
+                history: await window.shekhDesktop.getOperationalHistory({ token: window.shekhDesktopSession.token, filters: {} })
+              }));
+              console.log('DAMAGE HISTORY BRIDGE DEBUG ' + JSON.stringify(damageHistoryProbe));
               await page.evaluate(() => loadSqliteReplacementOptions());
               const mobileDamageOption = await page.locator('#sqliteReplacementDamage').evaluate(select => [...select.options].find(option => option.textContent.includes('CI Scan Mobile'))?.value || '');
               if (!mobileDamageOption) throw new Error('Mobile damage record is not available for replacement: ' + await page.locator('#sqliteReplacementDamage').innerText());
