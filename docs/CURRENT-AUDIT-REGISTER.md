@@ -1,16 +1,17 @@
 # Shekh Stock — Current Release Audit Register
 
-Last reviewed: 28 December 2026 — Schema v43. Browser Smoke #610 passed Customer Accounts at both fixed viewports. Purchase Return full-width layout passed Browser Smoke #614 / run `52302671190`, artifact `18052224651`. Purchase Entry full-width layout passed Browser Smoke #616 / run `52305066127`, artifact `18053152953`. Purchase Return service tests now cover stock/batch deduction, GST-inclusive supplier credit, idempotency, over-return and original IMEI handling. Windows CI #2072 passed automated tests, signed fixture and encrypted SQLite/WAL/backup gates; installer lifecycle/recovery/native SQLite/DPAPI checks continue. Windows CI #2074 validates the latest Purchase Entry test.
+Last reviewed: 28 December 2026 — Schema v43. Browser Smoke #610 passed Customer Accounts; #614 passed Purchase Return; #616 passed Purchase Entry full-width geometry at both fixed viewports. Windows CI #2089 / run `52309863680` SUCCESS: automated tests, signed offline fixture, encrypted SQLite/WAL/backup, installer upgrade/reinstall/uninstall, first-run Owner recovery, Electron native SQLite and Windows DPAPI all passed. Dedicated Stock In now uses normalized batches, product barcode selection, accessory quantities, mobile IMEIs, actual batch cost and Owner-only controls; no supplier balance is created. Browser Smoke #638 / run `52310512598` and Windows CI #2090/#2091 are validating its latest test coverage.
 
 ## Live continuation checkpoint — 28 December 2026
 
-- Branch: `desktop-foundation`; current HEAD before this documentation update `f818ba438cad5cf7664261d2c0aa555e853c4a78`. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
-- Supplier Accounts: directory/ledger split, Ledger/Batches tabs, owner-only supplier batch history with source-purchase provenance; smoke #574 passed layout/tab interaction. Pixel-perfect reference comparison remains pending.
-- Customer Accounts: active-only two-column directory/statement grid, separate entry/payment forms and Due Ageing below statement. Smoke #610 passed at both fixed viewports; screenshot review refined table/actions. Pixel-perfect reference comparison remains pending.
-- Purchase Return: full-width form with aligned label/control columns. Smoke #614 passed geometry, artifact `18052224651`. UI and service tests cover controls/layout, supplier credit/GST, stock/batch reduction, idempotency, over-return and mobile IMEI.
-- Purchase Entry: stale guide rail removed; multi-line invoice form now uses full panel width. Smoke #616 passed full-width geometry and generated artifact `18053152953`; screenshots at 1440×900 and 1024×700.
-- Windows CI #2072 passed automated tests, signed fixture and encrypted SQLite/WAL/backup. Installer lifecycle/recovery/native SQLite/DPAPI gates remain in progress. #2074 includes latest Purchase Entry UI test and is pending.
-- Installer unsigned; W01–W12 physical acceptance and release/signing/licensing Owner gates remain open. Pixel-perfect certification remains 0/16.
+- Branch `desktop-foundation`; branch HEAD before this documentation update: `90bef75a94a4d3f9b62c570ebc28294562437168`. Latest Stock In app-code SHA `b90f92b6571c828449386b8b6a8705a803e2d0cc`. Main `5cc743afb1964fdd3efe341bc2e280465e3f3816` untouched.
+- Supplier Accounts: directory/ledger workspace, Ledger/Batches tabs and owner-only supplier batch history with purchase provenance. Prior smoke #574 passed layout/tab interaction. Pixel-perfect reference comparison pending.
+- Customer Accounts: directory/statement grid, separate entry/payment forms and Due Ageing below statement. Browser Smoke #610 passed at 1440×900 and 1024×700. Pixel-perfect reference comparison pending.
+- Purchase Return: full-width form; Browser Smoke #614 passed. Purchase Return service tests cover supplier credit/GST, stock/batch reduction, idempotency, over-return and original IMEI.
+- Purchase Entry: full-width multi-line invoice form; Browser Smoke #616 passed at both fixed viewports.
+- Stock In: separate desktop workspace, normalized batch receipt, product barcode selection, accessory quantity, mobile IMEI, actual unit cost, Owner-only. Supplierless manual receipt does not create a supplier balance. Browser Smoke #638 pending; Windows CI #2090/#2091 pending new service/UI assertions.
+- Windows CI #2089 passed all app tests, signed fixture, encrypted SQLite/WAL/backup, installer lifecycle, Owner recovery, Electron native SQLite and DPAPI.
+- Schema v43. Installer unsigned; W01–W12 physical acceptance and release/signing/licensing Owner gates remain open. Overall pixel-perfect count remains 0/16.
 
 
 
