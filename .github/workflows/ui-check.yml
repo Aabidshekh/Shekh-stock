@@ -488,7 +488,7 @@ jobs:
           const scannedStockProduct = await page.locator('#stockProduct').inputValue();
           if (scannedStockProduct !== 'scan-accessory') throw new Error('Stock In barcode scanner did not select the matching accessory: ' + scannedStockProduct);
           await page.screenshot({ path: 'shekh-stock-stockIn-owner-1440x900.png', fullPage: false });
-          await page.evaluate(() => { window.shekhDesktopSession.role = undefined; });
+          await page.evaluate(() => { window.shekhDesktopSession.role = 'owner'; });
           await page.evaluate(() => show('stockout'));
           await setSelect('#sqliteOutLocation', 'test-shop-1');
           await page.locator('#sqliteOutScanCode').fill('CI-BATCH-OLD-001');
