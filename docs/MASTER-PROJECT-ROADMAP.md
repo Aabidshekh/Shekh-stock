@@ -6,12 +6,14 @@ Purpose: The single ordered source of truth for project progress across ChatGPT 
 
 ## Current continuation status — 28 December 2026
 
-- Latest checkpoint before this documentation update: `22b0ac9b8d73be5e93ad93c96f6b3f2e5781d530` on `desktop-foundation`. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
-- Supplier Accounts directory/ledger workspace and owner-only Ledger / Batches functionality are implemented; prior fixed-viewport smoke #574 passed layout/tab interaction. Pixel-perfect reference acceptance remains open.
-- Customer Accounts now has explicit directory + selected statement grid areas and two form groups; duplicate section markup discovered during smoke was corrected. Windows CI #2048 passed all app tests, licence fixture, encrypted storage, installer lifecycle, Owner recovery, native SQLite and DPAPI gates. Browser Smoke #606 passed all Chromium page checks and produced screenshot artifact `18052265706`; Customer Accounts layout checks passed at both fixed viewports. Screenshot review prompted moving Due Ageing below the statement; Browser Smoke #607 validates that latest refinement.
-- Browser smoke fixtures now mirror SQLite product/batch data after Add Product and Stock In; prior failed runs exposed fixture and selector assumptions. Do not count them as passing.
-- Previous verified Windows CI #2035 passed 450/450 app tests and all installer/recovery/native SQLite/DPAPI gates, but predates latest Customer Accounts markup/CSS.
-- Continue after current verification with Purchase Return review and remaining operational UI batches. Dashboard and Sale remain locked. Schema v43; installer unsigned; physical W01–W12 and release/signing/licensing Owner gates remain open.
+- Current branch HEAD before this documentation update: `60bb66c5cb4f2d532e10a18708890cc348c2adab` on `desktop-foundation`. Latest Purchase Return app-code SHA: `55547adae5b6c6684646d674b97e1c550e4ce5bc`. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
+- Supplier Accounts: directory/ledger workspace and owner-only Ledger/Batches functionality; earlier smoke #574 verified layout/tab interaction. Pixel-perfect reference acceptance remains open.
+- Customer Accounts: active-only two-column directory/statement grid, separate entry/payment forms, Due Ageing below statement. Browser Smoke #610 passed both fixed viewports; screenshot review refined the table width/actions. Pixel-perfect reference acceptance remains open.
+- Purchase Return: full-width form with aligned label/control columns; Browser Smoke #614 passed the form geometry assertion and generated artifact `18052224651`. New UI tests cover controls/layout; service tests cover supplier credit/GST, stock/batch reduction, idempotency, over-return protection and original mobile IMEI selection.
+- Windows CI #2070/#2071 is validating latest purchase-return tests; #2071 includes the final UI-test selector correction. Earlier Windows CI #2057/#2058/#2060 passed all installer/recovery/native SQLite/DPAPI gates on prior commits.
+- Browser smoke fixture fixes included catalog/snapshot synchronization, shared mobile opening batch, barcode persistence and restored current price. Do not count intermediate failed runs as passes.
+- Next: complete Windows CI #2071, then continue Purchase page refinement and remaining operational UI batches. Dashboard and Sale designs remain locked. Schema v43; installer unsigned; physical W01–W12 and release/signing/licensing Owner gates remain open. Pixel-perfect certification remains 0/16.
+
 
 
 Last updated: 28 December 2026 — Schema v43; Windows CI #2035 / run `52290493512` SUCCESS on app-code SHA `582ce775ed74d543e0e22c9522525ba6987285fe` (450/450 app tests, 1/1 signed fixture, 29/29 encrypted-storage, zero known vulnerabilities, all installer/upgrade/recovery/native SQLite/DPAPI gates). Latest CSS refinement is pending Windows CI #2040. Browser Smoke #574 / run `52291212652` passed layout and tab interaction; #575 checks the final directory-table refinement. Supplier Accounts is functionally implemented but not yet pixel-perfect certified.
