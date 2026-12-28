@@ -610,12 +610,13 @@ jobs:
           const mobile = inventory.products.find(product => product.name === 'CI Test Mobile');
           const mobileDevices = inventory.devices.filter(device => device.productId === mobile?.id && device.location === 'Shop 1');
           const mobileBatches = inventory.batches.filter(batch => batch.productId === mobile?.id && batch.location === 'Shop 1' && batch.source === 'opening-stock');
-          if (mobileDevices.length !== 2 || mobileBatches.length !== 2 || mobileDevices.some(device => !device.batchId || !mobileBatches.some(batch => batch.id === device.batchId && Number(batch.unitCost) === 10000 && batch.costVerified === true))) {
-            throw new Error('Mobile opening IMEIs are missing their purchase-cost batches: ' + JSON.stringify({
+          if (mobileDevices.length !== 2 || mobileBatches.length !== 1 ||
+              Number(mobileBatches[0]?.qty) !== 2 || Number(mobileBatches[0]?.unitCost) !== 10000 ||
+              mobileBatches[0]?.costVerified !== true ||
+              mobileDevices.some(device => !device.batchId || device.batchId !== mobileBatches[0].id)) {
+            throw new Error('Mobile opening IMEIs are not linked to their shared verified purchase-cost batch: ' + JSON.stringify({
               mobile, devices: inventory.devices.filter(device => device.productId === mobile?.id),
-              batches: inventory.batches.filter(batch => batch.productId === mobile?.id),
-              form: await page.evaluate(() => Object.fromEntries(['pType','pName','pCategory','pPurchasePrice','pSalePrice','pImeis','pLocation'].map(id => [id, document.getElementById(id)?.value]))),
-              toast: await page.locator('#appToastRegion').innerText().catch(() => '')
+              batches: inventory.batches.filter(batch => batch.productId === mobile?.id)
             }));
           }
           console.log('END-TO-END MOBILE TEST PASSED: IMEI opening stock → verified cost batches.');
