@@ -3449,9 +3449,9 @@ body.ss-desktop-mode #barcodes #barcodeMissingTab[aria-selected="false"]{
     <div class="card"><small>Customers</small><div class="num" id="customerCount">0</div><p class="muted">Active customer records</p></div>
     <div class="card"><small>Overdue</small><div class="num" id="customerOverdueTotal">₹0</div><p class="muted">Past due-date balance</p></div>
   </div>
-  <div class="panel"><div class="workspace-step-heading"><span>00</span><div><strong>Due ageing</strong><small>Outstanding dues grouped by due date; entries without a due date stay separate</small></div></div><div class="tablewrap"><table><thead><tr><th>Age</th><th>Outstanding</th></tr></thead><tbody id="customerAgingRows"><tr><td>Loading</td><td>₹0</td></tr></tbody></table></div></div>
+  <div class="panel" id="customerAgingPanel"><div class="workspace-step-heading"><span>00</span><div><strong>Due ageing</strong><small>Outstanding dues grouped by due date; entries without a due date stay separate</small></div></div><div class="tablewrap"><table><thead><tr><th>Age</th><th>Outstanding</th></tr></thead><tbody id="customerAgingRows"><tr><td>Loading</td><td>₹0</td></tr></tbody></table></div></div>
   <div class="panel" id="customerAccountsAccessPanel" style="display:none"><h3>Owner access required</h3><p class="muted">Customer financial records are currently restricted to the owner account.</p></div>
-  <div class="panel">
+  <div class="panel" id="customerAccountDirectoryPanel">
     <div class="workspace-step-heading"><span>01</span><div><strong>Customer directory</strong><small>Search customers and review their due or advance balance by shop</small></div></div>
     <div class="ca-form-grid">
       <div><label for="customerAccountSearch">Search customer</label><input id="customerAccountSearch" placeholder="Name or mobile number"></div>
