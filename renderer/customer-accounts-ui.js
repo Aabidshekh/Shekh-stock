@@ -18,13 +18,18 @@ style.textContent=`
 #customerAccounts .ca-statement-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 /* Customer directory + selected ledger workspace. Financial forms remain below and independent. */
 @media(min-width:851px){
- #customerAccounts{display:grid;grid-template-columns:minmax(270px,.82fr) minmax(0,1.38fr);column-gap:16px;row-gap:14px;align-items:start}
- #customerAccounts>.ca-page-head,#customerAccounts>.cards,#customerAccounts>.panel:has(#customerAgingRows),
- #customerAccounts>#customerAccountsAccessPanel,#customerAccounts>.ca-two-col{grid-column:1/-1}
- #customerAccounts>.panel:has(#customerAccountRows){grid-column:1;grid-row:4;align-self:start}
- #customerAccounts>#customerStatementPanel{grid-column:2;grid-row:4;align-self:start}
- #customerAccounts>.ca-two-col{grid-row:auto}
- #customerAccounts>.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+ #customerAccounts{display:grid;grid-template-columns:minmax(270px,.82fr) minmax(0,1.38fr);grid-template-areas:
+  "head head" "stats stats" "aging aging" "access access"
+  "directory statement" "entry statement" "payment statement";
+  column-gap:16px;row-gap:14px;align-items:start}
+ #customerAccounts>.ca-page-head{grid-area:head}
+ #customerAccounts>.cards{grid-area:stats;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+ #customerAccounts>.panel:has(#customerAgingRows){grid-area:aging}
+ #customerAccounts>#customerAccountsAccessPanel{grid-area:access}
+ #customerAccounts>.panel:has(#customerAccountRows){grid-area:directory;align-self:start}
+ #customerAccounts>#customerStatementPanel{grid-area:statement;align-self:start}
+ #customerAccounts>#customerAccountEntryForms{grid-area:entry;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ #customerAccounts>#customerAccountPaymentForms{grid-area:payment;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
  #customerAccounts>.cards>.card{min-width:0}
  #customerAccounts>.panel:has(#customerAgingRows) .tablewrap{overflow-x:auto}
  #customerAccounts>.panel:has(#customerAgingRows) table{min-width:0;width:100%;table-layout:fixed}
@@ -34,6 +39,7 @@ style.textContent=`
 @media(min-width:851px) and (max-width:1120px){
  #customerAccounts{grid-template-columns:minmax(250px,.78fr) minmax(0,1.22fr)}
  #customerAccounts>.cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #customerAccounts>#customerAccountEntryForms,#customerAccounts>#customerAccountPaymentForms{grid-template-columns:1fr}
 }
 @media print{
  body{display:block!important;min-height:0!important;background:#fff!important;color:#111!important}
