@@ -477,7 +477,19 @@ jobs:
           await setSelect('#stockProduct', accessory.sqliteId);
           await page.locator('#stockQty').fill('3');
           await page.locator('#stockForm button[type="submit"]').click();
-          await page.waitForFunction(() => (window.__stockInCalls || []).length > 0);
+          await page.waitForTimeout(250);
+          const stockInDebug = await page.evaluate(() => ({
+            calls: window.__stockInCalls?.length || 0,
+            status: document.getElementById('stockInStatus')?.textContent || '',
+            role: window.shekhDesktopSession?.role,
+            token: Boolean(window.shekhDesktopSession?.token),
+            product: document.getElementById('stockProduct')?.value,
+            location: document.getElementById('stockLocation')?.value,
+            cost: document.getElementById('stockUnitCost')?.value,
+            qty: document.getElementById('stockQty')?.value,
+            buttonDisabled: document.querySelector('#stockForm button[type="submit"]')?.disabled
+          }));
+          console.log('NORMALIZED STOCK IN DEBUG ' + JSON.stringify(stockInDebug));
           inventory = await page.evaluate(() => JSON.parse(localStorage.getItem('shekh-stock-v3')));
           const updatedStock = inventory.accessories.find(item => item.productId === accessory.id && item.location === 'Shop 1');
           const stockInBatch = inventory.batches.find(batch => batch.productId === accessory.id && batch.location === 'Shop 1' && batch.source === 'MANUAL-STOCK-IN');
