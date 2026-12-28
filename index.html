@@ -3900,6 +3900,31 @@ body.ss-desktop-mode #barcodes #barcodeMissingTab[aria-selected="false"]{
 .purchase-line-imei textarea{width:100%;min-height:52px}
 @media(max-width:1100px){.purchase-invoice-meta{grid-template-columns:repeat(2,minmax(180px,1fr))}}
 @media(max-width:700px){.purchase-invoice-meta{grid-template-columns:1fr}.purchase-lines-header{display:none}.purchase-line-main{grid-template-columns:minmax(180px,2fr) 90px 70px 100px 60px 110px 32px;min-width:700px}.purchase-line-imei{margin-right:0}}
+
+/* Final Supplier Accounts composition override.
+   Older reference-board experiments above are intentionally superseded here. */
+@media(min-width:851px){
+ body.ss-desktop-mode #suppliers{
+  display:grid!important;
+  grid-template-columns:minmax(290px,.78fr) minmax(0,1.42fr)!important;
+  column-gap:16px!important;row-gap:14px!important;align-items:start!important
+ }
+ body.ss-desktop-mode #suppliers>h2{grid-column:1/-1!important;grid-row:1!important}
+ body.ss-desktop-mode #suppliers>p.muted{grid-column:1/-1!important;grid-row:2!important}
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierSearch){grid-column:1!important;grid-row:3!important;align-self:start!important}
+ body.ss-desktop-mode #suppliers>.panel:has(#supplierLedgerRows){grid-column:2!important;grid-row:3!important;align-self:start!important}
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm){grid-column:1!important;grid-row:4 / span 2!important;align-self:stretch!important}
+ body.ss-desktop-mode #suppliers>#sqliteSupplierSummaryPanel{grid-column:2!important;grid-row:4!important;align-self:start!important}
+ body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel{grid-column:2!important;grid-row:5!important;align-self:start!important}
+}
+@media(max-width:850px){
+ body.ss-desktop-mode #suppliers{grid-template-columns:minmax(0,1fr)!important;row-gap:12px!important}
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierSearch),
+ body.ss-desktop-mode #suppliers>.panel:has(#supplierLedgerRows),
+ body.ss-desktop-mode #suppliers>.panel:has(>#supplierForm),
+ body.ss-desktop-mode #suppliers>#sqliteSupplierSummaryPanel,
+ body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel{grid-column:1!important;grid-row:auto!important}
+}
 </style>
 </body>
 </html>
