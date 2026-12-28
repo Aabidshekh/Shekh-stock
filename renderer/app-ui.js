@@ -1173,6 +1173,7 @@ async function bindNormalizedStockIn(){
   const ownerCanReceive=window.shekhDesktopSession.role==="owner";
   form.querySelectorAll("input,select,textarea,button").forEach(control=>control.disabled=!ownerCanReceive);
   if(!ownerCanReceive&&status())status().textContent="Only the owner can receive new stock.";
+  else if(status()&&status().textContent==="Only the owner can receive new stock.")status().textContent="";
  }catch(error){if(status())status().textContent=error.message||"Stock In setup could not be loaded.";}
 }
 async function syncSqlitePurchaseType(){
