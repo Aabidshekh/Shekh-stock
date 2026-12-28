@@ -17,6 +17,12 @@ test("Purchase Return preserves original-purchase, IMEI, quantity, reason, refer
   assert.ok(html.includes("Save Purchase Return"));
 });
 
+test("Purchase Return uses compact section headings without changing original-purchase traceability",()=>{
+  assert.ok(html.includes('class="purchase-return-section-heading"><strong>Original purchase and item</strong>'));
+  assert.ok(html.includes('class="purchase-return-section-heading"><strong>Return details</strong>'));
+  assert.ok(html.includes("html body.ss-desktop-mode #purchaseReturns.active #sqlitePurchaseReturnForm>.purchase-return-section-heading{grid-column:1/-1!important;"));
+});
+
 test("Purchase Return desktop form uses the full panel width and aligned field columns",()=>{
   assert.ok(html.includes("#purchaseReturns>.panel#sqlitePurchaseReturnPanel{display:block!important;grid-template-columns:1fr!important;width:100%!important;min-width:0!important}"));
   assert.ok(html.includes("#purchaseReturns>.panel#sqlitePurchaseReturnPanel>form#sqlitePurchaseReturnForm{display:grid!important;grid-column:1/-1!important;grid-row:auto!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;"));
