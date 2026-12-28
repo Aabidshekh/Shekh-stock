@@ -49,6 +49,7 @@ test("Stock In uses a compact responsive receiving grid without changing the nor
   assert.ok(html.includes("html body.ss-desktop-mode #stock.active #stockForm.stock-in-form{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;"));
   assert.ok(html.includes("@media(max-width:1100px){html body.ss-desktop-mode #stock.active #stockForm.stock-in-form{grid-template-columns:repeat(2,minmax(0,1fr))!important}}"));
   assert.ok(html.includes("html body.ss-desktop-mode #stock.active #stockForm .stock-in-form-actions{display:flex!important;justify-content:flex-end!important;"));
+  assert.ok(html.includes('#stockForm #stockMobile[style*="display: none"],html body.ss-desktop-mode #stock.active #stockForm #stockAccessory[style*="display: none"]{display:none!important}'));
 });
 
 test("Stock In supports product-barcode selection and mobile/accessory quantity modes",()=>{
