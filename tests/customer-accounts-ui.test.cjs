@@ -32,8 +32,8 @@ test("Customer Accounts UI uses owner-only trusted desktop APIs and integer pais
 test("Customer Accounts desktop workspace pairs the directory with its selected statement",()=>{
   assert.match(ui,/@media\(min-width:851px\)/);
   assert.ok(ui.includes("#customerAccounts{display:grid"));
-  assert.ok(ui.includes("#customerAccounts>.panel:has(#customerAccountRows){grid-column:1"));
-  assert.ok(ui.includes("#customerAccounts>#customerStatementPanel{grid-column:2"));
+  assert.ok(ui.includes("#customerAccounts>.panel:has(#customerAccountRows){grid-area:directory"));
+  assert.ok(ui.includes("#customerAccounts>#customerStatementPanel{grid-area:statement"));
   assert.ok(ui.includes("#customerAccounts>#customerAccountEntryForms{grid-area:entry"));
   assert.ok(ui.includes("#customerAccounts>#customerAccountPaymentForms{grid-area:payment"));
   assert.ok(ui.includes("@media(min-width:851px) and (max-width:1120px)"));
