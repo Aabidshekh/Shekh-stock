@@ -29,7 +29,9 @@ test("every preload IPC channel has exactly one matching main-process handler", 
     registered.slice().sort(),
     "preload and main-process IPC channel sets must match exactly"
   );
-  assert.equal(invokeChannels.length, 97, "unexpected change to privileged invoke surface");
+  assert.equal(invokeChannels.length, 98, "unexpected change to privileged invoke surface");
+  assert.ok(invokeChannels.includes("suppliers:batches"), "supplier batch history must use its explicit preload IPC channel");
+  assert.ok(trustedHandlers.includes("suppliers:batches"), "supplier batch history must be registered through the trusted handler wrapper");
   assert.equal(new Set(syncChannels).size, 5, "unexpected change to unique synchronous storage channels");
 });
 
