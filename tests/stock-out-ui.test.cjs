@@ -21,7 +21,8 @@ test("Stock Out workspace preserves scan, FIFO/manual batch, mobile IMEI and rea
 test("Stock Out desktop workspace fills the panel and aligns label/control columns",()=>{
   assert.ok(html.includes("body.ss-desktop-mode #stockout.active>.panel#sqliteStockOutPanel{display:block!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;min-width:0!important}"));
   assert.ok(html.includes("body.ss-desktop-mode #stockout.active>.panel#sqliteStockOutPanel>form#sqliteStockOutForm{display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;"));
-  assert.ok(html.includes("body.ss-desktop-mode #stockout.active #sqliteStockOutForm>.stockout-scan-field{grid-column:1/-1!important;display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;"));
+  assert.ok(html.includes("body.ss-desktop-mode #stockout.active #sqliteStockOutForm>.stockout-scan-field,"));
+  assert.ok(html.includes("grid-column:1/-1!important;display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;"));
   assert.ok(html.includes("body.ss-desktop-mode #stockout.active #sqliteStockOutForm>button{grid-column:2!important;"));
 });
 
