@@ -1,15 +1,16 @@
 # Shekh Stock — Current Release Audit Register
 
-Last reviewed: 28 December 2026 — Schema v43. Windows CI #2057/#2058/#2060 passed all Windows installer/recovery/native SQLite/DPAPI gates on preceding commits. Browser Smoke #610 / run `52301353156` SUCCESS with Customer Accounts checks at 1440×900 and 1024×700. Purchase Return full-width form layout passed Browser Smoke #614 / run `52302671190` on app SHA `55547adae5b6c6684646d674b97e1c550e4ce5bc`, artifact `18052224651`. New Purchase Return service tests cover supplier credit/GST, stock/batch deduction, idempotency, over-return and original mobile IMEI. Windows CI #2070/#2071 is validating new tests; #2071 includes the selector correction.
+Last reviewed: 28 December 2026 — Schema v43. Browser Smoke #610 passed Customer Accounts at both fixed viewports. Purchase Return full-width layout passed Browser Smoke #614 / run `52302671190`, artifact `18052224651`. Purchase Entry full-width layout passed Browser Smoke #616 / run `52305066127`, artifact `18053152953`. Purchase Return service tests now cover stock/batch deduction, GST-inclusive supplier credit, idempotency, over-return and original IMEI handling. Windows CI #2072 passed automated tests, signed fixture and encrypted SQLite/WAL/backup gates; installer lifecycle/recovery/native SQLite/DPAPI checks continue. Windows CI #2074 validates the latest Purchase Entry test.
 
 ## Live continuation checkpoint — 28 December 2026
 
-- Branch: `desktop-foundation`; branch HEAD before this documentation update `60bb66c5cb4f2d532e10a18708890cc348c2adab`. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
-- Supplier Accounts: directory/ledger split, Ledger/Batches tabs, owner-only supplier batch history with source-purchase provenance; earlier smoke #574 passed layout/tab interaction. Pixel-perfect reference comparison remains pending.
-- Customer Accounts: active-only two-column directory/statement grid, entry/payment form groups below directory, Due Ageing below statement. Browser Smoke #610 passed both fixed viewports; directory table fit/actions were refined through screenshot inspection. Duplicate markup regression is covered by a unit test. Pixel-perfect reference comparison remains pending.
-- Purchase Return: full-width form and two-column label/control layout verified by Browser Smoke #614; screenshot artifact `18052224651`. Unit tests cover controls/layout; service tests cover stock/batch deduction, GST-inclusive supplier credit, idempotency, over-return guard and original IMEI mobile returns.
-- Windows CI #2071 includes latest service and UI test corrections and is pending. Earlier Windows CI #2057/#2058/#2060 passed installer/recovery/native SQLite/DPAPI gates on earlier source commits.
-- Schema v43. Installer unsigned; W01–W12 physical acceptance and release/signing/licensing Owner gates remain open. Overall pixel-perfect count remains 0/16.
+- Branch: `desktop-foundation`; current HEAD before this documentation update `f818ba438cad5cf7664261d2c0aa555e853c4a78`. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
+- Supplier Accounts: directory/ledger split, Ledger/Batches tabs, owner-only supplier batch history with source-purchase provenance; smoke #574 passed layout/tab interaction. Pixel-perfect reference comparison remains pending.
+- Customer Accounts: active-only two-column directory/statement grid, separate entry/payment forms and Due Ageing below statement. Smoke #610 passed at both fixed viewports; screenshot review refined table/actions. Pixel-perfect reference comparison remains pending.
+- Purchase Return: full-width form with aligned label/control columns. Smoke #614 passed geometry, artifact `18052224651`. UI and service tests cover controls/layout, supplier credit/GST, stock/batch reduction, idempotency, over-return and mobile IMEI.
+- Purchase Entry: stale guide rail removed; multi-line invoice form now uses full panel width. Smoke #616 passed full-width geometry and generated artifact `18053152953`; screenshots at 1440×900 and 1024×700.
+- Windows CI #2072 passed automated tests, signed fixture and encrypted SQLite/WAL/backup. Installer lifecycle/recovery/native SQLite/DPAPI gates remain in progress. #2074 includes latest Purchase Entry UI test and is pending.
+- Installer unsigned; W01–W12 physical acceptance and release/signing/licensing Owner gates remain open. Pixel-perfect certification remains 0/16.
 
 
 
