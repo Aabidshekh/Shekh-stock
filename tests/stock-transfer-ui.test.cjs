@@ -41,6 +41,6 @@ test("Stock Transfer supports multiple accessory and mobile item lines with per-
   assert.ok(appUi.includes("data-transfer-assign-item"));
   assert.ok(appUi.includes("data-transfer-receive-imeis"));
   assert.ok(appUi.includes("data-transfer-receive-qty"));
-  assert.ok(appUi.includes("Requested "+dateLabel));
+  assert.ok(appUi.includes('+" · Requested "+dateLabel'));
   assert.ok(html.includes("id=\"sqliteTransferReceiveItems\""));
 });
