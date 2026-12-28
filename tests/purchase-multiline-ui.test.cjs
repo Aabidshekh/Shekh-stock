@@ -64,8 +64,10 @@ test("supplier bill number and bill date are stored and shown in purchase histor
 
 test("Purchase invoice header keeps supplier, location, bill number and date in one compact desktop row",()=>{
   assert.ok(html.includes("grid-template-columns:minmax(190px,1.4fr) minmax(170px,1fr) minmax(160px,1fr) minmax(160px,1fr)!important"));
-  assert.ok(html.includes("html body.ss-desktop-mode #purchase.active #sqlitePurchaseEntryForm>.workspace-step-heading>span{display:none!important}"));
+  assert.ok(html.includes('class="purchase-section-heading"><strong>Supplier &amp; receiving location</strong>'));
+  assert.ok(html.includes('class="purchase-section-heading"><strong>Purchase invoice items</strong>'));
   assert.ok(html.includes("html body.ss-desktop-mode #purchase.active #sqlitePurchaseEntryForm .purchase-invoice-meta>div{grid-column:auto!important;"));
+  assert.ok(html.includes("html body.ss-desktop-mode #purchase.active #sqlitePurchaseEntryForm>.purchase-section-heading{grid-column:1/-1!important;"));
 });
 
 test("Purchase invoice items use compact table-like separators rather than rounded row cards",()=>{
