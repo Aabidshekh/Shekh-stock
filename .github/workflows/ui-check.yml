@@ -1322,6 +1322,24 @@ jobs:
               await page.setViewportSize({ width: 1440, height: 900 });
               await page.evaluate(() => { window.shekhDesktopSession.role = undefined; });
             }
+            if (id === 'purchase') {
+              const purchaseLayout = await page.evaluate(() => {
+                const panel = document.getElementById('sqlitePurchaseEntryPanel');
+                const form = document.getElementById('sqlitePurchaseEntryForm');
+                return {
+                  panel: panel && { width: panel.getBoundingClientRect().width, display: getComputedStyle(panel).display },
+                  form: form && { width: form.getBoundingClientRect().width, display: getComputedStyle(form).display },
+                  viewport: window.innerWidth
+                };
+              });
+              if (!purchaseLayout.panel || !purchaseLayout.form ||
+                  purchaseLayout.panel.display !== 'block' ||
+                  purchaseLayout.form.width < purchaseLayout.panel.width - 50 ||
+                  purchaseLayout.form.display !== 'grid') {
+                throw new Error('Purchase Entry form must use the full workspace width: ' + JSON.stringify(purchaseLayout));
+              }
+              await page.screenshot({ path: 'shekh-stock-purchase-owner-1440x900.png', fullPage: false });
+            }
             if (id === 'purchaseReturns') {
               const purchaseReturnLayout = await page.evaluate(() => {
                 const panel = document.getElementById('sqlitePurchaseReturnPanel');
