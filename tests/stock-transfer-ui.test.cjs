@@ -29,6 +29,16 @@ test("Stock Transfer desktop form fills the workspace and aligns route/item cont
   assert.ok(html.includes("body.ss-desktop-mode #transfer.active #sqliteTransferForm>button{grid-column:2!important;"));
 });
 
+test("Stock Transfer cart and approval/receipt panels have distinct responsive workspace surfaces",()=>{
+  assert.ok(html.includes("body.ss-desktop-mode #transfer #sqliteTransferForm>#sqliteTransferCartWrap{"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer #sqliteTransferCartWrap th{"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer #sqliteTransferCartWrap td{"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer #sqliteTransferActions{"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer #sqliteTransferApproveImeiWrap[style*=\"none\"],"));
+  assert.ok(html.includes("body.ss-desktop-mode #transfer #sqliteTransferApproveImeiWrap[style*=\"block\"]{display:grid!important}"));
+  assert.ok(html.includes("@media(max-width:850px){"));
+});
+
 test("Stock Transfer keeps the optional mobile IMEI selector hidden until a mobile product is chosen",()=>{
   assert.ok(html.includes('id="sqliteTransferImeiWrap" style="display:none"'));
   assert.ok(html.includes('#sqliteTransferImeiWrap[style*="none"]'));
