@@ -1161,3 +1161,11 @@ The generated reference pictures may have different canvas dimensions from the a
 - Browser Smoke `52273299102`: PASS, artifact `18039558710`; Purchase line scan/add-line/totals assertions passed. Screenshots now captured at exact 1440×900 and 1024×700.
 - Windows Installer run `52273299239`: automated tests passed; installer upgrade/build steps still running at checkpoint.
 - Next visual task after CI: Add Product needs reference icon preview block at left. Purchase functional pass is not pixel-perfect acceptance. Pixel-perfect remains 0/16; Dashboard/Sale locked.
+
+
+## 2026-12-28 Add Product live preview checkpoint
+- Add Product left-side icon preview implemented and browser verified. It updates with product name, brand, model, type and icon. Added dedicated regression test and browser assertion.
+- Browser Smoke `52274227853`: PASS, artifact `18039369648`; screenshots inspected at 1440×900 and 1024×700.
+- Purchase multi-line browser smoke remains PASS (`52273299102`, artifact `18039558710`).
+- Windows Installer `52273299239` SUCCESS for preceding Purchase code. Add Product code/test build runs `52274195432` and related runs are still in progress.
+- Next: verify current Windows run, then continue operational UI reference work. Dashboard/Sale locked; pixel-perfect acceptance remains 0/16.
