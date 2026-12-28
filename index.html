@@ -4335,21 +4335,29 @@ body.ss-desktop-mode #transfer.active #sqliteTransferCartWrap{display:block!impo
 </style>
 
 <style>
-/* Final desktop route override: keep both location selectors on one line. */
+/* Final desktop route override: use a single flex row for source and destination. */
 @media (min-width: 851px) {
- html body.ss-desktop-mode #transfer #sqliteTransferForm .transfer-route-grid {
-  display:grid!important;
-  grid-template-columns:minmax(110px,140px) minmax(180px,1fr) minmax(110px,140px) minmax(180px,1fr)!important;
-  grid-auto-flow:row!important;
+ html body #transfer #sqliteTransferForm>.transfer-route-grid {
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
   align-items:center!important;
   gap:10px 12px!important;
   width:100%!important;
- }
- html body.ss-desktop-mode #transfer #sqliteTransferForm .transfer-route-grid>label,
- html body.ss-desktop-mode #transfer #sqliteTransferForm .transfer-route-grid>select {
-  grid-column:auto!important;
-  width:100%!important;
   min-width:0!important;
+ }
+ html body #transfer #sqliteTransferForm>.transfer-route-grid>label {
+  display:block!important;
+  flex:0 0 140px!important;
+  width:140px!important;
+  min-width:140px!important;
+  margin:0!important;
+ }
+ html body #transfer #sqliteTransferForm>.transfer-route-grid>select {
+  display:block!important;
+  flex:1 1 0!important;
+  width:0!important;
+  min-width:120px!important;
   margin:0!important;
  }
 }
