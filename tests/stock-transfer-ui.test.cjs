@@ -73,7 +73,7 @@ test("Stock Transfer supports multiple accessory and mobile item lines with per-
   assert.ok(appUi.includes("const defaultDestination=locations.find(x=>x.id!==from.value);if(defaultDestination)to.value=defaultDestination.id;"));
   assert.ok(appUi.includes("function renderSqliteTransferCart()"));
   assert.ok(appUi.includes("getSqliteTransferAvailableCount"));
-  assert.ok(appUi.includes("Only "+availableQuantity+" unit(s) are available at the selected source location."));
+  assert.ok(appUi.includes('Only "+availableQuantity+" unit(s) are available at the selected source location.'));
   assert.ok(appUi.includes('table.style.setProperty("width","100%","important")'));
   assert.ok(appUi.includes('table.style.setProperty("table-layout","fixed","important")'));
   assert.ok(appUi.includes("items,idempotencyKey"));
