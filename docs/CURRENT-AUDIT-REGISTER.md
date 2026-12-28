@@ -5,11 +5,10 @@ Last reviewed: 28 December 2026 — Schema v43. Latest previously verified Windo
 ## Live continuation checkpoint — 28 December 2026
 
 - Branch: `desktop-foundation`; last verified before this batch at `b8624db86ac59a76948f6cc138492e257114a8fc`. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
-- Supplier Accounts page composition now places the supplier directory on the left and selected supplier ledger on the right; Add Supplier, SQLite account summary and SQLite payment panels remain present. Existing supplier IDs, handlers, SQLite service calls and browser fallback markup were retained.
-- Added `tests/supplier-accounts-ui.test.cjs` for layout, key controls, selected-supplier ledger loading and desktop-only suppression of duplicate legacy panels.
-- Current Supplier Accounts implementation is not visually accepted yet. Wait for Windows CI and Browser Smoke evidence and inspect both fixed viewport screenshots before acceptance.
-- Reference design includes Ledger / Batches tabs. Existing renderer currently has a supplier ledger API but no dedicated supplier-batches panel/query; a Batches tab is deferred until a real supplier-scoped batch data source is implemented. Do not use a decorative tab.
-- Latest verified app/package baseline remains commit `2194eef8056b20d9e6e32bafcf23f44ce239048c`, Windows CI #2013 / run `52284748520`; it predates this Supplier Accounts UI update. Schema v43. Installer unsigned; W01–W12 physical acceptance pending.
+- Supplier Accounts now has a desktop directory/detail composition and functional Ledger / Batches tabs. The Batches tab uses a new owner-only supplier-scoped service query and trusted IPC/preload bridge; it follows direct and source-purchase provenance so transferred batches retain their original supplier attribution.
+- Added `tests/supplier-accounts-ui.test.cjs` and a supplier-ledger service regression for owner authorization, supplier matching, batch quantity and cost fields. An earlier Windows CI #2017 failed because a UI test checked a renderer action in the wrong source file; the assertion was corrected. Current Windows CI #2029 and Browser Smoke #566 are pending; earlier Browser Smoke #564 passed for the initial tab implementation.
+- Supplier Accounts is not visually accepted or pixel-certified yet; review latest CI and actual desktop-mode screenshots at 1440×900 and 1024×700 before acceptance.
+- Latest previously verified app/package baseline remains commit `2194eef8056b20d9e6e32bafcf23f44ce239048c`, Windows CI #2013 / run `52284748520`; it predates the current UI/service changes. Schema v43. Installer unsigned; W01–W12 physical acceptance pending.
 
 
 Last reviewed: 25 December 2026 — Schema v42 software closeout verified by Windows CI #1902 / run `51788000285`: 437/437 application tests, 1/1 signed licence fixture, 29/29 encrypted-storage tests, zero known dependency vulnerabilities and all Windows installer/recovery/native SQLite/DPAPI gates. Browser smoke #452 passed. Physical PC acceptance W01–W12 remains Owner-pending; `main` remains untouched.
