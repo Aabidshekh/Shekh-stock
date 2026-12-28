@@ -154,6 +154,8 @@ async function refreshSqliteCatalogCache(){
  }
  const refreshPromise=(async()=>{
   const [products,sqliteLocations,snapshot]=await Promise.all([window.shekhDesktop.getProducts({token}),window.shekhDesktop.getLocations({token}),window.shekhDesktop.getBatchInventoryOverview({token})]);
+  window.__lastSqliteRefreshSnapshotBatchCount=(snapshot.batches||[]).length;
+  window.__lastSqliteRefreshSnapshotStockInCount=(snapshot.batches||[]).filter(batch=>batch.batch_number==="MANUAL-STOCK-IN").length;
   const oldBySqliteId=new Map((db.products||[]).map(p=>[p.sqliteId||p.id,p]));
   const locationById=new Map(sqliteLocations.map(l=>[l.id,l]));
   const scopesByProduct=new Map();
