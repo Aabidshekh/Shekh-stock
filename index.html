@@ -3925,6 +3925,16 @@ body.ss-desktop-mode #barcodes #barcodeMissingTab[aria-selected="false"]{
  body.ss-desktop-mode #suppliers>#sqliteSupplierSummaryPanel,
  body.ss-desktop-mode #suppliers>#sqliteSupplierPaymentPanel{grid-column:1!important;grid-row:auto!important}
 }
+
+/* Distinguish the selected supplier account tab from the inactive tab. */
+body.ss-desktop-mode #suppliers .supplier-ledger-tabs button:not(.active){
+ background-image:none!important;background-color:#f1ebfa!important;color:#655a7b!important;
+ border:1px solid #e5dcf2!important;box-shadow:none!important
+}
+body.ss-desktop-mode #suppliers .supplier-ledger-tabs button.active{
+ background-image:none!important;background-color:#fff!important;color:#5c35b8!important;
+ border:1px solid #d8cbed!important;box-shadow:0 1px 5px rgba(40,24,70,.10)!important
+}
 </style>
 </body>
 </html>
