@@ -4040,6 +4040,36 @@ body.ss-desktop-mode main>section#suppliers:not(#dashboard):not(#sales) .panel:h
  body.ss-desktop-mode #stockout.active #sqliteStockOutForm>#sqliteOutBatchWrap>select,
  body.ss-desktop-mode #stockout.active #sqliteStockOutForm>#sqliteOutImeiWrap>select{grid-column:1!important}
 }
+
+/* Stock Transfer: full-width transfer workflow with aligned route and item controls. */
+@media(min-width:761px){
+ body.ss-desktop-mode #transfer.active>.panel#sqliteTransferPanel{display:block!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;min-width:0!important}
+ body.ss-desktop-mode #transfer.active>.panel#sqliteTransferPanel:after{content:none!important;display:none!important}
+ body.ss-desktop-mode #transfer.active>.panel#sqliteTransferPanel>form#sqliteTransferForm{display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;column-gap:18px!important;row-gap:9px!important;align-items:center!important;width:100%!important;max-width:none!important}
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>.workspace-step-heading{grid-column:1/-1!important;margin:13px 0 4px!important}
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>label{grid-column:1!important;align-self:center!important;margin:4px 0!important}
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>label+select{grid-column:2!important;width:100%!important;min-width:0!important;margin:0!important}
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferQtyWrap,
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferImeiWrap{grid-column:1/-1!important;display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;column-gap:18px!important;align-items:center!important;width:100%!important;min-width:0!important;margin:5px 0 10px!important}
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferQtyWrap>label,
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferImeiWrap>label{grid-column:1!important;margin:0!important}
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferQtyWrap>input,
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferImeiWrap>select{grid-column:2!important;width:100%!important;min-width:0!important}
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferImeiWrap>p{grid-column:1/-1!important;margin:6px 0 0!important}
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>button{grid-column:2!important;justify-self:end!important;min-width:240px!important;margin-top:8px!important}
+ body.ss-desktop-mode #transfer.active #sqliteTransferStatus,
+ body.ss-desktop-mode #transfer.active #sqliteTransferActions{width:100%!important}
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferImeiWrap[style*="none"]{display:none!important}
+}
+@media(max-width:760px){
+ body.ss-desktop-mode #transfer.active>.panel#sqliteTransferPanel{display:block!important;grid-template-columns:1fr!important;width:100%!important}
+ body.ss-desktop-mode #transfer.active>.panel#sqliteTransferPanel>form#sqliteTransferForm{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:none!important;gap:8px!important}
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>*{grid-column:1!important;min-width:0!important}
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferQtyWrap,
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferImeiWrap{grid-template-columns:minmax(0,1fr)!important}
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferQtyWrap>input,
+ body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferImeiWrap>select{grid-column:1!important}
+}
 </style>
 </body>
 </html>
