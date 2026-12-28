@@ -481,6 +481,7 @@ jobs:
           const stockProductMapping = await page.evaluate(({ localId, sqliteId }) => {
             const row = db.products.find(item => item.id === localId) || db.products.find(item => item.name === 'CI Test Charger');
             if (row) { row.sqliteId = sqliteId; save(); }
+            window.__stockInLocalProductId = localId;
             return { found: Boolean(row), id: row?.id, name: row?.name, sqliteId: row?.sqliteId };
           }, { localId: accessory.id, sqliteId: stockProductOption });
           if (!stockProductMapping.found) throw new Error('Stock In test could not map the newly created product to its SQLite ID: ' + JSON.stringify(stockProductMapping));
