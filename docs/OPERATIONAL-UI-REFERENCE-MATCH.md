@@ -283,3 +283,10 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - Screenshots use exact 1440×900 and 1024×700 viewport sizes. This is not pixel-perfect acceptance; reference Purchase tile uses a compact invoice table and supplier bill/date header, while current line cards remain a functional interim layout.
 - Windows Installer run `52273299239`: automated tests passed, installer checks still running.
 - Next reference gap: Add Product icon preview block on the left; Dashboard and Sale remain locked.
+
+
+## 2026-12-28 Add Product preview verification
+- Added a left-side live product icon/identity preview to Add Product, reflecting name, brand, model, type and icon selection. Browser Smoke `52274227853` PASS, artifact `18039369648`; exact viewport screenshots reviewed.
+- Purchase multi-line flow browser PASS: `52273299102`, artifact `18039558710`.
+- Current Windows build/test runs for Add Product changes are pending; earlier Windows run `52273299239` SUCCESS applies to the preceding Purchase code only.
+- Page 2 visual match is improved but not declared pixel-perfect. Overall acceptance remains 0/16.
