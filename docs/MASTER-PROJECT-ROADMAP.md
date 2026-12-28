@@ -1153,3 +1153,11 @@ The generated reference pictures may have different canvas dimensions from the a
 - Added `tests/purchase-multiline-ui.test.cjs`, updated focused test mapping and browser smoke assertions for two-line invoice totals.
 - Current Browser Smoke `52271830901` and Windows Installer `52271830877` are in progress. Earlier browser attempts failed against stale test selectors; the browser workflow has since been updated. Await the latest run before acceptance.
 - Next: poll current CI, inspect Purchase screenshots at both fixed viewports, then move to the next reference gap. Pixel-perfect acceptance remains pending; Dashboard/Sale locked.
+
+
+## 2026-12-28 Multi-line Purchase verification checkpoint
+- Application SHA `8889a455b2da3c09b8068c11edf0678806cd42aa` on `desktop-foundation`; `main` unchanged.
+- Normalized Purchase supports repeatable invoice item lines, barcode/IMEI scan, accessory quantity, cost/selling/GST, paise-based totals and one idempotent atomic multi-item submit. Duplicate mobile IMEIs are rejected across lines. Focused test and IPC contract updated.
+- Browser Smoke `52273299102`: PASS, artifact `18039558710`; Purchase line scan/add-line/totals assertions passed. Screenshots now captured at exact 1440×900 and 1024×700.
+- Windows Installer run `52273299239`: automated tests passed; installer upgrade/build steps still running at checkpoint.
+- Next visual task after CI: Add Product needs reference icon preview block at left. Purchase functional pass is not pixel-perfect acceptance. Pixel-perfect remains 0/16; Dashboard/Sale locked.
