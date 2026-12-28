@@ -3,6 +3,8 @@
 Last reconciled: 28 December 2026
 Work branch: `desktop-foundation`
 Branch checkpoint reviewed before current UI batch: `b8624db86ac59a76948f6cc138492e257114a8fc`
+Current Supplier Accounts app-code checkpoint: `582ce775ed74d543e0e22c9522525ba6987285fe`
+Latest Browser Smoke fixture checkpoint: `39ccfd4f5def8478e1ff7119da987667683fb5f0`
 `main` remains untouched.
 
 ## Goal
