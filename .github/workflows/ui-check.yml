@@ -685,7 +685,9 @@ jobs:
           const stockRedirect = await page.locator('main section.active').getAttribute('id');
           await page.evaluate(() => show('history'));
           const historyRedirect = await page.locator('main section.active').getAttribute('id');
-          if (stockRedirect !== 'purchase' || historyRedirect !== 'reports') throw new Error('Legacy navigation did not redirect to SQLite workspaces.');
+          if (stockRedirect !== 'stock' || historyRedirect !== 'reports') {
+            throw new Error('Desktop navigation did not open the dedicated Stock In workspace and redirect retired Transfer History to Reports: ' + JSON.stringify({ stockRedirect, historyRedirect }));
+          }
           console.log('DESKTOP WORKSPACE CUTOVER TEST PASSED: SQLite forms visible; legacy transaction screens hidden and redirected.');
 
           // Desktop dashboard must never leave browser-compatibility figures visible when
