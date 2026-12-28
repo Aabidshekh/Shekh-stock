@@ -37,6 +37,8 @@ test("Stock Transfer keeps the optional mobile IMEI selector hidden until a mobi
 test("Stock Transfer supports multiple accessory and mobile item lines with per-item approval and receipt",()=>{
   assert.ok(appUi.includes("let sqliteTransferCart=[]"));
   assert.ok(appUi.includes("function renderSqliteTransferCart()"));
+  assert.ok(appUi.includes('table.style.setProperty("width","100%","important")'));
+  assert.ok(appUi.includes('table.style.setProperty("table-layout","fixed","important")'));
   assert.ok(appUi.includes("items,idempotencyKey"));
   assert.ok(appUi.includes("data-transfer-assign-item"));
   assert.ok(appUi.includes("data-transfer-receive-imeis"));
