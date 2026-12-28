@@ -1169,3 +1169,11 @@ The generated reference pictures may have different canvas dimensions from the a
 - Purchase multi-line browser smoke remains PASS (`52273299102`, artifact `18039558710`).
 - Windows Installer `52273299239` SUCCESS for preceding Purchase code. Add Product code/test build runs `52274195432` and related runs are still in progress.
 - Next: verify current Windows run, then continue operational UI reference work. Dashboard/Sale locked; pixel-perfect acceptance remains 0/16.
+
+
+## 2026-12-28 Add Product + Barcode + Purchase checkpoint
+- Browser Smoke `52274808482`: PASS, artifact `18042171662`; exact 1440×900 and 1024×700 screenshots. Barcode page capture now resets to Print Barcode default.
+- Add Product live icon preview: browser PASS `52274227853`, artifact `18039369648`. Purchase multi-line invoice scanner/rows/totals: browser PASS `52273299102`, artifact `18039558710`.
+- Windows Installer `52274195432`: SUCCESS, code/test SHA `250e2de3775450210fe2fa293c8f9fd32cf44374`; artifact `18042311450`. ZIP SHA-256 `61a2efd95bdfabcdb762519d1a7cedf3b0d290da895b0ff92515116f5c86d10d`; EXE SHA-256 `b7fbaf30f5cceb54d67fdd661479435f89052a1099e6d126c1f45087262e9fd3`. Do not call signed; Authenticode not established.
+- Branch head `0896e32ee0537241f834317313798b00f8657d24`; `main` unchanged at `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
+- Next: Purchase visual parity (reference invoice table + bill number/date) then remaining pages. Dashboard/Sale locked. Pixel-perfect remains 0/16.
