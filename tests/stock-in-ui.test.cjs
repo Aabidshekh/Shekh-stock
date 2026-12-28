@@ -23,6 +23,8 @@ test("desktop Stock In opens its own normalized workspace instead of redirecting
 test("Stock In uses normalized purchase batches, preserves IMEI validation and limits receipt to Owner",()=>{
   assert.ok(ui.includes("async function bindNormalizedStockIn()"));
   assert.ok(ui.includes("let sqliteStockInProducts=[],sqliteStockInLocations=[];"));
+  assert.ok(ui.includes("const pendingRefresh=sqliteCatalogRefreshPromise;"));
+  assert.ok(ui.includes("if(sqliteCatalogRefreshPromise===refreshPromise)sqliteCatalogRefreshPromise=null;"));
   assert.ok(ui.includes('window.shekhDesktop.createPurchase({token:window.shekhDesktopSession.token,purchase:{locationId,supplierName:""'));
   assert.ok(ui.includes('purchaseNumber:"STOCK-IN-"'));
   assert.ok(ui.includes('gstPercent:0,imeis:mobile?deviceImeis:[]'));
