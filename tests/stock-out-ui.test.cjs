@@ -12,10 +12,10 @@ test("Stock Out workspace preserves scan, FIFO/manual batch, mobile IMEI and rea
     "sqliteOutMethod","sqliteOutBatchWrap","sqliteOutBatch","sqliteOutImeiWrap",
     "sqliteOutImeis","sqliteOutQty","sqliteOutReason","sqliteOutNote","sqliteStockOutStatus"
   ]) assert.ok(html.includes('id="'+id+'"'),id);
-  assert.ok(html.includes("Scan product barcode, batch barcode or mobile IMEI"));
+  assert.ok(html.includes("Scan barcode, batch barcode or mobile IMEI") || html.includes("Scan barcode, batch barcode or mobile IMEI"));
   assert.ok(html.includes("Automatic FIFO"));
   assert.ok(html.includes("Select specific batch"));
-  assert.ok(html.includes("Mobile phones must be selected by exact IMEI"));
+  assert.ok(html.includes("Mobile stock is removed by exact IMEI"));
 });
 
 test("Stock Out layout matches the compact reference with purpose, location, automatic date, scan and stock table",()=>{
