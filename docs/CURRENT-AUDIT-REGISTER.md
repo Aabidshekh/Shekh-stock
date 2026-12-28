@@ -1,15 +1,16 @@
 # Shekh Stock — Current Release Audit Register
 
-Last reviewed: 28 December 2026 — Schema v43. Previous verified Windows package baseline is CI #2013 / run `52284748520` SUCCESS (445/445 app tests, signed fixture 1/1, encrypted-storage 29/29, zero known dependency vulnerabilities and Windows installer/recovery/native SQLite/DPAPI gates). Current Supplier Accounts app code is pending Windows CI #2035 / `52290493512`. Browser Smoke #569 / run `52290194264` SUCCESS; artifact `18047299046` contains inspected 1440×900 and 1024×700 screenshots and passed directory/ledger geometry. Final tab contrast and realistic supplier-batch fixture smoke runs #570/#571 are pending. W01–W12 physical acceptance remains Owner-pending; `main` remains untouched.
+Last reviewed: 28 December 2026 — Schema v43. Windows CI #2035 / run `52290493512` SUCCESS on app-code SHA `582ce775ed74d543e0e22c9522525ba6987285fe`: 450/450 app tests, signed fixture 1/1, encrypted-storage 29/29, zero known dependency vulnerabilities, and all Windows installer/recovery/native SQLite/DPAPI gates passed. Current CSS table-width refinement is pending Windows CI #2040. Browser Smoke #574 / run `52291212652` SUCCESS; Browser Smoke #575 is validating the latest compact directory table. Physical W01–W12 remains Owner-pending; `main` remains untouched.
 
 ## Live continuation checkpoint — 28 December 2026
 
-- Branch: `desktop-foundation`; current app-code commit `582ce775ed74d543e0e22c9522525ba6987285fe`; latest branch head includes Browser Smoke fixture commit `39ccfd4f5def8478e1ff7119da987667683fb5f0`. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
-- Supplier Accounts uses a left directory and right selected-account detail panel, with Add Supplier below the directory and SQLite account summary/payment below the ledger. Explicit final grid rules override earlier conflicting CSS. Browser Smoke #569 verified geometry at both fixed desktop viewports.
+- Branch: `desktop-foundation`; current app-code commit `737f554c20b928cfcdc2e4cf72abf8627135bd99`. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`.
+- Supplier Accounts uses a left directory and right selected-account detail panel, with Add Supplier below the directory and SQLite account summary/payment below the ledger. Browser Smoke #574 verified layout and tab interaction at fixed desktop viewports.
 - Ledger / Batches tabs are functional. Owner-only supplier batch history is exposed through trusted IPC/preload and follows direct and source-purchase provenance; the table includes product, batch, location, received/remaining quantities and purchase/selling rates.
 - UI/service tests cover preserved supplier controls, tab action, batch fields, source-purchase provenance and owner-only access. IPC surface assertion updated to 98 invoke channels and explicitly requires `suppliers:batches`.
-- Current app code awaits Windows CI #2035. Browser Smoke #570/#571 pending after final tab contrast and realistic sample supplier/batch fixture changes. Do not mark pixel-perfect yet; screenshot comparison with the approved reference tile remains outstanding.
-- Previous verified app/package baseline CI #2013 remains useful only as a baseline; it predates current app code. Installer unsigned; physical W01–W12 pending.
+- Windows CI #2035 passed all 450 app tests and all installer/recovery/native SQLite/DPAPI gates on SHA `582ce775ed74d543e0e22c9522525ba6987285fe`. The current app-code SHA `737f554c20b928cfcdc2e4cf72abf8627135bd99` contains only subsequent UI/CSS refinement and awaits CI #2040. Browser Smoke #575 pending for the final directory table-width change.
+- Supplier Accounts is not pixel-perfect yet; compare the final screenshots to the approved reference tile before acceptance. Installer unsigned; physical W01–W12 pending.
+
 
 
 
