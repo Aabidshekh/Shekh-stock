@@ -1051,6 +1051,19 @@ jobs:
                   purchaseLayout.columns.split(' ').length < 4) {
                 throw new Error('Purchase form did not enter the intended four-column desktop layout: ' + JSON.stringify(purchaseLayout));
               }
+              const purchaseRowsGeometry = await page.evaluate(() => {
+                const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
+                const header = rect('#purchase .purchase-lines-header');
+                const body = rect('#sqlitePurchaseLines');
+                const row = rect('#sqlitePurchaseLines [data-purchase-line]');
+                return { header: header && { x:header.x, width:header.width }, body:body && { x:body.x, width:body.width }, row:row && { x:row.x, width:row.width } };
+              });
+              console.log('PURCHASE ROW GEOMETRY ' + JSON.stringify(purchaseRowsGeometry));
+              if (!purchaseRowsGeometry.header || !purchaseRowsGeometry.body || !purchaseRowsGeometry.row ||
+                  purchaseRowsGeometry.row.x > purchaseRowsGeometry.header.x + 6 ||
+                  purchaseRowsGeometry.row.width < purchaseRowsGeometry.header.width * 0.9) {
+                throw new Error('Purchase invoice rows must align with the table header and use its full width: ' + JSON.stringify(purchaseRowsGeometry));
+              }
             }
             if (id === 'suppliers') {
               const supplierLayout = await page.evaluate(() => {
