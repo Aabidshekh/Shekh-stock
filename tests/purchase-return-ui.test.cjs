@@ -1,0 +1,25 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+
+test("Purchase Return preserves original-purchase, IMEI, quantity, reason, reference and history controls",()=>{
+  for(const id of [
+    "purchaseReturns","sqlitePurchaseReturnPanel","sqlitePurchaseReturnForm",
+    "sqliteReturnPurchase","sqliteReturnItem","sqliteReturnImeiWrap","sqliteReturnImei",
+    "sqliteReturnQtyWrap","sqliteReturnQty","sqliteReturnReason","sqliteReturnReference",
+    "sqlitePurchaseReturnStatus","purchaseReturnSearch","purchaseReturnRows"
+  ]) assert.ok(html.includes('id="'+id+'"'),id);
+  assert.ok(html.includes("Only available quantities from purchased batches can be returned."));
+  assert.ok(html.includes("Select the original purchase and item."));
+  assert.ok(html.includes("Save Purchase Return"));
+});
+
+test("Purchase Return desktop form uses the full panel width and aligned field columns",()=>{
+  assert.ok(html.includes("body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel{display:block!important;width:100%!important;min-width:0!important}"));
+  assert.ok(html.includes("body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm{display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;"));
+  assert.ok(html.includes("body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnForm>button{grid-column:2!important;"));
+  assert.ok(html.includes("@media(max-width:760px){\n body.ss-desktop-mode #purchaseReturns #sqlitePurchaseReturnPanel"));
+});
