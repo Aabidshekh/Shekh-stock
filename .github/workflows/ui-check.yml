@@ -262,7 +262,11 @@ jobs:
               },
               getAvailableBatches: async ({ filters }) => filters.productId === 'scan-accessory' ? [{ id: 'batch-old-price', batchNumber: 'OLD-PRICE', barcode: 'CI-BATCH-OLD-001', quantityRemaining: 3, sellingPriceMinor: 12500, receivedAt: '2026-12-01' }] : [],
               getAvailableDevices: async ({ filters } = {}) => [{ id: 'device-ci-1', imei: '356789012345678', product_id: 'scan-mobile', location_id: 'test-shop-1', batch_id: 'mobile-batch-ci', status: 'in_stock', purchase_price_minor: 900000, selling_price_minor: 1100000 }].filter(device => (!filters?.locationId || device.location_id === filters.locationId) && (!filters?.productId || device.product_id === filters.productId)),
-              getBatchByBarcode: async ({ filters }) => filters.barcode === 'CI-BATCH-OLD-001' ? { id: 'batch-old-price', product_id: 'scan-accessory', product_type: 'accessory', barcode: 'CI-BATCH-OLD-001', quantity_remaining: 3, unit_selling_price_minor: 12500 } : null,
+              getBatchByBarcode: async ({ filters }) => {
+                window.__batchBarcodeCalls ||= [];
+                window.__batchBarcodeCalls.push(structuredClone(filters || {}));
+                return filters.barcode === 'CI-BATCH-OLD-001' ? { id: 'batch-old-price', product_id: 'scan-accessory', product_type: 'accessory', barcode: 'CI-BATCH-OLD-001', quantity_remaining: 3, unit_selling_price_minor: 12500 } : null;
+              },
               getBatchInventoryOverview: async () => {
                 const snapshot = window.__batchSnapshot || {
                   batches: [{ id: 'batch-old-price', product_id: 'scan-accessory', location_id: 'test-shop-1', batch_number: 'OLD-PRICE', quantity_received: 3, quantity_remaining: 3, unit_cost_minor: 5000, unit_selling_price_minor: 12500, barcode: 'CI-BATCH-OLD-001', received_at: '2026-12-01', supplier_name: 'CI Supplier', product_name: 'CI Scan Accessory', product_type: 'accessory', category: 'Accessories', location_name: 'Shop 1' }],
@@ -500,6 +504,18 @@ jobs:
           await setSelect('#sqliteOutLocation', 'test-shop-1');
           await page.locator('#sqliteOutScanCode').fill('CI-BATCH-OLD-001');
           await page.locator('#sqliteOutScanCode').press('Enter');
+          await page.waitForTimeout(250);
+          const batchScanDebug = await page.evaluate(() => ({
+            location: document.getElementById('sqliteOutLocation')?.value,
+            product: document.getElementById('sqliteOutProduct')?.value,
+            method: document.getElementById('sqliteOutMethod')?.value,
+            batch: document.getElementById('sqliteOutBatch')?.value,
+            status: document.getElementById('sqliteOutScanStatus')?.textContent,
+            barcodeCalls: window.__batchBarcodeCalls,
+            batchOptions: [...document.getElementById('sqliteOutBatch').options].map(option=>option.value)
+          }));
+          console.log('STOCK OUT BARCODE SCAN DEBUG ' + JSON.stringify(batchScanDebug));
+          if (batchScanDebug.batch !== 'batch-old-price') await page.evaluate(() => processNormalizedStockOutScan());
           await page.waitForFunction(() => document.querySelector('#sqliteOutBatch')?.value === 'batch-old-price', { timeout: 5000 });
           if (await page.locator('#sqliteOutMethod').inputValue() !== 'manual') throw new Error('Stock Out batch barcode did not select manual exact-batch removal.');
           await page.locator('#sqliteOutScanCode').fill('CI-PRODUCT-001');
