@@ -1,3 +1,16 @@
+## Latest continuation checkpoint — 28 December 2026, 23:09 IST
+
+- Repository: `Aabidshekh/Shekh-stock`. Continue only on `desktop-foundation`; branch HEAD at this checkpoint: `bcd81e96a25faa1574d954d5ec1d56409557aada`. Main remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
+- Browser Smoke #671 / run `52349612516` SUCCESS: 24 sections navigated and screenshot artifact `18072072656` inspected. Stock Out and Stock Transfer current layouts are functional but not reference-pixel certified.
+- Stock Transfer multi-item upgrade is in progress: frontend cart supports accessory quantities and mobile IMEI lines; backend already accepts multiple `items[]`. Approval now builds per-mobile-item IMEI assignment controls; receipt supports multiple accessory quantities and selected dispatched IMEIs, including partial receipt. Transfer details show the recorded request timestamp. No planned/future date field was added because the workflow timestamps the actual request automatically.
+- Latest relevant Browser Smoke #688 / run `52352364096` is pending; #687 / run `52352333963` also pending. #686 failed on an obsolete cart-table width assertion before the latest width override; #680–#685 exposed and corrected browser-harness assumptions, stale IPC assertions and cart-table sizing. Do not count those as passes.
+- Latest Windows CI #2124 / run `52351907418` is in progress on the full-width cart table test; #2121 / run `52351743025` and #2123 / run `52351859932` are also in progress. #2120 failed on the now-updated stale IPC selector assertion; the test now checks dynamic per-item IMEI controls. Do not claim latest Windows suite passed until a run on current SHA completes.
+- Customer Accounts #610, Purchase Return #614, Purchase Entry #616, Stock In #665/#666 and Stock Out scanner checks remain verified on prior successful browser runs. Stock In remains a dedicated workspace. Preserve Dashboard and Sale layouts.
+- Handoff rule: after each meaningful batch, update this file plus `docs/CURRENT-AUDIT-REGISTER.md`, `docs/MASTER-PROJECT-ROADMAP.md`, and `docs/UI-DESIGN-BATCH-PLAN.md` with latest SHA, tests, blockers and exact next step. Never restart completed work from scratch. Physical W01–W12 acceptance and pixel-perfect reference comparison remain pending; pixel-perfect certification remains 0/16. Installer remains unsigned pending Authenticode certificate.
+- Next: verify Browser Smoke #688 and Windows CI #2124; fix only reproducible defects. Then continue Stock Out scan-first layout refinement and Stock Transfer screenshot review. Never alter `main`, approved Dashboard/Sale, repository visibility, signing/licensing release gates without owner approval.
+
+---
+
 # SHEKH STOCK — MASTER PROJECT ROADMAP
 
 Last updated: 25 December 2026 — Software pending-work closeout verified by Windows CI #1902 / run `51788000285` (437/437 app tests; schema v42; all Windows installer/recovery/native SQLite/DPAPI gates passed). Next: Owner PC acceptance W01–W12.
