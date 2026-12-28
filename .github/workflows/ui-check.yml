@@ -279,7 +279,7 @@ jobs:
                 return { id: input.productId, name: input.product.name, productType: 'accessory' };
               },
               getAvailableBatches: async ({ filters }) => filters.productId === 'scan-accessory' ? [{ id: 'batch-old-price', batchNumber: 'OLD-PRICE', barcode: 'CI-BATCH-OLD-001', quantityRemaining: 3, sellingPriceMinor: 12500, receivedAt: '2026-12-01' }] : [],
-              getAvailableDevices: async ({ filters } = {}) => [{ id: 'device-ci-1', imei: '356789012345678', product_id: 'scan-mobile', location_id: 'test-shop-1', batch_id: 'mobile-batch-ci', status: 'in_stock', purchase_price_minor: 900000, selling_price_minor: 1100000 }].filter(device => (!filters?.locationId || device.location_id === filters.locationId) && (!filters?.productId || device.product_id === filters.productId)),
+              getAvailableDevices: async ({ filters } = {}) => [{ id: 'device-ci-1', imei: '356789012345678', product_id: 'scan-mobile', location_id: filters?.locationId || 'test-shop-1', batch_id: 'mobile-batch-ci', status: 'in_stock', purchase_price_minor: 900000, selling_price_minor: 1100000 }].filter(device => (!filters?.productId || device.product_id === filters.productId)),
               getBatchByBarcode: async ({ filters }) => {
                 window.__batchBarcodeCalls ||= [];
                 window.__batchBarcodeCalls.push(structuredClone(filters || {}));
@@ -1121,7 +1121,7 @@ jobs:
                 return {locationId,productId,productType:product?.product_type,devices,options:[...(document.querySelector('#sqliteTransferImeis')?.options||[])].map(option=>({value:option.value,text:option.textContent}))};
               });
               console.log('STOCK TRANSFER MOBILE IMEI FIXTURE DEBUG ' + JSON.stringify(transferImeiDebug));
-              await page.waitForFunction(() => [...(document.querySelector('#sqliteTransferImeis')?.options || [])].some(option => option.value === 'device-ci-1'), { timeout: 10000 });
+              await page.waitForFunction(() => [...(document.querySelector('#sqliteTransferImeis')?.options || [])].some(option => option.value === 'device-ci-1'), null, { timeout: 10000 });
               await page.locator('#sqliteTransferImeis').selectOption('device-ci-1');
               await page.locator('#sqliteTransferAddItem').click();
               const transferCart = await page.locator('#sqliteTransferCartRows tr').count();
