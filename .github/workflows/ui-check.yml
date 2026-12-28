@@ -579,7 +579,20 @@ jobs:
           await page.locator('#sqliteOutImeis').selectOption('device-ci-1');
           await page.locator('#sqliteOutReason').fill('CI mobile IMEI stock-out');
           await page.locator('#sqliteStockOutForm button[type="submit"]').click();
-          await page.waitForFunction(() => window.__stockOutCalls?.length === 3);
+          await page.waitForTimeout(250);
+          const mobileStockOutDebug = await page.evaluate(() => ({
+            calls: window.__stockOutCalls?.length || 0,
+            status: document.getElementById('sqliteStockOutStatus')?.textContent || '',
+            product: document.getElementById('sqliteOutProduct')?.value,
+            type: document.getElementById('sqliteOutProduct')?.selectedOptions?.[0]?.dataset?.type,
+            imei: document.getElementById('sqliteOutImeis')?.value,
+            selectedImeis: [...(document.getElementById('sqliteOutImeis')?.selectedOptions || [])].map(x=>x.value),
+            quantity: document.getElementById('sqliteOutQty')?.value,
+            reason: document.getElementById('sqliteOutReason')?.value,
+            valid: document.getElementById('sqliteStockOutForm')?.checkValidity()
+          }));
+          console.log('MOBILE STOCK OUT DEBUG ' + JSON.stringify(mobileStockOutDebug));
+          if (mobileStockOutDebug.calls !== 3) throw new Error('Mobile Stock Out did not submit: ' + JSON.stringify(mobileStockOutDebug));
           const mobileStockOut = await page.evaluate(() => window.__stockOutCalls[2]);
           if (mobileStockOut.items?.[0]?.deviceIds?.[0] !== 'device-ci-1' || mobileStockOut.items[0].quantity !== 1) {
             throw new Error('Normalized mobile Stock Out did not submit the selected IMEI device: ' + JSON.stringify(mobileStockOut));
