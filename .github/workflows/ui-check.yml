@@ -1363,6 +1363,7 @@ jobs:
                   transferLayout.document > transferLayout.viewport + 2) {
                 throw new Error('Stock Transfer must fill the workspace and keep the optional IMEI selector hidden: ' + JSON.stringify(transferLayout));
               }
+              await page.evaluate(() => { window.shekhDesktopSession.role = 'owner'; });
               const transferSetup = await page.evaluate(async () => {
                 if (typeof bindNormalizedTransfer === 'function') await bindNormalizedTransfer();
                 const form = document.getElementById('sqliteTransferForm');
