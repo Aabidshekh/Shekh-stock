@@ -1096,12 +1096,17 @@ jobs:
                   summary: summary && { x: summary.x, y: summary.y, width: summary.width },
                   create: document.querySelector('#suppliers > .panel:has(>#supplierForm)')?.getBoundingClientRect().toJSON() || null,
                   gridTemplateAreas: getComputedStyle(document.getElementById('suppliers')).gridTemplateAreas,
-                  supplierNameInputWidth: document.querySelector('#supplierName')?.getBoundingClientRect().width || 0
+                  supplierNameInputWidth: document.querySelector('#supplierName')?.getBoundingClientRect().width || 0,
+                  editButtonFits: (() => {
+                    const cell = document.querySelector('#supplierRows tr td:last-child');
+                    const button = cell?.querySelector('button');
+                    return !button || button.getBoundingClientRect().right <= cell.getBoundingClientRect().right + 1;
+                  })()
                 };
               });
               console.log('SUPPLIER DIRECTORY + LEDGER LAYOUT ' + JSON.stringify(supplierLayout));
               if (!supplierLayout.directory || !supplierLayout.ledger || !supplierLayout.payment || !supplierLayout.summary ||
-                  supplierLayout.directory.width < 250 || supplierLayout.directory.width > 360 || supplierLayout.supplierNameInputWidth < 180 ||
+                  supplierLayout.directory.width < 250 || supplierLayout.directory.width > 360 || supplierLayout.supplierNameInputWidth < 180 || !supplierLayout.editButtonFits ||
                   supplierLayout.ledger.x <= supplierLayout.directory.right - 2 ||
                   supplierLayout.payment.x <= supplierLayout.directory.right - 2 ||
                   supplierLayout.summary.x <= supplierLayout.directory.right - 2 ||
