@@ -4,6 +4,16 @@ Last updated: 25 December 2026 — Software pending-work closeout verified by Wi
 Branch: `desktop-foundation`
 Purpose: The single ordered source of truth for project progress across ChatGPT chats. Read this before continuing work.
 
+## Current continuation status — 28 December 2026
+
+- Latest checkpoint before this documentation update: `22b0ac9b8d73be5e93ad93c96f6b3f2e5781d530` on `desktop-foundation`. `main` remains `5cc743afb1964fdd3efe341bc2e280465e3f3816`, untouched.
+- Supplier Accounts directory/ledger workspace and owner-only Ledger / Batches functionality are implemented; prior fixed-viewport smoke #574 passed layout/tab interaction. Pixel-perfect reference acceptance remains open.
+- Customer Accounts now has explicit directory + selected statement grid areas and two form groups; duplicate section markup discovered during smoke was corrected. Current Browser Smoke #591 and Windows CI #2048 are pending for latest source.
+- Browser smoke fixtures now mirror SQLite product/batch data after Add Product and Stock In; prior failed runs exposed fixture and selector assumptions. Do not count them as passing.
+- Previous verified Windows CI #2035 passed 450/450 app tests and all installer/recovery/native SQLite/DPAPI gates, but predates latest Customer Accounts markup/CSS.
+- Continue after current verification with Purchase Return review and remaining operational UI batches. Dashboard and Sale remain locked. Schema v43; installer unsigned; physical W01–W12 and release/signing/licensing Owner gates remain open.
+
+
 Last updated: 28 December 2026 — Schema v43; Windows CI #2035 / run `52290493512` SUCCESS on app-code SHA `582ce775ed74d543e0e22c9522525ba6987285fe` (450/450 app tests, 1/1 signed fixture, 29/29 encrypted-storage, zero known vulnerabilities, all installer/upgrade/recovery/native SQLite/DPAPI gates). Latest CSS refinement is pending Windows CI #2040. Browser Smoke #574 / run `52291212652` passed layout and tab interaction; #575 checks the final directory-table refinement. Supplier Accounts is functionally implemented but not yet pixel-perfect certified.
 Branch: `desktop-foundation`
 
