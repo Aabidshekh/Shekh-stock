@@ -1,3 +1,11 @@
+## Verification update — 29 December 2026
+
+- Browser Smoke run `52388744750` completed successfully on app SHA `ebe2a34e81795b70881768104ea1f9fa789a8e48`, artifact `18090145519`; Stock Adjustment and Customer Return screenshots were inspected at 1440×900.
+- Windows CI run `52388752556` on test SHA `f7a167b2a949cc59216969ee86bcf0f6f9fdf4e6` has passed the complete automated test suite, signed offline licence fixture, and encrypted SQLite/WAL/wrong-key rejection/backup checks. Previous-version installer build was still in progress at this update; do not mark the installer/upgrade pipeline complete yet.
+- Latest docs branch head before this update: `d2ca7acbbc413b7242ccef26b2a47f5e9a0623b8`. Current visual checkpoint remains Stock Out, Purchase, Purchase Return, Stock In, Stock Adjustment and Customer Return; Dashboard/Sale stay locked; pixel-perfect certification remains 0/16.
+
+---
+
 ## Latest continuation checkpoint — 29 December 2026 (Stock Adjustment and Customer Return)
 
 - Latest branch/test head: `f7a167b2a949cc59216969ee86bcf0f6f9fdf4e6` on `desktop-foundation`; never modify `main`. Dashboard and Sale / Invoice remain locked.
