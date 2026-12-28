@@ -47,6 +47,8 @@ test("supplier bill number and bill date are stored and shown in purchase histor
   assert.ok(html.includes('id="sqlitePurchaseBillDate"'));
   assert.ok(html.includes("purchase-lines-header"));
   assert.ok(ui.includes('supplierBillDate:$("sqlitePurchaseBillDate").value'));
+  assert.ok(ui.includes("date(p.supplier_bill_date||p.created_at)"));
+  assert.ok(ui.includes("Bill date: \"+date(p.supplier_bill_date||p.created_at)"));
   assert.ok(ui.includes('localDateKey(new Date())'));
   assert.ok(service.includes("supplierBillDate"));
   assert.ok(service.includes("supplier_bill_date"));
