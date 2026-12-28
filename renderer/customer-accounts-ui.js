@@ -21,7 +21,7 @@ style.textContent=`
  #customerAccounts.active{display:grid!important;grid-template-columns:minmax(270px,.82fr) minmax(0,1.38fr);column-gap:16px;row-gap:14px;align-items:start}
  #customerAccounts>.ca-page-head{grid-column:1/-1!important;grid-row:1!important}
  #customerAccounts>.cards{grid-column:1/-1!important;grid-row:2!important;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
- #customerAccounts>#customerAgingPanel{grid-column:1/-1!important;grid-row:3!important}
+ #customerAccounts>#customerAgingPanel{grid-column:2!important;grid-row:8!important;align-self:start}
  #customerAccounts>#customerAccountsAccessPanel{grid-column:1/-1!important;grid-row:4!important}
  #customerAccounts>#customerAccountDirectoryPanel{grid-column:1!important;grid-row:5!important;align-self:start}
  #customerAccounts>#customerStatementPanel{grid-column:2!important;grid-row:5 / span 3!important;align-self:start}
