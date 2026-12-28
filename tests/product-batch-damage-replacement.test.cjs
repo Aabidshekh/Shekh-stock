@@ -36,3 +36,26 @@ test("damage and company replacement retain supplier and purchase lineage per or
  assert.deepEqual(replacementRows.map(row=>row.supplierName),["Supplier Damage A","Supplier Damage B"]);
  assert.ok(replacementRows.every(row=>row.replacementCompany==="Replacement Company"));
 });
+
+test("mobile damage requires the exact original IMEI and company replacement receives a new unique IMEI",async(t)=>{
+ const {db,commerce,owner}=await setup();
+ t.after(()=>{if(db.open)db.close();});
+ db.prepare("INSERT INTO products(id,name,product_type,purchase_price_minor,selling_price_minor) VALUES ('history-mobile','Android Phone','mobile',500000,600000)").run();
+ const imeis=["356789012345678","356789012345679"];
+ const purchase=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"Mobile Supplier",purchaseNumber:"PO-MOBILE-DAMAGE",items:[
+  {productId:"history-mobile",quantity:2,unitCostMinor:500000,unitSellingPriceMinor:600000,gstPercent:0,imeis}
+ ]});
+ const devices=db.prepare("SELECT * FROM devices WHERE product_id='history-mobile' ORDER BY imei").all();
+ assert.equal(devices.length,2);
+ assert.throws(()=>commerce.createDamage(owner,{locationId:"shop-a",productId:"history-mobile",quantity:1,reason:"Screen damaged",idempotencyKey:"mobile-damage-no-imei"}),/must be selected by IMEI/);
+ const damage=commerce.createDamage(owner,{locationId:"shop-a",productId:"history-mobile",quantity:1,deviceId:devices[0].id,reason:"Screen damaged",idempotencyKey:"mobile-damage-imei-01"});
+ assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(devices[0].id).status,"damaged");
+ assert.equal(db.prepare("SELECT status FROM devices WHERE id=?").get(devices[1].id).status,"in_stock");
+ assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='history-mobile' AND location_id='shop-a'").get().quantity,1);
+ assert.throws(()=>commerce.createReplacement(owner,{damageRecordId:damage.damageId,locationId:"shop-a",quantity:1,imei:imeis[0],unitCostMinor:0,companyName:"Warranty Centre"}),/already exists/);
+ const replacement=commerce.createReplacement(owner,{damageRecordId:damage.damageId,locationId:"shop-a",quantity:1,imei:"356789012345680",unitCostMinor:450000,unitSellingPriceMinor:600000,companyName:"Warranty Centre"});
+ assert.equal(replacement.quantity,1);
+ assert.equal(db.prepare("SELECT status FROM devices WHERE imei='356789012345680'").get().status,"in_stock");
+ assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='history-mobile' AND location_id='shop-a'").get().quantity,2);
+ assert.throws(()=>commerce.createReplacement(owner,{damageRecordId:damage.damageId,locationId:"shop-a",quantity:1,imei:"356789012345681",unitCostMinor:450000,companyName:"Warranty Centre"}),/cannot exceed the damaged quantity still pending/);
+});
