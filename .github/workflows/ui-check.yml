@@ -1222,6 +1222,13 @@ jobs:
               }
               await page.evaluate(() => loadSqliteReplacementOptions());
               await setSelect('#sqliteReplacementDamage', 'damage-ci-2');
+              const replacementDamageDebug = await page.evaluate(() => {
+                const select=document.getElementById('sqliteReplacementDamage');
+                const damage=(window.sqliteReplacementDamages||[]).find(row=>row.id===select?.value);
+                const product=(window.sqliteReplacementProducts||[]).find(row=>row.id===damage?.product_id);
+                return {selected:select?.value,options:[...(select?.options||[])].map(option=>({value:option.value,text:option.textContent})),damage,productType:product?.product_type,imeiRequired:document.getElementById('sqliteReplacementImei')?.required,quantityRequired:document.getElementById('sqliteReplacementQty')?.required};
+              });
+              console.log('REPLACEMENT DAMAGE SELECTION DEBUG '+JSON.stringify(replacementDamageDebug));
               const replacementMobileControls = await page.evaluate(() => ({
                 imeiDisplay: getComputedStyle(document.getElementById('sqliteReplacementMobileWrap')).display,
                 quantityDisplay: getComputedStyle(document.getElementById('sqliteReplacementQtyWrap')).display
