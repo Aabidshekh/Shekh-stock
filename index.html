@@ -3837,7 +3837,10 @@ body.ss-desktop-mode #barcodes #barcodeMissingTab[aria-selected="false"]{
 <style>
 .purchase-invoice-meta{display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(180px,1fr) minmax(170px,1fr) minmax(160px,.9fr);gap:14px;grid-column:1/-1;align-items:end}
 .purchase-invoice-meta>div{min-width:0}
-.purchase-lines-table{width:100%;overflow-x:auto}
+.purchase-lines-table{grid-column:1/-1!important;width:100%!important;min-width:0!important;overflow-x:auto}
+.purchase-lines-body{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;min-width:760px!important}
+#sqlitePurchaseLines>.sqlite-purchase-line{width:100%!important;max-width:none!important;margin:0!important;align-self:stretch!important}
+.purchase-line-main{width:100%!important}
 .purchase-lines-header,.purchase-line-main{display:grid;grid-template-columns:minmax(220px,2.1fr) minmax(90px,.65fr) minmax(125px,.9fr) minmax(85px,.6fr) minmax(145px,1fr) 36px;gap:10px;align-items:center;min-width:760px}
 .purchase-lines-header{padding:0 12px 9px;color:#706b7d;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .purchase-lines-body{width:100%;min-width:760px}.sqlite-purchase-line{display:block!important;width:100%!important;max-width:none!important;flex:0 0 auto!important;align-self:stretch!important;box-sizing:border-box;border:1px solid #e8e5ef;border-radius:10px;background:#fff;padding:10px 12px;margin:0!important}
