@@ -487,7 +487,10 @@ jobs:
           await page.locator('#stockProduct').selectOption(stockProductOption);
           await page.locator('#stockQty').fill('3');
           await page.locator('#stockForm button[type="submit"]').click();
-          await page.waitForTimeout(250);
+          await page.waitForFunction(() => {
+            const current = JSON.parse(localStorage.getItem('shekh-stock-v3') || '{}');
+            return current.accessories?.some(item => item.productId === '${accessory.id}' && item.location === 'Shop 1' && Number(item.qty) >= 8);
+          }, { timeout: 10000 }).catch(() => {});
           const stockInDebug = await page.evaluate(() => ({
             calls: window.__stockInCalls?.length || 0,
             status: document.getElementById('stockInStatus')?.textContent || '',
