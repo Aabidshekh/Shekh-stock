@@ -900,7 +900,7 @@ jobs:
             await bindNormalizedStockOut();
             await bindNormalizedCustomerReturn();
           });
-          await page.evaluate(() => { window.shekhDesktopSession.role = 'owner'; show('stock'); });
+          await page.evaluate(async () => { window.shekhDesktopSession.role = 'owner'; await bindNormalizedStockIn(); show('stock'); });
           await page.waitForTimeout(120);
           await page.locator('#stockScanCode').fill('CI-PRODUCT-001');
           await page.locator('#stockScanCode').press('Enter');
