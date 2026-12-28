@@ -1209,7 +1209,37 @@ jobs:
                   !customerState.invoices.includes('INV-SMOKE-01') || customerState.accessPanel !== 'none') {
                 throw new Error('Customer Accounts owner workspace did not render its deterministic fixture: ' + JSON.stringify(customerState));
               }
+              const customerLayout = await page.evaluate(() => {
+                const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
+                const directory = rect('#customerAccounts > .panel:has(#customerAccountRows)');
+                const statement = rect('#customerStatementPanel');
+                const firstForms = rect('#customerAccounts > .ca-two-col');
+                return {
+                  directory: directory && { x: directory.x, y: directory.y, width: directory.width, right: directory.right },
+                  statement: statement && { x: statement.x, y: statement.y, width: statement.width, right: statement.right },
+                  forms: firstForms && { x: firstForms.x, y: firstForms.y, width: firstForms.width },
+                  columns: getComputedStyle(document.getElementById('customerAccounts')).gridTemplateColumns
+                };
+              });
+              if (!customerLayout.directory || !customerLayout.statement ||
+                  customerLayout.statement.x <= customerLayout.directory.right - 2 ||
+                  Math.abs(customerLayout.statement.y - customerLayout.directory.y) > 24 ||
+                  !customerLayout.forms || customerLayout.forms.width < customerLayout.directory.width + customerLayout.statement.width - 8) {
+                throw new Error('Customer Accounts must place the directory beside the selected customer statement and keep entry forms full width: ' + JSON.stringify(customerLayout));
+              }
               await page.screenshot({ path: 'shekh-stock-customerAccounts-owner-1440x900.png', fullPage: false });
+              await page.setViewportSize({ width: 1024, height: 700 });
+              const customerCompact = await page.evaluate(() => ({
+                width: document.documentElement.scrollWidth,
+                viewport: window.innerWidth,
+                directory: document.querySelector('#customerAccounts > .panel:has(#customerAccountRows)')?.getBoundingClientRect().width || 0,
+                statement: document.getElementById('customerStatementPanel')?.getBoundingClientRect().width || 0
+              }));
+              if (customerCompact.width > customerCompact.viewport + 2 || !customerCompact.directory || !customerCompact.statement) {
+                throw new Error('Customer Accounts overflows at 1024×700: ' + JSON.stringify(customerCompact));
+              }
+              await page.screenshot({ path: 'shekh-stock-customerAccounts-owner-1024x700.png', fullPage: false });
+              await page.setViewportSize({ width: 1440, height: 900 });
               await page.evaluate(() => { window.shekhDesktopSession.role = undefined; });
             }
             if (pageGeometry.headingTop !== null && pageGeometry.headingTop > 180) {
