@@ -1283,7 +1283,7 @@ jobs:
               }
               const customerLayout = await page.evaluate(() => {
                 const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
-                const directory = rect('#customerAccounts > .panel:has(#customerAccountRows)');
+                const directory = rect('#customerAccountDirectoryPanel');
                 const statement = rect('#customerStatementPanel');
                 const firstForms = rect('#customerAccounts > .ca-two-col');
                 return {
