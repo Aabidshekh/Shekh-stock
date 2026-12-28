@@ -607,7 +607,7 @@ test("supplier batch history is owner-scoped and follows the original supplier t
   assert.equal(batches[0].purchaseRateMinor,350);
   await auth.createStaff(owner,{username:"supplier-batch-staff",displayName:"Staff",locationId:"shop-batches",password:TEST_PASSWORD});
   const staffToken=await loginStaff(auth,"supplier-batch-staff",TEST_PASSWORD);
-  await assert.rejects(()=>commerce.getSupplierBatchHistory(staffToken,"supplier-batches"),/owner access|required|owner only/i);
-  await assert.rejects(()=>commerce.getSupplierBatchHistory(owner,"missing-supplier"),/Active supplier was not found/);
+  assert.throws(()=>commerce.getSupplierBatchHistory(staffToken,"supplier-batches"),/Owner permission is required/);
+  assert.throws(()=>commerce.getSupplierBatchHistory(owner,"missing-supplier"),/Active supplier was not found/);
   db.close();
 });
