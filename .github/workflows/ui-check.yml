@@ -270,7 +270,8 @@ jobs:
               createStockOut: async ({ stockOut }) => {
                 window.__stockOutCalls ||= [];
                 window.__stockOutCalls.push(structuredClone(stockOut));
-                return { stockOutId: 'stock-out-ci-' + window.__stockOutCalls.length, itemCount: stockOut.items.length };
+                const totalUnits = stockOut.items.reduce((sum, item) => sum + (item.quantity || item.deviceIds?.length || 0), 0);
+                return { stockOutId: 'stock-out-ci-' + window.__stockOutCalls.length, itemCount: stockOut.items.length, totalUnits, costMinor: totalUnits * 12500 };
               },
               getBatchInventoryOverview: async () => {
                 const snapshot = window.__batchSnapshot || {
