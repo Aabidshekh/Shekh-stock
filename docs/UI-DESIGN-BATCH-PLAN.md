@@ -3,9 +3,9 @@
 Last reconciled: 28 December 2026
 Work branch: `desktop-foundation`
 Branch checkpoint reviewed before current UI batch: `b8624db86ac59a76948f6cc138492e257114a8fc`
-Current Supplier Accounts app-code checkpoint: `737f554c20b928cfcdc2e4cf72abf8627135bd99`
+Current app-code checkpoint: `22b0ac9b8d73be5e93ad93c96f6b3f2e5781d530`
 Latest verified Windows package/test checkpoint: `582ce775ed74d543e0e22c9522525ba6987285fe` — CI #2035 SUCCESS, 450/450 tests and all Windows installer gates.
-Latest Browser Smoke checkpoint: #574 SUCCESS; #575 pending final directory table-width check.
+Latest Supplier Accounts Browser Smoke checkpoint: #574 SUCCESS for layout/tab interaction; current Customer Accounts Browser Smoke #591 and Windows CI #2048 pending. Customer Accounts directory/statement grid and named form groups are implemented; duplicate section markup was corrected.
 `main` remains untouched.
 
 ## Goal
@@ -67,7 +67,7 @@ Product List, Add Product and Barcode already have implementation improvements a
 
 ## Immediate next task
 
-Supplier Accounts directory/detail composition and functional Ledger / Batches tabs are committed. The Batches tab calls an owner-only supplier-scoped batch-history service through trusted IPC/preload and preserves original supplier attribution through source-purchase provenance. UI/service tests cover preserved controls, selected supplier, batch history and owner authorization. Browser Smoke #574 passed layout and tab interaction; #575 is checking the final supplier directory table widths. Windows CI #2035 passed 450/450 app tests and all installer/recovery/native SQLite/DPAPI gates on SHA `582ce775ed74d543e0e22c9522525ba6987285fe`; current app-code SHA `737f554c20b928cfcdc2e4cf72abf8627135bd99` is undergoing CI #2040. Inspect the latest screenshots at 1440×900 and 1024×700 before accepting Supplier Accounts. Next page: Customer Accounts.
+Supplier Accounts directory/detail composition and functional Ledger / Batches tabs are committed. Customer Accounts now has an explicit directory/statement workspace and grouped forms; latest validation is pending. The Batches tab calls an owner-only supplier-scoped batch-history service through trusted IPC/preload and preserves original supplier attribution through source-purchase provenance. UI/service tests cover preserved controls, selected supplier, batch history and owner authorization. Browser Smoke #574 passed layout and tab interaction; #575 is checking the final supplier directory table widths. Windows CI #2035 passed 450/450 app tests and all installer/recovery/native SQLite/DPAPI gates on SHA `582ce775ed74d543e0e22c9522525ba6987285fe`; current app-code SHA `737f554c20b928cfcdc2e4cf72abf8627135bd99` is undergoing CI #2040. Inspect the latest screenshots at 1440×900 and 1024×700 before accepting Supplier Accounts. Next page: Customer Accounts.
 
 ## Latest work in progress — 28 December 2026
 
