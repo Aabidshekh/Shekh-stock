@@ -290,3 +290,10 @@ These are confirmed screenshot observations, not assumptions. Each discrepancy m
 - Purchase multi-line flow browser PASS: `52273299102`, artifact `18039558710`.
 - Current Windows build/test runs for Add Product changes are pending; earlier Windows run `52273299239` SUCCESS applies to the preceding Purchase code only.
 - Page 2 visual match is improved but not declared pixel-perfect. Overall acceptance remains 0/16.
+
+
+## 2026-12-28 verification checkpoint: Add Product, Barcode and Windows installer
+- Browser Smoke `52274808482` PASS (artifact `18042171662`), exact fixed viewports. Barcode screenshots now show Print Barcode as the default mode. Add Product preview browser PASS `52274227853`; Purchase multi-line browser PASS `52273299102`.
+- Windows Installer `52274195432` SUCCESS on code/test SHA `250e2de3775450210fe2fa293c8f9fd32cf44374`; installer artifact `18042311450`. ZIP SHA-256 `61a2efd95bdfabcdb762519d1a7cedf3b0d290da895b0ff92515116f5c86d10d`; EXE SHA-256 `b7fbaf30f5cceb54d67fdd661479435f89052a1099e6d126c1f45087262e9fd3`. Signing is not verified.
+- Current branch head `0896e32ee0537241f834317313798b00f8657d24`; `main` unchanged.
+- Purchase UI still differs from its reference table; do not mark page pixel-perfect. Overall acceptance 0/16.
