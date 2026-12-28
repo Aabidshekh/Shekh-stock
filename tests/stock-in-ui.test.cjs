@@ -1,0 +1,39 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+const ui=fs.readFileSync(path.join(__dirname,"..","renderer","app-ui.js"),"utf8");
+
+test("desktop Stock In opens its own normalized workspace instead of redirecting to Purchase",()=>{
+  assert.ok(html.includes('<section id="stock" class="stock-in-page">'));
+  assert.ok(html.includes('id="stockForm"'));
+  assert.ok(html.includes('id="stockScanCode"'));
+  assert.ok(html.includes('id="stockProduct"'));
+  assert.ok(html.includes('id="stockLocation"'));
+  assert.ok(html.includes('id="stockUnitCost"'));
+  assert.ok(html.includes('id="stockImeis"'));
+  assert.ok(html.includes('id="stockQty"'));
+  assert.ok(html.includes('id="stockInStatus"'));
+  assert.ok(!ui.includes('if(id==="stock")id="purchase"'));
+});
+
+test("Stock In uses normalized purchase batches, preserves IMEI validation and limits receipt to Owner",()=>{
+  assert.ok(ui.includes("async function bindNormalizedStockIn()"));
+  assert.ok(ui.includes('window.shekhDesktop.createPurchase({token:window.shekhDesktopSession.token,purchase:{locationId,supplierName:""'));
+  assert.ok(ui.includes('purchaseNumber:"STOCK-IN-"'));
+  assert.ok(ui.includes('gstPercent:0,imeis:mobile?deviceImeis:[]'));
+  assert.ok(ui.includes('/^\\\\d{15}$/'));
+  assert.ok(ui.includes('if(window.shekhDesktopSession.role!=="owner")'));
+  assert.ok(ui.includes('bindNormalizedStockIn();'));
+  assert.ok(ui.includes('form.addEventListener("submit",async event=>{'));
+});
+
+test("Stock In supports product-barcode selection and mobile/accessory quantity modes",()=>{
+  assert.ok(ui.includes('const selectByBarcode=value=>'));
+  assert.ok(ui.includes('p.barcode||""'));
+  assert.ok(ui.includes('imeiWrap.style.display=mobile?"flex":"none"'));
+  assert.ok(ui.includes('qtyWrap.style.display=mobile?"none":"flex"'));
+  assert.ok(ui.includes('await refreshSqliteCatalogCache();await renderSqliteInventoryOverview();'));
+});
