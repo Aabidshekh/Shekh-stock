@@ -1107,8 +1107,8 @@ jobs:
               });
               const transferOptions = transferSetup.products;
               if (transferOptions.length < 2) throw new Error('Stock Transfer product setup did not load: ' + JSON.stringify(transferSetup));
-              const accessoryOption = transferOptions.find(option => /accessory/i.test(option.label));
-              const mobileOption = transferOptions.find(option => /mobile/i.test(option.label));
+              const accessoryOption = transferOptions.find(option => option.label.startsWith('CI Scan Accessory'));
+              const mobileOption = transferOptions.find(option => option.label.startsWith('CI Scan Mobile'));
               if (!accessoryOption || !mobileOption) throw new Error('Transfer fixture products missing accessory/mobile options: ' + JSON.stringify(transferOptions));
               await page.locator('#sqliteTransferProduct').selectOption(accessoryOption.value);
               await page.locator('#sqliteTransferQty').fill('3');
