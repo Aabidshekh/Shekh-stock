@@ -32,6 +32,7 @@ test("Stock Transfer desktop form fills the workspace and aligns route/item cont
 test("Stock Transfer keeps the optional mobile IMEI selector hidden until a mobile product is chosen",()=>{
   assert.ok(html.includes('id="sqliteTransferImeiWrap" style="display:none"'));
   assert.ok(html.includes('#sqliteTransferImeiWrap[style*="none"]'));
+  assert.ok(html.includes('body.ss-desktop-mode #transfer.active #sqliteTransferForm>#sqliteTransferQtyWrap[style*="none"]{display:none!important}'));
   assert.ok(html.includes('#sqliteTransferQtyWrap[style*="none"]{display:none!important}'));
 });
 
