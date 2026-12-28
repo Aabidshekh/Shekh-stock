@@ -1164,14 +1164,6 @@ jobs:
               await page.evaluate(() => refreshSqliteTransferImeis());
               const mobileQuantityHidden = await page.locator('#sqliteTransferQtyWrap').evaluate(node => getComputedStyle(node).display === 'none');
               if (!mobileQuantityHidden) throw new Error('Mobile transfer quantity must be derived from the selected IMEI count, not entered separately.');
-              const transferImeiDebug = await page.evaluate(async () => {
-                const locationId = document.querySelector('#sqliteTransferFrom')?.value;
-                const productId = document.querySelector('#sqliteTransferProduct')?.value;
-                const product = sqliteTransferProductTypes.get(productId);
-                const devices = await window.shekhDesktop.getAvailableDevices({token:window.shekhDesktopSession.token,filters:{locationId,productId}});
-                return {locationId,productId,productType:product?.product_type,devices,options:[...(document.querySelector('#sqliteTransferImeis')?.options||[])].map(option=>({value:option.value,text:option.textContent}))};
-              });
-              console.log('STOCK TRANSFER MOBILE IMEI FIXTURE DEBUG ' + JSON.stringify(transferImeiDebug));
               await page.waitForFunction(() => [...(document.querySelector('#sqliteTransferImeis')?.options || [])].some(option => option.value === 'device-ci-1'), null, { timeout: 10000 });
               await page.locator('#sqliteTransferImeis').selectOption('device-ci-1');
               await page.locator('#sqliteTransferAddItem').click();
