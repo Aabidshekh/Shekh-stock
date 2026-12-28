@@ -1519,6 +1519,9 @@ body.ss-desktop-mode #transfer #sqliteTransferApproveImeiWrap,
 body.ss-desktop-mode #transfer #sqliteTransferReceiveItems{
  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:10px 0!important
 }
+body.ss-desktop-mode #transfer #sqliteTransferApproveImeiWrap[style*="none"],
+body.ss-desktop-mode #transfer #sqliteTransferReceiveWrap[style*="none"]{display:none!important}
+body.ss-desktop-mode #transfer #sqliteTransferApproveImeiWrap[style*="block"]{display:grid!important}
 body.ss-desktop-mode #transfer .transfer-imei-assignment,
 body.ss-desktop-mode #transfer .transfer-receive-item{
  min-width:0!important;padding:11px!important;border:1px solid #e9e3f2!important;
