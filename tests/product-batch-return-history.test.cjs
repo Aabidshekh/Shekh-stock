@@ -19,6 +19,23 @@ async function setup(){
  return {db,auth,owner,commerce:createCommerceService(db,auth),supplierLedger:createSupplierLedgerService(db,auth)};
 }
 
+test("manual Stock In records a costed batch without creating a supplier balance",async(t)=>{
+ const {db,commerce,owner}=await setup();
+ t.after(()=>{if(db.open)db.close();});
+ const supplierCount=db.prepare("SELECT COUNT(*) AS count FROM suppliers").get().count;
+ const received=commerce.createPurchase(owner,{locationId:"shop-a",supplierName:"",purchaseNumber:"STOCK-IN-SERVICE-01",items:[{productId:"history-product",quantity:3,unitCostMinor:12500,unitSellingPriceMinor:25000,gstPercent:0}]});
+ const purchase=db.prepare("SELECT supplier_id,supplier_name,total_minor FROM purchases WHERE id=?").get(received.purchaseId);
+ const item=db.prepare("SELECT quantity,unit_cost_minor,batch_id FROM purchase_items WHERE purchase_id=?").get(received.purchaseId);
+ const batch=db.prepare("SELECT quantity_received,quantity_remaining,unit_cost_minor,unit_selling_price_minor,barcode FROM batches WHERE id=?").get(item.batch_id);
+ assert.deepEqual(purchase,{supplier_id:null,supplier_name:"",total_minor:37500});
+ assert.equal(item.quantity,3);
+ assert.equal(item.unit_cost_minor,12500);
+ assert.deepEqual(batch,{quantity_received:3,quantity_remaining:3,unit_cost_minor:12500,unit_selling_price_minor:25000,barcode:batch.barcode});
+ assert.ok(batch.barcode);
+ assert.equal(db.prepare("SELECT COUNT(*) AS count FROM suppliers").get().count,supplierCount);
+ assert.equal(db.prepare("SELECT quantity FROM inventory_balances WHERE product_id='history-product' AND location_id='shop-a'").get().quantity,3);
+});
+
 test("purchase return reduces only the original batch, credits the supplier, and replays idempotently",async(t)=>{
  const {db,commerce,owner,supplierLedger}=await setup();
  t.after(()=>{if(db.open)db.close();});
