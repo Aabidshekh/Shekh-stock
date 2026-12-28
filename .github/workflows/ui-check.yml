@@ -474,8 +474,9 @@ jobs:
             save();
           }, accessory.id);
           await page.evaluate(async () => { window.shekhDesktopSession.role = 'owner'; await bindNormalizedStockIn(); show('stock'); });
-          await page.locator('#stockScanCode').fill(accessory.barcode);
-          await page.locator('#stockScanCode').press('Enter');
+          const stockProductOption = await page.locator('#stockProduct option').filter({ hasText: 'CI Test Charger' }).first().getAttribute('value');
+          if (!stockProductOption) throw new Error('New accessory is missing from the normalized Stock In product selector.');
+          await page.locator('#stockProduct').selectOption(stockProductOption);
           await page.locator('#stockQty').fill('3');
           await page.locator('#stockForm button[type="submit"]').click();
           await page.waitForTimeout(250);
