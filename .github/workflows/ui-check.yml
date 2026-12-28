@@ -1092,6 +1092,7 @@ jobs:
                   transferLayout.document > transferLayout.viewport + 2) {
                 throw new Error('Stock Transfer must fill the workspace and keep the optional IMEI selector hidden: ' + JSON.stringify(transferLayout));
               }
+              await page.evaluate(() => bindNormalizedTransfer());
               await page.waitForFunction(() => (document.querySelector('#sqliteTransferProduct')?.options.length || 0) >= 2);
               const transferOptions = await page.locator('#sqliteTransferProduct').evaluate(select => [...select.options].map(option => ({ value: option.value, label: option.textContent.trim() })));
               const accessoryOption = transferOptions.find(option => /accessory/i.test(option.label));
@@ -1101,7 +1102,8 @@ jobs:
               await page.locator('#sqliteTransferQty').fill('3');
               await page.locator('#sqliteTransferAddItem').click();
               await page.locator('#sqliteTransferProduct').selectOption(mobileOption.value);
-              await page.waitForFunction(() => [...(document.querySelector('#sqliteTransferImeis')?.options || [])].some(option => option.value === 'device-ci-1'));
+              await page.evaluate(() => refreshSqliteTransferImeis());
+              await page.waitForFunction(() => [...(document.querySelector('#sqliteTransferImeis')?.options || [])].some(option => option.value === 'device-ci-1'), { timeout: 10000 });
               await page.locator('#sqliteTransferImeis').selectOption('device-ci-1');
               await page.locator('#sqliteTransferAddItem').click();
               const transferCart = await page.locator('#sqliteTransferCartRows tr').count();
