@@ -1428,8 +1428,9 @@ try{
 }catch(error){appNotify(error.message||"Location could not be deactivated.");}
 }
 
-function toggleType(){let m=$("pType").value==="mobile";$("mobileFields").style.display=m?"block":"none";$("accessoryFields").style.display=m?"none":"block";const c=$("pCategory");if(m&&(!c.value||c.value==="Accessories"))c.value="Mobile";else if(!m&&c.value==="Mobile")c.value="";}
-function toggleCustomIcon(){$("pCustomIconWrap").style.display=$("pIcon").value==="custom"?"block":"none";}
+function syncAddProductPreview(){const preview=$("addProductIconPreview");if(!preview)return;const type=$("pType").value==="mobile"?"Mobile · IMEI tracking":"Accessory · Quantity tracking",icon=$("pIcon").value==="custom"?$("pCustomIcon").value.trim()||"📦":$("pIcon").value,name=$("pName").value.trim()||"Product preview",detail=[$("pBrand").value.trim(),$("pModel").value.trim()].filter(Boolean).join(" · ");preview.innerHTML=iconMarkup(icon);$("addProductPreviewName").textContent=name;$("addProductPreviewMeta").textContent=detail?type+" · "+detail:type;}
+function toggleType(){let m=$("pType").value==="mobile";$("mobileFields").style.display=m?"block":"none";$("accessoryFields").style.display=m?"none":"block";const c=$("pCategory");if(m&&(!c.value||c.value==="Accessories"))c.value="Mobile";else if(!m&&c.value==="Mobile")c.value="";syncAddProductPreview();}
+function toggleCustomIcon(){$("pCustomIconWrap").style.display=$("pIcon").value==="custom"?"block":"none";syncAddProductPreview();}
 function toggleEditCustomIcon(){$("editCustomIconWrap").style.display=$("editProductIcon").value==="custom"?"block":"none";}
 function addOptions(){let stockOpts=catalogProducts(activeLocation).map(p=>`<option value="${esc(p.id)}">${esc(pname(p))}</option>`).join("");let from=$("fromLocation")?.value||activeLocation,transferOpts=catalogProducts(from).map(p=>`<option value="${esc(p.id)}">${esc(pname(p))}</option>`).join("");$("stockProduct").innerHTML=stockOpts;$("transferProduct").innerHTML=transferOpts;syncStock();syncTransfer()}
 function syncStock(){let p=product($("stockProduct").value),m=p&&p.type==="mobile";$("stockMobile").style.display=m?"block":"none";$("stockAccessory").style.display=m?"none":"block";const cost=$("stockUnitCost");if(cost){cost.value=p&&Number(p.purchasePrice)>0?Number(p.purchasePrice).toFixed(2):"";}}
@@ -2453,6 +2454,7 @@ record.batchId=batchId;record.barcode=batchBarcode;record.qty=qty;
 }
 p.purchasePrice=unitPrice;db.purchases.push(record);save();e.target.reset();render();appNotify("Purchase recorded. New stock has been added as a separate cost batch.");
 };
+["pName","pBrand","pModel","pCustomIcon"].forEach(id=>$(id).addEventListener("input",syncAddProductPreview));syncAddProductPreview();
 $("productForm").onsubmit=async e=>{
 e.preventDefault();
 let type=$("pType").value,name=$("pName").value.trim(),category=$("pCategory").value.trim(),barcode=$("pBarcode").value.trim(),createdAtLocation=$("pLocation").value||activeLocation;if(!category)return appNotify("Select or enter a category.");if(!barcode)barcode="SHK"+Date.now().toString().slice(-10);
