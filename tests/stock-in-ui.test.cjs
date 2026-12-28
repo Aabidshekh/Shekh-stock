@@ -25,7 +25,8 @@ test("Stock In uses normalized purchase batches, preserves IMEI validation and l
   assert.ok(ui.includes('purchaseNumber:"STOCK-IN-"'));
   assert.ok(ui.includes('gstPercent:0,imeis:mobile?deviceImeis:[]'));
   assert.ok(ui.includes('/^\\d{15}$/'));
-  assert.ok(ui.includes('if(window.shekhDesktopSession.role!=="owner")'));
+  assert.ok(ui.includes('const ownerCanReceive=window.shekhDesktopSession.role==="owner"'));
+  assert.ok(ui.includes("forEach(control=>control.disabled=!ownerCanReceive)"));
   assert.ok(ui.includes('bindNormalizedStockIn();'));
   assert.ok(ui.includes('form.addEventListener("submit",async event=>{'));
 });
