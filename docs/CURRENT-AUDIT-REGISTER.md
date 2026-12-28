@@ -4,12 +4,12 @@ Last reviewed: 28 December 2026 — Schema v43. Browser Smoke #610 passed Custom
 
 ## Live continuation checkpoint — 28 December 2026
 
-- Branch `desktop-foundation`; branch HEAD before this documentation update: `f21a12c9baa776f099b475ca1aecb7eb51ccb93f`. Latest Stock In app-code SHA `ed2e068a7f6eb3cb8fb927ac493d4ea43191068`. Main `5cc743afb1964fdd3efe341bc2e280465e3f3816` untouched.
+- Branch `desktop-foundation`; branch HEAD before this documentation update: `69735aeb99e54f0b2db8c31ccb8ba54c3490836d`. Latest Stock In app-code SHA `e5ff042dc6458ff68974fec68c717d92540ce1be`; layout CSS SHA `e6fd63f7448195833c37c4f32f3f86b9b42fc3f6`. Main `5cc743afb1964fdd3efe341bc2e280465e3f3816` untouched.
 - Supplier Accounts: directory/ledger workspace, Ledger/Batches tabs and owner-only supplier batch history with purchase provenance. Prior smoke #574 passed layout/tab interaction. Pixel-perfect reference comparison pending.
 - Customer Accounts: directory/statement grid, separate entry/payment forms and Due Ageing below statement. Browser Smoke #610 passed at 1440×900 and 1024×700. Pixel-perfect reference comparison pending.
 - Purchase Return: full-width form; Browser Smoke #614 passed. Purchase Return service tests cover supplier credit/GST, stock/batch reduction, idempotency, over-return and original IMEI.
 - Purchase Entry: full-width multi-line invoice form; Browser Smoke #616 passed at both fixed viewports.
-- Stock In: separate desktop workspace, normalized batch receipt, product barcode selection, accessory quantity, mobile IMEI, actual unit cost, Owner-only. Supplierless manual receipt does not create a supplier balance. Browser Smoke #643 pending. Windows CI #2090/#2091 passed the new service/UI assertions; #2092/#2093 validate the SQLite refresh concurrency fix.
+- Stock In: separate desktop workspace, normalized batch receipt, product barcode selection, accessory quantity, mobile IMEI, actual unit cost, Owner-only. Supplierless manual receipt does not create a supplier balance. Browser Smoke #657 pending; Stock In accessory receipt and barcode selection are covered, with downstream Stock Out mobile IMEI submission still under diagnosis. Windows CI #2096/#2097 passed the latest installer/recovery and Stock In test gates.
 - Windows CI #2089 passed all app tests, signed fixture, encrypted SQLite/WAL/backup, installer lifecycle, Owner recovery, Electron native SQLite and DPAPI.
 - Schema v43. Installer unsigned; W01–W12 physical acceptance and release/signing/licensing Owner gates remain open. Overall pixel-perfect count remains 0/16.
 
