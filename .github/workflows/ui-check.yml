@@ -208,7 +208,7 @@ jobs:
                 });
                 if (product.productType === 'mobile') {
                   for (const [index, imei] of (openingStock.imeis || []).entries()) snapshot.devices.push({
-                    id: 'device-' + id + '-' + index, imei, product_id: id, location_id: locationId,
+                    id: 'device-' + id + '-' + index, imei, product_id: id, location_id: locationId, location_name: 'Shop 1',
                     batch_id: 'batch-' + id, status: 'in_stock',
                     purchase_price_minor: product.purchasePriceMinor, selling_price_minor: product.sellingPriceMinor
                   });
