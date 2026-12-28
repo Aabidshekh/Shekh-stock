@@ -2228,6 +2228,7 @@ async function bindNormalizedCustomerReturn(){
 async function syncSqliteDamageDevices(){
  const productId=$("sqliteDamageProduct")?.value,locationId=$("sqliteDamageLocation")?.value,products=await window.shekhDesktop.getProducts({token:window.shekhDesktopSession.token}),product=products.find(x=>x.id===productId),mobile=product?.product_type==="mobile";
  $("sqliteDamageImeiWrap").style.display=mobile?"block":"none";$("sqliteDamageQtyWrap").style.display=mobile?"none":"block";
+ $("sqliteDamageImei").required=mobile;$("sqliteDamageQty").required=!mobile;
  if(mobile){const devices=await window.shekhDesktop.getAvailableDevices({token:window.shekhDesktopSession.token,filters:{locationId,productId}});$("sqliteDamageImei").innerHTML=devices.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.imei)+'</option>').join("")||'<option value="">No available IMEI</option>';}
 }
 async function bindNormalizedDamage(){
@@ -2245,7 +2246,7 @@ async function syncSqliteReplacementFields(){
  const mobile=product?.product_type==="mobile";
  $("sqliteReplacementMobileWrap").style.display=mobile?"block":"none";
  $("sqliteReplacementQtyWrap").style.display=mobile?"none":"block";
- $("sqliteReplacementImei").required=mobile;
+ $("sqliteReplacementImei").required=mobile;$("sqliteReplacementQty").required=!mobile;
 }
 async function bindNormalizedReplacement(){
  const form=$("sqliteReplacementForm");
