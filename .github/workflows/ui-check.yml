@@ -1322,6 +1322,25 @@ jobs:
               await page.setViewportSize({ width: 1440, height: 900 });
               await page.evaluate(() => { window.shekhDesktopSession.role = undefined; });
             }
+            if (id === 'purchaseReturns') {
+              const purchaseReturnLayout = await page.evaluate(() => {
+                const panel = document.getElementById('sqlitePurchaseReturnPanel');
+                const form = document.getElementById('sqlitePurchaseReturnForm');
+                return {
+                  panel: panel && { width: panel.getBoundingClientRect().width, display: getComputedStyle(panel).display },
+                  form: form && { width: form.getBoundingClientRect().width, display: getComputedStyle(form).display, columns: getComputedStyle(form).gridTemplateColumns },
+                  viewport: window.innerWidth
+                };
+              });
+              if (!purchaseReturnLayout.panel || !purchaseReturnLayout.form ||
+                  purchaseReturnLayout.panel.display !== 'block' ||
+                  purchaseReturnLayout.form.width < purchaseReturnLayout.panel.width - 50 ||
+                  purchaseReturnLayout.form.display !== 'grid' ||
+                  purchaseReturnLayout.form.columns.split(' ').length !== 2) {
+                throw new Error('Purchase Return form must use the full workspace width with aligned label/control columns: ' + JSON.stringify(purchaseReturnLayout));
+              }
+              await page.screenshot({ path: 'shekh-stock-purchaseReturns-owner-1440x900.png', fullPage: false });
+            }
             if (pageGeometry.headingTop !== null && pageGeometry.headingTop > 180) {
               throw new Error('Page heading is pushed too far below the workspace top: ' + id + ' ' + JSON.stringify(pageGeometry));
             }
