@@ -56,7 +56,7 @@ jobs:
           }
           console.log('NODE SCRIPT PARSE OK: ' + scriptSources.join(', '));
           const browser = await chromium.launch({ headless: true });
-          const demoPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+          const demoPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
           const demoErrors = [];
           demoPage.on('pageerror', error => demoErrors.push(error.message));
           demoPage.on('console', message => { if (message.type() === 'error') demoErrors.push('console: ' + message.text()); });
