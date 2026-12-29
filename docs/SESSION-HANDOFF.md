@@ -1,3 +1,15 @@
+## Continuation checkpoint — 30 December 2026 (Damage & Replacement first polish pass)
+
+- Work branch: `desktop-foundation` only; `main` untouched. Dashboard and Sale / Invoice remain locked.
+- Damage & Replacement first UI polish pass committed: `c47d90d378e37d6ccd58fafbdaa66d9a7a23b595` (app) and `e2906e62ae4775cb1bb5fdb89ed93929f554eea2` (UI test).
+- Replaced the four large numbered form banners with compact unnumbered section headings: Damaged stock, Damage details, Original damage record and Replacement details. Added restrained status surfaces, tightened action-button sizing and separated Replacement History with a subtle divider.
+- Preserved the approved wide-screen side-by-side Damage / Replacement panels and narrow-screen stacked layout. No tabs introduced. Existing forms, IDs, submit handlers, owner-only damage write-off, exact mobile IMEI, accessory quantity, pending damage linkage, replacement IMEI validation, stock receipt and audit/history logic were not changed.
+- Added a UI regression test for the four headings, responsive split/stack layout and status regions. This test has been committed but has **not yet been executed**; run the complete suite and browser smoke before marking the page complete.
+- Current work stops at first polish pass. Next: run tests, inspect actual screenshots at 1440×900 and 1024×700, correct any visual issues, then run Windows CI and update this checkpoint with exact results. Do not claim pixel-perfect certification; overall certification remains 0/16 until reference-by-reference acceptance.
+- Next pages after Damage & Replacement: Product List, Add / Edit Product, Barcode & Print, then Reports / Settings / Backup. Keep preserving business logic and never redesign Dashboard or Sale / Invoice.
+
+---
+
 ## Verification update — 29 December 2026
 
 - Browser Smoke run `52388744750` completed successfully on app SHA `ebe2a34e81795b70881768104ea1f9fa789a8e48`, artifact `18090145519`; Stock Adjustment and Customer Return screenshots were inspected at 1440×900.
