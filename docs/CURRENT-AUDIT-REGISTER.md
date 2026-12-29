@@ -1,7 +1,7 @@
 ## Continuation checkpoint — 30 December 2026 (Damage & Replacement)
 
 - App UI commit: `c47d90d378e37d6ccd58fafbdaa66d9a7a23b595`; test commit: `e2906e62ae4775cb1bb5fdb89ed93929f554eea2`, both on `desktop-foundation`.
-- Compact unnumbered section headings and status/history styling added; heading alignment corrected after first screenshot review. Follow-up app commit `33bc0f7677837b0dc33385d33f3e131f8658aa0e`, static UI test `8e4f29e51de8915d1adbdd6efe54098724a20f27`, browser smoke assertion `8132c6db3b443db205e959fc674181b6ed28988c`. Approved side-by-side wide layout and stacked narrow layout preserved; no business logic, IDs or handlers changed.
+- Compact unnumbered section headings and status/history styling added; heading alignment corrected after first screenshot review. Follow-up app commit `33bc0f7677837b0dc33385d33f3e131f8658aa0e`, static UI test `8e4f29e51de8915d1adbdd6efe54098724a20f27`, browser smoke assertion `8132c6db3b443db205e959fc674181b6ed28988c`; responsive owner screenshot/layout check at 1024×700 `7a6226579b4a238b05416b3fd3cce8aeda910336`. Approved side-by-side wide layout and stacked narrow layout preserved; no business logic, IDs or handlers changed.
 - New regression test committed; execution and screenshot inspection are pending. Do not mark the page complete or pixel-perfect yet.
 - Dashboard and Sale / Invoice remain locked. Overall UI certification remains 0/16.
 
