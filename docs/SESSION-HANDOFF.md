@@ -806,3 +806,10 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Current branch head after this batch: `eb531d74a3a3ab61c4ddb703b2f36eaf8c5d48a0`. Dashboard and Sale/Invoice remain unchanged.
 - Validation is intentionally deferred until the coordinated design batch is complete. No fresh screenshots or consolidated tests have yet been run for these CSS changes. Do not claim pixel-perfect acceptance or that these layouts have passed tests.
 - Next: perform a source-level review for conflicting selectors / layout issues, finish remaining operational sections (supplier ledger, purchase history/returns tables, stock adjustment and transfer history, customer statement and report/inventory table polish), then run one consolidated Browser Smoke and relevant automated tests with screenshots across the full operational page set. Windows installer validation remains deferred until visual design completion.
+
+
+## 2026-12-30 Operational UI batch — report and ledger polish
+- Additional CSS-only refinement committed on `desktop-foundation`: `c4e7e153513522403bc20252e03d0f60c7321447`.
+- Added visual hierarchy and responsive filter/card/table treatment for Reports, Sales History, Stock Out History, general History, supplier ledgers and purchase/return history surfaces. No data logic or interaction handlers were modified.
+- Latest branch head: `c4e7e153513522403bc20252e03d0f60c7321447`. Dashboard and Sale/Invoice remain excluded.
+- No CI/browser screenshots run, per owner instruction to batch changes. Next work is source-level review for CSS selector conflicts and checking exact page IDs / history surfaces before consolidated Browser Smoke and tests. Windows installer remains deferred.
