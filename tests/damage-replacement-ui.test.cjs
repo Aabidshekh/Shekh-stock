@@ -43,3 +43,17 @@ test("Damage and Replacement toggle required fields with mobile/accessory mode",
   assert.ok(damage.includes('$("sqliteDamageImei").required=mobile;$("sqliteDamageQty").required=!mobile;'));
   assert.ok(replacement.includes('$("sqliteReplacementImei").required=mobile;$("sqliteReplacementQty").required=!mobile;'));
 });
+
+test("Damage and Replacement use compact unnumbered section headings without changing the split workspace",()=>{
+  const damage=html.slice(html.indexOf('<section id="damage"'),html.indexOf('<section id="sales"'));
+  assert.equal((damage.match(/class="damage-section-heading"/g)||[]).length,4);
+  assert.ok(damage.includes('<strong>Damaged stock</strong>'));
+  assert.ok(damage.includes('<strong>Damage details</strong>'));
+  assert.ok(damage.includes('<strong>Original damage record</strong>'));
+  assert.ok(damage.includes('<strong>Replacement details</strong>'));
+  assert.ok(!damage.includes('class="workspace-step-heading"'));
+  assert.ok(html.includes("grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)!important"));
+  assert.ok(html.includes("body.ss-desktop-mode #damage{display:block!important}"));
+  assert.ok(html.includes("#sqliteDamageStatus"));
+  assert.ok(html.includes("#sqliteReplacementStatus"));
+});
