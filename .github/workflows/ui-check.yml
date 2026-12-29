@@ -1172,7 +1172,11 @@ jobs:
                   replacement: replacement && { x: replacement.getBoundingClientRect().left, width: replacement.getBoundingClientRect().width, display: getComputedStyle(replacement).display },
                   damageForm: damageForm && { width: damageForm.getBoundingClientRect().width, display: getComputedStyle(damageForm).display },
                   replacementForm: replacementForm && { width: replacementForm.getBoundingClientRect().width, display: getComputedStyle(replacementForm).display },
-                  imeiHidden: getComputedStyle(document.getElementById('sqliteDamageImeiWrap')).display === 'none'
+                  imeiHidden: getComputedStyle(document.getElementById('sqliteDamageImeiWrap')).display === 'none',
+                  sectionHeadings: [...document.querySelectorAll('#sqliteDamageForm .damage-section-heading, #sqliteReplacementForm .damage-section-heading')].map(node => node.innerText.trim()),
+                  numberedBanners: document.querySelectorAll('#sqliteDamageForm .workspace-step-heading, #sqliteReplacementForm .workspace-step-heading').length,
+                  damageStatusVisible: getComputedStyle(document.getElementById('sqliteDamageStatus')).display !== 'none',
+                  replacementStatusVisible: getComputedStyle(document.getElementById('sqliteReplacementStatus')).display !== 'none'
                 };
               });
               if (!damageLayout.damage || !damageLayout.replacement || !damageLayout.damageForm || !damageLayout.replacementForm ||
@@ -1180,8 +1184,13 @@ jobs:
                   damageLayout.replacement.x < damageLayout.damage.x + damageLayout.damage.width - 8 ||
                   damageLayout.damageForm.width < damageLayout.damage.width - 50 ||
                   damageLayout.replacementForm.width < damageLayout.replacement.width - 50 ||
-                  !damageLayout.imeiHidden) {
-                throw new Error('Damage and Replacement workspaces must remain side-by-side, full-width and keep inactive IMEI controls hidden: ' + JSON.stringify(damageLayout));
+                  !damageLayout.imeiHidden || damageLayout.numberedBanners !== 0 ||
+                  damageLayout.sectionHeadings.length !== 4 || !damageLayout.sectionHeadings.some(value => value.includes('Damaged stock')) ||
+                  !damageLayout.sectionHeadings.some(value => value.includes('Damage details')) ||
+                  !damageLayout.sectionHeadings.some(value => value.includes('Original damage record')) ||
+                  !damageLayout.sectionHeadings.some(value => value.includes('Replacement details')) ||
+                  !damageLayout.damageStatusVisible || !damageLayout.replacementStatusVisible) {
+                throw new Error('Damage and Replacement must preserve the split layout and render compact section headings/status areas: ' + JSON.stringify(damageLayout));
               }
               await page.evaluate(async () => { await bindNormalizedDamage(); await bindNormalizedReplacement(); });
               await setSelect('#sqliteDamageProduct', 'scan-accessory');
