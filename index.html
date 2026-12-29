@@ -4865,6 +4865,29 @@ html body.ss-desktop-mode #returns.active #sqliteCustomerReturnForm>.customer-re
 #salesHistory>.panel,#outHistory>.panel,#locations>.panel{min-width:0!important}
 @media(max-width:900px){#staffCreateForm{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:760px){#salesHistory .sales-history-range,#locations #locationForm,#staffCreateForm{grid-template-columns:1fr!important}#locations #locationForm>*{grid-column:1!important}#salesHistory .sales-history-range-actions{flex-wrap:wrap!important}#staffCreateForm>.workspace-step-heading{grid-column:1!important}}
+
+/* 2026-12-30 operational UI batch — report, ledger and activity table hierarchy */
+#reports .reports-subnav{display:flex!important;flex-wrap:wrap!important;gap:7px!important;margin:0 0 13px!important;padding:7px!important;border:1px solid #e8def3!important;border-radius:11px!important;background:#faf8fd!important}
+#reports .reports-subnav a{display:inline-flex!important;align-items:center!important;min-height:32px!important;padding:0 12px!important;border:1px solid #e6dcf2!important;border-radius:8px!important;background:#fff!important;color:#65428a!important;font-size:10px!important;font-weight:750!important;text-decoration:none!important}
+#reports>.panel{padding:16px!important;border:1px solid #e7def2!important;border-radius:13px!important;background:#fff!important;box-shadow:0 4px 14px rgba(46,26,83,.045)!important}
+#reports>.panel>.row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;align-items:end!important;padding:12px!important;border:1px solid #eee7f5!important;border-radius:10px!important;background:#faf8fd!important}
+#reports>.panel>.row>div{min-width:0!important}
+#reports>.panel>.row label{display:block!important;margin:0 0 4px!important;font-size:10px!important;font-weight:750!important;color:#625371!important}
+#reports>.panel>.row input{width:100%!important;min-width:0!important;min-height:38px!important}
+#reports .cards{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}
+#reports .card{min-width:0!important;padding:12px!important;border:1px solid #e8def3!important;border-radius:11px!important;background:linear-gradient(145deg,#fff,#faf7ff)!important}
+#reports .panel .panel{margin:12px 0!important;padding:13px!important;border:1px solid #eee8f5!important;border-radius:11px!important;box-shadow:none!important}
+#reports .tablewrap,#salesHistory .tablewrap,#outHistory .tablewrap,#history .tablewrap{overflow:auto!important;border:1px solid #ece5f3!important;border-radius:10px!important;background:#fff!important}
+#reports table,#salesHistory table,#outHistory table,#history table{width:100%!important;border-collapse:separate!important;border-spacing:0!important;font-size:10px!important}
+#reports thead th,#salesHistory thead th,#outHistory thead th,#history thead th{padding:10px!important;background:#f6f1fb!important;color:#60447a!important;font-size:9px!important;font-weight:850!important;white-space:nowrap!important}
+#reports tbody td,#salesHistory tbody td,#outHistory tbody td,#history tbody td{padding:9px 10px!important;border-bottom:1px solid #f0ebf5!important;vertical-align:middle!important}
+#salesHistory>.panel:first-of-type,#outHistory>.panel,#history>.panel{padding:16px!important;border:1px solid #e7def2!important;border-radius:13px!important;background:#fff!important}
+#salesHistory>.panel:first-of-type>input,#outHistory>.panel>input,#history>.panel>input{width:min(100%,420px)!important;min-height:39px!important;margin:0 0 11px!important}
+#suppliers #sqliteSupplierPaymentPanel,#suppliers #sqliteSupplierSummaryPanel{min-width:0!important}
+#suppliers #supplierLedgerRows,#suppliers #supplierBatchesRows{font-size:10px!important}
+#purchase #sqlitePurchaseHistoryPanel,#purchaseReturns #sqlitePurchaseReturnHistoryPanel{min-width:0!important}
+@media(max-width:900px){#reports .cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:650px){#reports>.panel>.row{grid-template-columns:1fr!important}#reports .cards{grid-template-columns:1fr 1fr!important}#reports .reports-subnav{gap:5px!important}#reports .reports-subnav a{flex:1 1 auto;justify-content:center}}
 </style>
 </body>
 </html>
