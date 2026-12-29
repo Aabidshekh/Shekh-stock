@@ -4747,6 +4747,51 @@ html body.ss-desktop-mode #returns.active #sqliteCustomerReturnForm>.customer-re
 #addProduct .add-product-form-footer{margin-top:10px!important;padding-top:11px!important}
 @media(max-width:1050px){#addProduct .add-product-identity-layout .add-product-grid,#addProduct .add-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:680px){#addProduct .add-product-identity-layout{grid-template-columns:64px minmax(0,1fr)!important;gap:9px!important}#addProduct .add-product-icon-preview{height:64px!important;min-height:64px!important}#addProduct .add-product-identity-layout .add-product-grid,#addProduct .add-product-grid{grid-template-columns:1fr!important}#addProduct .add-product-form-footer{align-items:stretch!important;flex-direction:column!important}}
+
+/* 2026-12-30 operational visual batch — Barcode, Stock In, Stock Out and Transfer */
+#barcodes .barcode-page-heading{margin:0 0 12px!important}
+#barcodes .barcode-page-heading h2{margin:0!important;color:#28183d!important;font-size:23px!important;font-weight:850!important}
+#barcodes .barcode-mode-tabs{display:flex!important;gap:4px!important;padding:4px!important;margin:0 0 13px!important;border:1px solid #e6dcf2!important;border-radius:10px!important;background:#f5f0fb!important}
+#barcodes .barcode-mode-tab{flex:1!important;min-height:36px!important;border:0!important;border-radius:7px!important;background:transparent!important;color:#665477!important;box-shadow:none!important}
+#barcodes .barcode-mode-tab.active{background:#fff!important;color:#6427a7!important;box-shadow:0 2px 7px #3c24501a!important}
+#barcodes .barcode-workspace{display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(270px,.9fr)!important;gap:14px!important;align-items:stretch!important}
+#barcodes .barcode-workspace>.panel{min-width:0!important;margin:0!important;padding:17px!important;border:1px solid #e7e0ef!important;border-radius:12px!important;background:#fff!important;box-shadow:0 3px 12px #33204d0a!important}
+#barcodes #barcodeForm{display:block!important;width:100%!important;max-width:none!important}
+#barcodes .barcode-form-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px 12px!important}
+#barcodes .barcode-field-wide{grid-column:1/-1!important}
+#barcodes .barcode-field label{margin:0 0 5px!important;color:#62566f!important;font-size:10px!important;font-weight:750!important}
+#barcodes .barcode-field input,#barcodes .barcode-field select{width:100%!important;min-height:38px!important;margin:0!important;padding:8px 10px!important;border:1px solid #ded5e9!important;border-radius:8px!important;background:#fff!important;font-size:11px!important}
+#barcodes .barcode-print-options{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;margin:12px 0!important}
+#barcodes .barcode-actions{display:flex!important;gap:8px!important;flex-wrap:wrap!important;align-items:center!important}
+#barcodes .barcode-actions button{min-height:36px!important;font-size:10px!important}
+#barcodes .barcode-preview-panel{display:flex!important;flex-direction:column!important;justify-content:center!important}
+#barcodes .barcode-label-preview{width:min(100%,310px)!important;min-height:170px!important;margin:14px auto!important;padding:18px!important;border:1px dashed #c9b8df!important;border-radius:10px!important;background:#fff!important;box-shadow:0 4px 14px #34204d0b!important}
+#barcodes .barcode-label-preview strong,#barcodes .barcode-label-preview small{text-align:center!important}
+@media(max-width:760px){#barcodes .barcode-workspace{grid-template-columns:1fr!important}#barcodes .barcode-form-grid{grid-template-columns:1fr!important}#barcodes .barcode-field-wide{grid-column:1!important}}
+#stock .stock-in-panel{padding:18px!important;border:1px solid #e7def2!important;border-radius:14px!important;background:#fff!important;box-shadow:0 4px 14px rgba(46,26,83,.055)!important}
+#stock .stock-in-form{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px 16px!important}
+#stock .stock-in-field{min-width:0!important}
+#stock .stock-in-field-wide,#stock .stock-in-cost-note,#stock .stock-in-form-actions{grid-column:1/-1!important}
+#stock .stock-in-field label{font-size:11px!important;color:#5d506f!important}
+#stock .stock-in-field input,#stock .stock-in-field select,#stock .stock-in-field textarea{width:100%!important;min-height:39px!important;border:1px solid #e3d9ef!important;border-radius:9px!important}
+#stock .stock-in-cost-note{padding:10px 12px!important;border:1px solid #eee7f6!important;border-radius:9px!important;background:#faf8ff!important;font-size:10px!important}
+#stock .stock-in-form-actions{display:flex!important;justify-content:flex-end!important}
+#transfer #sqliteTransferPanel{padding:18px!important;border:1px solid #e7def2!important;border-radius:14px!important;background:#fff!important}
+#transfer #sqliteTransferForm{display:block!important;width:100%!important;max-width:none!important}
+#transfer .transfer-reference-route{display:grid!important;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) minmax(150px,.8fr)!important;gap:10px!important;align-items:end!important;margin-bottom:14px!important}
+#transfer .transfer-route-arrow{display:flex!important;align-items:center!important;justify-content:center!important;min-height:40px!important;color:#7543b4!important;font-size:23px!important}
+#transfer .transfer-reference-entry{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(110px,.35fr) minmax(140px,.5fr)!important;gap:12px!important;align-items:end!important}
+#transfer .transfer-reference-field{min-width:0!important}
+#transfer .transfer-reference-field label{display:block!important;margin:0 0 5px!important;font-size:10px!important;font-weight:750!important;color:#655674!important}
+#transfer .transfer-reference-field input,#transfer .transfer-reference-field select{width:100%!important;min-width:0!important;min-height:39px!important}
+#stockout #sqliteStockOutPanel{padding:18px!important;border:1px solid #e7def2!important;border-radius:14px!important;background:#fff!important}
+#stockout #sqliteStockOutForm{display:block!important;width:100%!important;max-width:none!important}
+#stockout .stockout-meta-grid{display:grid!important;grid-template-columns:1.3fr 1fr 1fr!important;gap:12px!important;align-items:end!important;margin-bottom:14px!important}
+#stockout .stockout-field{min-width:0!important}
+#stockout .stockout-field label{display:block!important;margin:0 0 5px!important;font-size:10px!important;font-weight:750!important;color:#655674!important}
+#stockout .stockout-field input,#stockout .stockout-field select{width:100%!important;min-width:0!important;min-height:39px!important}
+#stockout .stockout-scan-field{display:grid!important;grid-template-columns:42px minmax(0,1fr)!important;gap:0 10px!important;align-items:center!important;padding:10px 12px!important;margin:0 0 14px!important;border:1px solid #cdb9ef!important;border-radius:10px!important;background:#fbf9ff!important}
+@media(max-width:760px){#stock .stock-in-form,#transfer .transfer-reference-route,#transfer .transfer-reference-entry,#stockout .stockout-meta-grid{grid-template-columns:1fr!important}#stock .stock-in-field-wide,#stock .stock-in-cost-note,#stock .stock-in-form-actions{grid-column:1!important}#transfer .transfer-route-arrow{display:none!important}}
 </style>
 </body>
 </html>
