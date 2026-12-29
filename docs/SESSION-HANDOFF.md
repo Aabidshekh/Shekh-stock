@@ -771,3 +771,11 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Checked GitHub Actions runs for this commit: no push-triggered workflow run was returned. Therefore no fresh test/build/screenshot evidence exists for this commit yet. Do not claim tests passed or mark Add/Edit Product complete.
 - Current next action: obtain a fresh Browser Smoke run and Windows build/test for commit `3ad65586022509e92ecf5fdcd61c311d9568f1ce`, inspect fresh Add Product screenshots at 1440×900 and 1024×700, fix any responsive/visual regressions, and only then close page 2. Do not start Barcode & Print until page 2 is verified.
 - One-page-at-a-time rule applies: finish the current Add/Edit Product page (functionality + approved design + tests + screenshot evidence + handoff) before moving to the next operational page. Dashboard and Sale/Invoice remain locked.
+
+
+## 2026-12-30 Add/Edit Product CSS selector correction after screenshot inspection
+- Browser Smoke run `52615936575` and Windows Installer run `52615936624` for commit `3ad65586022509e92ecf5fdcd61c311d9568f1ce` both completed **SUCCESS**.
+- Downloaded Browser Smoke artifact `18184746821` and inspected fresh `shekh-stock-addProduct-1440x900.png`. The screenshot still showed all three numbered section banners and the large identity preview. Root cause: the prior corrective CSS was scoped to `body.ss-desktop-mode`, which the browser smoke rendering does not set; therefore the intended selectors did not apply in that environment.
+- Corrected by appending an equivalent, stronger `#addProduct` CSS override that applies in both browser smoke and Electron desktop mode. Commit: `0f607057821352b0db1d790214c4303bd417b990`. It hides numbered section banners and the tips sidebar, reduces the icon preview footprint, and gives the form the workspace width with responsive field grids. Existing form inputs/behaviour remain untouched.
+- The screenshot artifact from the previous commit is not evidence for the new correction. Fresh Browser Smoke and Windows Installer runs are required for commit `0f607057821352b0db1d790214c4303bd417b990`; then inspect fresh 1440×900 and 1024×700 screenshots. Page 2 remains IN PROGRESS, not complete. Do not start Barcode & Print.
+- Overall operational pixel-perfect acceptance remains 0/16; Dashboard and Sale/Invoice remain locked.
