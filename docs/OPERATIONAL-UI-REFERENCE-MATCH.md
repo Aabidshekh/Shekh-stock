@@ -2,7 +2,7 @@
 
 - First polish pass committed on `desktop-foundation`: app `c47d90d378e37d6ccd58fafbdaa66d9a7a23b595`; test `e2906e62ae4775cb1bb5fdb89ed93929f554eea2`.
 - Replaced four numbered step banners with compact plain section headings, tightened submit actions, styled status text and separated replacement history. Existing responsive split/stack arrangement and all workflow logic are preserved.
-- UI test is added but still pending execution; screenshot inspection at 1440×900 and 1024×700 is also pending. Match status remains **in progress**, not pixel-perfect certified.
+- UI test is added but still pending execution; screenshot inspection at 1440×900 and 1024×700 is also pending. Browser smoke now also asserts all four compact headings, absence of numbered banners and visible status regions; workflow assertion commit: `4c9d909d6526ffe78da7d3bf4e12291e65d8f32c`. Match status remains **in progress**, not pixel-perfect certified.
 
 ---
 
