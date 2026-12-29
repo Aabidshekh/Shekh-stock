@@ -32,6 +32,6 @@ test("Product List category tiles retain location-specific search, counts and ca
     assert.ok(html.includes('id="'+id+'"'),id);
   }
   assert.ok(ui.includes('data-category='));
-  assert.ok(ui.includes("function openCategory(category)"));
+  assert.ok(ui.includes("function openProductCategory(category)"));
   assert.ok(ui.includes("function backToProductCategories()"));
 });
