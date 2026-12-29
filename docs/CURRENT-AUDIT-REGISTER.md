@@ -1,3 +1,13 @@
+## Product List continuation — 30 December 2026
+
+- Began the next page after Damage & Replacement. Existing category visibility logic was audited: `catalogCategories(location)` merges saved location-scoped categories with product categories, so categories remain visible even when product count / stock is zero. No category or stock business logic was changed.
+- Increased category tile icons and product-row icons to 52px with larger SVG artwork and slightly increased tile height. App commit: `b80a683646d378970d8123f28d6ee449d7eefd03`.
+- Added `tests/product-list-ui.test.cjs` for zero-stock category visibility, category selection/navigation and icon sizing; test correction commit: `1463209424c52a56d5a48f85ad91b65e40b1573b`. Browser smoke and Windows CI are running: browser run `52608519224`; Windows run `52608559731`. Do not mark Product List complete until tests and screenshots are inspected.
+- Initial Product List screenshots show the current category-card layout at 1440×900 and 1024×700. Next: inspect updated icon-size screenshots, check selected-category/product-row view and verify the zero-stock category behavior. Then proceed to Add / Edit Product and Barcode & Print.
+- Damage & Replacement: compact headings and status styling are implemented; 1440×900 and 1024×700 owner layouts were screenshot-checked, browser smoke #772 passed, and the static UI test passed in Windows automated tests. Windows encryption/installer acceptance is still pending. No pixel-perfect certification claimed.
+
+---
+
 ## Continuation checkpoint — 30 December 2026 (Damage & Replacement)
 
 - App UI commit: `c47d90d378e37d6ccd58fafbdaa66d9a7a23b595`; test commit: `e2906e62ae4775cb1bb5fdb89ed93929f554eea2`, both on `desktop-foundation`.
