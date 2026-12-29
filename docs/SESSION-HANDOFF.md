@@ -1,3 +1,13 @@
+## UI source-review checkpoint — 30 December 2026
+
+- Latest visual/source-review commits: `6defb49ac16bdc731fd66028bfc05f5cfae65908` (form layout correction) and `4db9436e35ae1a60a4efa63cc828122384c51394` (Product List icon regression test correction), on `desktop-foundation`.
+- Source review found that the previous two-column grid on Purchase Return, Stock Adjustment, Customer Return, Damage and Replacement forms treated direct sibling labels and controls as separate grid items. Corrected these forms to a predictable full-width vertical field flow so each label stays paired with its control. Purchase form remains block-level with its existing internal invoice/item grids. No form IDs, validation, handlers, stock logic or permissions changed.
+- Previous Windows CI run `52609432426` completed with 500/501 tests passing. The sole failure was the Product List icon-size test asserting a stale/overly exact CSS selector string; logs identify test `tests/product-list-ui.test.cjs:23`. Replaced brittle string checks with whitespace-tolerant regex assertions against the effective 52px category icon and 38px SVG rules plus product icon selectors. This is a test correction, not a product behavior change.
+- Windows CI run `52625541725` was observed in progress on app commit `6defb49...`; it predates the follow-up test-only commit `4db9436...`. Check the latest workflow run for the test commit before reporting success. Do not claim this batch passed until the run completes.
+- Next: verify the latest Windows CI result; continue source review of Add/Edit Product and Barcode & Print CSS against their actual markup and responsive rules. Then run the consolidated Browser Smoke and inspect real screenshots. Dashboard and Sale / Invoice remain locked. Overall pixel-perfect certification remains 0/16; no Windows installer acceptance claim.
+
+---
+
 ## Latest session continuation — 30 December 2026
 
 - Product List category browser screenshots from browser smoke run `52608519224` were inspected at 1440×900 and 1024×700. Category cards display larger icons; grid adapts from four columns to three at the narrower viewport. All 13 location-scoped categories remain visible, including categories with zero products/stock. This is intentional category visibility behavior.
