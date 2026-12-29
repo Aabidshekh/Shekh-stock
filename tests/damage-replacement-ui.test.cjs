@@ -56,4 +56,5 @@ test("Damage and Replacement use compact unnumbered section headings without cha
   assert.ok(html.includes("body.ss-desktop-mode #damage{display:block!important}"));
   assert.ok(html.includes("#sqliteDamageStatus"));
   assert.ok(html.includes("#sqliteReplacementStatus"));
+  assert.ok(html.includes("align-items:flex-start!important;text-align:left!important;"));
 });
