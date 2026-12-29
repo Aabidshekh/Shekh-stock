@@ -1,3 +1,12 @@
+## Continuation checkpoint — 30 December 2026 (Damage & Replacement)
+
+- App UI commit: `c47d90d378e37d6ccd58fafbdaa66d9a7a23b595`; test commit: `e2906e62ae4775cb1bb5fdb89ed93929f554eea2`, both on `desktop-foundation`.
+- Compact unnumbered section headings and status/history styling added. Approved side-by-side wide layout and stacked narrow layout preserved; no business logic, IDs or handlers changed.
+- New regression test committed; execution and screenshot inspection are pending. Do not mark the page complete or pixel-perfect yet.
+- Dashboard and Sale / Invoice remain locked. Overall UI certification remains 0/16.
+
+---
+
 ## Verification update — 29 December 2026
 
 - Browser Smoke run `52388744750` completed successfully on app SHA `ebe2a34e81795b70881768104ea1f9fa789a8e48`, artifact `18090145519`; Stock Adjustment and Customer Return screenshots were inspected at 1440×900.
