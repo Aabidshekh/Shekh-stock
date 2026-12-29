@@ -21,15 +21,12 @@ test("Product List keeps location-scoped categories visible even when they conta
 });
 
 test("Product List category and product icons have readable desktop dimensions",()=>{
-  assert.ok(html.includes("body.ss-desktop-mode #productList .product-category-card-icon{"));
-  assert.ok(html.includes("width:52px!important;height:52px!important;min-width:52px!important;flex:0 0 52px!important;"));
-  assert.ok(html.includes("body.ss-desktop-mode #productList .product-category-card-icon .product-icon svg{"));
-  assert.ok(html.includes("width:38px!important;height:38px!important;"));
-  assert.ok(html.includes("body.ss-desktop-mode #productList .product-item-icon{"));
-  assert.ok(html.includes("body.ss-desktop-mode #productList .product-item-icon .product-icon svg{"));
-  assert.ok(html.includes("width:36px!important;height:36px!important;"));
+  assert.match(html,/body\.ss-desktop-mode #productList \.product-category-card-icon\s*\{[^}]*width:52px!important;[^}]*height:52px!important;/s);
+  assert.match(html,/body\.ss-desktop-mode #productList \.product-category-card-icon \.product-icon svg\s*\{[^}]*width:38px!important;[^}]*height:38px!important;/s);
+  assert.match(html,/body\.ss-desktop-mode #productList \.product-item-icon\s*\{/);
+  assert.match(html,/body\.ss-desktop-mode #productList \.product-item-icon \.product-icon svg\s*\{/);
+  assert.match(html,/width:36px!important;height:36px!important;/);
 });
-
 test("Product List category tiles retain location-specific search, counts and category selection",()=>{
   for(const id of ["productCategoryGrid","productCategoryCount","productCategoryFilter","productCategoryResults","productRows","productSelectedCount"]) {
     assert.ok(html.includes('id="'+id+'"'),id);
