@@ -4832,6 +4832,39 @@ html body.ss-desktop-mode #returns.active #sqliteCustomerReturnForm>.customer-re
 #settings .panel>h3,#backup .panel>h3{margin:0 0 9px!important;padding:0 0 9px!important;border-bottom:1px solid #eee8f5!important;color:#332346!important;font-size:14px!important}
 @media(max-width:1000px){#customerAccounts>.cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}#suppliers #supplierForm,#suppliers #supplierPaymentForm{grid-template-columns:1fr!important}}
 @media(max-width:760px){#purchase #sqlitePurchaseEntryForm,#purchaseReturns #sqlitePurchaseReturnForm,#adjustment #sqliteStockAdjustmentForm,#returns #sqliteCustomerReturnForm,#damage #sqliteDamageForm,#damage #sqliteReplacementForm{grid-template-columns:1fr!important}#purchase #sqlitePurchaseEntryForm>*,#purchaseReturns #sqlitePurchaseReturnForm>*,#adjustment #sqliteStockAdjustmentForm>*,#returns #sqliteCustomerReturnForm>*,#damage #sqliteDamageForm>*,#damage #sqliteReplacementForm>*{grid-column:1!important}#customerAccounts .ca-page-head{align-items:flex-start!important;flex-direction:column!important}#customerAccounts>.cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}#customerAccounts .ca-two-col,#customerAccounts .ca-form-grid{grid-template-columns:1fr!important}#suppliers #supplierForm,#suppliers #supplierPaymentForm{grid-template-columns:1fr!important}}
+
+/* 2026-12-30 operational UI batch — sales history, staff, locations and backup */
+#salesHistory #sqliteSalesHistoryPanel{padding:17px!important;border:1px solid #e7def2!important;border-radius:14px!important;background:#fff!important;box-shadow:0 4px 14px rgba(46,26,83,.05)!important}
+#salesHistory .sales-history-range{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(190px,.8fr)!important;gap:10px!important;align-items:end!important;padding:12px!important;margin:12px 0!important;border:1px solid #eee7f5!important;border-radius:11px!important;background:#faf8fd!important}
+#salesHistory .sales-history-range>div{min-width:0!important}
+#salesHistory .sales-history-range label{display:block!important;margin:0 0 4px!important;font-size:10px!important;font-weight:750!important;color:#655674!important}
+#salesHistory .sales-history-range input{width:100%!important;min-width:0!important;min-height:38px!important}
+#salesHistory .sales-history-range-actions{display:flex!important;gap:7px!important;align-items:center!important}
+#salesHistory .sales-history-range-actions button{flex:1!important;white-space:nowrap!important}
+#salesHistory #sqliteSalesSearch{width:min(100%,420px)!important;margin:8px 0 12px!important}
+#salesHistory .tablewrap{border-radius:10px!important}
+#locations>.panel{padding:17px!important;border:1px solid #e7def2!important;border-radius:14px!important;background:#fff!important;box-shadow:0 4px 14px rgba(46,26,83,.05)!important}
+#locations #locationForm{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px 12px!important;align-items:end!important;width:100%!important;max-width:none!important}
+#locations #locationForm>.workspace-step-heading,#locations #locationForm>button{grid-column:1/-1!important}
+#locations #locationForm>label{margin:0 0 3px!important;font-size:10px!important;font-weight:750!important;color:#625371!important}
+#locations #locationForm>input,#locations #locationForm>select{width:100%!important;min-width:0!important;min-height:39px!important;margin:0!important}
+#locations #locationForm>button{justify-self:end!important;min-width:150px!important}
+#settings .panel,#backup .panel{max-width:none!important}
+#settings .panel>p,#backup .panel>p{font-size:11px!important;line-height:1.55!important}
+#settings .panel .panel{padding:13px!important;border-radius:11px!important;background:#faf8fd!important;box-shadow:none!important}
+#backup #sqliteBackupPanel .row{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+#backup #sqliteBackupPanel .row button{flex:1 1 170px!important}
+#staffCreateForm{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;align-items:end!important;width:100%!important;max-width:none!important}
+#staffCreateForm>.workspace-step-heading{grid-column:1/-1!important}
+#staffCreateForm>div{min-width:0!important}
+#staffCreateForm label{display:block!important;margin:0 0 4px!important;font-size:10px!important;font-weight:750!important;color:#625371!important}
+#staffCreateForm input,#staffCreateForm select{width:100%!important;min-width:0!important;min-height:39px!important}
+#staffCreateForm>div:last-child{display:flex!important;align-items:end!important}
+#staffCreateForm>div:last-child button{width:100%!important;min-height:39px!important}
+#settings #staffAccountRows{font-size:11px!important}
+#salesHistory>.panel,#outHistory>.panel,#locations>.panel{min-width:0!important}
+@media(max-width:900px){#staffCreateForm{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:760px){#salesHistory .sales-history-range,#locations #locationForm,#staffCreateForm{grid-template-columns:1fr!important}#locations #locationForm>*{grid-column:1!important}#salesHistory .sales-history-range-actions{flex-wrap:wrap!important}#staffCreateForm>.workspace-step-heading{grid-column:1!important}}
 </style>
 </body>
 </html>
