@@ -1176,7 +1176,8 @@ jobs:
                   sectionHeadings: [...document.querySelectorAll('#sqliteDamageForm .damage-section-heading, #sqliteReplacementForm .damage-section-heading')].map(node => node.innerText.trim()),
                   numberedBanners: document.querySelectorAll('#sqliteDamageForm .workspace-step-heading, #sqliteReplacementForm .workspace-step-heading').length,
                   damageStatusVisible: getComputedStyle(document.getElementById('sqliteDamageStatus')).display !== 'none',
-                  replacementStatusVisible: getComputedStyle(document.getElementById('sqliteReplacementStatus')).display !== 'none'
+                  replacementStatusVisible: getComputedStyle(document.getElementById('sqliteReplacementStatus')).display !== 'none',
+                  headingTextAlignment: getComputedStyle(document.querySelector('#sqliteDamageForm .damage-section-heading')).textAlign
                 };
               });
               if (!damageLayout.damage || !damageLayout.replacement || !damageLayout.damageForm || !damageLayout.replacementForm ||
@@ -1189,7 +1190,7 @@ jobs:
                   !damageLayout.sectionHeadings.some(value => value.includes('Damage details')) ||
                   !damageLayout.sectionHeadings.some(value => value.includes('Original damage record')) ||
                   !damageLayout.sectionHeadings.some(value => value.includes('Replacement details')) ||
-                  !damageLayout.damageStatusVisible || !damageLayout.replacementStatusVisible) {
+                  !damageLayout.damageStatusVisible || !damageLayout.replacementStatusVisible || damageLayout.headingTextAlignment !== 'left') {
                 throw new Error('Damage and Replacement must preserve the split layout and render compact section headings/status areas: ' + JSON.stringify(damageLayout));
               }
               await page.evaluate(async () => { await bindNormalizedDamage(); await bindNormalizedReplacement(); });
