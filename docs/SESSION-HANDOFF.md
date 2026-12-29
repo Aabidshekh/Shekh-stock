@@ -1,3 +1,13 @@
+## Latest session continuation — 30 December 2026
+
+- Product List category browser screenshots from browser smoke run `52608519224` were inspected at 1440×900 and 1024×700. Category cards display larger icons; grid adapts from four columns to three at the narrower viewport. All 13 location-scoped categories remain visible, including categories with zero products/stock. This is intentional category visibility behavior.
+- Product List smoke run `52608519224` passed across every app page. The Product List focused test initially failed because its assertions omitted the desktop CSS selector prefix; the implementation itself was present. Corrected the test selectors in commit `c0e6509e94417e8ba48e5f4009f82a8ee8577e40`. Windows CI run `52609432426` is currently executing the automated suite against that corrected test commit. Do not report Product List test success until the run finishes.
+- Product List current visual work: category/product icons increased to 52px containers with larger SVG artwork; original category visibility, location scope, navigation and inventory calculations untouched. App commit `b80a683646d378970d8123f28d6ee449d7eefd03`.
+- Add Product page screenshot was also reviewed at 1440×900; existing product identity preview and form structure are visible. No changes made to Add Product in this pass.
+- Next: verify Windows test run `52609432426`, inspect selected-category/product-row screenshots, then make only evidence-based refinements. Continue to Add / Edit Product, then Barcode & Print. Keep Dashboard and Sale / Invoice locked.
+
+---
+
 ## Product List continuation — 30 December 2026
 
 - Began the next page after Damage & Replacement. Existing category visibility logic was audited: `catalogCategories(location)` merges saved location-scoped categories with product categories, so categories remain visible even when product count / stock is zero. No category or stock business logic was changed.
