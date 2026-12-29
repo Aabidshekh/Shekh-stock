@@ -762,3 +762,12 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - This is an initial visual correction only. Fresh screenshots, Add Product regression tests, browser smoke, and Windows build have NOT yet been run for this commit. Do not mark Add Product complete or pixel-perfect, and do not start Barcode & Print visual work until this page is verified and remaining mismatches are fixed.
 - A workflow-run lookup for this commit returned no runs; do not infer CI passed. A local repository clone was unavailable in the current environment (network DNS failure), so local test execution was not possible in this session. Next action: obtain a fresh Browser Smoke run/artifact for commit `6480a26f88c096fbfeb0b498a7c2ec8b296facb7`, inspect 1440×900 and 1024×700 screenshots, fix remaining Add Product mismatches, then run the Windows build/tests and record evidence.
 - Dashboard and Sale/Invoice remain locked. Overall operational page pixel-perfect acceptance remains 0/16.
+
+
+## 2026-12-30 Add/Edit Product reference-layout correction — CI pending
+- Actual UI code change committed on `desktop-foundation`: `index.html`, commit `3ad65586022509e92ecf5fdcd61c311d9568f1ce`.
+- Change: retained the live product icon preview as a compact identity cue; removed the large right-side tips column from the desktop composition; hid oversized numbered section banners; gave the form the available workspace width; adjusted field grids and controls for desktop/tablet/mobile app viewports. This is a targeted layout correction toward approved panel 2, not yet pixel-perfect certification.
+- Existing product fields, product type switching, IMEI/quantity stock boxes, preview logic and submit form markup were not removed or rewritten; this commit changes CSS only.
+- Checked GitHub Actions runs for this commit: no push-triggered workflow run was returned. Therefore no fresh test/build/screenshot evidence exists for this commit yet. Do not claim tests passed or mark Add/Edit Product complete.
+- Current next action: obtain a fresh Browser Smoke run and Windows build/test for commit `3ad65586022509e92ecf5fdcd61c311d9568f1ce`, inspect fresh Add Product screenshots at 1440×900 and 1024×700, fix any responsive/visual regressions, and only then close page 2. Do not start Barcode & Print until page 2 is verified.
+- One-page-at-a-time rule applies: finish the current Add/Edit Product page (functionality + approved design + tests + screenshot evidence + handoff) before moving to the next operational page. Dashboard and Sale/Invoice remain locked.
