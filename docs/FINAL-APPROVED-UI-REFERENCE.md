@@ -71,3 +71,6 @@ At the start of every new Shekh Stock chat:
 3. Resume from the last verified pending task. Never repeat completed work unless a regression is found.
 4. Persist code commits, test/build outcomes, screenshot comparisons, completed-page status, and the next pending task so the next chat can continue directly.
 5. Do not claim changes, passing tests, or pixel-perfect completion without actual evidence.
+
+## One-page-at-a-time execution rule (owner-approved, 2026-12-30)
+Complete exactly one operational page fully before beginning visual implementation on another page. For the active page: preserve working features and data behaviour; implement its matching reference design with app-native sizing; run relevant automated tests/builds; inspect fresh screenshots at actual desktop viewport sizes; correct remaining visible mismatches; and record the code commit, test runs, screenshot evidence, and verified status in the project handoff. Only then move to the next page. Do not work on several page designs in parallel or skip ahead. Resume from the last verified checkpoint in every new chat and do not repeat completed work unless a regression is found.
