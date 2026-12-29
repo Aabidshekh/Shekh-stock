@@ -1,3 +1,11 @@
+## Damage & Replacement update — 30 December 2026
+
+- First polish pass committed on `desktop-foundation`: app `c47d90d378e37d6ccd58fafbdaa66d9a7a23b595`; test `e2906e62ae4775cb1bb5fdb89ed93929f554eea2`.
+- Replaced four numbered step banners with compact plain section headings, tightened submit actions, styled status text and separated replacement history. Existing responsive split/stack arrangement and all workflow logic are preserved.
+- UI test is added but still pending execution; screenshot inspection at 1440×900 and 1024×700 is also pending. Match status remains **in progress**, not pixel-perfect certified.
+
+---
+
 ## Verification update — 29 December 2026
 
 - Browser Smoke run `52388744750` completed successfully on app SHA `ebe2a34e81795b70881768104ea1f9fa789a8e48`, artifact `18090145519`; Stock Adjustment and Customer Return screenshots were inspected at 1440×900.
