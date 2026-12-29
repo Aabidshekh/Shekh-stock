@@ -773,6 +773,15 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - One-page-at-a-time rule applies: finish the current Add/Edit Product page (functionality + approved design + tests + screenshot evidence + handoff) before moving to the next operational page. Dashboard and Sale/Invoice remain locked.
 
 
+
+## 2026-12-30 Owner direction — batch all operational UI design work before heavy testing
+- Owner changed the work cadence: do not run Browser Smoke / Windows Installer after each small visual change or each individual page. Make the visual changes across the operational pages as a coordinated batch, perform code-level reviews while implementing, then run the relevant test suite and Browser Smoke together once the design batch is ready.
+- Do not prioritize or create Windows installer artifacts while operational page designs are still being corrected. Existing in-progress CI run may finish, but do not start another installer workflow solely to validate intermediate UI styling. Final Windows installer validation is deferred until the operational page design batch is complete.
+- Preserve Dashboard and Sale/Invoice unchanged. Use the original approved design board and its per-panel layouts; adapt component sizing to the actual Windows app viewport.
+- The prior page-by-page visual checkpoint remains historical context only; it is superseded for work cadence by this batch instruction. Current design batch starts with Add/Edit Product and continues through the remaining operational pages. Do not claim any page pixel-perfect until the combined fresh screenshots have been inspected against the approved board and the final test batch passes.
+- Current code baseline: branch `desktop-foundation`, head `7ed654a6441bcddc2be109c486c1cbed8ae9916c`; Add/Edit Product CSS correction commit `0f607057821352b0db1d790214c4303bd417b990` has Browser Smoke PASS (run `52618915685`, artifact `18185103469`). Windows run `52618915644` was still in progress at the last check. The latest screenshots showed the correction taking effect but remaining layout differences versus panel 2; Add/Edit Product is not yet certified.
+- Next: continue coordinated visual corrections across the operational page set without triggering repeated heavy CI runs; collect fresh screenshots and run consolidated tests after the batch. Keep the owner updated only at meaningful milestones.
+
 ## 2026-12-30 Add/Edit Product CSS selector correction after screenshot inspection
 - Browser Smoke run `52615936575` and Windows Installer run `52615936624` for commit `3ad65586022509e92ecf5fdcd61c311d9568f1ce` both completed **SUCCESS**.
 - Downloaded Browser Smoke artifact `18184746821` and inspected fresh `shekh-stock-addProduct-1440x900.png`. The screenshot still showed all three numbered section banners and the large identity preview. Root cause: the prior corrective CSS was scoped to `body.ss-desktop-mode`, which the browser smoke rendering does not set; therefore the intended selectors did not apply in that environment.
