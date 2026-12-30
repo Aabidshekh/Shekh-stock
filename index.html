@@ -2302,6 +2302,12 @@ body.ss-desktop-mode #productList .product-item-icon .product-icon{
 body.ss-desktop-mode #productList .product-item-icon .product-icon svg{
  width:36px!important;height:36px!important;
 }
+
+/* Final Add Product screenshot correction: remove legacy numbered banners. */
+html body.ss-desktop-mode main>section#addProduct.add-product-page .add-product-form-card>form#productForm>.add-product-section-heading{
+ display:none!important;
+}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
