@@ -1,3 +1,14 @@
+## Add Product banner correction verification — 30 December 2026
+
+- Browser smoke run `52760420867` completed successfully for app commit `6bd0279b742a04eec9800a15486939fe27614236`.
+- Downloaded artifact `18244768922` and inspected the fresh Add Product screenshot at 1440×900. The numbered 01/02/03 section banners are now hidden; product identity fields, live icon preview, pricing/stock-alert fields, IMEI stock box and save action remain visible and aligned. This verifies the targeted correction at the wide desktop viewport; the 1024×700 screenshot is available in the same artifact and should be inspected as the next step.
+- Added a focused regression assertion in `tests/add-product-preview.test.cjs` for the final high-specificity section-banner rule. Test commit: `2bc62c60146dcb1a835b59d1ed531a3ec92558eb`. Windows CI run `52760598492` is in progress for this test addition.
+- Windows CI run `52760420829` for the app CSS correction is also still in progress at checkpoint time. Do not report Windows CI as passed until it completes.
+- Prior screenshot reviews: Barcode & Print at 1440×900 and 1024×700; Stock Out at 1440×900 and 1024×700; Stock Transfer at 1440×900; Purchase Return, Stock Adjustment and Customer Accounts at 1440×900; Customer Accounts at 1024×700. No obvious horizontal overflow in the inspected viewports. The Customer Accounts KPI row wraps its fifth card to the next row at 1024px as intended.
+- Next: inspect Add Product 1024×700 screenshot, verify both active Windows runs, then continue remaining operational screenshots and evidence-based corrections. Pixel-perfect acceptance remains 0/16 until comparison against the approved design board is complete.
+
+---
+
 ## Screenshot review and correction — 30 December 2026
 
 - Windows workflow run `52625622458` completed successfully: 501 tests passed, 0 failed, including the corrected Product List icon test.
