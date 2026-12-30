@@ -1,3 +1,13 @@
+## Screenshot review and correction — 30 December 2026
+
+- Windows workflow run `52625622458` completed successfully: 501 tests passed, 0 failed, including the corrected Product List icon test.
+- Browser smoke run `52625541820` completed successfully for the `6defb49...` app commit. Artifact `18188407249` was downloaded and screenshots inspected at 1440×900 and 1024×700.
+- Barcode & Print: the two-column controls/preview composition is stable at both checked viewports; the 1024px view remains readable and contained. Location selector is conditionally hidden for the smoke fixture's single-location context. Stock Out and Stock Transfer wide layouts were also inspected; scan/quantity table, transfer route, product entry, IMEI area and transfer cart are readable.
+- Add Product screenshot inspection found the legacy numbered section banners (01/02/03) still visible despite an earlier broad hide rule. Added a higher-specificity final override in commit `6bd0279b742a04eec9800a15486939fe27614236` to hide only those three direct form section headings; fields and opening-stock panels remain intact. Browser smoke and Windows CI runs `52760420867` and `52760420829` are queued at this checkpoint; inspect both before claiming the correction is verified.
+- Next: inspect updated Add Product screenshots after smoke completion, then review 1024px Purchase Return / Stock Adjustment / Customer Accounts / Reports screenshots for overflow and field alignment. Keep Dashboard and Sale/Invoice locked. No pixel-perfect certification yet.
+ 
+---
+
 ## UI source-review checkpoint — 30 December 2026
 
 - Latest visual/source-review commits: `6defb49ac16bdc731fd66028bfc05f5cfae65908` (form layout correction) and `4db9436e35ae1a60a4efa63cc828122384c51394` (Product List icon regression test correction), on `desktop-foundation`.
