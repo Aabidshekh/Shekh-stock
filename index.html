@@ -3553,9 +3553,10 @@ body.ss-desktop-mode #barcodes #barcodeMissingTab[aria-selected="false"]{
 
 
 <style id="ss-stockout-reference-refinement">
-/* Stock Out: the section title already sits above the workspace; remove the duplicate card heading. */
-body.ss-desktop-mode #stockout.active #sqliteStockOutPanel>.stockout-panel-heading{display:none!important}
-body.ss-desktop-mode #stockout.active #sqliteStockOutPanel{padding-top:16px!important}
+/* Match the approved Stock Out panel: keep its in-card heading and remove the extra outer page heading. */
+body.ss-desktop-mode #stockout.active>h2,
+body.ss-desktop-mode #stockout.active>p.muted{display:none!important}
+body.ss-desktop-mode #stockout.active #sqliteStockOutPanel>.stockout-panel-heading{display:flex!important}
 </style>
 </head>
 <body>
