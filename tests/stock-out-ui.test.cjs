@@ -33,6 +33,10 @@ test("Stock Out layout matches the compact reference with purpose, location, aut
   assert.ok(html.includes("stockout-grid-header,html body.ss-desktop-mode #stockout.active .stockout-grid-row{display:grid!important;"));
 });
 
+test("Stock Out hides the duplicate card heading because the page title is already visible",()=>{
+  assert.ok(html.includes('body.ss-desktop-mode #stockout.active #sqliteStockOutPanel>.stockout-panel-heading{display:none!important}'));
+});
+
 test("Stock Out desktop workspace makes barcode scanning the primary first action",()=>{
   assert.ok(html.includes("body.ss-desktop-mode #stockout>.panel#sqliteStockOutPanel,"));
   assert.ok(html.includes("body.ss-desktop-mode #stockout #sqliteStockOutForm>.stockout-scan-field{"));
