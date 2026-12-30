@@ -3551,6 +3551,12 @@ body.ss-desktop-mode #barcodes #barcodeMissingTab[aria-selected="false"]{
 }
 </style>
 
+
+<style id="ss-stockout-reference-refinement">
+/* Stock Out: the section title already sits above the workspace; remove the duplicate card heading. */
+body.ss-desktop-mode #stockout.active #sqliteStockOutPanel>.stockout-panel-heading{display:none!important}
+body.ss-desktop-mode #stockout.active #sqliteStockOutPanel{padding-top:16px!important}
+</style>
 </head>
 <body>
 <header class="topbar"><div class="topbar-left"><button class="menu-toggle" type="button" data-ui-event="click" data-ui-action="toggleSidebar" aria-label="Toggle menu">☰</button><select id="locationFilter" data-ui-event="change" data-ui-action="setActiveLocation" data-ui-arg="value" aria-label="Select shop"></select></div><div class="topbar-search"><span>⌕</span><input id="globalSearch" placeholder="Search Product / IMEI / Invoice..." data-ui-event="keydown" data-ui-action="globalSearchGo" data-ui-arg="enter"></div><div class="topbar-right"><button class="notification-button" type="button" title="Barcode tools" aria-label="Barcode tools" data-ui-page="barcodes">▦</button><button class="notification-button" type="button" title="Print page" aria-label="Print page" data-ui-event="click" data-ui-action="printPage">▤</button><button class="notification-button has-notice" type="button" title="Notifications" aria-label="Notifications" data-ui-event="click" data-ui-action="openOwnerNotifications">♧<span id="notificationCount" class="notification-count" hidden></span></button><div class="admin-chip"><span class="admin-avatar">♙</span><strong>Admin</strong><span>⌄</span></div></div></header>
