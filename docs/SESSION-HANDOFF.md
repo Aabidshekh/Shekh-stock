@@ -854,3 +854,10 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - These are responsive screenshot/layout observations, not reference-board pixel-perfect acceptance. Overall operational UI pixel-perfect certification remains 0/16.
 - Windows CI runs `52760420829` (CSS fix commit `6bd0279...`) and `52760598492` (regression test commit `2bc62c6...`) were both still `in_progress` when checked on 30 December 2026. Do not report either as passed until completed and inspected.
 - Next: check both Windows CI runs again; continue remaining page-by-page reference comparison and inspect any unreviewed 1024px screens. When the screenshot review batch is complete, run one consolidated Browser Smoke and inspect its fresh artifact. Preserve Dashboard and Sale / Invoice.
+
+## Windows CI verification — 30 December 2026
+
+- Windows CI run `52760420829` completed successfully for app CSS correction `6bd0279...`: automated suite 501/501 passed, plus the additional one-test and 29-test stages each passed; Electron 45 encrypted SQLite native module, backup/restore and recovery smoke test passed; Windows installer artifact uploaded (artifact `18245536639`).
+- Windows CI run `52760598492` completed successfully for Add Product regression test commit `2bc62c6...`: automated suite 502/502 passed, plus the additional one-test and 29-test stages each passed; encrypted SQLite/backup/recovery smoke test passed; Windows installer artifact uploaded (artifact `18245436689`).
+- Both workflow jobs concluded `success`. This confirms CI packaging/build checks for these commits; it is not a physical PC/LAN/scanner/printer acceptance or signed-installer claim.
+- Remaining design work: 16 operational reference panels are in the approved scope. CSS/layout implementation has been batched across them, but pixel-perfect reference comparison is still **0/16 certified**. Screenshot review is partial; remaining effort is detailed comparison/corrections, one consolidated Browser Smoke run, then final Windows/desktop acceptance checks. Dashboard and Sale/Invoice remain locked.
