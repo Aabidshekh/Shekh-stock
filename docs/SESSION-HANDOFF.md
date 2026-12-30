@@ -844,3 +844,13 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Added visual hierarchy and responsive filter/card/table treatment for Reports, Sales History, Stock Out History, general History, supplier ledgers and purchase/return history surfaces. No data logic or interaction handlers were modified.
 - Latest branch head: `c4e7e153513522403bc20252e03d0f60c7321447`. Dashboard and Sale/Invoice remain excluded.
 - No CI/browser screenshots run, per owner instruction to batch changes. Next work is source-level review for CSS selector conflicts and checking exact page IDs / history surfaces before consolidated Browser Smoke and tests. Windows installer remains deferred.
+
+## Continued responsive screenshot review — 30 December 2026
+
+- Resumed from branch head `113b72c2ff22e4edc18158bfb25517e1362f6c05`; no changes made to `main`, Dashboard or Sale / Invoice.
+- Inspected the existing Browser Smoke screenshots for Reports, Sales & Invoice History, Supplier Management, Shops & Godowns, Settings, Backup & Restore, Purchase, Purchase Return, Stock In, Stock Out History, Damage & Replacement and Customer Accounts at the available 1440×900 / 1024×700 viewports.
+- At 1024×700, Reports, Sales History, Supplier Management, Shops & Godowns, Settings, Backup & Restore, Purchase Return, Stock In, Damage & Replacement and Customer Accounts remain readable in the captured view; no obvious horizontal overflow was visible. Longer forms/tables continue vertically below the viewport as expected. Customer Accounts KPI cards wrap onto a second row.
+- At 1440×900, Reports, Sales History (including the read-only invoice detail panel), Supplier Management, Shops & Godowns, Settings, Backup & Restore and Purchase were reviewed; content remains within the workspace and the primary controls are visible. Purchase item-entry fields are dense but remain aligned within the content area.
+- These are responsive screenshot/layout observations, not reference-board pixel-perfect acceptance. Overall operational UI pixel-perfect certification remains 0/16.
+- Windows CI runs `52760420829` (CSS fix commit `6bd0279...`) and `52760598492` (regression test commit `2bc62c6...`) were both still `in_progress` when checked on 30 December 2026. Do not report either as passed until completed and inspected.
+- Next: check both Windows CI runs again; continue remaining page-by-page reference comparison and inspect any unreviewed 1024px screens. When the screenshot review batch is complete, run one consolidated Browser Smoke and inspect its fresh artifact. Preserve Dashboard and Sale / Invoice.
