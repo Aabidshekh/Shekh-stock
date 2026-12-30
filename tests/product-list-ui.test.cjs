@@ -35,3 +35,7 @@ test("Product List category tiles retain location-specific search, counts and ca
   assert.ok(ui.includes("function openProductCategory(category)"));
   assert.ok(ui.includes("function backToProductCategories()"));
 });
+test("Product List category browser avoids redundant KPI and panel-title bands",()=>{
+  assert.ok(html.includes('body.ss-desktop-mode #productList.active>.product-summary-grid{display:none!important}'));
+  assert.ok(html.includes('body.ss-desktop-mode #productList.active>.product-stock-panel>.product-panel-heading{display:none!important}'));
+});
