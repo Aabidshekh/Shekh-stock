@@ -3553,9 +3553,8 @@ body.ss-desktop-mode #barcodes #barcodeMissingTab[aria-selected="false"]{
 
 
 <style id="ss-stockout-reference-refinement">
-/* Match the approved Stock Out panel: keep its in-card heading and remove the extra outer page heading. */
-html body.ss-desktop-mode section#stockout>h2,
-html body.ss-desktop-mode section#stockout>p.muted{display:none!important}
+/* Match the approved Stock Out panel: keep its in-card heading and remove the extra outer page heading on desktop. */
+@media(min-width:761px){#stockout.active>h2,#stockout.active>p.muted{display:none!important}}
 body.ss-desktop-mode #stockout.active #sqliteStockOutPanel>.stockout-panel-heading{display:flex!important}
 </style>
 
