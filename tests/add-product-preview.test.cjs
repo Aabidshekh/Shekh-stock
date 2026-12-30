@@ -21,3 +21,8 @@ test("Add Product preview follows product name, brand, model, type and selected 
   assert.ok(ui.includes("syncAddProductPreview();"));
   assert.ok(ui.includes('$("pIcon").value==="custom"'));
 });
+
+test("Add Product hides legacy numbered section banners in the desktop reference layout",()=>{
+  assert.ok(html.includes("html body.ss-desktop-mode main>section#addProduct.add-product-page .add-product-form-card>form#productForm>.add-product-section-heading"));
+  assert.ok(html.includes("display:none!important"));
+});
