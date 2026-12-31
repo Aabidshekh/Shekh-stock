@@ -1265,6 +1265,32 @@ main>section#productList .product-category-browser .product-category-grid button
 #locations td{padding:11px 12px;border-bottom:1px solid #f0ebf5;color:#51465f;font-size:11px}
 @media(max-width:700px){#barcodes>.panel,#categories>.panel,#locations>.panel{padding:13px!important}#barcodes form,#locations form{grid-template-columns:1fr}#barcodes form>.row{grid-template-columns:1fr}#barcodes form>button[type=submit]{grid-column:1}#categories .category-manager-form{grid-template-columns:1fr}#categories .category-manager-head{align-items:flex-start;flex-direction:column}}
 
+
+
+/* Inventory operations — adjustment, stock in/out, transfers, returns and damage */
+#adjustment,#stock,#transfer,#history,#stockout,#returns,#damage{max-width:1360px;margin:0 auto;color:#302442}
+#adjustment>h2,#stock>h2,#transfer>h2,#history>h2,#stockout>h2,#returns>h2,#damage>h2{margin:3px 0 7px!important;color:#292039!important;font-size:25px!important;font-weight:850!important;letter-spacing:-.5px}
+#adjustment>p.muted,#history>p.muted,#stockout>p.muted,#returns>p.muted,#damage>p.muted{margin:0 0 17px!important;color:#81778f!important;font-size:11px!important;line-height:1.55}
+#adjustment>.panel,#stock>.panel,#transfer>.panel,#history>.panel,#stockout>.panel,#returns>.panel,#damage>.panel{margin:0 0 15px!important;padding:19px!important;border:1px solid #e8e0f1!important;border-radius:16px!important;background:linear-gradient(155deg,#fff 0%,#fdfbff 100%)!important;box-shadow:0 5px 16px rgba(48,30,77,.05)!important}
+#adjustment form,#stock form,#transfer form,#stockout form,#returns form,#damage form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px;align-items:end}
+#adjustment form>label,#stock form>label,#transfer form>label,#stockout form>label,#returns form>label,#damage form>label,#adjustment form>div>label,#stock form>div>label,#stockout form>div>label,#returns form>div>label,#damage form>div>label{display:block;margin:7px 0 5px!important;color:#655773!important;font-size:10px!important;font-weight:800!important}
+#adjustment form input,#adjustment form select,#adjustment form textarea,#stock form input,#stock form select,#stock form textarea,#transfer form input,#transfer form select,#stockout form input,#stockout form select,#returns form input,#returns form select,#returns form textarea,#damage form input,#damage form select,#damage form textarea{width:100%;min-width:0;min-height:40px;padding:9px 11px!important;border:1px solid #e5dcef!important;border-radius:10px!important;background:#fff!important;color:#34264a!important;font-size:12px!important}
+#adjustment form textarea,#stock form textarea{min-height:84px;resize:vertical}
+#adjustment form>div,#stock form>div,#transfer form>div,#stockout form>div,#returns form>div,#damage form>div{min-width:0}
+#adjustment form>div>p,#stock form>div.muted,#stockout form>div>p,#returns form>div>p{font-size:10px;color:#81758f;line-height:1.5}
+#adjustment form .row,#transfer form .row,#returns form .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+#adjustment form button[type=submit],#stock form button[type=submit],#transfer form button[type=submit],#stockout form button[type=submit],#returns form>button[type=submit],#damage form button[type=submit]{grid-column:1/-1;justify-self:start;min-height:41px;margin-top:10px;padding:0 18px!important;border:1px solid #6d3db0!important;border-radius:10px!important;background:linear-gradient(135deg,#8050c1,#63389f)!important;color:#fff!important;font-size:11px!important;font-weight:850!important;box-shadow:0 5px 13px rgba(99,56,159,.16)!important}
+#adjustment form input:focus,#adjustment form select:focus,#adjustment form textarea:focus,#stock form input:focus,#stock form select:focus,#stock form textarea:focus,#transfer form input:focus,#transfer form select:focus,#stockout form input:focus,#stockout form select:focus,#returns form input:focus,#returns form select:focus,#damage form input:focus,#damage form select:focus{outline:none;border-color:#b88ce0!important;box-shadow:0 0 0 3px rgba(135,75,190,.10)!important}
+#adjustment .panel h3,#history .panel h3,#returns .panel h3,#damage .panel h3{margin:0 0 12px!important;color:#342447!important;font-size:14px!important;font-weight:850!important}
+#history #historySearch,#returns #returnSearch,#damage #damageSearch{width:min(100%,360px);min-height:38px;margin:0 0 12px;padding:9px 11px;border:1px solid #e5dcef;border-radius:10px;background:#fff;color:#34264a;font-size:12px}
+#adjustment .tablewrap,#history .tablewrap,#returns .tablewrap,#damage .tablewrap{border:1px solid #eee8f4;border-radius:12px;overflow:auto}
+#adjustment table,#history table,#returns table,#damage table{width:100%;border-collapse:separate;border-spacing:0;min-width:680px}
+#adjustment th,#history th,#returns th,#damage th{padding:11px 12px;background:#f7f3fc;color:#756786;font-size:9px;font-weight:850;letter-spacing:.4px;text-transform:uppercase;border-bottom:1px solid #e9e1f1}
+#adjustment td,#history td,#returns td,#damage td{padding:11px 12px;border-bottom:1px solid #f0ebf5;color:#51465f;font-size:11px}
+#adjustment tbody tr:hover,#history tbody tr:hover,#returns tbody tr:hover,#damage tbody tr:hover{background:#fbf8ff}
+#damage #damageImei{min-height:112px}
+@media(max-width:720px){#adjustment>.panel,#stock>.panel,#transfer>.panel,#history>.panel,#stockout>.panel,#returns>.panel,#damage>.panel{padding:13px!important}#adjustment form,#stock form,#transfer form,#stockout form,#returns form,#damage form{grid-template-columns:1fr}#adjustment form button[type=submit],#stock form button[type=submit],#transfer form button[type=submit],#stockout form button[type=submit],#returns form>button[type=submit],#damage form button[type=submit]{grid-column:1}#adjustment form .row,#transfer form .row,#returns form .row{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
