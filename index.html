@@ -1148,6 +1148,30 @@ main>section#productList .product-category-browser .product-category-grid button
 @media(max-width:850px){#productList .product-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#productList .product-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){#productList .product-page-heading{align-items:flex-start;flex-direction:column}#productList .product-heading-actions{width:100%;justify-content:space-between}#productList .product-filter-toolbar{grid-template-columns:1fr}#productList .product-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#productList .product-card-list{grid-template-columns:1fr}}
 
+
+
+/* Purchase / Stock Receiving — approved purple-white workspace */
+#purchase{max-width:1440px;margin:0 auto;color:#302442}
+#purchase>h2{margin:3px 0 6px!important;color:#292039!important;font-size:26px!important;font-weight:850!important;letter-spacing:-.55px}
+#purchase>p.muted{margin:0 0 20px!important;color:#81778f!important;font-size:12px!important}
+#purchase>.panel{margin:0 0 16px!important;padding:20px!important;border:1px solid #e8e0f1!important;border-radius:17px!important;background:linear-gradient(155deg,#fff 0%,#fdfbff 100%)!important;box-shadow:0 5px 16px rgba(48,30,77,.055)!important}
+#purchase #purchaseForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 15px;align-items:end}
+#purchase #purchaseForm>label{display:block;margin:8px 0 5px!important;color:#655773!important;font-size:10px!important;font-weight:800!important;letter-spacing:.2px}
+#purchase #purchaseForm>input,#purchase #purchaseForm>select,#purchase #purchaseForm>textarea,#purchase #purchaseForm>div>input,#purchase #purchaseForm>div>select,#purchase #purchaseForm>div>textarea{width:100%;min-width:0;min-height:41px;padding:10px 12px!important;border:1px solid #e5dcef!important;border-radius:10px!important;background:#fff!important;color:#34264a!important;font-size:12px!important;box-shadow:inset 0 1px 2px rgba(40,20,70,.025)!important}
+#purchase #purchaseForm>div{min-width:0}
+#purchase #purchaseForm>div>label{display:block;margin:8px 0 5px!important;color:#655773!important;font-size:10px!important;font-weight:800!important}
+#purchase #purchaseForm #purchaseImeis{min-height:88px;resize:vertical}
+#purchase #purchaseForm input:focus,#purchase #purchaseForm select:focus,#purchase #purchaseForm textarea:focus,#purchase #purchaseForm div input:focus,#purchase #purchaseForm div textarea:focus{outline:none;border-color:#b88ce0!important;box-shadow:0 0 0 3px rgba(135,75,190,.10)!important}
+#purchase #purchaseForm button[type=submit]{grid-column:1/-1;justify-self:start;min-height:42px;margin-top:12px;padding:0 19px!important;border:1px solid #6d3db0!important;border-radius:11px!important;background:linear-gradient(135deg,#8050c1,#63389f)!important;color:#fff!important;font-size:12px!important;font-weight:850!important;box-shadow:0 5px 13px rgba(99,56,159,.18)!important}
+#purchase>.panel:nth-of-type(2) h3{margin:0 0 12px!important;color:#332447!important;font-size:15px!important;font-weight:850!important}
+#purchase #purchaseSearch{width:min(100%,360px);min-height:39px;margin:0 0 13px;padding:9px 12px;border:1px solid #e5dcef;border-radius:10px;background:#fff;color:#34264a;font-size:12px}
+#purchase .tablewrap{border:1px solid #eee8f4;border-radius:12px;overflow:auto}
+#purchase table{width:100%;border-collapse:separate;border-spacing:0;min-width:720px}
+#purchase th{padding:12px 13px;background:#f7f3fc;color:#756786;font-size:9px;font-weight:850;letter-spacing:.55px;text-transform:uppercase;border-bottom:1px solid #e9e1f1}
+#purchase td{padding:12px 13px;border-bottom:1px solid #f0ebf5;color:#51465f;font-size:11px}
+#purchase tbody tr:hover{background:#fbf8ff}
+@media(max-width:700px){#purchase>.panel{padding:14px!important}#purchase #purchaseForm{grid-template-columns:1fr}#purchase #purchaseForm button[type=submit]{grid-column:1}}
+
 </style>
 </head>
 <body>
