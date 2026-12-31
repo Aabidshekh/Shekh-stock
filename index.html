@@ -3161,7 +3161,7 @@ if(new Set(imeis).size!==imeis.length||imeis.some(x=>db.devices.some(d=>d.imei==
 db.products.push(p);if(!db.categories.includes(category))db.categories.push(category);db.categoryLocations[category]=db.categoryLocations[category]||[];if(!db.categoryLocations[category].includes(createdAtLocation))db.categoryLocations[category].push(createdAtLocation);
 if(type==="mobile")imeis.forEach(imei=>{const batchId=crypto.randomUUID(),unitCost=purchasePrice!==null&&purchasePrice>0?purchasePrice:null,costVerified=unitCost!==null;db.batches.push({id:batchId,productId:p.id,location:createdAtLocation,qty:1,unitCost,source:"opening-stock",costVerified,barcode:imei,createdAt:now()});db.devices.push({id:crypto.randomUUID(),productId:p.id,imei,imei2:imei===imeis[0]?imei2:"",location:createdAtLocation,batchId,unitCost,costVerified});});
 else{let qty=Number($("pQty").value);if(qty){db.accessories.push({productId:p.id,location:createdAtLocation,qty});addAccessoryBatch(p.id,createdAtLocation,qty,purchasePrice,"opening-stock");}}
-save();e.target.reset();toggleType();toggleCustomIcon();render();appNotify("Product saved");
+save();e.target.reset();toggleType();toggleCustomIcon();refreshAddProductSummary();render();appNotify("Product saved");
 };
 $("returnForm").onsubmit=e=>{
 e.preventDefault();
