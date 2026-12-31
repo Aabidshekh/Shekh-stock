@@ -1760,6 +1760,46 @@ body:has(#addProduct.active) .topbar-left:after{content:"◇  Add New Product"}
 #addProduct.active .shekh-add-center>section.shekh-add-card .shekh-card-heading{display:flex!important;visibility:visible!important;opacity:1!important}
 #addProduct.active .shekh-add-center>section.shekh-add-card .shekh-fields-grid{display:grid!important;visibility:visible!important;opacity:1!important}
 #addProduct.active .shekh-add-center>section.shekh-add-card .shekh-tracking-status{display:flex!important;visibility:visible!important;opacity:1!important}
+/* Add Product reference typography and button finish: strong, crisp text and white outlined selectors. */
+#addProduct.shekh-add-product,
+#addProduct.shekh-add-product *{font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+#addProduct.shekh-add-product .shekh-type-card h3,
+#addProduct.shekh-add-product .shekh-card-heading h3,
+#addProduct.shekh-add-product .shekh-summary-heading,
+#addProduct.shekh-add-product .shekh-summary-product strong,
+#addProduct.shekh-add-product .shekh-summary-line,
+#addProduct.shekh-add-product .shekh-summary-line b,
+#addProduct.shekh-add-product .shekh-summary-note strong{font-weight:800!important}
+#addProduct.shekh-add-product .shekh-card-heading h3{font-size:17px!important;letter-spacing:-.2px}
+#addProduct.shekh-add-product .shekh-card-heading small{font-size:11px!important;font-weight:700!important;color:#6d1bb2!important}
+#addProduct.shekh-add-product .shekh-fields-grid .add-edit-field label{font-size:13px!important;font-weight:800!important;color:#21143d!important;letter-spacing:-.1px}
+#addProduct.shekh-add-product .shekh-fields-grid .add-edit-field input,
+#addProduct.shekh-add-product .shekh-fields-grid .add-edit-field select,
+#addProduct.shekh-add-product .shekh-fields-grid .add-edit-field textarea{font-size:14px!important;font-weight:600!important;color:#21143d!important;border:1.5px solid #d8c7ed!important;border-radius:9px!important;background:#fff!important}
+#addProduct.shekh-add-product .shekh-fields-grid .add-edit-field input::placeholder,
+#addProduct.shekh-add-product .shekh-fields-grid .add-edit-field textarea::placeholder{color:#786b88!important;font-weight:500!important;opacity:1}
+#addProduct.shekh-add-product .shekh-type-option{background:#fff!important;border:1.5px solid #dfd0f1!important;color:#21143d!important;border-radius:12px!important;box-shadow:none!important;min-height:108px!important}
+#addProduct.shekh-add-product .shekh-type-option span{font-size:30px!important;color:#241044!important;font-weight:700!important}
+#addProduct.shekh-add-product .shekh-type-option b{font-size:14px!important;font-weight:800!important;color:#21143d!important}
+#addProduct.shekh-add-product .shekh-type-option.is-active{background:#f5eaff!important;border:2px solid #8b18d8!important;box-shadow:0 0 0 2px #8b18d412!important}
+#addProduct.shekh-add-product .shekh-type-option.is-active i{background:#8b18d8!important;color:#fff!important;font-weight:800!important}
+#addProduct.shekh-add-product .shekh-icon-picker button{height:60px!important;min-height:60px!important;background:#fff!important;border:1.5px solid #dfd0f1!important;border-radius:11px!important;color:#21143d!important;font-size:27px!important;font-weight:700!important;box-shadow:none!important}
+#addProduct.shekh-add-product .shekh-icon-picker button.active{background:#f5eaff!important;border:2px solid #8b18d8!important;box-shadow:0 0 0 2px #8b18d412!important}
+#addProduct.shekh-add-product .shekh-summary-heading{font-size:20px!important}
+#addProduct.shekh-add-product .shekh-summary-product strong{font-size:15px!important}
+#addProduct.shekh-add-product .shekh-summary-product small{font-size:12px!important;font-weight:600!important}
+#addProduct.shekh-add-product .shekh-summary-line{font-size:13px!important;font-weight:700!important;color:#302342!important}
+#addProduct.shekh-add-product .shekh-summary-line b{font-size:14px!important;color:#21143d!important}
+#addProduct.shekh-add-product .shekh-summary-note strong{font-size:14px!important}
+#addProduct.shekh-add-product .shekh-summary-note ul{font-size:12px!important;font-weight:600!important;line-height:1.7!important;color:#302342!important}
+#addProduct.shekh-add-product .shekh-add-footer button{height:50px!important;min-height:50px!important;border-radius:11px!important;font-size:16px!important;font-weight:800!important;letter-spacing:-.15px!important}
+#addProduct.shekh-add-product .shekh-cancel-button{background:#fff!important;border:1.7px solid #8b18d8!important;color:#21143d!important;box-shadow:0 2px 6px #4b1a7010!important}
+#addProduct.shekh-add-product .shekh-save-button{background:linear-gradient(110deg,#9810df,#7000c8)!important;border:1px solid #7900ca!important;color:#fff!important;box-shadow:0 5px 12px #7100bd35!important}
+#addProduct.shekh-add-product .shekh-add-footer button:hover{filter:brightness(1.04);transform:translateY(-1px)}
+#addProduct.shekh-add-product .shekh-add-footer button:focus-visible,
+#addProduct.shekh-add-product .shekh-type-option:focus-visible,
+#addProduct.shekh-add-product .shekh-icon-picker button:focus-visible{outline:3px solid #c99bed!important;outline-offset:2px!important}
+
 /* Add Product visibility guard: keep the active section and its actual form layout visible after navigation. */
 #addProduct.active{display:block!important;visibility:visible!important;opacity:1!important}
 #addProduct.active #productForm.shekh-add-layout{display:grid!important;visibility:visible!important}
