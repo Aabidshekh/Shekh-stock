@@ -1754,6 +1754,12 @@ body:has(#addProduct.active) .shekh-add-heading h2,body:has(#addProduct.active) 
 body:has(#addProduct.active) .shekh-add-breadcrumb{display:block;margin:0;color:#6e22b2;font-size:12px}
 body:has(#addProduct.active) .shekh-add-heading{height:35px;min-height:35px;margin-bottom:9px}
 body:has(#addProduct.active) .topbar-left:after{content:"◇  Add New Product"}
+
+/* Add Product visibility guard: keep the active section and its actual form layout visible after navigation. */
+#addProduct.active{display:block!important;visibility:visible!important;opacity:1!important}
+#addProduct.active #productForm.shekh-add-layout{display:grid!important;visibility:visible!important}
+#addProduct.active .shekh-add-left,#addProduct.active .shekh-add-center,#addProduct.active .shekh-add-right,#addProduct.active .shekh-add-footer{visibility:visible!important}
+#addProduct.active #pName,#addProduct.active #pCategory,#addProduct.active #pBrand,#addProduct.active #pModel,#addProduct.active #pColorVariant,#addProduct.active #pStorageRam{visibility:visible!important;opacity:1!important}
 </style>
 </head>
 <body>
@@ -2809,13 +2815,7 @@ const z=$("barcodeSize").value.split("x").map(Number);let labels="";
 for(let i=0;i<copies;i++)labels+="<div class='label'><b>"+esc(pname(p))+"</b>"+svg+"<small>"+esc(code)+"</small></div>";
 const w=window.open("","_blank","width=600,height=600");if(!w)return appNotify("Allow pop-ups in your browser to print barcode labels.");
 const css="@page{size:"+z[0]+"mm "+z[1]+"mm;margin:0}body{margin:0;font-family:Arial}.label{width:"+z[0]+"mm;height:"+z[1]+"mm;box-sizing:border-box;padding:2mm;display:flex;flex-direction:column;align-items:center;justify-content:center;page-break-after:always}.label svg{width:100%;max-height:"+(z[1]-12)+"mm;fill:black}b{font-size:9pt}small{font-size:8pt}";
-w.document.write("<html><head><style>"+css+"
-/* Add Product visibility guard: keep the active section and its actual form layout visible after navigation. */
-#addProduct.active{display:block!important;visibility:visible!important;opacity:1!important}
-#addProduct.active #productForm.shekh-add-layout{display:grid!important;visibility:visible!important}
-#addProduct.active .shekh-add-left,#addProduct.active .shekh-add-center,#addProduct.active .shekh-add-right,#addProduct.active .shekh-add-footer{visibility:visible!important}
-#addProduct.active #pName,#addProduct.active #pCategory,#addProduct.active #pBrand,#addProduct.active #pModel,#addProduct.active #pColorVariant,#addProduct.active #pStorageRam{visibility:visible!important;opacity:1!important}
-</style></head><body>"+labels+"<script>window.onload=function(){window.print()}<"+"/script></body></html>");;w.document.close();
+w.document.write("<html><head><style>"+css+"</style></head><body>"+labels+"<script>window.onload=function(){window.print()}<"+"/script></body></html>");;w.document.close();
 }
 
 function renderBatchInventory(){
