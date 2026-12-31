@@ -1745,6 +1745,15 @@ body:has(#addProduct.active) main{padding:0 14px 18px;background:#f7f3ff}
 .shekh-add-heading:after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:1px;background:#eadff5}
 @media(max-width:1200px){.shekh-add-layout{grid-template-columns:minmax(250px,.8fr) minmax(0,1.6fr)}}
 @media(max-width:760px){.shekh-add-layout{grid-template-columns:1fr}.shekh-add-right{grid-column:auto}.shekh-pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Ensure Add Product location dropdown remains visible above legacy two-ID hide rule. */
+#addProduct #pLocation{display:block!important}
+#addProduct label[for="pLocation"]{display:block!important}
+body:has(#addProduct.active) .shekh-add-heading-icon{display:none}
+body:has(#addProduct.active) .shekh-add-heading h2,body:has(#addProduct.active) .shekh-add-heading p{display:none}
+body:has(#addProduct.active) .shekh-add-breadcrumb{display:block;margin:0;color:#6e22b2;font-size:12px}
+body:has(#addProduct.active) .shekh-add-heading{height:35px;min-height:35px;margin-bottom:9px}
+body:has(#addProduct.active) .topbar-left:after{content:"◇  Add New Product"}
 </style>
 </head>
 <body>
