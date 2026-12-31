@@ -92,7 +92,7 @@ jobs:
           // End-to-end regression: create an accessory with opening stock, find it in Product List, then add more stock.
           await page.evaluate(() => { const shop = [...document.querySelectorAll('#locationFilter option')].find(option => /shop/i.test(option.textContent)); if (shop) setActiveLocation(shop.value); show('addProduct'); });
 await page.waitForTimeout(100);
-          // Verify type buttons transfer the active highlight and product preview uses a real SVG.
+          // Verify type buttons transfer the active highlight and product preview uses the studio product photo.
           for (const kind of ['accessory','repair-part','mobile']) {
             const button = page.locator('#addProduct .shekh-type-option[data-type="' + kind + '"]');
             await button.click();
@@ -102,9 +102,11 @@ await page.waitForTimeout(100);
           }
           await page.locator('#addProduct .shekh-type-option[data-type="accessory"]').click();
           await page.locator('#pCategory').fill('Earbuds');
-          if (!(await page.locator('#addProductIconPreview svg').count())) throw new Error('Product illustration SVG did not render.');
+          if (!(await page.locator('#addProductIconPreview .shekh-product-photo-large').count())) throw new Error('Real product photo preview did not render.');
           await page.locator('.shekh-icon-picker button[data-icon="charger"]').click();
-          if (!(await page.locator('#addProductIconPreview svg').count())) throw new Error('Manual icon selection did not render.');
+          const photoAssetCheck = await page.evaluate(async () => ({status:(await fetch('./assets/shekh-product-photo-atlas.jpg')).status,background:getComputedStyle(document.querySelector('#addProductIconPreview .shekh-product-photo-large')).backgroundImage}));
+          if (photoAssetCheck.status !== 200 || !photoAssetCheck.background.includes('shekh-product-photo-atlas.jpg')) throw new Error('Studio product photo asset failed to load: ' + JSON.stringify(photoAssetCheck));
+          if (!(await page.locator('#addProductIconPreview .shekh-product-photo-large').count())) throw new Error('Manual product photo selection did not render.');
           await page.locator('#pCategory').fill('CI Test Accessories');
           console.log('ADD PRODUCT VISIBILITY DIAGNOSTIC ' + JSON.stringify(await page.evaluate(() => {
             const ids=['addProduct','productForm','pName','shekh-add-center'];
