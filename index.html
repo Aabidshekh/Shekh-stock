@@ -1947,6 +1947,33 @@ body:has(#addProduct.active) .topbar-left:after{content:"◇  Add New Product"}
 #addProduct #shekhIconPicker button{background:#5b247f!important;color:#fff!important;border:2px solid #5b247f!important}
 #addProduct #shekhIconPicker button.active{background:#5b247f!important;color:#fff!important;border:3px solid #a855f7!important;box-shadow:0 0 0 2px #ead7ff!important}
 #addProduct #shekhIconPicker button small{color:#fff!important}
+
+/* Match the requested Add Product icon tiles: white buttons, purple artwork, purple selected outline. */
+#addProduct #shekhIconPicker button,
+#addProduct #shekhIconPicker button:not(.active),
+#addProduct #shekhIconPicker button:hover,
+#addProduct #shekhIconPicker button:focus,
+#addProduct #shekhIconPicker button:active{
+ background:#fff!important;
+ color:#572080!important;
+ border:1.5px solid #ded0ed!important;
+ box-shadow:none!important;
+}
+#addProduct #shekhIconPicker button svg,
+#addProduct #shekhIconPicker button svg *{
+ stroke:#572080!important;
+ fill:none!important;
+ color:#572080!important;
+}
+#addProduct #shekhIconPicker button small{color:#572080!important}
+#addProduct #shekhIconPicker button.active,
+#addProduct #shekhIconPicker button.active:hover,
+#addProduct #shekhIconPicker button.active:focus{
+ background:#fff!important;
+ color:#572080!important;
+ border:2.5px solid #8b18d8!important;
+ box-shadow:0 0 0 2px #ead7ff!important;
+}
 </style>
 </head>
 <body>
