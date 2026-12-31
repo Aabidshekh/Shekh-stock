@@ -2791,6 +2791,18 @@ const paths={phone:'<rect x="7" y="2.8" width="10" height="18.4" rx="2.1"/><path
 return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[key]||paths.gadget)+'</svg>';
 }
 
+function addProductPreviewVisual(key){
+if(key==="phone")return '<svg class="shekh-phone-product-art" viewBox="0 0 180 230" role="img" aria-label="Mobile phone product illustration"><defs><linearGradient id="shekhPhoneFrame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#343b4b"/><stop offset=".48" stop-color="#101827"/><stop offset="1" stop-color="#596273"/></linearGradient><linearGradient id="shekhPhoneScreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9d7ff"/><stop offset=".48" stop-color="#8064d9"/><stop offset="1" stop-color="#211b52"/></linearGradient></defs><ellipse cx="90" cy="216" rx="54" ry="7" fill="#241044" opacity=".12"/><rect x="42" y="5" width="96" height="211" rx="17" fill="url(#shekhPhoneFrame)" stroke="#0f172a" stroke-width="2"/><rect x="47" y="11" width="86" height="199" rx="12" fill="#080d19"/><rect x="51" y="15" width="78" height="191" rx="9" fill="url(#shekhPhoneScreen)"/><path d="M51 129Q86 75 129 105V206H51Z" fill="#b8a4ff" opacity=".32"/><path d="M51 159Q93 111 129 137V206H51Z" fill="#fff" opacity=".14"/><circle cx="90" cy="25" r="2.2" fill="#151b2a"/><rect x="75" y="18" width="30" height="3" rx="1.5" fill="#171d2b"/><circle cx="90" cy="191" r="2.2" fill="#e8e6ff" opacity=".85"/><path d="M56 47Q90 29 124 47" fill="none" stroke="#fff" stroke-width="1.4" opacity=".35"/><rect x="40" y="68" width="2.5" height="24" rx="1" fill="#7c8492"/><rect x="137.5" y="75" width="2.5" height="34" rx="1" fill="#7c8492"/></svg>';
+return addProductIconSvg(key);
+}
+function syncAddProductPreview(){
+const field=$("pIcon"),preview=$("addProductIconPreview"),summary=$("addSummaryIcon");if(!field)return;
+const key=field.value,custom=key==="custom"?$("pCustomIcon")?.value.trim():"";
+const markup=custom?'<span class="shekh-custom-preview">'+custom+'</span>':addProductPreviewVisual(key);
+if(preview)preview.innerHTML=markup;
+if(summary)summary.innerHTML=custom?'<span class="shekh-custom-preview">'+custom+'</span>':addProductIconSvg(key);
+document.querySelectorAll("#shekhIconPicker button").forEach(btn=>{const active=btn.dataset.icon===key;btn.classList.toggle("active",active);btn.setAttribute("aria-pressed",String(active));});
+}
 function addProductIconChoices(){
 const type=$("pType").value,sub=$("pSubType").value,cat=($("pCategory").value||"").toLowerCase();
 if(type==="mobile")return ["phone"];
@@ -3449,7 +3461,7 @@ record.batchId=batchId;record.barcode=batchBarcode;record.qty=qty;
 p.purchasePrice=unitPrice;db.purchases.push(record);save();e.target.reset();render();appNotify("Purchase recorded. New stock has been added as a separate cost batch.");
 };
 function stepAddProductValue(id,delta){const el=$(id);if(!el)return;el.value=String(Math.max(0,Math.floor(Number(el.value||0)+delta)));el.dispatchEvent(new Event("input",{bubbles:true}));}
-function chooseAddProductIcon(icon){const field=$("pIcon");if(!field)return;field.dataset.manual="true";field.value=icon;toggleCustomIcon();document.querySelectorAll(".shekh-icon-picker button").forEach(b=>{const active=b.dataset.icon===icon;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});refreshAddProductSummary();if(icon==="custom")$("pCustomIcon").focus();}
+function chooseAddProductIcon(icon){const field=$("pIcon");if(!field)return;field.dataset.manual="true";field.value=icon;toggleCustomIcon();syncAddProductPreview();refreshAddProductSummary();syncAddProductPreview();if(icon==="custom")$("pCustomIcon").focus();}
 async function startAddProductBarcodeScan(){
 if(!navigator.mediaDevices?.getUserMedia||typeof BarcodeDetector==="undefined"){const value=prompt("Camera barcode scanning is not supported in this browser. Enter the barcode manually:");if(value!==null){$("pBarcode").value=value.trim();refreshAddProductSummary();}return;}
 let stream,video,overlay;
@@ -3486,7 +3498,7 @@ document.getElementById("addSummaryPrice").textContent="₹"+price.toLocaleStrin
 document.getElementById("addSummaryGst").textContent=gst===""?"Not set":gst+"%";
 const selectedIcon=val("pIcon");const customIcon=selectedIcon==="custom"&&val("pCustomIcon").trim();const visual=customIcon?("<span class=\"shekh-custom-preview\">"+customIcon+"</span>"):addProductIconSvg(selectedIcon);
 const summaryVisual=document.getElementById("addSummaryIcon");if(summaryVisual)summaryVisual.innerHTML=visual;
-const preview=document.getElementById("addProductIconPreview");if(preview)preview.innerHTML=visual;
+const preview=document.getElementById("addProductIconPreview");if(preview)preview.innerHTML=customIcon?visual:addProductPreviewVisual(selectedIcon);
 document.querySelectorAll(".shekh-icon-picker button").forEach(btn=>{const active=btn.dataset.icon===selectedIcon;btn.classList.toggle("active",active);btn.setAttribute("aria-pressed",String(active));});
 const activeType=val("pType")==="mobile"?"mobile":val("pSubType")==="repair-part"?"repair-part":"accessory";document.querySelectorAll(".shekh-type-option").forEach(btn=>{const active=btn.dataset.type===activeType;btn.classList.toggle("is-active",active);btn.setAttribute("aria-pressed",String(active));});
 }
