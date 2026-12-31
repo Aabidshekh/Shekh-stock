@@ -2587,7 +2587,7 @@ return "box";
 }
 function setAddProductType(kind){
 $("pType").value=kind==="mobile"?"mobile":"accessory";$("pSubType").value=kind==="repair-part"?"repair-part":"accessory";
-$("pIcon").value=addProductDefaultIcon(kind);toggleType();toggleCustomIcon();refreshAddProductSummary();
+$("pIcon").dataset.manual="false";$("pIcon").value=addProductDefaultIcon(kind);toggleType();toggleCustomIcon();refreshAddProductSummary();
 }
 function toggleType(){
 let m=$("pType").value==="mobile";$("mobileFields").style.display=m?"block":"none";$("accessoryFields").style.display=m?"none":"block";
@@ -3214,7 +3214,7 @@ record.batchId=batchId;record.barcode=batchBarcode;record.qty=qty;
 p.purchasePrice=unitPrice;db.purchases.push(record);save();e.target.reset();render();appNotify("Purchase recorded. New stock has been added as a separate cost batch.");
 };
 function stepAddProductValue(id,delta){const el=$(id);if(!el)return;el.value=String(Math.max(0,Math.floor(Number(el.value||0)+delta)));el.dispatchEvent(new Event("input",{bubbles:true}));}
-function chooseAddProductIcon(icon){$("pIcon").value=icon;toggleCustomIcon();refreshAddProductSummary();document.querySelectorAll(".shekh-icon-picker button").forEach(b=>{const active=b.dataset.icon===icon;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});}
+function chooseAddProductIcon(icon){$("pIcon").dataset.manual="true";$("pIcon").value=icon;toggleCustomIcon();refreshAddProductSummary();document.querySelectorAll(".shekh-icon-picker button").forEach(b=>{const active=b.dataset.icon===icon;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});}
 async function startAddProductBarcodeScan(){
 if(!navigator.mediaDevices?.getUserMedia||typeof BarcodeDetector==="undefined"){const value=prompt("Camera barcode scanning is not supported in this browser. Enter the barcode manually:");if(value!==null){$("pBarcode").value=value.trim();refreshAddProductSummary();}return;}
 let stream,video,overlay;
@@ -3231,6 +3231,7 @@ const val=id=>document.getElementById(id)?.value||"";
 const subtype=val("pSubType"),type=val("pType")==="mobile"?"Mobile":subtype==="repair-part"?"Repair Part":"Accessory";
 const name=val("pName").trim()||"New Product";
 const category=val("pCategory").trim()||"Not selected";
+const iconField=document.getElementById("pIcon");if(iconField&&iconField.dataset.manual!=="true"&&val("pIcon")!=="custom"){const kind=val("pType")==="mobile"?"mobile":val("pSubType")==="repair-part"?"repair-part":"accessory";iconField.value=addProductDefaultIcon(kind);}
 const icon=val("pCustomIcon").trim()&&val("pIcon")==="custom"?val("pCustomIcon"):({phone:"▯",charger:"▣",earbuds:"♬",battery:"▰",box:"◇",case:"▱",watch:"◷",laptop:"▣",parts:"⚙",gadget:"✧"}[val("pIcon")]||"◇");
 const imeiCount=val("pImeis").split(/[\\n,]+/).map(x=>x.trim()).filter(Boolean).length;const stock=type==="Mobile"?imeiCount:(Number(val("pQty"))||0);const qtyField=document.getElementById("pQty");if(qtyField){qtyField.readOnly=type==="Mobile";qtyField.value=type==="Mobile"?String(imeiCount):String(Math.max(0,Number(qtyField.value)||0));}
 const price=Number(val("pSalePrice"))||0;
