@@ -92,6 +92,20 @@ jobs:
           // End-to-end regression: create an accessory with opening stock, find it in Product List, then add more stock.
           await page.evaluate(() => { const shop = [...document.querySelectorAll('#locationFilter option')].find(option => /shop/i.test(option.textContent)); if (shop) setActiveLocation(shop.value); show('addProduct'); });
 await page.waitForTimeout(100);
+          // Verify type buttons transfer the active highlight and product preview uses a real SVG.
+          for (const kind of ['accessory','repair-part','mobile']) {
+            const button = page.locator('#addProduct .shekh-type-option[data-type="' + kind + '"]');
+            await button.click();
+            if (await button.getAttribute('aria-pressed') !== 'true' || !(await button.evaluate(node => node.classList.contains('is-active')))) {
+              throw new Error(kind + ' selection did not receive the active highlight.');
+            }
+          }
+          await page.locator('#addProduct .shekh-type-option[data-type="accessory"]').click();
+          await page.locator('#pCategory').fill('Earbuds');
+          if (!(await page.locator('#addProductIconPreview svg').count())) throw new Error('Product illustration SVG did not render.');
+          await page.locator('.shekh-icon-picker button[data-icon="charger"]').click();
+          if (!(await page.locator('#addProductIconPreview svg').count())) throw new Error('Manual icon selection did not render.');
+          await page.locator('#pCategory').fill('CI Test Accessories');
           console.log('ADD PRODUCT VISIBILITY DIAGNOSTIC ' + JSON.stringify(await page.evaluate(() => {
             const ids=['addProduct','productForm','pName','shekh-add-center'];
             return ids.map(id=>{const n=document.getElementById(id)||document.querySelector('.'+id);if(!n)return {id,missing:true};const s=getComputedStyle(n),r=n.getBoundingClientRect();return {id,tag:n.tagName,cls:n.className,display:s.display,visibility:s.visibility,opacity:s.opacity,rect:{x:r.x,y:r.y,width:r.width,height:r.height},parent:n.parentElement?.tagName,parentDisplay:n.parentElement?getComputedStyle(n.parentElement).display:null};});
