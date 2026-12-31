@@ -1761,6 +1761,23 @@ body:has(#addProduct.active) .topbar-left:after{content:"◇  Add New Product"}
 #addProduct.active .shekh-add-center>section.shekh-add-card .shekh-fields-grid{display:grid!important;visibility:visible!important;opacity:1!important}
 #addProduct.active .shekh-add-center>section.shekh-add-card .shekh-tracking-status{display:flex!important;visibility:visible!important;opacity:1!important}
 /* Add Product reference typography and button finish: strong, crisp text and white outlined selectors. */
+/* Product illustrations: crisp, consistent vector artwork instead of missing-glyph boxes. */
+#addProduct .shekh-icon-preview{color:#7623c6!important;background:linear-gradient(145deg,#fbf8ff,#efe3ff)!important}
+#addProduct .shekh-icon-preview>svg{width:112px;height:112px;stroke-width:1.35;filter:drop-shadow(0 5px 8px #6c21a51c)}
+#addProduct .shekh-icon-preview .shekh-custom-preview{font-size:88px;line-height:1}
+#addProduct .shekh-icon-picker button{display:grid!important;place-items:center!important;padding:9px!important}
+#addProduct .shekh-icon-picker button svg{width:27px;height:27px;display:block;stroke-width:1.8}
+#addProduct .shekh-type-option>span{display:grid;place-items:center}
+#addProduct .shekh-type-option>span svg{width:30px;height:30px;display:block;stroke-width:1.9}
+#addProduct .shekh-summary-icon{display:grid;place-items:center;color:#6f1db4!important}
+#addProduct .shekh-summary-icon svg{width:55px;height:55px;stroke-width:1.6}
+#addProduct .shekh-type-option.is-active{background:#f4e8ff!important;border:2px solid #8b18d8!important;color:#35105e!important}
+#addProduct .shekh-type-option:not(.is-active){background:#fff!important;color:#35105e!important}
+#addProduct .shekh-type-option:not(.is-active) b{color:#35105e!important}
+#addProduct .shekh-type-option:not(.is-active) span{color:#7623c6!important}
+#addProduct .shekh-type-option i{display:none!important}
+#addProduct .shekh-type-option.is-active i{display:grid!important;place-items:center!important}
+#addProduct .shekh-icon-picker button.active{background:#f4e8ff!important;border:2px solid #8b18d8!important;color:#6f1db4!important}
 /* Final reference alignment: Windows Segoe UI typography, strong labels and reference-style selectors. */
 #addProduct.shekh-add-product,
 #addProduct.shekh-add-product *{font-family:"Segoe UI",Arial,Helvetica,sans-serif!important}
@@ -3197,7 +3214,7 @@ record.batchId=batchId;record.barcode=batchBarcode;record.qty=qty;
 p.purchasePrice=unitPrice;db.purchases.push(record);save();e.target.reset();render();appNotify("Purchase recorded. New stock has been added as a separate cost batch.");
 };
 function stepAddProductValue(id,delta){const el=$(id);if(!el)return;el.value=String(Math.max(0,Math.floor(Number(el.value||0)+delta)));el.dispatchEvent(new Event("input",{bubbles:true}));}
-function chooseAddProductIcon(icon){$("pIcon").value=icon;toggleCustomIcon();refreshAddProductSummary();document.querySelectorAll(".shekh-icon-picker button").forEach(b=>b.classList.toggle("active",b.dataset.icon===icon));}
+function chooseAddProductIcon(icon){$("pIcon").value=icon;toggleCustomIcon();refreshAddProductSummary();document.querySelectorAll(".shekh-icon-picker button").forEach(b=>{const active=b.dataset.icon===icon;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});}
 async function startAddProductBarcodeScan(){
 if(!navigator.mediaDevices?.getUserMedia||typeof BarcodeDetector==="undefined"){const value=prompt("Camera barcode scanning is not supported in this browser. Enter the barcode manually:");if(value!==null){$("pBarcode").value=value.trim();refreshAddProductSummary();}return;}
 let stream,video,overlay;
@@ -3230,8 +3247,10 @@ document.getElementById("addSummaryBarcode").textContent=val("pBarcode").trim()|
 document.getElementById("addSummaryStock").textContent=stock+" "+(type==="Mobile"?"Devices":"Units");
 document.getElementById("addSummaryPrice").textContent="₹"+price.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 document.getElementById("addSummaryGst").textContent=gst===""?"Not set":gst+"%";
-document.getElementById("addSummaryIcon").textContent=icon;
-const preview=document.getElementById("addProductIconPreview");if(preview)preview.innerHTML="<span>"+icon+"</span>";
+const selectedIcon=val("pIcon");const customIcon=selectedIcon==="custom"&&val("pCustomIcon").trim();const visual=customIcon?("<span class=\"shekh-custom-preview\">"+customIcon+"</span>"):addProductIconSvg(selectedIcon);
+const summaryVisual=document.getElementById("addSummaryIcon");if(summaryVisual)summaryVisual.innerHTML=visual;
+const preview=document.getElementById("addProductIconPreview");if(preview)preview.innerHTML=visual;
+document.querySelectorAll(".shekh-icon-picker button").forEach(btn=>{const active=btn.dataset.icon===selectedIcon;btn.classList.toggle("active",active);btn.setAttribute("aria-pressed",String(active));});
 document.querySelectorAll(".shekh-type-option").forEach(btn=>btn.classList.toggle("is-active",btn.dataset.type===(val("pType")==="mobile"?"mobile":val("pSubType")||"accessory")));
 }
 ["pImeis","pImei2","pBrand","pQty","pBarcode","pSalePrice","pPurchasePrice","pGstRate","pLocation","pCustomIcon","pColorVariant","pStorageRam","pModel"].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener("input",refreshAddProductSummary);el.addEventListener("change",refreshAddProductSummary)}});
