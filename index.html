@@ -1586,6 +1586,9 @@ main>section .panel,.add-edit-reference-page .add-edit-reference-form{width:100%
 }
 
 
+/* Explicitly restore the visible location control (legacy global rule hides it elsewhere). */
+#addProduct.shekh-add-product #pLocation{display:block!important;width:100%;height:39px;min-height:39px;border:1px solid #d9d0e8;border-radius:8px;background:#fff;color:#2b2140;padding:8px 11px}
+#addProduct.shekh-add-product label[for="pLocation"]{display:block!important}
 /* Shekh Stock approved Add Product design — fixed purple/white visual */
 #addProduct.shekh-add-product{background:#f8f5ff!important;color:#21143d!important;border:1px solid #eee7fb;border-radius:16px;padding:22px 24px 18px;min-height:calc(100vh - 120px);font-family:Arial,sans-serif}
 .shekh-add-heading{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:0 2px}
@@ -1755,7 +1758,7 @@ main>section .panel,.add-edit-reference-page .add-edit-reference-form{width:100%
     </div>
     <aside class="shekh-add-right"><div class="shekh-summary-card"><div class="shekh-summary-heading"><span>▱</span> Product Summary</div><div class="shekh-summary-product"><div class="shekh-summary-icon" id="addSummaryIcon">▯</div><div><strong id="addSummaryName">New Product</strong><small id="addSummaryBrand">Brand not added</small><span class="shekh-summary-type" id="addSummaryType">Mobile</span></div></div>
       <div class="shekh-summary-line"><span>Product Type</span><b id="addSummaryTypeLine">Mobile</b></div><div class="shekh-summary-line"><span>Category</span><b id="addSummaryCategory">Mobile</b></div><div class="shekh-summary-line"><span>Barcode / SKU</span><b id="addSummaryBarcode">Not added</b></div><div class="shekh-summary-line"><span>Opening Stock</span><b id="addSummaryStock">0 Units</b></div><div class="shekh-summary-line"><span>Selling Price</span><b id="addSummaryPrice">₹0.00</b></div><div class="shekh-summary-line"><span>GST</span><b id="addSummaryGst">Not set</b></div>
-      <div class="shekh-summary-note"><strong>ⓘ　Note</strong><ul><li>IMEI is required for mobile stock entries.</li><li>Purchase price is visible to Owner only.</li><li>Opening stock will be added to selected location.</li></ul></div>
+      <div class="shekh-summary-note"><strong>ⓘ　Note</strong><ul><li>Enter one 15-digit IMEI for each mobile device.</li><li>Purchase price is visible to Owner only.</li><li>Opening stock will be added to selected location.</li></ul></div>
     </div></aside>
     <div class="shekh-add-footer"><button type="button" class="shekh-cancel-button" onclick="showPage('products')">Cancel</button><button type="submit" class="shekh-save-button">▣　Save Product</button></div>
   </form>
