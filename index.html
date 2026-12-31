@@ -1197,6 +1197,38 @@ main>section#productList .product-category-browser .product-category-grid button
 #suppliers tbody tr:hover,#purchaseReturns tbody tr:hover{background:#fbf8ff}
 @media(max-width:720px){#suppliers>.panel,#purchaseReturns>.panel{padding:13px!important}#suppliers form,#purchaseReturns form{grid-template-columns:1fr}#suppliers form button[type=submit],#purchaseReturns form button[type=submit]{grid-column:1}#suppliers .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+
+
+/* Reports — date-filtered business intelligence workspace */
+#reports{max-width:1440px;margin:0 auto;color:#302442}
+#reports>h2,#settings>h2,#backup>h2{margin:3px 0 16px!important;color:#292039!important;font-size:26px!important;font-weight:850!important;letter-spacing:-.55px}
+#reports>.panel,#settings>.panel,#backup>.panel{margin:0 0 15px!important;padding:18px!important;border:1px solid #e8e0f1!important;border-radius:16px!important;background:linear-gradient(155deg,#fff 0%,#fdfbff 100%)!important;box-shadow:0 5px 16px rgba(48,30,77,.05)!important}
+#reports>.panel>.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;align-items:end}
+#reports label,#backup label{display:block;margin:6px 0 5px!important;color:#655773!important;font-size:10px!important;font-weight:800!important}
+#reports input[type=date],#backup input[type=file]{width:100%;min-height:40px;padding:9px 11px;border:1px solid #e5dcef;border-radius:10px;background:#fff;color:#34264a;font-size:12px}
+#reports> .panel>button{min-height:40px;margin-top:12px;padding:0 18px!important;border:1px solid #6d3db0!important;border-radius:10px!important;background:linear-gradient(135deg,#8050c1,#63389f)!important;color:#fff!important;font-size:11px!important;font-weight:850!important}
+#reports .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#reports .cards .card{padding:13px;border:1px solid #e9e1f2;border-radius:12px;background:linear-gradient(145deg,#fff,#faf7ff);box-shadow:0 3px 10px rgba(48,30,77,.04)}
+#reports .cards .card small{color:#81758f;font-size:9px;font-weight:750}
+#reports .cards .card .num{margin-top:5px;color:#4b2e70;font-size:18px;font-weight:850}
+#reports .panel .panel{margin:14px 0 0!important;padding:15px!important;border:1px solid #eee8f4!important;border-radius:13px!important;background:#fff!important;box-shadow:none!important}
+#reports h3,#settings h3,#backup h3{margin:0 0 11px!important;color:#342447!important;font-size:14px!important;font-weight:850!important}
+#reports .tablewrap{border:1px solid #eee8f4;border-radius:12px;overflow:auto}
+#reports table{width:100%;border-collapse:separate;border-spacing:0;min-width:650px}
+#reports th{padding:11px 12px;background:#f7f3fc;color:#756786;font-size:9px;font-weight:850;letter-spacing:.4px;text-transform:uppercase;border-bottom:1px solid #e9e1f1}
+#reports td{padding:11px 12px;border-bottom:1px solid #f0ebf5;color:#51465f;font-size:11px}
+#reports tbody tr:hover{background:#fbf8ff}
+#reports #reportProfitNote{padding:10px 12px;border-left:3px solid #a77bd0;border-radius:0 8px 8px 0;background:#faf6ff;color:#796c89;font-size:10px;line-height:1.5}
+#settings,#backup{max-width:1100px;margin:0 auto;color:#302442}
+#settings>.panel p,#backup>.panel p{color:#81778f;font-size:11px;line-height:1.6}
+#settings #autoTitleCaseToggle{accent-color:#7545b5;width:17px;height:17px}
+#settings label:has(#autoTitleCaseToggle){padding:13px;border:1px solid #e9e1f2;border-radius:11px;background:#faf7ff;color:#49345f!important}
+#backup>.panel{padding:20px!important}
+#backup>.panel button{min-height:41px;margin-top:9px;padding:0 18px!important;border:1px solid #6d3db0!important;border-radius:10px!important;background:linear-gradient(135deg,#8050c1,#63389f)!important;color:#fff!important;font-size:11px!important;font-weight:850!important}
+#backup #restoreFile{display:block;max-width:100%;margin:7px 0 5px;padding:10px;border:1px dashed #cbb7df;border-radius:10px;background:#faf7ff;color:#554465;font-size:11px}
+#backup #backupInfo{padding:12px;border-radius:10px;background:#faf7ff;border:1px solid #eee5f7}
+@media(max-width:760px){#reports>.panel,#settings>.panel,#backup>.panel{padding:13px!important}#reports .cards{grid-template-columns:repeat(2,minmax(0,1fr))}#reports>.panel>.row{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
