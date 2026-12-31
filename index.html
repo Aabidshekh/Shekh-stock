@@ -1755,6 +1755,11 @@ body:has(#addProduct.active) .shekh-add-breadcrumb{display:block;margin:0;color:
 body:has(#addProduct.active) .shekh-add-heading{height:35px;min-height:35px;margin-bottom:9px}
 body:has(#addProduct.active) .topbar-left:after{content:"◇  Add New Product"}
 
+/* Add Product nested cards: the app-wide section{display:none} rule also hides the three form cards. */
+#addProduct.active .shekh-add-center>section.shekh-add-card{display:block!important;visibility:visible!important;opacity:1!important}
+#addProduct.active .shekh-add-center>section.shekh-add-card .shekh-card-heading{display:flex!important;visibility:visible!important;opacity:1!important}
+#addProduct.active .shekh-add-center>section.shekh-add-card .shekh-fields-grid{display:grid!important;visibility:visible!important;opacity:1!important}
+#addProduct.active .shekh-add-center>section.shekh-add-card .shekh-tracking-status{display:flex!important;visibility:visible!important;opacity:1!important}
 /* Add Product visibility guard: keep the active section and its actual form layout visible after navigation. */
 #addProduct.active{display:block!important;visibility:visible!important;opacity:1!important}
 #addProduct.active #productForm.shekh-add-layout{display:grid!important;visibility:visible!important}
