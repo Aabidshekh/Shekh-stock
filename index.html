@@ -2058,6 +2058,17 @@ body:has(#addProduct.active) .topbar-left:after{content:"◇  Add New Product"}
 }
 #addProduct.shekh-add-product .shekh-add-left .shekh-type-options button.shekh-type-option i{background:#8b18d8!important;color:#fff!important}
 </style>
+<style id="shekh-add-product-real-photo-assets">
+/* Real studio product photos are shared UI assets only; no product photos enter the database. */
+.shekh-product-photo{display:block;flex:0 0 auto;background-image:url("./assets/shekh-product-photo-atlas.jpg");background-size:300% 300%;background-position:var(--shekh-photo-position,50% 50%);background-repeat:no-repeat;background-color:#f5f5f7;border-radius:12px;overflow:hidden}
+.shekh-product-photo-large{width:156px;height:186px;margin:auto;border-radius:14px;box-shadow:0 5px 18px rgba(30,20,45,.08)}
+.shekh-product-photo-tile{width:64px;height:64px;margin:0 auto 5px;border-radius:9px}
+.shekh-product-photo-summary{width:42px;height:42px;border-radius:8px}
+#addProduct #shekhIconPicker>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#addProduct #shekhIconPicker>button .shekh-product-photo-tile{pointer-events:none}
+#addProduct #addProductIconPreview{display:flex;align-items:center;justify-content:center;min-height:190px}
+@media(max-width:900px){.shekh-product-photo-large{width:132px;height:158px}.shekh-product-photo-tile{width:56px;height:56px}}
+</style>
 </head>
 <body>
 <header class="topbar"><div class="topbar-left"><button class="menu-toggle" type="button" onclick="toggleSidebar()" aria-label="Toggle menu">☰</button><select id="locationFilter" onchange="setActiveLocation(this.value)" aria-label="Select shop"></select></div><div class="topbar-search"><span>⌕</span><input id="globalSearch" placeholder="Search Product / IMEI / Invoice..." onkeydown="if(event.key==='Enter')globalSearchGo()"></div><div class="topbar-right"><button class="notification-button" type="button" title="Barcode tools" aria-label="Barcode tools" onclick="show('barcodes')">▦</button><button class="notification-button" type="button" title="Print page" aria-label="Print page" onclick="window.print()">▤</button><button class="notification-button has-notice" type="button" title="Notifications" aria-label="Notifications">♧</button><div class="admin-chip"><span class="admin-avatar">♙</span><strong>Admin</strong><span>⌄</span></div></div></header>
@@ -2791,16 +2802,18 @@ const paths={phone:'<rect x="7" y="2.8" width="10" height="18.4" rx="2.1"/><path
 return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[key]||paths.gadget)+'</svg>';
 }
 
-function addProductPreviewVisual(key){
-if(key==="phone")return '<svg class="shekh-phone-product-art" viewBox="0 0 180 230" role="img" aria-label="Mobile phone product illustration"><defs><linearGradient id="shekhPhoneFrame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#343b4b"/><stop offset=".48" stop-color="#101827"/><stop offset="1" stop-color="#596273"/></linearGradient><linearGradient id="shekhPhoneScreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9d7ff"/><stop offset=".48" stop-color="#8064d9"/><stop offset="1" stop-color="#211b52"/></linearGradient></defs><ellipse cx="90" cy="216" rx="54" ry="7" fill="#241044" opacity=".12"/><rect x="42" y="5" width="96" height="211" rx="17" fill="url(#shekhPhoneFrame)" stroke="#0f172a" stroke-width="2"/><rect x="47" y="11" width="86" height="199" rx="12" fill="#080d19"/><rect x="51" y="15" width="78" height="191" rx="9" fill="url(#shekhPhoneScreen)"/><path d="M51 129Q86 75 129 105V206H51Z" fill="#b8a4ff" opacity=".32"/><path d="M51 159Q93 111 129 137V206H51Z" fill="#fff" opacity=".14"/><circle cx="90" cy="25" r="2.2" fill="#151b2a"/><rect x="75" y="18" width="30" height="3" rx="1.5" fill="#171d2b"/><circle cx="90" cy="191" r="2.2" fill="#e8e6ff" opacity=".85"/><path d="M56 47Q90 29 124 47" fill="none" stroke="#fff" stroke-width="1.4" opacity=".35"/><rect x="40" y="68" width="2.5" height="24" rx="1" fill="#7c8492"/><rect x="137.5" y="75" width="2.5" height="34" rx="1" fill="#7c8492"/></svg>';
-return addProductIconSvg(key);
+function addProductPhotoMarkup(key,extraClass=""){
+const positions={phone:"0% 0%",charger:"50% 0%",cable:"100% 0%",earbuds:"0% 50%",battery:"50% 50%",case:"100% 50%",watch:"0% 100%",speaker:"50% 100%",parts:"100% 100%",screen:"100% 100%",box:"50% 50%"};
+const labels={phone:"Mobile phone",charger:"Charger",cable:"USB cable",earbuds:"Wireless earbuds",battery:"Phone battery",case:"Phone cover",watch:"Smartwatch",speaker:"Bluetooth speaker",parts:"Mobile repair parts",screen:"Replacement screen",box:"Accessory"};
+return '<span class="shekh-product-photo '+extraClass+' shekh-photo-'+key+'" role="img" aria-label="'+(labels[key]||"Product")+'" style="--shekh-photo-position:'+(positions[key]||positions.box)+'"></span>';
 }
+function addProductPreviewVisual(key){return addProductPhotoMarkup(key,"shekh-product-photo-large");}
 function syncAddProductPreview(){
 const field=$("pIcon"),preview=$("addProductIconPreview"),summary=$("addSummaryIcon");if(!field)return;
 const key=field.value,custom=key==="custom"?$("pCustomIcon")?.value.trim():"";
 const markup=custom?'<span class="shekh-custom-preview">'+custom+'</span>':addProductPreviewVisual(key);
 if(preview)preview.innerHTML=markup;
-if(summary)summary.innerHTML=custom?'<span class="shekh-custom-preview">'+custom+'</span>':addProductIconSvg(key);
+if(summary)summary.innerHTML=custom?'<span class="shekh-custom-preview">'+custom+'</span>':addProductPhotoMarkup(key,"shekh-product-photo-summary");
 document.querySelectorAll("#shekhIconPicker button").forEach(btn=>{const active=btn.dataset.icon===key;btn.classList.toggle("active",active);btn.setAttribute("aria-pressed",String(active));});
 }
 function addProductIconChoices(){
@@ -2821,7 +2834,7 @@ const picker=$("shekhIconPicker");if(!picker)return;
 const allowed=addProductIconChoices(),current=$("pIcon").value;
 if(!allowed.includes(current)){$("pIcon").dataset.manual="false";$("pIcon").value=addProductDefaultIcon($("pType").value==="mobile"?"mobile":$("pSubType").value==="repair-part"?"repair-part":"accessory");}
 const visible=allowed.includes($("pIcon").value)?$("pIcon").value:allowed[0];
-picker.innerHTML=allowed.map(key=>'<button type="button" data-icon="'+key+'" class="'+(key===visible?'active':'')+'" aria-pressed="'+String(key===visible)+'" title="'+key+'" onclick="chooseAddProductIcon(\''+key+'\')">'+addProductIconSvg(key)+'<small>'+({phone:"Phone",charger:"Charger",cable:"Cable",earbuds:"Earbuds",battery:"Battery",case:"Cover",watch:"Watch",speaker:"Speaker",box:"Other",parts:"Parts",screen:"Screen"}[key]||key)+'</small></button>').join("");
+picker.innerHTML=allowed.map(key=>'<button type="button" data-icon="'+key+'" class="'+(key===visible?'active':'')+'" aria-pressed="'+String(key===visible)+'" title="'+key+'" onclick="chooseAddProductIcon(\''+key+'\')">'+addProductPhotoMarkup(key,"shekh-product-photo-tile")+'<small>'+({phone:"Phone",charger:"Charger",cable:"Cable",earbuds:"Earbuds",battery:"Battery",case:"Cover",watch:"Watch",speaker:"Speaker",box:"Other",parts:"Parts",screen:"Screen"}[key]||key)+'</small></button>').join("");
 }
 function addProductDefaultIcon(kind){
 const source=((document.getElementById("pCategory")?.value||"")+" "+(document.getElementById("pName")?.value||"")).toLowerCase();
