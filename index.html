@@ -1421,6 +1421,62 @@ main>section#productList .product-category-browser .product-category-grid button
 #transfer .transfer-form-footer button b{margin-left:10px;font-size:15px}
 @media(max-width:650px){#transfer .transfer-page-heading{align-items:flex-start;flex-direction:column}#transfer .transfer-form{grid-template-columns:1fr;padding:15px}#transfer .transfer-field-wide,#transfer .transfer-location-flow,#transfer .transfer-form-footer{grid-column:1}#transfer .transfer-location-flow{grid-template-columns:1fr}#transfer .transfer-flow-arrow{height:30px;transform:rotate(90deg)}#transfer .transfer-form-footer{align-items:flex-start;flex-direction:column}}
 
+
+/* Add Product — full structural redesign, retaining original form IDs and handlers */
+#addProduct.add-product-redesign{max-width:1500px;margin:0 auto;padding:4px 2px 30px;color:#2c2138}
+#addProduct .add-product-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:0 0 22px;padding:2px 0 18px;border-bottom:1px solid #eee8f5}
+#addProduct .add-product-heading h2{margin:0;color:#2d1d40;font-size:27px;font-weight:800;letter-spacing:-.45px}
+#addProduct .add-product-heading p{margin:6px 0 0;color:#81778e;font-size:12px}
+#addProduct .add-product-location{display:flex;align-items:center;gap:11px;padding:11px 16px;background:#f7f1fc;border:1px solid #eadcf5;border-radius:13px}
+#addProduct .add-product-location>span{display:grid;place-items:center;width:35px;height:35px;border-radius:10px;background:#eadcf8;color:#74399f;font-size:20px}
+#addProduct .add-product-location small,#addProduct .add-product-location strong{display:block}
+#addProduct .add-product-location small{font-size:10px;color:#8a7a99}
+#addProduct .add-product-location strong{font-size:12px;color:#5e3280;margin-top:3px}
+#addProduct .add-product-redesign-form{display:grid;grid-template-columns:minmax(0,1fr) 255px;align-items:start;gap:18px}
+#addProduct .add-product-redesign-main{display:grid;gap:16px;min-width:0}
+#addProduct .add-product-redesign-card{background:#fff;border:1px solid #eae4f0;border-radius:15px;box-shadow:0 4px 18px rgba(48,25,72,.04);overflow:hidden}
+#addProduct .add-product-redesign-card-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:linear-gradient(100deg,#fbf8fe,#fff);border-bottom:1px solid #eee8f4}
+#addProduct .add-product-redesign-card-head>div{display:flex;align-items:center;gap:12px}
+#addProduct .add-product-redesign-number{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#efe4f8;color:#743aa3;font-size:12px;font-weight:800}
+#addProduct .add-product-redesign-card-head h3{margin:0;color:#352344;font-size:14px;font-weight:800}
+#addProduct .add-product-redesign-card-head p{margin:4px 0 0;color:#91869b;font-size:10px}
+#addProduct .add-product-redesign-head-icon{display:grid;place-items:center;width:35px;height:35px;border-radius:10px;background:#f1e8f8;color:#7740a5;font-size:19px}
+#addProduct .add-product-redesign-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 18px;padding:19px 20px}
+#addProduct .add-product-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+#addProduct .add-product-field-wide{grid-column:1/-1}
+#addProduct .add-product-field label{font-size:11px;font-weight:750;color:#51445f}
+#addProduct .add-product-field label i{font-style:normal;color:#a04c70;font-size:9px;margin-left:4px}
+#addProduct .add-product-field input,#addProduct .add-product-field select,#addProduct .add-product-field textarea{width:100%;min-height:40px;border:1px solid #ded6e7;border-radius:9px;background:#fff;padding:9px 11px;color:#352b40;font:inherit;font-size:12px;outline:none;box-shadow:none}
+#addProduct .add-product-field textarea{min-height:85px;resize:vertical}
+#addProduct .add-product-field input:focus,#addProduct .add-product-field select:focus,#addProduct .add-product-field textarea:focus{border-color:#9b69c2;box-shadow:0 0 0 3px rgba(133,75,179,.10)}
+#addProduct .add-product-field label small{font-weight:500;color:#9a8fa3}
+#addProduct .add-product-opening-card .add-product-stock-box{margin:18px 20px 20px;padding:16px;background:#faf7fd;border:1px solid #e9dff1;border-radius:12px}
+#addProduct .add-product-opening-card .add-product-stock-intro{display:flex;align-items:center;gap:11px;margin-bottom:15px}
+#addProduct .add-product-opening-card .add-product-stock-icon{display:grid;place-items:center;width:37px;height:37px;border-radius:10px;background:#eee2f7;color:#74399f;font-size:19px}
+#addProduct .add-product-opening-card .add-product-stock-intro strong,#addProduct .add-product-opening-card .add-product-stock-intro small{display:block}
+#addProduct .add-product-opening-card .add-product-stock-intro strong{font-size:12px;color:#493358}
+#addProduct .add-product-opening-card .add-product-stock-intro small{margin-top:3px;color:#8b8095;font-size:10px}
+#addProduct .add-product-redesign-footer{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:16px 18px;background:#fff;border:1px solid #eae4f0;border-radius:14px;box-shadow:0 4px 18px rgba(48,25,72,.04)}
+#addProduct .add-product-redesign-footer strong,#addProduct .add-product-redesign-footer small{display:block}
+#addProduct .add-product-redesign-footer strong{font-size:12px;color:#44334f}
+#addProduct .add-product-redesign-footer small{margin-top:4px;color:#91869b;font-size:10px}
+#addProduct .add-product-save-button{min-height:42px;padding:0 19px;border:0;border-radius:9px;background:linear-gradient(135deg,#8448b5,#632c91)!important;color:#fff;font-size:11px;font-weight:750;box-shadow:0 5px 12px rgba(105,49,151,.18)}
+#addProduct .add-product-redesign-aside{position:sticky;top:18px;background:#fff;border:1px solid #eae4f0;border-radius:15px;padding:17px 15px;box-shadow:0 4px 18px rgba(48,25,72,.04)}
+#addProduct .add-product-aside-title{display:flex;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid #eee8f4}
+#addProduct .add-product-aside-title>span{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#eee2f7;color:#74399f;font-weight:800}
+#addProduct .add-product-aside-title strong,#addProduct .add-product-aside-title small{display:block}
+#addProduct .add-product-aside-title strong{font-size:12px;color:#44334f}
+#addProduct .add-product-aside-title small{margin-top:3px;font-size:10px;color:#91869b}
+#addProduct .add-product-aside-item{display:flex;gap:10px;padding:15px 0;border-bottom:1px solid #f1edf4}
+#addProduct .add-product-aside-item>b{display:grid;place-items:center;flex:0 0 23px;height:23px;border-radius:7px;background:#f2eafa;color:#75409f;font-size:10px}
+#addProduct .add-product-aside-item strong{font-size:10px;color:#4c3a59}
+#addProduct .add-product-aside-item p{margin:4px 0 0;color:#8a8092;font-size:10px;line-height:1.5}
+#addProduct .add-product-aside-note{display:flex;gap:8px;margin-top:14px;padding:11px;border-radius:9px;background:#f8f4fb;color:#79509a}
+#addProduct .add-product-aside-note>span{font-size:16px}
+#addProduct .add-product-aside-note p{margin:0;color:#7e718b;font-size:10px;line-height:1.5}
+@media(max-width:900px){#addProduct .add-product-redesign-form{grid-template-columns:1fr}#addProduct .add-product-redesign-aside{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 15px}#addProduct .add-product-aside-title,#addProduct .add-product-aside-note{grid-column:1/-1}}
+@media(max-width:600px){#addProduct .add-product-heading{align-items:flex-start;flex-direction:column}#addProduct .add-product-redesign-fields{grid-template-columns:1fr;padding:15px}#addProduct .add-product-field-wide{grid-column:1}#addProduct .add-product-redesign-footer{align-items:flex-start;flex-direction:column}#addProduct .add-product-redesign-aside{display:block}}
+
 </style>
 </head>
 <body>
@@ -1501,42 +1557,54 @@ main>section#productList .product-category-browser .product-category-grid button
 <div class="panel"><h3>Typing Preferences</h3><p class="muted">Choose whether names should be automatically formatted while typing. You can turn this off and type names exactly as you prefer.</p>
 <label style="display:flex;align-items:center;gap:10px;font-weight:600"><input id="autoTitleCaseToggle" type="checkbox" style="width:auto"> Automatically Capitalize Names</label>
 <p class="muted">When enabled, names such as customer, staff, product, brand, supplier and shop names use Title Case. Codes, IMEI, barcode, phone numbers and email addresses are not changed.</p></div></section>
-<section id="backup"><h2>Backup & Restore</h2><p class="muted">Download a full JSON backup of products, IMEIs, stock, sales, returns, damage records, locations and history. Keep a copy on another drive.</p><div class="panel"><h3>Download Backup</h3><p>Save a copy of your complete current data on your computer.</p><button type="button" onclick="downloadBackup()">Download Full Backup</button></div><div class="panel"><h3>Restore Backup</h3><p class="muted">Restoring replaces current browser data. Download a backup of current data first.</p><label>Select Shekh Stock JSON backup</label><input id="restoreFile" type="file" accept=".json,application/json"><button type="button" onclick="restoreBackup()">Restore Selected Backup</button></div><div class="panel"><h3>Backup Reminder</h3><p id="backupInfo" class="muted">Remember to download a backup regularly and keep it on a separate drive.</p></div></section><section id="addProduct" class="add-product-page">
-<div class="add-product-heading"><div><span class="add-product-eyebrow">CATALOG MANAGEMENT</span><h2>Add Product <span>& Opening Stock</span></h2><p>Create a product once, then track stock by IMEI or quantity at the selected location.</p></div><div class="add-product-location"><span></span><div><small>Adding stock to</small><strong id="addProductLocationName">Current Location</strong></div></div></div>
-<div class="add-product-layout">
-<div class="add-product-form-card"><form id="productForm">
-<div class="add-product-section-heading"><span>01</span><div><strong>Product identity</strong><small>Basic details used across your inventory</small></div></div>
-<div class="add-product-grid">
-<div class="add-product-field add-product-field-wide"><label for="pType">Product Type</label><select id="pType" onchange="toggleType()"><option value="mobile">Mobile — IMEI tracking</option><option value="accessory">Accessory — quantity tracking</option></select></div>
-<div class="add-product-field add-product-field-wide"><label for="pName">Product Name <i>Required</i></label><input id="pName" required placeholder="e.g. Galaxy A54 5G / 25W Charger"></div>
-<div class="add-product-field"><label for="pBrand">Brand</label><input id="pBrand" placeholder="e.g. Samsung, Apple, Boat"></div>
-<div class="add-product-field"><label for="pModel">Model / Variant</label><input id="pModel" placeholder="Model number or variant"></div>
-<div class="add-product-field add-product-field-wide"><label for="pCategory">Category <i>Required</i></label><input id="pCategory" list="productCategoryOptions" required value="Mobile" placeholder="e.g. Mobile, Charger, Earphone"><datalist id="productCategoryOptions"><option value="Mobile"><option value="Charger"><option value="Earphone"><option value="Cable"><option value="Cover"><option value="Tempered Glass"><option value="Battery"><option value="Power Bank"><option value="Speaker"><option value="Watch"><option value="Other Accessories"></datalist></div>
-<div class="add-product-field"><label for="pIcon">Product Icon</label><select id="pIcon" onchange="toggleCustomIcon()"><option value="phone">Mobile phone</option><option value="charger">Fast charger / adapter</option><option value="earbuds">Earbuds / headphones</option><option value="battery">Battery / power bank</option><option value="box">Accessories / other</option><option value="case">Cover / glass</option><option value="watch">Smartwatch</option><option value="laptop">Laptop / tablet</option><option value="parts">Repair parts</option><option value="gadget">Gadget</option><option value="custom">Custom emoji</option></select></div>
-<div class="add-product-field"><label for="pBarcode">Barcode / SKU <small>Optional</small></label><input id="pBarcode" placeholder="Leave blank to auto-generate"></div>
-<div id="pCustomIconWrap" class="add-product-field add-product-field-wide" style="display:none"><label for="pCustomIcon">Your Icon (Emoji)</label><input id="pCustomIcon" maxlength="8" placeholder="e.g. 🖨️ 💡 🎮 🔊"></div>
-</div>
-<div class="add-product-section-heading"><span>02</span><div><strong>Pricing & stock alert</strong><small>Purchase cost remains separate from staff-facing sale details</small></div></div>
-<div class="add-product-grid">
-<div class="add-product-field"><label for="pSalePrice">Selling Price (₹) <i>Optional — can be added during sale</i></label><input id="pSalePrice" type="number" min="0" step="0.01" value="0" placeholder="Leave 0 if not known yet"></div>
-<div class="add-product-field"><label for="pPurchasePrice">Purchase Price (₹) <i>Owner entry</i></label><input id="pPurchasePrice" type="number" min="0" step="0.01" placeholder="Optional cost"></div>
-<div class="add-product-field"><label for="pMinStock">Minimum Stock Alert</label><input id="pMinStock" type="number" min="0" step="1" value="0" placeholder="0 = disabled"></div>
-<div class="add-product-field"><label for="pHsn">HSN / SAC Code <small>Optional</small></label><input id="pHsn" maxlength="20" placeholder="HSN / SAC"></div>
-<div class="add-product-field"><label for="pGstRate">GST Rate (%)</label><select id="pGstRate"><option value="">No GST / Set at sale</option><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option></select></div>
-<div class="add-product-field"><label for="pSaleTaxType">Sale Price Type</label><select id="pSaleTaxType"><option value="exclusive">Without GST (Exclusive)</option><option value="inclusive">Including GST (Inclusive)</option></select></div>
-</div>
-<div class="add-product-section-heading"><span>03</span><div><strong>Opening stock</strong><small>Enter the stock being added at the selected location</small></div></div>
-<div id="mobileFields" class="add-product-stock-box"><div class="add-product-stock-intro"><span class="add-product-stock-icon">▣</span><div><strong>IMEI-based mobile stock</strong><small>Enter one 15-digit IMEI per line. Each device is tracked separately.</small></div></div><div class="add-product-field"><label for="pImeis">IMEI Numbers</label><textarea id="pImeis" rows="4" placeholder="Enter or paste IMEI numbers, one per line"></textarea></div></div>
-<div id="accessoryFields" class="add-product-stock-box" style="display:none"><div class="add-product-stock-intro"><span class="add-product-stock-icon">▤</span><div><strong>Quantity-based accessory stock</strong><small>Track units together instead of entering individual serial numbers.</small></div></div><div class="add-product-field"><label for="pQty">Opening Quantity (units)</label><input id="pQty" type="number" min="0" step="1" value="0" placeholder="Enter quantity"></div></div>
-<label for="pLocation" class="add-product-hidden-label">Opening Location</label><select id="pLocation" class="add-product-hidden-location"></select>
-<div class="add-product-form-footer"><div><strong>Review details before saving</strong><small>Product and opening stock will be recorded together.</small></div><button type="submit" class="add-product-save-button"><span>＋</span> Save Product</button></div>
-</form></div>
-<aside class="add-product-side">
-<div class="add-product-tip-card add-product-tip-primary"><span class="add-product-tip-icon">✓</span><div><strong>Keep stock accurate</strong><p>Mobiles need unique 15-digit IMEIs. Accessories are counted by total units.</p></div></div>
-<div class="add-product-tip-card"><span class="add-product-tip-icon">₹</span><div><strong>Purchase price privacy</strong><p>Purchase cost is stored for owner-level stock valuation and profit calculations. It is not shown on the stock list or sales invoice.</p></div></div>
-<div class="add-product-tip-card"><span class="add-product-tip-icon">⌁</span><div><strong>Barcode ready</strong><p>Add your own SKU or leave it blank to generate one automatically. Barcode labels can be printed later.</p></div></div>
-</aside>
-</div></section>
+<section id="backup"><h2>Backup & Restore</h2><p class="muted">Download a full JSON backup of products, IMEIs, stock, sales, returns, damage records, locations and history. Keep a copy on another drive.</p><div class="panel"><h3>Download Backup</h3><p>Save a copy of your complete current data on your computer.</p><button type="button" onclick="downloadBackup()">Download Full Backup</button></div><div class="panel"><h3>Restore Backup</h3><p class="muted">Restoring replaces current browser data. Download a backup of current data first.</p><label>Select Shekh Stock JSON backup</label><input id="restoreFile" type="file" accept=".json,application/json"><button type="button" onclick="restoreBackup()">Restore Selected Backup</button></div><div class="panel"><h3>Backup Reminder</h3><p id="backupInfo" class="muted">Remember to download a backup regularly and keep it on a separate drive.</p></div></section><section id="addProduct" class="add-product-page add-product-redesign">
+  <div class="add-product-heading">
+    <div><span class="add-product-eyebrow">PRODUCT CATALOG</span><h2>Add Product</h2><p>Create a product, set its pricing and register opening stock in one step.</p></div>
+    <div class="add-product-location"><span>⌖</span><div><small>Opening stock location</small><strong id="addProductLocationName">Current Location</strong></div></div>
+  </div>
+  <form id="productForm" class="add-product-redesign-form">
+    <div class="add-product-redesign-main">
+      <div class="add-product-redesign-card">
+        <div class="add-product-redesign-card-head"><div><span class="add-product-redesign-number">01</span><div><h3>Product Information</h3><p>Enter the product identity and catalog details.</p></div></div><span class="add-product-redesign-head-icon">▦</span></div>
+        <div class="add-product-redesign-fields">
+          <div class="add-product-field"><label for="pType">Product Type</label><select id="pType" onchange="toggleType()"><option value="mobile">Mobile — IMEI tracking</option><option value="accessory">Accessory — quantity tracking</option></select></div>
+          <div class="add-product-field"><label for="pName">Product Name <i>Required</i></label><input id="pName" required placeholder="e.g. Galaxy A54 5G / 25W Charger"></div>
+          <div class="add-product-field"><label for="pBrand">Brand</label><input id="pBrand" placeholder="e.g. Samsung, Apple, Boat"></div>
+          <div class="add-product-field"><label for="pModel">Model / Variant</label><input id="pModel" placeholder="Model number or variant"></div>
+          <div class="add-product-field"><label for="pCategory">Category <i>Required</i></label><input id="pCategory" list="productCategoryOptions" required value="Mobile" placeholder="e.g. Mobile, Charger, Earphone"><datalist id="productCategoryOptions"><option value="Mobile"><option value="Charger"><option value="Earphone"><option value="Cable"><option value="Cover"><option value="Tempered Glass"><option value="Battery"><option value="Power Bank"><option value="Speaker"><option value="Watch"><option value="Other Accessories"></datalist></div>
+          <div class="add-product-field"><label for="pIcon">Product Icon</label><select id="pIcon" onchange="toggleCustomIcon()"><option value="phone">Mobile phone</option><option value="charger">Fast charger / adapter</option><option value="earbuds">Earbuds / headphones</option><option value="battery">Battery / power bank</option><option value="box">Accessories / other</option><option value="case">Cover / glass</option><option value="watch">Smartwatch</option><option value="laptop">Laptop / tablet</option><option value="parts">Repair parts</option><option value="gadget">Gadget</option><option value="custom">Custom emoji</option></select></div>
+          <div class="add-product-field add-product-field-wide"><label for="pBarcode">Barcode / SKU <small>Optional</small></label><input id="pBarcode" placeholder="Leave blank to auto-generate"></div>
+          <div id="pCustomIconWrap" class="add-product-field add-product-field-wide" style="display:none"><label for="pCustomIcon">Your Icon (Emoji)</label><input id="pCustomIcon" maxlength="8" placeholder="e.g. 🖨️ 💡 🎮 🔊"></div>
+        </div>
+      </div>
+      <div class="add-product-redesign-card">
+        <div class="add-product-redesign-card-head"><div><span class="add-product-redesign-number">02</span><div><h3>Pricing & Tax</h3><p>Set selling price, purchase cost and tax information.</p></div></div><span class="add-product-redesign-head-icon">₹</span></div>
+        <div class="add-product-redesign-fields">
+          <div class="add-product-field"><label for="pSalePrice">Selling Price (₹)</label><input id="pSalePrice" type="number" min="0" step="0.01" value="0" placeholder="0.00"></div>
+          <div class="add-product-field"><label for="pPurchasePrice">Purchase Price (₹) <i>Owner entry</i></label><input id="pPurchasePrice" type="number" min="0" step="0.01" placeholder="Optional cost"></div>
+          <div class="add-product-field"><label for="pGstRate">GST Rate (%)</label><select id="pGstRate"><option value="">No GST / Set at sale</option><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option></select></div>
+          <div class="add-product-field"><label for="pSaleTaxType">Sale Price Type</label><select id="pSaleTaxType"><option value="exclusive">Without GST (Exclusive)</option><option value="inclusive">Including GST (Inclusive)</option></select></div>
+          <div class="add-product-field"><label for="pHsn">HSN / SAC Code <small>Optional</small></label><input id="pHsn" maxlength="20" placeholder="HSN / SAC"></div>
+          <div class="add-product-field"><label for="pMinStock">Minimum Stock Alert</label><input id="pMinStock" type="number" min="0" step="1" value="0" placeholder="0 = disabled"></div>
+        </div>
+      </div>
+      <div class="add-product-redesign-card add-product-opening-card">
+        <div class="add-product-redesign-card-head"><div><span class="add-product-redesign-number">03</span><div><h3>Opening Stock</h3><p>Enter the initial stock for the selected location.</p></div></div><span class="add-product-redesign-head-icon">▤</span></div>
+        <div id="mobileFields" class="add-product-stock-box"><div class="add-product-stock-intro"><span class="add-product-stock-icon">▣</span><div><strong>IMEI-based mobile stock</strong><small>Enter one 15-digit IMEI per line. Each device is tracked separately.</small></div></div><div class="add-product-field"><label for="pImeis">IMEI Numbers</label><textarea id="pImeis" rows="4" placeholder="Enter or paste IMEI numbers, one per line"></textarea></div></div>
+        <div id="accessoryFields" class="add-product-stock-box" style="display:none"><div class="add-product-stock-intro"><span class="add-product-stock-icon">▤</span><div><strong>Quantity-based accessory stock</strong><small>Track units together instead of entering individual serial numbers.</small></div></div><div class="add-product-field"><label for="pQty">Opening Quantity (units)</label><input id="pQty" type="number" min="0" step="1" value="0" placeholder="Enter quantity"></div></div>
+        <label for="pLocation" class="add-product-hidden-label">Opening Location</label><select id="pLocation" class="add-product-hidden-location"></select>
+      </div>
+      <div class="add-product-redesign-footer"><div><strong>Ready to add this product?</strong><small>Check the details above. Product and opening stock save together.</small></div><button type="submit" class="add-product-save-button"><span>＋</span> Save Product</button></div>
+    </div>
+    <aside class="add-product-redesign-aside">
+      <div class="add-product-aside-title"><span>✓</span><div><strong>Before you save</strong><small>Quick setup guide</small></div></div>
+      <div class="add-product-aside-item"><b>1</b><div><strong>Choose product type</strong><p>Mobiles are tracked by unique IMEI. Accessories are tracked by quantity.</p></div></div>
+      <div class="add-product-aside-item"><b>2</b><div><strong>Enter correct prices</strong><p>Purchase cost is used for owner stock valuation and profit calculations.</p></div></div>
+      <div class="add-product-aside-item"><b>3</b><div><strong>Set stock alert</strong><p>Enter a minimum quantity to flag products when stock becomes low.</p></div></div>
+      <div class="add-product-aside-note"><span>⌁</span><p>Barcode can be generated automatically if the SKU field is left blank.</p></div>
+    </aside>
+  </form>
+</section>
 <section id="barcodes"><h2>Barcode Generate & Print</h2><p class="muted">Generate missing batch barcodes and print labels for accessories or individual mobile IMEIs.</p><div class="panel"><form id="barcodeForm"><label>Product</label><select id="barcodeProduct"></select><label>Location</label><select id="barcodeLocation"></select><label>Barcode Item / Batch / IMEI</label><select id="barcodeItem"></select><p class="muted" id="barcodeItemHint">Select a product and available batch or IMEI.</p><div class="row"><button type="button" class="secondary" id="barcodeGenerateMissing">Generate Missing Barcode</button><button type="button" class="secondary" id="barcodeUseBatchQty">Use Batch Quantity</button></div><div class="row"><div><label>Copies</label><input id="barcodeCopies" type="number" min="1" max="500" value="1"></div><div><label>Label Size</label><select id="barcodeSize"><option value="50x30">Small - 50 x 30 mm</option><option value="70x35">Medium - 70 x 35 mm</option></select></div></div><button type="submit">Print Barcode Labels</button></form><p class="muted">Print dialog opens in the browser. Check printer alignment with one test label first.</p></div></section><section id="categories">
 <h2>Category Management</h2>
 <p class="muted">Manage product categories here. Category editing and deletion are available only in this section.</p>
