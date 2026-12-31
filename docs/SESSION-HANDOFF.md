@@ -912,3 +912,10 @@ These are approved product-policy decisions and proposed prices, not evidence th
 - Added a desktop-width two-column layout with a sticky vertical report navigation and right-side report content. Dashboard and Sale/Invoice were not changed.
 - Initial CSS was accidentally appended outside the stylesheet and Browser Smoke run 792 correctly failed its visible-page CSS leak assertion. Corrected this by moving the block inside the existing style element in commit `89b2fff0cd0e3f5840e28b09d528b5b3901a0f1a`; a fresh Browser Smoke run 793 and Windows CI run 2252 were triggered. Do not sign off the Reports layout until the fresh screenshot and checks pass.
 - Product List screenshot was also compared against the board. Its category-browser presentation preserves the owner's prior requirement for visible category tiles, large icons and zero-stock categories; do not revert it blindly to a plain table.
+
+
+## Reports layout experiment rollback — 31 December 2026
+
+- Browser Smoke run `52922852224` exposed a regression after the first Reports two-column grid attempt: Settings page heading was pushed far below the workspace top. The run correctly failed; it was not a Reports-only visual failure.
+- Windows CI run `52922852188` completed SUCCESS. The grid override was removed in app commit `d61ae66059cdbaf37c273ebaf4b870f43d9c7e87` rather than keeping a layout that breaks page navigation. Reports remains on the prior horizontal quick-navigation treatment until a safer structural layout is implemented and tested.
+- The CSS experiment and rollback are documented; do not mark Reports as improved or certified. Continue with other independent operational-page improvements in a grouped batch, and keep Dashboard and Sale/Invoice locked.
