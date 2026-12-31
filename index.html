@@ -1537,6 +1537,54 @@ main>section .panel,.add-edit-reference-page .add-edit-reference-form{width:100%
 @media(max-width:1050px){.add-edit-reference-form{grid-template-columns:135px minmax(0,1fr);gap:16px;padding:18px}.add-edit-reference-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.add-edit-barcode-field{grid-column:span 2}}
 @media(max-width:760px){.add-edit-reference-form{grid-template-columns:1fr;min-height:0}.add-edit-product-visual{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;column-gap:12px}.add-edit-product-icon{grid-row:1/4;width:100px;height:100px}.add-edit-product-visual>small{display:none}.add-edit-reference-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.add-edit-field-wide,.add-edit-advanced{grid-column:1/-1}}
 @media(max-width:480px){.add-edit-reference-fields{grid-template-columns:1fr}.add-edit-barcode-field{grid-column:1/-1}.add-edit-page-heading{align-items:flex-start}.add-edit-advanced-grid{grid-template-columns:1fr}}
+
+/* Add/Edit Product refinement — reference-aligned desktop form */
+.add-edit-reference-page .add-edit-reference-form,
+.add-edit-reference-panel .add-edit-reference-form{
+  width:100%;max-width:none;min-height:0;
+  grid-template-columns:clamp(132px,13vw,168px) minmax(0,1fr);
+  gap:18px clamp(18px,1.8vw,26px);
+  padding:22px 24px 18px;
+  border:1px solid #dcd5ed;border-radius:10px;
+  background:#fff;box-shadow:0 2px 10px rgba(44,22,80,.07);
+}
+.add-edit-reference-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 18px}
+.add-edit-imei-field{grid-column:span 2}
+.add-edit-barcode-field{grid-column:span 1}
+.add-edit-product-icon{width:clamp(112px,9vw,132px);height:clamp(112px,9vw,132px);font-size:54px;margin:2px auto 5px}
+.add-edit-product-visual>small{font-size:11px;margin-bottom:7px}
+.add-edit-product-visual label{font-size:11px;font-weight:650;margin-top:4px}
+.add-edit-product-visual select,.add-edit-product-visual input{font-size:12px;min-height:36px;padding:7px 9px}
+.add-edit-field label{font-size:11px;margin-bottom:5px}
+.add-edit-field input,.add-edit-field select,.add-edit-field textarea{height:39px;min-height:39px;padding:8px 10px;font-size:12px;border-radius:6px}
+.add-edit-field textarea,.add-edit-imei-wrap textarea{height:58px;min-height:58px}
+.add-edit-advanced{grid-column:1/-1}
+.add-edit-advanced details{padding-top:10px}
+.add-edit-advanced summary{font-size:11px}
+.add-edit-reference-footer{padding-top:13px}
+.add-edit-reference-footer button{min-height:37px;font-size:12px}
+.add-edit-save-button{min-width:128px!important}
+.add-edit-reference-panel{padding:18px 20px!important}
+.add-edit-reference-panel .add-edit-page-heading{margin-bottom:13px}
+@media(max-width:1120px){
+ .add-edit-reference-page .add-edit-reference-form,.add-edit-reference-panel .add-edit-reference-form{grid-template-columns:126px minmax(0,1fr);gap:16px;padding:18px}
+ .add-edit-reference-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 15px}
+ .add-edit-imei-field,.add-edit-barcode-field{grid-column:span 1}
+}
+@media(max-width:760px){
+ .add-edit-reference-page .add-edit-reference-form,.add-edit-reference-panel .add-edit-reference-form{grid-template-columns:1fr;gap:14px}
+ .add-edit-product-visual{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;column-gap:12px}
+ .add-edit-product-icon{grid-row:1/4;width:94px;height:94px;margin:0;font-size:42px}
+ .add-edit-product-visual>small{display:none}
+ .add-edit-reference-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .add-edit-imei-field,.add-edit-barcode-field{grid-column:1/-1}
+}
+@media(max-width:480px){
+ .add-edit-reference-fields{grid-template-columns:1fr}
+ .add-edit-reference-footer{justify-content:stretch}
+ .add-edit-reference-footer button{flex:1}
+}
+
 </style>
 </head>
 <body>
@@ -1625,7 +1673,7 @@ main>section .panel,.add-edit-reference-page .add-edit-reference-form{width:100%
       <div class="add-edit-field"><label for="pName">Product Name <em>*</em></label><input id="pName" required placeholder="Samsung A54 5G"></div>
       <div class="add-edit-field"><label for="pCategory">Category <em>*</em></label><input id="pCategory" list="productCategoryOptions" required value="Mobile" placeholder="Select category"><datalist id="productCategoryOptions"><option value="Mobile"><option value="Charger"><option value="Earphone"><option value="Cable"><option value="Cover"><option value="Tempered Glass"><option value="Battery"><option value="Power Bank"><option value="Speaker"><option value="Watch"><option value="Other Accessories"></datalist></div>
       <div class="add-edit-field"><label for="pBrand">Brand</label><input id="pBrand" placeholder="Samsung"></div>
-      <div class="add-edit-field add-edit-field-wide"><label for="pImeis">IMEI / Serial (Optional)</label><div id="mobileFields" class="add-edit-imei-wrap"><textarea id="pImeis" rows="2" placeholder="Add IMEI (for mobile) — one 15-digit IMEI per line"></textarea></div><div id="accessoryFields" class="add-edit-imei-wrap" style="display:none"><label for="pQty">Opening Quantity</label><input id="pQty" type="number" min="0" step="1" value="0" placeholder="Enter opening quantity"></div></div>
+      <div class="add-edit-field add-edit-imei-field"><label for="pImeis">IMEI / Serial (Optional)</label><div id="mobileFields" class="add-edit-imei-wrap"><textarea id="pImeis" rows="2" placeholder="Add IMEI (for mobile) — one 15-digit IMEI per line"></textarea></div><div id="accessoryFields" class="add-edit-imei-wrap" style="display:none"><label for="pQty">Opening Quantity</label><input id="pQty" type="number" min="0" step="1" value="0" placeholder="Enter opening quantity"></div></div>
       <div class="add-edit-field add-edit-barcode-field"><label for="pBarcode">Barcode / SKU <em>*</em></label><div class="add-edit-input-action"><input id="pBarcode" placeholder="8806095112345"><span aria-hidden="true">▥</span></div></div>
       <div class="add-edit-field"><label for="pPurchasePrice">Purchase Price (Owner Only)</label><input id="pPurchasePrice" type="number" min="0" step="0.01" placeholder="₹ 28,500.00"></div>
       <div class="add-edit-field"><label for="pSalePrice">Selling Price <em>*</em></label><input id="pSalePrice" type="number" min="0" step="0.01" value="0" placeholder="₹ 34,999.00"></div>
