@@ -1863,6 +1863,39 @@ body:has(#addProduct.active) .topbar-left:after{content:"◇  Add New Product"}
 #addProduct.active #productForm.shekh-add-layout{display:grid!important;visibility:visible!important}
 #addProduct.active .shekh-add-left,#addProduct.active .shekh-add-center,#addProduct.active .shekh-add-right,#addProduct.active .shekh-add-footer{visibility:visible!important}
 #addProduct.active #pName,#addProduct.active #pCategory,#addProduct.active #pBrand,#addProduct.active #pModel,#addProduct.active #pColorVariant,#addProduct.active #pStorageRam{visibility:visible!important;opacity:1!important}
+/* Add Product — match the approved reference icon and action-button language */
+#addProduct .shekh-icon-preview{
+  width:58px;height:58px;min-height:58px;margin:0 auto 7px;
+  border:1px dashed #a98bd0;border-radius:7px;background:#fff;
+  color:#56229a;font-size:0;box-shadow:none;
+}
+#addProduct .shekh-icon-preview svg{width:28px;height:28px;stroke:#56229a;stroke-width:1.65}
+#addProduct .shekh-icon-caption{margin:0 auto 10px;color:#786b89;font-size:10px}
+#addProduct .shekh-reference-scan-button{
+  display:grid;place-items:center;width:35px;height:36px;min-height:36px;
+  padding:0;border:1px solid #d9c9ed;border-left:0;border-radius:0 6px 6px 0;
+  background:#f7f1ff;color:#6423a7;cursor:pointer;
+}
+#addProduct .shekh-reference-scan-button svg{width:17px;height:17px}
+#addProduct .shekh-reference-scan-button:hover,
+#addProduct .shekh-reference-scan-button:focus-visible{background:#eee2ff;border-color:#9d76c9;outline:2px solid #d8c1f2;outline-offset:1px}
+#addProduct .shekh-cancel-button{
+  min-width:72px;height:29px;padding:0 13px;border:1px solid #d8cde5!important;
+  border-radius:6px;background:#fff!important;color:#38284c!important;
+  box-shadow:none!important;font-size:11px;font-weight:600
+}
+#addProduct .shekh-save-button{
+  min-width:96px;height:29px;padding:0 14px;border:1px solid #6412b5!important;
+  border-radius:6px;background:#6412b5!important;color:#fff!important;
+  box-shadow:none!important;font-size:11px;font-weight:700
+}
+#addProduct .shekh-cancel-button:hover{background:#f8f5fb!important;border-color:#b8a6ce!important}
+#addProduct .shekh-save-button:hover{background:#531095!important}
+#addProduct .shekh-type-option span svg{width:25px;height:25px;stroke:#61259f;stroke-width:1.65}
+#addProduct .shekh-type-option.is-active{border-color:#7629b8;background:#f7f0ff;box-shadow:0 0 0 1px #7629b822}
+#addProduct .shekh-icon-picker button{color:#5c2797}
+#addProduct .shekh-icon-picker button svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7}
+
 </style>
 </head>
 <body>
@@ -1992,7 +2025,7 @@ body:has(#addProduct.active) .topbar-left:after{content:"◇  Add New Product"}
       <div class="shekh-summary-line"><span>Product Type</span><b id="addSummaryTypeLine">Mobile</b></div><div class="shekh-summary-line"><span>IMEI Tracking</span><b id="addSummaryTracking">Enabled</b></div><div class="shekh-summary-line"><span>Current Location</span><b id="addSummaryLocation">Shop 1</b></div><div class="shekh-summary-line"><span>Opening Stock</span><b id="addSummaryStock">0 Units</b></div><div class="shekh-summary-line shekh-summary-price"><span>Purchase Price</span><b id="addSummaryPurchase">₹0.00</b></div><div class="shekh-summary-line shekh-summary-price"><span>Selling Price</span><b id="addSummaryPrice">₹0.00</b></div><div class="shekh-summary-line"><span>GST</span><b id="addSummaryGst">Not set</b></div>
       <div class="shekh-summary-note"><strong>ⓘ　Note</strong><ul><li>Enter one 15-digit IMEI for each mobile device.</li><li>Purchase price is visible to Owner only.</li><li>Opening stock will be added to selected location.</li></ul></div>
     </div></aside>
-    <div class="shekh-add-footer"><button type="button" class="shekh-cancel-button" onclick="showPage('products')">Cancel</button><button type="submit" class="shekh-save-button">▣　Save Product</button></div>
+    <div class="shekh-add-footer"><button type="button" class="shekh-cancel-button" onclick="showPage('products')">Cancel</button><button type="submit" class="shekh-save-button">Save Product</button></div>
   </form>
 </section>
 <section id="barcodes"><h2>Barcode Generate & Print</h2><p class="muted">Generate missing batch barcodes and print labels for accessories or individual mobile IMEIs.</p><div class="panel"><form id="barcodeForm"><label>Product</label><select id="barcodeProduct"></select><label>Location</label><select id="barcodeLocation"></select><label>Barcode Item / Batch / IMEI</label><select id="barcodeItem"></select><p class="muted" id="barcodeItemHint">Select a product and available batch or IMEI.</p><div class="row"><button type="button" class="secondary" id="barcodeGenerateMissing">Generate Missing Barcode</button><button type="button" class="secondary" id="barcodeUseBatchQty">Use Batch Quantity</button></div><div class="row"><div><label>Copies</label><input id="barcodeCopies" type="number" min="1" max="500" value="1"></div><div><label>Label Size</label><select id="barcodeSize"><option value="50x30">Small - 50 x 30 mm</option><option value="70x35">Medium - 70 x 35 mm</option></select></div></div><button type="submit">Print Barcode Labels</button></form><p class="muted">Print dialog opens in the browser. Check printer alignment with one test label first.</p></div></section><section id="categories">
@@ -2946,40 +2979,7 @@ const z=$("barcodeSize").value.split("x").map(Number);let labels="";
 for(let i=0;i<copies;i++)labels+="<div class='label'><b>"+esc(pname(p))+"</b>"+svg+"<small>"+esc(code)+"</small></div>";
 const w=window.open("","_blank","width=600,height=600");if(!w)return appNotify("Allow pop-ups in your browser to print barcode labels.");
 const css="@page{size:"+z[0]+"mm "+z[1]+"mm;margin:0}body{margin:0;font-family:Arial}.label{width:"+z[0]+"mm;height:"+z[1]+"mm;box-sizing:border-box;padding:2mm;display:flex;flex-direction:column;align-items:center;justify-content:center;page-break-after:always}.label svg{width:100%;max-height:"+(z[1]-12)+"mm;fill:black}b{font-size:9pt}small{font-size:8pt}";
-w.document.write("<html><head><style>"+css+"
-/* Add Product — match the approved reference icon and action-button language */
-#addProduct .shekh-icon-preview{
-  width:58px;height:58px;min-height:58px;margin:0 auto 7px;
-  border:1px dashed #a98bd0;border-radius:7px;background:#fff;
-  color:#56229a;font-size:0;box-shadow:none;
-}
-#addProduct .shekh-icon-preview svg{width:28px;height:28px;stroke:#56229a;stroke-width:1.65}
-#addProduct .shekh-icon-caption{margin:0 auto 10px;color:#786b89;font-size:10px}
-#addProduct .shekh-reference-scan-button{
-  display:grid;place-items:center;width:35px;height:36px;min-height:36px;
-  padding:0;border:1px solid #d9c9ed;border-left:0;border-radius:0 6px 6px 0;
-  background:#f7f1ff;color:#6423a7;cursor:pointer;
-}
-#addProduct .shekh-reference-scan-button svg{width:17px;height:17px}
-#addProduct .shekh-reference-scan-button:hover,
-#addProduct .shekh-reference-scan-button:focus-visible{background:#eee2ff;border-color:#9d76c9;outline:2px solid #d8c1f2;outline-offset:1px}
-#addProduct .shekh-cancel-button{
-  min-width:72px;height:29px;padding:0 13px;border:1px solid #d8cde5!important;
-  border-radius:6px;background:#fff!important;color:#38284c!important;
-  box-shadow:none!important;font-size:11px;font-weight:600
-}
-#addProduct .shekh-save-button{
-  min-width:96px;height:29px;padding:0 14px;border:1px solid #6412b5!important;
-  border-radius:6px;background:#6412b5!important;color:#fff!important;
-  box-shadow:none!important;font-size:11px;font-weight:700
-}
-#addProduct .shekh-cancel-button:hover{background:#f8f5fb!important;border-color:#b8a6ce!important}
-#addProduct .shekh-save-button:hover{background:#531095!important}
-#addProduct .shekh-type-option span svg{width:25px;height:25px;stroke:#61259f;stroke-width:1.65}
-#addProduct .shekh-type-option.is-active{border-color:#7629b8;background:#f7f0ff;box-shadow:0 0 0 1px #7629b822}
-#addProduct .shekh-icon-picker button{color:#5c2797}
-#addProduct .shekh-icon-picker button svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7}
-</style></head><body>"+labels+"<script>window.onload=function(){window.print()}<"+"/script></body></html>");;w.document.close();
+w.document.write("<html><head><style>"+css+"</style></head><body>"+labels+"<script>window.onload=function(){window.print()}<"+"/script></body></html>");;w.document.close();
 }
 
 function renderBatchInventory(){
