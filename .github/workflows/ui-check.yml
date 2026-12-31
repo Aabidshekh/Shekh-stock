@@ -91,6 +91,11 @@ jobs:
           }
           // End-to-end regression: create an accessory with opening stock, find it in Product List, then add more stock.
           await page.evaluate(() => { const shop = [...document.querySelectorAll('#locationFilter option')].find(option => /shop/i.test(option.textContent)); if (shop) setActiveLocation(shop.value); show('addProduct'); });
+await page.waitForTimeout(100);
+          console.log('ADD PRODUCT VISIBILITY DIAGNOSTIC ' + JSON.stringify(await page.evaluate(() => {
+            const ids=['addProduct','productForm','pName','shekh-add-center'];
+            return ids.map(id=>{const n=document.getElementById(id)||document.querySelector('.'+id);if(!n)return {id,missing:true};const s=getComputedStyle(n),r=n.getBoundingClientRect();return {id,tag:n.tagName,cls:n.className,display:s.display,visibility:s.visibility,opacity:s.opacity,rect:{x:r.x,y:r.y,width:r.width,height:r.height},parent:n.parentElement?.tagName,parentDisplay:n.parentElement?getComputedStyle(n.parentElement).display:null};});
+          })));
           await page.locator('#pType').selectOption('accessory');
           await page.locator('#pName').fill('CI Test Charger');
           await page.locator('#pBrand').fill('CI Test');
