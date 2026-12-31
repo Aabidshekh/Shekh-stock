@@ -1975,6 +1975,32 @@ body:has(#addProduct.active) .topbar-left:after{content:"◇  Add New Product"}
  box-shadow:0 0 0 2px #ead7ff!important;
 }
 </style>
+<style id="shekh-add-product-icon-final">
+/* Highest-priority Add Product icon tile styling, matching the supplied screenshot. */
+#addProduct.active #shekhIconPicker > button,
+#addProduct.active #shekhIconPicker > button:not(.active),
+#addProduct.active #shekhIconPicker > button:hover,
+#addProduct.active #shekhIconPicker > button:focus,
+#addProduct.active #shekhIconPicker > button:active{
+ background:#ffffff!important;
+ background-color:#ffffff!important;
+ color:#64258f!important;
+ border:1.5px solid #ded0ed!important;
+ box-shadow:none!important;
+}
+#addProduct.active #shekhIconPicker > button svg,
+#addProduct.active #shekhIconPicker > button svg *{
+ stroke:#64258f!important;fill:none!important;color:#64258f!important;
+}
+#addProduct.active #shekhIconPicker > button small{color:#64258f!important}
+#addProduct.active #shekhIconPicker > button.active,
+#addProduct.active #shekhIconPicker > button.active:hover,
+#addProduct.active #shekhIconPicker > button.active:focus{
+ background:#ffffff!important;background-color:#ffffff!important;
+ color:#64258f!important;border:2.5px solid #8b18d8!important;
+ box-shadow:0 0 0 2px #ead7ff!important;
+}
+</style>
 </head>
 <body>
 <header class="topbar"><div class="topbar-left"><button class="menu-toggle" type="button" onclick="toggleSidebar()" aria-label="Toggle menu">☰</button><select id="locationFilter" onchange="setActiveLocation(this.value)" aria-label="Select shop"></select></div><div class="topbar-search"><span>⌕</span><input id="globalSearch" placeholder="Search Product / IMEI / Invoice..." onkeydown="if(event.key==='Enter')globalSearchGo()"></div><div class="topbar-right"><button class="notification-button" type="button" title="Barcode tools" aria-label="Barcode tools" onclick="show('barcodes')">▦</button><button class="notification-button" type="button" title="Print page" aria-label="Print page" onclick="window.print()">▤</button><button class="notification-button has-notice" type="button" title="Notifications" aria-label="Notifications">♧</button><div class="admin-chip"><span class="admin-avatar">♙</span><strong>Admin</strong><span>⌄</span></div></div></header>
