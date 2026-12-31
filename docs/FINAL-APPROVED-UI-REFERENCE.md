@@ -25,7 +25,7 @@ For every operational page, reproduce the matching reference panel's **design an
 - same purple/white palette, surfaces, borders, radii, shadows and icon style
 - same visual details and overall look; do not invent a different design
 
-**Important sizing exception (owner clarification, 2026-12-30):** Do NOT copy the reference collage's raw pixel dimensions, spacing, padding, widths, heights, font sizes, or control sizes. Set all spacing and sizing according to the actual Shekh Stock software window, available content area, readability, and responsive behaviour. The design must look like the reference, but fit naturally and usefully inside the real software. Preserve the reference's intended hierarchy and arrangement while scaling/reflowing only as required by the actual app viewport. Never shrink controls to the tiny dimensions visible inside the collage.
+**Important sizing exception (owner clarification, 2026-12-30):** Do NOT copy the reference collage's raw pixel dimensions, spacing, padding, widths, heights, font sizes, or control sizes. Set all spacing and sizing according to the actual Shekh Stock software window, available content area, readability, and responsive behaviour. Preserve the reference's intended hierarchy and arrangement while scaling/reflowing only as required by the actual app viewport.
 
 Each page must follow only its matching reference panel. Never borrow another page's form/table/layout structure just to make pages look uniform. Shared shell elements may remain consistent where shown.
 
@@ -33,10 +33,6 @@ Each page must follow only its matching reference panel. Never borrow another pa
 
 - Dashboard: already approved; do not redesign or change its theme/layout.
 - Sale / Invoice: already approved; do not redesign or change its theme/layout.
-
-## Design intent
-
-Modern, premium, clean, easy to use and easy to understand. The original direction was informed by Zoho Books (professional visual structure), Vyapar (shop workflow) and Khatabook (simplicity). The approved collage—not generic interpretations of those products—is the actual visual authority.
 
 ## 16 operational panels in the approved collage
 
@@ -57,20 +53,41 @@ Modern, premium, clean, easy to use and easy to understand. The original directi
 15. Reports / Inventory Overview
 16. Staff & Settings / Backup
 
+## Work cadence (latest owner instruction)
+
+- Batch implementation across the remaining operational pages where changes are independent and safe.
+- Do not stop for approval after every small change or CSS adjustment.
+- Avoid running tests after every tiny adjustment; run one consolidated Browser Smoke and relevant build/test pass after a batch.
+- Inspect fresh screenshots at desktop and responsive sizes after the batch, then correct the remaining visible mismatches.
+- Preserve working business logic, data behaviour, IDs, fields and handlers. Do not use CSS-only layout tricks that break page visibility or navigation.
+- Dashboard and Sale / Invoice remain locked.
+- Do not prioritize Windows installer deliverables until operational page designs are complete. Windows CI may continue automatically and should be checked, but installer artifacts are not the current design priority.
+- Keep commits and the handoff current. Never claim background work continues after the active session ends.
+
 ## Completion and QA
 
-Do not claim a page is pixel-perfect merely because it is implemented. Compare the running app at actual Windows software viewport sizes against the corresponding approved panel, inspect visible mismatches, fix them, and run relevant tests/build. Record per-page verification status and evidence in the project handoff/audit register.
+Do not claim a page is pixel-perfect merely because it is implemented. Compare the running app at actual Windows software viewport sizes against the corresponding approved panel, inspect visible mismatches, fix them, and run relevant tests/build. Record per-page verification status and evidence. Overall pixel-perfect acceptance remains **0/16** until individually supported by screenshot comparison and sign-off.
+
+## Latest checkpoint — 2026-12-31
+
+- Branch: `desktop-foundation`
+- App rollback commit: `d61ae66059cdbaf37c273ebaf4b870f43d9c7e87` — removed the Reports grid override after it caused a Settings heading-position regression.
+- Browser Smoke #794: **success** for `d61ae660...`; all app-page checks passed. Artifact ID: `18312104239` (screenshots at 1440×900 and 1024×700 where configured).
+- Windows CI #2253: **success** for `d61ae660...`.
+- The failed Reports grid experiment must not be reintroduced. Reports still has a horizontal top subnav; the reference uses an inner vertical navigation. A safer DOM-aware solution is still needed.
+- Screenshot review of artifact #794 confirmed the rollback restored the Settings page heading placement. Product List category-browser layout, Add Product expanded fields, Purchase invoice layout, Transfer and Adjustment screens remain functional and readable in sampled screenshots, but are **not pixel-perfect certified**.
+- Known visual/structural differences requiring future review:
+  - Supplier Management currently presents stacked add/list/payment/account panels rather than the reference's two-pane supplier list + selected supplier ledger/batches composition.
+  - Reports currently uses horizontal subnav and a different report summary/table arrangement from the reference's vertical inner menu and inventory overview.
+  - Product List uses the approved later owner-requested category browser and larger category tiles; preserve these explicit requirements while reconciling the reference table and category interaction.
+  - Add Product contains extra fields required by the business workflow; do not remove them merely to reduce visual density.
+- Next work: continue the remaining operational-page batch with safe, reference-led corrections. Prioritize structural mismatches only after tracing the existing DOM, page activation and handlers. Do not reintroduce the failed Reports grid CSS. Then run one consolidated Browser Smoke and Windows build/test check, inspect fresh screenshots, and record results.
 
 ## Continuity rule
 
-This file is the repository-level reminder for future chats. The original image itself is preserved in the user's ChatGPT Library at the exact path above. If the image is not currently visible in context, retrieve it from that Library path before making visual decisions.
-
-At the start of every new Shekh Stock chat:
-1. Read this file and retrieve/inspect the exact original Library reference image and companion rules.
+This file is the repository-level reminder for future chats. The original image itself is preserved in the user's ChatGPT Library at the exact path above. At the start of every new Shekh Stock chat:
+1. Read this file and retrieve/inspect the exact original Library image and companion rules.
 2. Read the latest project handoff/checkpoint and current branch/commit state.
 3. Resume from the last verified pending task. Never repeat completed work unless a regression is found.
-4. Persist code commits, test/build outcomes, screenshot comparisons, completed-page status, and the next pending task so the next chat can continue directly.
+4. Persist code commits, test/build outcomes, screenshot comparisons, completed-page status, and the next pending task.
 5. Do not claim changes, passing tests, or pixel-perfect completion without actual evidence.
-
-## One-page-at-a-time execution rule (owner-approved, 2026-12-30)
-Complete exactly one operational page fully before beginning visual implementation on another page. For the active page: preserve working features and data behaviour; implement its matching reference design with app-native sizing; run relevant automated tests/builds; inspect fresh screenshots at actual desktop viewport sizes; correct remaining visible mismatches; and record the code commit, test runs, screenshot evidence, and verified status in the project handoff. Only then move to the next page. Do not work on several page designs in parallel or skip ahead. Resume from the last verified checkpoint in every new chat and do not repeat completed work unless a regression is found.
