@@ -1719,6 +1719,32 @@ body:has(#addProduct.active) main{padding:0 14px 18px;background:#f7f3ff}
 @media(max-width:1200px){.shekh-add-layout{grid-template-columns:minmax(245px,.8fr) minmax(0,1.7fr)}.shekh-add-right{grid-column:1/-1}}
 @media(max-width:760px){body:has(#addProduct.active) main{padding:10px}.shekh-add-layout{grid-template-columns:1fr}.shekh-add-right{grid-column:auto}.shekh-icon-preview{height:185px}.shekh-add-heading{height:auto;min-height:42px;flex-wrap:wrap}.shekh-add-footer{position:static}}
 @media(prefers-reduced-motion:reduce){body:has(#addProduct.active) *{transition:none!important;animation:none!important}}
+
+/* Pixel-aligned refinements for the approved Add Product reference */
+.shekh-add-layout{grid-template-columns:minmax(300px,.94fr) minmax(500px,1.68fr) minmax(300px,1.04fr);gap:14px}
+.shekh-add-left .shekh-type-card{height:100%;padding:16px}
+.shekh-type-option{min-height:106px}
+.shekh-icon-preview{height:280px}
+.shekh-icon-picker{margin-bottom:6px}
+.shekh-icon-select-label{display:none!important}
+.shekh-type-card>select#pIcon{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+.shekh-fields-grid .add-edit-field label{font-size:12px;font-weight:750}
+.shekh-add-center .shekh-add-card{padding-bottom:14px}
+.shekh-pricing-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shekh-fields-grid .add-edit-field input,.shekh-fields-grid .add-edit-field select{height:38px;min-height:38px}
+.shekh-summary-heading{min-height:56px;font-size:19px;font-weight:800}
+.shekh-summary-product{padding:13px 0 16px}
+.shekh-summary-icon{width:92px;height:92px;border-radius:12px;background:#f1e5ff;display:grid;place-items:center;font-size:54px;color:#6f1db4}
+.shekh-summary-line{border-bottom:1px solid #eee6f6}
+.shekh-summary-note{margin-top:18px;padding:14px;border-radius:12px;background:#f3e5ff;color:#32104f}
+.shekh-add-footer{padding:10px 14px;min-height:68px}
+.shekh-cancel-button{min-width:166px!important;height:48px!important}
+.shekh-save-button{min-width:264px!important;height:48px!important}
+.shekh-add-heading-shop{display:none}
+.shekh-add-heading{position:relative}
+.shekh-add-heading:after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:1px;background:#eadff5}
+@media(max-width:1200px){.shekh-add-layout{grid-template-columns:minmax(250px,.8fr) minmax(0,1.6fr)}}
+@media(max-width:760px){.shekh-add-layout{grid-template-columns:1fr}.shekh-add-right{grid-column:auto}.shekh-pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -1809,8 +1835,9 @@ body:has(#addProduct.active) main{padding:0 14px 18px;background:#f7f3ff}
         <button type="button" class="shekh-type-option" data-type="repair-part" onclick="document.getElementById('pType').value='accessory';document.getElementById('pSubType').value='repair-part';toggleType();refreshAddProductSummary()"><span>⚒</span><b>Repair Part</b><i>✓</i></button>
         <input type="hidden" id="pSubType" value="accessory">
       </div><select id="pType" class="shekh-hidden-type" onchange="toggleType();refreshAddProductSummary()"><option value="mobile">Mobile</option><option value="accessory">Accessory</option></select>
-      <div class="shekh-icon-preview" id="addProductIconPreview"><span>▯</span></div><div class="shekh-icon-caption">Product visual preview · photos are not stored</div>
-      <label for="pIcon">Product Icon</label><select id="pIcon" onchange="toggleCustomIcon();refreshAddProductSummary()"><option value="phone">Mobile phone</option><option value="charger">Fast charger / adapter</option><option value="earbuds">Earbuds / headphones</option><option value="battery">Battery / power bank</option><option value="box">Accessories / other</option><option value="case">Cover / glass</option><option value="watch">Smartwatch</option><option value="laptop">Laptop / tablet</option><option value="parts">Repair parts</option><option value="gadget">Gadget</option><option value="custom">Custom emoji</option></select>
+      <div class="shekh-icon-preview" id="addProductIconPreview"><span>▯</span></div><div class="shekh-icon-caption">Product Image (Optional) · photo storage disabled</div>
+      <div class="shekh-icon-picker"><button type="button" data-icon="phone" class="active" onclick="chooseAddProductIcon('phone')">▯</button><button type="button" data-icon="earbuds" onclick="chooseAddProductIcon('earbuds')">♬</button><button type="button" data-icon="charger" onclick="chooseAddProductIcon('charger')">▣</button><button type="button" data-icon="cable" onclick="chooseAddProductIcon('cable')">⌁</button><button type="button" data-icon="custom" onclick="document.getElementById('pIcon').value='custom';toggleCustomIcon()">•••</button></div>
+      <label for="pIcon" class="shekh-icon-select-label">Product Icon</label><select id="pIcon" onchange="toggleCustomIcon();refreshAddProductSummary()"><option value="phone">Mobile phone</option><option value="charger">Fast charger / adapter</option><option value="earbuds">Earbuds / headphones</option><option value="battery">Battery / power bank</option><option value="box">Accessories / other</option><option value="case">Cover / glass</option><option value="watch">Smartwatch</option><option value="laptop">Laptop / tablet</option><option value="parts">Repair parts</option><option value="gadget">Gadget</option><option value="custom">Custom emoji</option></select>
       <div id="pCustomIconWrap" class="shekh-custom-icon" style="display:none"><label for="pCustomIcon">Custom icon</label><input id="pCustomIcon" maxlength="8" placeholder="Enter emoji"></div>
     </div></aside>
     <div class="shekh-add-center">
@@ -1823,7 +1850,7 @@ body:has(#addProduct.active) main{padding:0 14px 18px;background:#f7f3ff}
         <div class="add-edit-field"><label for="pStorageRam">Storage / RAM</label><input id="pStorageRam" placeholder="e.g. 8 GB / 256 GB"></div>
       </div></section>
       <section class="shekh-add-card"><div class="shekh-card-heading"><span>▥</span><h3>Identification</h3><small>IMEI, Serial Number and Barcode details</small></div><div class="shekh-tracking-status"><strong>IMEI / Serial Tracking</strong><span class="shekh-switch"><i></i></span></div><div class="shekh-fields-grid">
-        <div class="add-edit-field shekh-imei-field"><label for="pImeis">IMEI / Serial Tracking <span class="shekh-info">ⓘ</span></label><div id="mobileFields"><textarea id="pImeis" rows="2" placeholder="Enter IMEI 1 — one 15-digit IMEI per line"></textarea><input id="pImei2" inputmode="numeric" maxlength="15" placeholder="IMEI 2 (optional)" style="margin-top:8px"></div><div id="accessoryFields" style="display:none"><label for="pQty">Opening Quantity</label><input id="pQty" type="number" min="0" step="1" value="0" placeholder="Enter opening quantity" oninput="refreshAddProductSummary()"></div></div>
+        <div class="add-edit-field shekh-imei-field"><label for="pImeis">IMEI / Serial Tracking <span class="shekh-info">ⓘ</span></label><div id="mobileFields"><textarea id="pImeis" rows="2" placeholder="Enter IMEI 1 — one 15-digit IMEI per line"></textarea><input id="pImei2" inputmode="numeric" maxlength="15" placeholder="IMEI 2 (optional)" style="margin-top:8px"></div><div id="accessoryFields" style="display:none"><small class="shekh-field-hint">Quantity-based stock tracking</small></div></div>
         <div class="add-edit-field"><label for="pBarcode">Barcode / SKU <em>*</em></label><div class="add-edit-input-action shekh-barcode-entry"><input id="pBarcode" placeholder="Enter or scan barcode" oninput="refreshAddProductSummary()"><button type="button" aria-label="Scan barcode" title="Scan barcode" onclick="startAddProductBarcodeScan()">▣</button></div></div>
       </div></section>
       <section class="shekh-add-card"><div class="shekh-card-heading"><span>◎</span><h3>Pricing &amp; Stock</h3><small>Purchase, selling price, tax and stock details</small></div><div class="shekh-fields-grid shekh-pricing-grid">
@@ -1832,6 +1859,7 @@ body:has(#addProduct.active) main{padding:0 14px 18px;background:#f7f3ff}
         <div class="add-edit-field"><label for="pGstRate">GST %</label><select id="pGstRate" onchange="refreshAddProductSummary()"><option value="">No GST / Set at sale</option><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option></select></div>
         <div class="add-edit-field"><label for="pSaleTaxType">Tax Type</label><select id="pSaleTaxType"><option value="exclusive">Exclusive</option><option value="inclusive">Inclusive</option></select></div>
         <div class="add-edit-field"><label for="pHsn">HSN / SAC Code</label><input id="pHsn" maxlength="20" placeholder="Enter HSN / SAC"></div>
+        <div class="add-edit-field"><label for="pQty">Opening Stock <em>*</em></label><div class="shekh-stepper"><input id="pQty" type="number" min="0" step="1" value="0" oninput="refreshAddProductSummary()"><button type="button" aria-label="Decrease opening stock" onclick="stepAddProductValue('pQty',-1)">−</button><button type="button" aria-label="Increase opening stock" onclick="stepAddProductValue('pQty',1)">＋</button></div></div>
         <div class="add-edit-field"><label for="pMinStock">Reorder Level</label><div class="shekh-stepper"><input id="pMinStock" type="number" min="0" step="1" value="0"><button type="button" aria-label="Decrease reorder level" onclick="stepAddProductValue('pMinStock',-1)">−</button><button type="button" aria-label="Increase reorder level" onclick="stepAddProductValue('pMinStock',1)">＋</button></div></div>
         <div class="add-edit-field"><label for="pLocation">Opening Location <em>*</em></label><select id="pLocation" onchange="refreshAddProductSummary()"></select></div>
       </div></section>
@@ -3084,7 +3112,7 @@ const subtype=val("pSubType"),type=val("pType")==="mobile"?"Mobile":subtype==="r
 const name=val("pName").trim()||"New Product";
 const category=val("pCategory").trim()||"Not selected";
 const icon=val("pCustomIcon").trim()&&val("pIcon")==="custom"?val("pCustomIcon"):({phone:"▯",charger:"▣",earbuds:"♬",battery:"▰",box:"◇",case:"▱",watch:"◷",laptop:"▣",parts:"⚙",gadget:"✧"}[val("pIcon")]||"◇");
-const stock=type==="Mobile"?(val("pImeis").split(/[\\n,]+/).map(x=>x.trim()).filter(Boolean).length):(Number(val("pQty"))||0);
+const imeiCount=val("pImeis").split(/[\\n,]+/).map(x=>x.trim()).filter(Boolean).length;const stock=type==="Mobile"?imeiCount:(Number(val("pQty"))||0);const qtyField=document.getElementById("pQty");if(qtyField){qtyField.readOnly=type==="Mobile";qtyField.value=type==="Mobile"?String(imeiCount):String(Math.max(0,Number(qtyField.value)||0));}
 const price=Number(val("pSalePrice"))||0;
 const gst=val("pGstRate");
 document.getElementById("addSummaryName").textContent=name;
@@ -3103,7 +3131,7 @@ document.getElementById("addSummaryIcon").textContent=icon;
 const preview=document.getElementById("addProductIconPreview");if(preview)preview.innerHTML="<span>"+icon+"</span>";
 document.querySelectorAll(".shekh-type-option").forEach(btn=>btn.classList.toggle("is-active",btn.dataset.type===(val("pType")==="mobile"?"mobile":val("pSubType")||"accessory")));
 }
-["pImeis","pImei2","pBrand","pQty","pBarcode","pSalePrice","pPurchasePrice","pGstRate","pLocation","pCustomIcon","pColorVariant","pStorageRam"].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener("input",refreshAddProductSummary);el.addEventListener("change",refreshAddProductSummary)}});
+["pImeis","pImei2","pBrand","pQty","pBarcode","pSalePrice","pPurchasePrice","pGstRate","pLocation","pCustomIcon","pColorVariant","pStorageRam","pModel"].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener("input",refreshAddProductSummary);el.addEventListener("change",refreshAddProductSummary)}});
 refreshAddProductSummary();
 $("productForm").onsubmit=e=>{
 e.preventDefault();
