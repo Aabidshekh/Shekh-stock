@@ -91,3 +91,13 @@ This file is the repository-level reminder for future chats. The original image 
 3. Resume from the last verified pending task. Never repeat completed work unless a regression is found.
 4. Persist code commits, test/build outcomes, screenshot comparisons, completed-page status, and the next pending task.
 5. Do not claim changes, passing tests, or pixel-perfect completion without actual evidence.
+
+
+## Reports vertical-navigation batch — 2026-12-31
+
+- App commit: `c674f1bf7d6884de5e05fe3b97d34b6210a9ee1f` — Reports uses a desktop two-column layout only when `#reports.active`; the vertical navigation sits beside the report workspace. This avoids applying a grid to inactive page sections.
+- Browser Smoke #795: **success**. Artifact ID: `18314211006`.
+- Fresh 1440×900 screenshot review: Reports vertical navigation visible and the report workspace remains readable; Settings heading remains at the top of the active page; Supplier Management two-pane list/account composition remains intact with ledger and batches tabs. These are screenshot observations, not pixel-perfect certification.
+- Windows CI #2254 was still in progress at the time of this checkpoint; check its final conclusion before closing the batch.
+- Remaining Reports differences from reference: current workspace retains date-range/report KPI and multiple operational-history tables rather than the reference's inventory filters, four value cards and location-wise inventory table. Keep business data/functional reports; next refine grouping and visible information hierarchy without deleting existing reporting capabilities.
+- Overall acceptance remains **0/16**.
