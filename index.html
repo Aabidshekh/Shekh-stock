@@ -1664,6 +1664,61 @@ main>section .panel,.add-edit-reference-page .add-edit-reference-form{width:100%
 @media(max-width:1200px){.shekh-add-layout{grid-template-columns:minmax(230px,.8fr) minmax(0,1.7fr)}.shekh-add-right{grid-column:1/-1}.shekh-summary-card{min-height:0}}
 @media(max-width:760px){.shekh-add-layout{grid-template-columns:1fr}.shekh-add-right{grid-column:auto}.shekh-icon-preview{height:190px}}
 @media(prefers-reduced-motion:reduce){.shekh-add-product *{transition:none!important;animation:none!important}}
+
+/* Final approved Add Product page composition */
+body:has(#addProduct.active){background:#f7f3ff}
+body:has(#addProduct.active) .topbar{height:74px;background:#faf7ff;border-bottom:1px solid #e5d8f4;padding:0 24px}
+body:has(#addProduct.active) .topbar-left{min-width:0}
+body:has(#addProduct.active) .topbar-left select#locationFilter{display:none}
+body:has(#addProduct.active) .topbar-left:after{content:"Add New Product";display:block;color:#241044;font-size:21px;font-weight:800;white-space:nowrap}
+body:has(#addProduct.active) .topbar-search{max-width:460px;border-color:#dfd0f1;background:#fff}
+body:has(#addProduct.active) .topbar-search input{color:#241044}
+body:has(#addProduct.active) .topbar-right .notification-button{color:#4c178b}
+body:has(#addProduct.active) .admin-chip{background:#f0e5ff;color:#3a146c}
+body:has(#addProduct.active) #sidebar{background:linear-gradient(180deg,#35105f,#240b45);border-right:0;padding:15px 12px}
+body:has(#addProduct.active) .side-brand{border-bottom:1px solid #ffffff22}
+body:has(#addProduct.active) .brand-mark{background:#a52cf0;color:#fff}
+body:has(#addProduct.active) .side-brand strong,body:has(#addProduct.active) .side-brand small{color:#fff}
+body:has(#addProduct.active) .side-label{color:#c4a7e2}
+body:has(#addProduct.active) #sidebar .side-link{color:#f2e9ff;border-radius:10px}
+body:has(#addProduct.active) #sidebar .side-link:hover{background:#ffffff14;color:#fff}
+body:has(#addProduct.active) #sidebar .side-link.nav-active{background:linear-gradient(100deg,#9123d8,#6b16b0);color:#fff;box-shadow:0 5px 14px #16052d44}
+body:has(#addProduct.active) .side-icon,body:has(#addProduct.active) #sidebar .nav-active .side-icon{color:#ead7ff}
+body:has(#addProduct.active) main{padding:0 14px 18px;background:#f7f3ff}
+#addProduct.shekh-add-product{padding:0 0 12px;min-height:calc(100vh - 74px);background:#f7f3ff!important}
+.shekh-add-heading{height:42px;margin:0 0 10px;padding:0 4px;gap:10px}
+.shekh-add-heading-icon{width:36px;height:36px;border-radius:9px;font-size:25px}
+.shekh-add-heading h2{font-size:0}
+.shekh-add-heading h2:after{content:"Add New Product";font-size:19px}
+.shekh-add-heading p{font-size:11px;margin-top:0}
+.shekh-add-breadcrumb{display:none}
+.shekh-add-heading-shop{padding:7px 10px}
+.shekh-add-layout{grid-template-columns:minmax(290px,.92fr) minmax(500px,1.7fr) minmax(300px,1.05fr);gap:13px}
+.shekh-type-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shekh-type-option{min-height:100px}
+.shekh-icon-preview{height:285px;margin:14px 0 5px;font-size:96px}
+.shekh-icon-picker{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:10px}
+.shekh-icon-picker button{height:54px;min-height:54px;border:1px solid #e0d3f1;border-radius:9px;background:#fff;color:#4e2180;font-size:23px}
+.shekh-icon-picker button.active{border:2px solid #8a1bda;background:#f8efff;box-shadow:0 0 0 2px #8a1bda12}
+.shekh-tracking-status{display:flex;align-items:center;justify-content:space-between;margin:-2px 0 13px;padding:0 2px;color:#34204c;font-size:12px}
+.shekh-switch{width:42px;height:23px;border-radius:20px;background:#8c1cda;padding:3px;display:flex;justify-content:flex-end}
+.shekh-switch i{width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #2b0c43aa}
+.shekh-barcode-entry{display:flex;gap:0;align-items:center}
+.shekh-barcode-entry input{border-radius:8px 0 0 8px!important;margin:0!important}
+.shekh-barcode-entry button{height:39px;min-height:39px;width:42px;border:1px solid #d9d0e8;border-left:0;border-radius:0 8px 8px 0;background:#faf5ff;color:#7a21c3;font-size:19px}
+.shekh-stepper{display:flex;align-items:center;border:1px solid #d9d0e8;border-radius:8px;overflow:hidden;background:#fff;height:39px}
+.shekh-stepper input{border:0!important;box-shadow:none!important;border-radius:0!important;margin:0!important;min-width:0;flex:1;height:37px!important;padding:6px 10px!important}
+.shekh-stepper button{height:39px;min-height:39px;width:34px;border:0;border-left:1px solid #ded2ec;border-radius:0;background:#faf5ff;color:#7020b3;font-size:19px}
+.shekh-add-footer{position:sticky;bottom:8px;z-index:5;margin-top:12px;box-shadow:0 5px 22px #39105d14}
+.shekh-scan-overlay{position:fixed;inset:0;z-index:9999;background:#160927bb;display:grid;place-items:center;padding:20px}
+.shekh-scan-dialog{width:min(460px,100%);background:#fff;border-radius:16px;padding:15px;color:#27123e;box-shadow:0 18px 55px #16092755}
+.shekh-scan-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px}
+.shekh-scan-head button{background:#f2e8fc;color:#4b1680;border:0;border-radius:8px;font-size:23px}
+.shekh-scan-dialog video{width:100%;height:270px;object-fit:cover;background:#180d26;border-radius:10px}
+.shekh-scan-dialog p{margin:10px 0 0;color:#6d5b7d;font-size:12px}
+@media(max-width:1200px){.shekh-add-layout{grid-template-columns:minmax(245px,.8fr) minmax(0,1.7fr)}.shekh-add-right{grid-column:1/-1}}
+@media(max-width:760px){body:has(#addProduct.active) main{padding:10px}.shekh-add-layout{grid-template-columns:1fr}.shekh-add-right{grid-column:auto}.shekh-icon-preview{height:185px}.shekh-add-heading{height:auto;min-height:42px;flex-wrap:wrap}.shekh-add-footer{position:static}}
+@media(prefers-reduced-motion:reduce){body:has(#addProduct.active) *{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -1767,9 +1822,9 @@ main>section .panel,.add-edit-reference-page .add-edit-reference-form{width:100%
         <div class="add-edit-field"><label for="pColorVariant">Color / Variant</label><input id="pColorVariant" placeholder="e.g. Awesome Violet"></div>
         <div class="add-edit-field"><label for="pStorageRam">Storage / RAM</label><input id="pStorageRam" placeholder="e.g. 8 GB / 256 GB"></div>
       </div></section>
-      <section class="shekh-add-card"><div class="shekh-card-heading"><span>▥</span><h3>Identification</h3><small>IMEI, serial number and barcode details</small></div><div class="shekh-fields-grid">
+      <section class="shekh-add-card"><div class="shekh-card-heading"><span>▥</span><h3>Identification</h3><small>IMEI, Serial Number and Barcode details</small></div><div class="shekh-tracking-status"><strong>IMEI / Serial Tracking</strong><span class="shekh-switch"><i></i></span></div><div class="shekh-fields-grid">
         <div class="add-edit-field shekh-imei-field"><label for="pImeis">IMEI / Serial Tracking <span class="shekh-info">ⓘ</span></label><div id="mobileFields"><textarea id="pImeis" rows="2" placeholder="Enter IMEI 1 — one 15-digit IMEI per line"></textarea><input id="pImei2" inputmode="numeric" maxlength="15" placeholder="IMEI 2 (optional)" style="margin-top:8px"></div><div id="accessoryFields" style="display:none"><label for="pQty">Opening Quantity</label><input id="pQty" type="number" min="0" step="1" value="0" placeholder="Enter opening quantity" oninput="refreshAddProductSummary()"></div></div>
-        <div class="add-edit-field"><label for="pBarcode">Barcode / SKU</label><div class="add-edit-input-action"><input id="pBarcode" placeholder="Enter or scan barcode" oninput="refreshAddProductSummary()"><span aria-hidden="true">▥</span></div></div>
+        <div class="add-edit-field"><label for="pBarcode">Barcode / SKU <em>*</em></label><div class="add-edit-input-action shekh-barcode-entry"><input id="pBarcode" placeholder="Enter or scan barcode" oninput="refreshAddProductSummary()"><button type="button" aria-label="Scan barcode" title="Scan barcode" onclick="startAddProductBarcodeScan()">▣</button></div></div>
       </div></section>
       <section class="shekh-add-card"><div class="shekh-card-heading"><span>◎</span><h3>Pricing &amp; Stock</h3><small>Purchase, selling price, tax and stock details</small></div><div class="shekh-fields-grid shekh-pricing-grid">
         <div class="add-edit-field"><label for="pPurchasePrice">Purchase Price (₹) <small class="shekh-owner-tag">Owner only</small></label><input id="pPurchasePrice" type="number" min="0" step="0.01" placeholder="0.00"></div>
@@ -1777,7 +1832,7 @@ main>section .panel,.add-edit-reference-page .add-edit-reference-form{width:100%
         <div class="add-edit-field"><label for="pGstRate">GST %</label><select id="pGstRate" onchange="refreshAddProductSummary()"><option value="">No GST / Set at sale</option><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option></select></div>
         <div class="add-edit-field"><label for="pSaleTaxType">Tax Type</label><select id="pSaleTaxType"><option value="exclusive">Exclusive</option><option value="inclusive">Inclusive</option></select></div>
         <div class="add-edit-field"><label for="pHsn">HSN / SAC Code</label><input id="pHsn" maxlength="20" placeholder="Enter HSN / SAC"></div>
-        <div class="add-edit-field"><label for="pMinStock">Minimum Stock Alert</label><input id="pMinStock" type="number" min="0" step="1" value="0"></div>
+        <div class="add-edit-field"><label for="pMinStock">Reorder Level</label><div class="shekh-stepper"><input id="pMinStock" type="number" min="0" step="1" value="0"><button type="button" aria-label="Decrease reorder level" onclick="stepAddProductValue('pMinStock',-1)">−</button><button type="button" aria-label="Increase reorder level" onclick="stepAddProductValue('pMinStock',1)">＋</button></div></div>
         <div class="add-edit-field"><label for="pLocation">Opening Location <em>*</em></label><select id="pLocation" onchange="refreshAddProductSummary()"></select></div>
       </div></section>
     </div>
@@ -3010,6 +3065,19 @@ record.batchId=batchId;record.barcode=batchBarcode;record.qty=qty;
 }
 p.purchasePrice=unitPrice;db.purchases.push(record);save();e.target.reset();render();appNotify("Purchase recorded. New stock has been added as a separate cost batch.");
 };
+function stepAddProductValue(id,delta){const el=$(id);if(!el)return;el.value=String(Math.max(0,Math.floor(Number(el.value||0)+delta)));el.dispatchEvent(new Event("input",{bubbles:true}));}
+function chooseAddProductIcon(icon){$("pIcon").value=icon;toggleCustomIcon();refreshAddProductSummary();document.querySelectorAll(".shekh-icon-picker button").forEach(b=>b.classList.toggle("active",b.dataset.icon===icon));}
+async function startAddProductBarcodeScan(){
+if(!navigator.mediaDevices?.getUserMedia||typeof BarcodeDetector==="undefined"){const value=prompt("Camera barcode scanning is not supported in this browser. Enter the barcode manually:");if(value!==null){$("pBarcode").value=value.trim();refreshAddProductSummary();}return;}
+let stream,video,overlay;
+try{
+const detector=new BarcodeDetector({formats:["code_128","code_39","ean_13","ean_8","upc_a","upc_e","qr_code"]});
+overlay=document.createElement("div");overlay.className="shekh-scan-overlay";overlay.innerHTML='<div class="shekh-scan-dialog"><div class="shekh-scan-head"><strong>Scan Product Barcode</strong><button type="button" aria-label="Close scanner">×</button></div><video autoplay playsinline muted></video><p>Place the barcode inside the camera view.</p></div>';
+document.body.appendChild(overlay);overlay.querySelector("button").onclick=()=>{overlay.remove();if(stream)stream.getTracks().forEach(t=>t.stop());};
+video=overlay.querySelector("video");stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});video.srcObject=stream;await video.play();
+let stopped=false;const scan=async()=>{if(stopped||!overlay.isConnected)return;try{const codes=await detector.detect(video);if(codes.length){$("pBarcode").value=codes[0].rawValue;refreshAddProductSummary();stopped=true;overlay.remove();stream.getTracks().forEach(t=>t.stop());appNotify("Barcode scanned");return;}}catch(e){}requestAnimationFrame(scan);};requestAnimationFrame(scan);
+}catch(error){if(stream)stream.getTracks().forEach(t=>t.stop());if(overlay)overlay.remove();appNotify("Camera access unavailable. Enter the barcode manually.");}
+}
 function refreshAddProductSummary(){
 const val=id=>document.getElementById(id)?.value||"";
 const subtype=val("pSubType"),type=val("pType")==="mobile"?"Mobile":subtype==="repair-part"?"Repair Part":"Accessory";
@@ -3020,7 +3088,7 @@ const stock=type==="Mobile"?(val("pImeis").split(/[\\n,]+/).map(x=>x.trim()).fil
 const price=Number(val("pSalePrice"))||0;
 const gst=val("pGstRate");
 document.getElementById("addSummaryName").textContent=name;
-document.getElementById("addSummaryBrand").textContent=val("pBrand").trim()||"Brand not added";
+document.getElementById("addSummaryBrand").textContent=[val("pBrand").trim(),val("pModel").trim()].filter(Boolean).join("　|　")||"Brand / model not added";
 document.getElementById("addSummaryType").textContent=type;
 document.getElementById("addSummaryTypeLine").textContent=type;
 document.getElementById("addSummaryTracking").textContent=val("pType")==="mobile"?"Enabled":"Not required";
@@ -3033,7 +3101,7 @@ document.getElementById("addSummaryPrice").textContent="₹"+price.toLocaleStrin
 document.getElementById("addSummaryGst").textContent=gst===""?"Not set":gst+"%";
 document.getElementById("addSummaryIcon").textContent=icon;
 const preview=document.getElementById("addProductIconPreview");if(preview)preview.innerHTML="<span>"+icon+"</span>";
-document.querySelectorAll(".shekh-type-option").forEach(btn=>btn.classList.toggle("is-active",btn.dataset.type===val("pType")));
+document.querySelectorAll(".shekh-type-option").forEach(btn=>btn.classList.toggle("is-active",btn.dataset.type===(val("pType")==="mobile"?"mobile":val("pSubType")||"accessory")));
 }
 ["pImeis","pImei2","pBrand","pQty","pBarcode","pSalePrice","pPurchasePrice","pGstRate","pLocation","pCustomIcon","pColorVariant","pStorageRam"].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener("input",refreshAddProductSummary);el.addEventListener("change",refreshAddProductSummary)}});
 refreshAddProductSummary();
