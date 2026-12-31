@@ -1291,6 +1291,24 @@ main>section#productList .product-category-browser .product-category-grid button
 #damage #damageImei{min-height:112px}
 @media(max-width:720px){#adjustment>.panel,#stock>.panel,#transfer>.panel,#history>.panel,#stockout>.panel,#returns>.panel,#damage>.panel{padding:13px!important}#adjustment form,#stock form,#transfer form,#stockout form,#returns form,#damage form{grid-template-columns:1fr}#adjustment form button[type=submit],#stock form button[type=submit],#transfer form button[type=submit],#stockout form button[type=submit],#returns form>button[type=submit],#damage form button[type=submit]{grid-column:1}#adjustment form .row,#transfer form .row,#returns form .row{grid-template-columns:1fr}}
 
+
+
+/* Sales and stock-out history — searchable audit tables */
+#salesHistory,#outHistory{max-width:1440px;margin:0 auto;color:#302442}
+#salesHistory>h2,#outHistory>h2{margin:3px 0 15px!important;color:#292039!important;font-size:25px!important;font-weight:850!important;letter-spacing:-.5px}
+#outHistory>p.muted{margin:-8px 0 17px!important;color:#81778f!important;font-size:11px}
+#salesHistory>.panel,#outHistory>.panel{margin:0 0 15px!important;padding:18px!important;border:1px solid #e8e0f1!important;border-radius:16px!important;background:linear-gradient(155deg,#fff 0%,#fdfbff 100%)!important;box-shadow:0 5px 16px rgba(48,30,77,.05)!important}
+#salesHistory #salesSearch,#outHistory #outHistorySearch{width:min(100%,390px);min-height:40px;margin:0 0 13px;padding:10px 12px;border:1px solid #e5dcef;border-radius:10px;background:#fff;color:#34264a;font-size:12px}
+#salesHistory .tablewrap,#outHistory .tablewrap{border:1px solid #eee8f4;border-radius:12px;overflow:auto}
+#salesHistory table,#outHistory table{width:100%;border-collapse:separate;border-spacing:0;min-width:760px}
+#salesHistory th,#outHistory th{padding:12px;background:#f7f3fc;color:#756786;font-size:9px;font-weight:850;letter-spacing:.45px;text-transform:uppercase;border-bottom:1px solid #e9e1f1}
+#salesHistory td,#outHistory td{padding:12px;border-bottom:1px solid #f0ebf5;color:#51465f;font-size:11px}
+#salesHistory tbody tr:hover,#outHistory tbody tr:hover{background:#fbf8ff}
+#salesHistory #salesDateFilterInfo{padding:11px 13px;border:1px solid #e8ddf3;border-radius:11px;background:#faf7ff}
+#salesHistory #salesDateFilterInfo button{color:#7044a3!important;font-size:10px;font-weight:800}
+#salesHistory #invoicePreview{margin-top:15px;padding:18px;border:1px solid #e8e0f1;border-radius:14px;background:#fff;box-shadow:0 5px 16px rgba(48,30,77,.05)}
+@media(max-width:700px){#salesHistory>.panel,#outHistory>.panel{padding:13px!important}}
+
 </style>
 </head>
 <body>
