@@ -2308,6 +2308,34 @@ html body.ss-desktop-mode main>section#addProduct.add-product-page .add-product-
  display:none!important;
 }
 
+
+/* Reports desktop navigation: scope the grid to the active section only.
+   Inactive sections must retain section{display:none}; never force #reports
+   visible while another page is selected. */
+@media(min-width:1200px){
+ body.ss-desktop-mode #reports.active{
+  display:grid!important;
+  grid-template-columns:minmax(185px,205px) minmax(0,1fr)!important;
+  grid-template-areas:"heading heading" "navigation overview" "navigation activity"!important;
+  column-gap:16px!important;row-gap:14px!important;align-items:start!important
+ }
+ body.ss-desktop-mode #reports.active>h2{grid-area:heading!important}
+ body.ss-desktop-mode #reports.active>.reports-subnav{
+  grid-area:navigation!important;position:sticky!important;top:88px!important;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  gap:7px!important;margin:0!important;padding:12px!important
+ }
+ body.ss-desktop-mode #reports.active>.reports-subnav a{
+  justify-content:flex-start!important;min-height:38px!important;padding:9px 11px!important
+ }
+ body.ss-desktop-mode #reports.active>.panel{
+  grid-area:overview!important;min-width:0!important;margin:0!important
+ }
+ body.ss-desktop-mode #reports.active>#reportActivitySection{
+  grid-area:activity!important;min-width:0!important
+ }
+}
+
 </style>
 <script src="demo-mode.js"></script>
 <script src="renderer/storage-bridge.js"></script>
