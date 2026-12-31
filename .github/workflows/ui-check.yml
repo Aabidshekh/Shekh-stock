@@ -165,6 +165,8 @@ jobs:
           await page.locator('#saleScanCode').fill(generatedBatch.barcode);
           const saleScanState = await page.evaluate(() => ({ product: document.querySelector('#saleProduct').value, batch: document.querySelector('#saleBatchSelect').value }));
           if (saleScanState.product !== accessory.id || saleScanState.batch !== barcodeBatch) throw new Error('Sales barcode scan did not select the correct accessory batch.');
+          await page.evaluate(() => show('stockout'));
+          await page.waitForTimeout(150);
           await page.locator('#outScanCode').fill(generatedBatch.barcode);
           const stockOutScanState = await page.locator('#outScanCode').evaluate(input => ({ kind: input.dataset.kind, batchId: input.dataset.batchId }));
           if (stockOutScanState.kind !== 'accessory' || stockOutScanState.batchId !== barcodeBatch) throw new Error('Stock Out barcode scan did not identify the correct accessory batch.');
