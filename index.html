@@ -2001,6 +2001,37 @@ body:has(#addProduct.active) .topbar-left:after{content:"◇  Add New Product"}
  box-shadow:0 0 0 2px #ead7ff!important;
 }
 </style>
+<style id="shekh-product-type-buttons-final">
+/* Product Type: Mobile / Accessory / Repair Part — white cards, purple artwork, selected purple outline. */
+#addProduct.active.shekh-add-product .shekh-add-left .shekh-type-options > button.shekh-type-option,
+#addProduct.active .shekh-add-left .shekh-type-options > button.shekh-type-option,
+#addProduct.active .shekh-add-left .shekh-type-options > button.shekh-type-option:not(.is-active),
+#addProduct.active .shekh-add-left .shekh-type-options > button.shekh-type-option:hover{
+ background:#fff!important;background-color:#fff!important;
+ border:1.5px solid #ded0ed!important;
+ color:#572080!important;box-shadow:none!important;
+}
+#addProduct.active .shekh-add-left .shekh-type-options > button.shekh-type-option span,
+#addProduct.active .shekh-add-left .shekh-type-options > button.shekh-type-option span svg,
+#addProduct.active .shekh-add-left .shekh-type-options > button.shekh-type-option span svg *{
+ color:#572080!important;stroke:#572080!important;fill:none!important;
+}
+#addProduct.active .shekh-add-left .shekh-type-options > button.shekh-type-option b{color:#241044!important}
+#addProduct.active .shekh-add-left .shekh-type-options > button.shekh-type-option.is-active,
+#addProduct.active .shekh-add-left .shekh-type-options > button.shekh-type-option.is-active:hover{
+ background:#fff!important;background-color:#fff!important;
+ border:2.5px solid #8b18d8!important;
+ color:#572080!important;box-shadow:0 0 0 2px #ead7ff!important;
+}
+#addProduct.active .shekh-add-left .shekh-type-options > button.shekh-type-option.is-active span,
+#addProduct.active .shekh-add-left .shekh-type-options > button.shekh-type-option.is-active span svg,
+#addProduct.active .shekh-add-left .shekh-type-options > button.shekh-type-option.is-active span svg *{
+ color:#572080!important;stroke:#572080!important;fill:none!important;
+}
+#addProduct.active .shekh-add-left .shekh-type-options > button.shekh-type-option i{
+ background:#8b18d8!important;color:#fff!important;
+}
+</style>
 </head>
 <body>
 <header class="topbar"><div class="topbar-left"><button class="menu-toggle" type="button" onclick="toggleSidebar()" aria-label="Toggle menu">☰</button><select id="locationFilter" onchange="setActiveLocation(this.value)" aria-label="Select shop"></select></div><div class="topbar-search"><span>⌕</span><input id="globalSearch" placeholder="Search Product / IMEI / Invoice..." onkeydown="if(event.key==='Enter')globalSearchGo()"></div><div class="topbar-right"><button class="notification-button" type="button" title="Barcode tools" aria-label="Barcode tools" onclick="show('barcodes')">▦</button><button class="notification-button" type="button" title="Print page" aria-label="Print page" onclick="window.print()">▤</button><button class="notification-button has-notice" type="button" title="Notifications" aria-label="Notifications">♧</button><div class="admin-chip"><span class="admin-avatar">♙</span><strong>Admin</strong><span>⌄</span></div></div></header>
