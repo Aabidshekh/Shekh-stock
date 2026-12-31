@@ -1172,6 +1172,31 @@ main>section#productList .product-category-browser .product-category-grid button
 #purchase tbody tr:hover{background:#fbf8ff}
 @media(max-width:700px){#purchase>.panel{padding:14px!important}#purchase #purchaseForm{grid-template-columns:1fr}#purchase #purchaseForm button[type=submit]{grid-column:1}}
 
+
+
+/* Supplier Management — accounts and ledger workspace */
+#suppliers{max-width:1440px;margin:0 auto;color:#302442}
+#suppliers>h2,#purchaseReturns>h2{margin:3px 0 6px!important;color:#292039!important;font-size:26px!important;font-weight:850!important;letter-spacing:-.55px}
+#suppliers>p.muted,#purchaseReturns>p.muted{margin:0 0 19px!important;color:#81778f!important;font-size:12px!important}
+#suppliers>.panel,#purchaseReturns>.panel{margin:0 0 15px!important;padding:18px!important;border:1px solid #e8e0f1!important;border-radius:16px!important;background:linear-gradient(155deg,#fff 0%,#fdfbff 100%)!important;box-shadow:0 5px 16px rgba(48,30,77,.05)!important}
+#suppliers .panel h3,#purchaseReturns .panel h3{margin:0 0 13px!important;color:#342447!important;font-size:14px!important;font-weight:850!important}
+#suppliers form,#purchaseReturns form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px;align-items:end}
+#suppliers form label,#purchaseReturns form label{display:block;margin:7px 0 5px!important;color:#655773!important;font-size:10px!important;font-weight:800!important}
+#suppliers form input,#suppliers form select,#purchaseReturns form input,#purchaseReturns form select{width:100%;min-width:0;min-height:40px;padding:9px 11px!important;border:1px solid #e5dcef!important;border-radius:10px!important;background:#fff!important;color:#34264a!important;font-size:12px!important}
+#suppliers form input:focus,#suppliers form select:focus,#purchaseReturns form input:focus,#purchaseReturns form select:focus{outline:none;border-color:#b88ce0!important;box-shadow:0 0 0 3px rgba(135,75,190,.10)!important}
+#suppliers form button[type=submit],#purchaseReturns form button[type=submit]{grid-column:1/-1;justify-self:start;min-height:41px;margin-top:10px;padding:0 18px!important;border:1px solid #6d3db0!important;border-radius:11px!important;background:linear-gradient(135deg,#8050c1,#63389f)!important;color:#fff!important;font-size:11px!important;font-weight:850!important;box-shadow:0 5px 13px rgba(99,56,159,.16)!important}
+#suppliers #supplierSearch,#purchaseReturns #purchaseReturnSearch{width:min(100%,360px);min-height:38px;margin:0 0 12px;padding:9px 11px;border:1px solid #e5dcef;border-radius:10px;background:#fff;color:#34264a;font-size:12px}
+#suppliers .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:13px 0}
+#suppliers .cards .card{padding:13px;border:1px solid #e9e1f2;border-radius:12px;background:linear-gradient(145deg,#fff,#faf7ff);box-shadow:0 3px 10px rgba(48,30,77,.04)}
+#suppliers .cards .card small{color:#81758f;font-size:9px;font-weight:750}
+#suppliers .cards .card .num{margin-top:5px;color:#4b2e70;font-size:17px;font-weight:850}
+#suppliers .tablewrap,#purchaseReturns .tablewrap{border:1px solid #eee8f4;border-radius:12px;overflow:auto}
+#suppliers table,#purchaseReturns table{width:100%;border-collapse:separate;border-spacing:0;min-width:620px}
+#suppliers th,#purchaseReturns th{padding:11px 12px;background:#f7f3fc;color:#756786;font-size:9px;font-weight:850;letter-spacing:.45px;text-transform:uppercase;border-bottom:1px solid #e9e1f1}
+#suppliers td,#purchaseReturns td{padding:11px 12px;border-bottom:1px solid #f0ebf5;color:#51465f;font-size:11px}
+#suppliers tbody tr:hover,#purchaseReturns tbody tr:hover{background:#fbf8ff}
+@media(max-width:720px){#suppliers>.panel,#purchaseReturns>.panel{padding:13px!important}#suppliers form,#purchaseReturns form{grid-template-columns:1fr}#suppliers form button[type=submit],#purchaseReturns form button[type=submit]{grid-column:1}#suppliers .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
