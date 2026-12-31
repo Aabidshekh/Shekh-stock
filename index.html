@@ -1896,6 +1896,30 @@ body:has(#addProduct.active) .topbar-left:after{content:"◇  Add New Product"}
 #addProduct .shekh-icon-picker button{color:#5c2797}
 #addProduct .shekh-icon-picker button svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7}
 
+
+/* Add Product: clear category-aware icon choices and reference-scale illustration */
+#addProduct .shekh-icon-preview{
+ width:100%;height:205px;min-height:205px;margin:13px 0 8px;
+ border:1px dashed #a98bd0;border-radius:7px;background:#fff;
+ display:grid;place-items:center;color:#56229a;font-size:0;box-shadow:none;
+}
+#addProduct .shekh-icon-preview svg{width:112px;height:150px;max-width:80%;max-height:82%;stroke:#56229a;stroke-width:1.45}
+#addProduct .shekh-icon-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:10px 0 4px}
+#addProduct .shekh-icon-picker button{
+ min-width:0;min-height:58px;height:58px;padding:5px 2px;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ border:1px solid #6d35a2;border-radius:8px;background:#7131a7;color:#fff;
+ cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s;
+}
+#addProduct .shekh-icon-picker button svg{width:24px;height:24px;stroke:#fff;stroke-width:1.8}
+#addProduct .shekh-icon-picker button small{font-size:9px;line-height:1.1;color:#fff;font-weight:600}
+#addProduct .shekh-icon-picker button.active{
+ border:2px solid #6f27b3;background:#552080;color:#fff;
+ box-shadow:0 0 0 2px #6f27b322,inset 0 0 0 1px #ffffff22;
+}
+#addProduct .shekh-icon-picker button:focus-visible{outline:2px solid #a879d2;outline-offset:2px}
+#addProduct .shekh-icon-caption{font-size:10px;color:#756784}
+
 </style>
 </head>
 <body>
@@ -1987,13 +2011,7 @@ body:has(#addProduct.active) .topbar-left:after{content:"◇  Add New Product"}
         <input type="hidden" id="pSubType" value="accessory">
       </div><select id="pType" class="shekh-hidden-type" onchange="toggleType();refreshAddProductSummary()"><option value="mobile">Mobile</option><option value="accessory">Accessory</option></select>
       <div class="shekh-icon-preview" id="addProductIconPreview" aria-label="Product preview"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.8" width="10" height="18.4" rx="2.1"/><path d="M10 5.5h4M11 18.2h2"/></svg></div><div class="shekh-icon-caption">Default product illustration · choose another icon below</div>
-      <div class="shekh-icon-picker" aria-label="Choose product illustration">
-<button type="button" data-icon="phone" class="active" aria-pressed="true" title="Phone" onclick="chooseAddProductIcon('phone')"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="7" y="2.8" width="10" height="18.4" rx="2.1"/><path d="M10 5.5h4M11 18.2h2"/></svg><small>Phone</small></button>
-<button type="button" data-icon="earbuds" aria-pressed="false" title="Earbuds" onclick="chooseAddProductIcon('earbuds')"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6.5 12V9a3.5 3.5 0 0 1 7 0v3a2 2 0 0 1-4 0V9m8 3V9a3.5 3.5 0 0 0-7 0"/><path d="M17.5 12v3a2 2 0 0 1-4 0v-3"/></svg><small>Earbuds</small></button>
-<button type="button" data-icon="charger" aria-pressed="false" title="Charger" onclick="chooseAddProductIcon('charger')"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6.5" y="7" width="11" height="11" rx="2"/><path d="M9 7V3m6 4V3M10 11h4m-2-2v4"/></svg><small>Charger</small></button>
-<button type="button" data-icon="parts" aria-pressed="false" title="Repair parts" onclick="chooseAddProductIcon('parts')"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3a5 5 0 0 0-5.8 6.5L3 14.7 7.3 19l5.2-5.2A5 5 0 0 0 19 8l-3 3-3-3z"/><path d="m6 16 2 2"/></svg><small>Parts</small></button>
-<button type="button" data-icon="custom" aria-pressed="false" title="Custom emoji" onclick="chooseAddProductIcon('custom')"><span class="shekh-custom-icon-glyph">✎</span><small>Custom</small></button>
-</div>
+      <div class="shekh-icon-picker" id="shekhIconPicker" aria-label="Choose product illustration"></div>
       <label for="pIcon" class="shekh-icon-select-label">Product Icon</label><select id="pIcon" onchange="this.dataset.manual='true';toggleCustomIcon();refreshAddProductSummary()"><option value="phone">Mobile phone</option><option value="charger">Fast charger / adapter</option><option value="earbuds">Earbuds / headphones</option><option value="battery">Battery / power bank</option><option value="box">Accessories / other</option><option value="case">Cover / glass</option><option value="watch">Smartwatch</option><option value="laptop">Laptop / tablet</option><option value="parts">Repair parts</option><option value="gadget">Gadget</option><option value="custom">Custom emoji</option></select>
       <div id="pCustomIconWrap" class="shekh-custom-icon" style="display:none"><label for="pCustomIcon">Custom icon</label><input id="pCustomIcon" maxlength="8" placeholder="Enter emoji"></div>
     </div></aside>
@@ -2635,6 +2653,27 @@ function addProductIconSvg(key){
 const paths={phone:'<rect x="7" y="2.8" width="10" height="18.4" rx="2.1"/><path d="M10 5.5h4M11 18.2h2"/>',charger:'<rect x="6.5" y="7" width="11" height="11" rx="2"/><path d="M9 7V3m6 4V3M10 11h4m-2-2v4"/>',earbuds:'<path d="M6.5 12V9a3.5 3.5 0 0 1 7 0v3a2 2 0 0 1-4 0V9m8 3V9a3.5 3.5 0 0 0-7 0"/><path d="M17.5 12v3a2 2 0 0 1-4 0v-3"/>',battery:'<rect x="4" y="7" width="16" height="11" rx="2"/><path d="M20 10h1.5v5H20M11 9.5 8.5 13h3l-1 2.5 4-4h-3z"/>',box:'<path d="m3 7 9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/>',case:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 6h6m-3 12h.01"/>',watch:'<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6 10 2h4l1 4m-6 12-1 4h8l-1-4m-3-9v3l2 1"/>',laptop:'<rect x="5" y="3.5" width="14" height="12" rx="1.5"/><path d="M2.5 19h19l-2-3.5h-15z"/>',parts:'<path d="M14 3a5 5 0 0 0-5.8 6.5L3 14.7 7.3 19l5.2-5.2A5 5 0 0 0 19 8l-3 3-3-3z"/><path d="m6 16 2 2"/>',gadget:'<path d="m12 3 2.2 5.1 5.4-1.7-1.7 5.4 5.1 2.2-5.1 2.2 1.7 5.4-5.4-1.7-2.2 5.1-2.2-5.1-5.4 1.7 1.7-5.4L1 14l5.1-2.2-1.7-5.4 5.4 1.7z"/>'};
 return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[key]||paths.gadget)+'</svg>';
 }
+
+function addProductIconChoices(){
+const type=$("pType").value,sub=$("pSubType").value,cat=($("pCategory").value||"").toLowerCase();
+if(type==="mobile")return ["phone"];
+if(sub==="repair-part")return ["parts","screen","battery","cable"];
+if(/charger|adapter/.test(cat))return ["charger","cable","box"];
+if(/cable|wire/.test(cat))return ["cable","charger","box"];
+if(/ear|headphone|buds|handsfree/.test(cat))return ["earbuds","speaker","box"];
+if(/battery|power.?bank/.test(cat))return ["battery","box"];
+if(/cover|case|tempered|glass|screen guard/.test(cat))return ["case","screen","box"];
+if(/watch/.test(cat))return ["watch","charger","box"];
+if(/speaker/.test(cat))return ["speaker","earbuds","box"];
+return ["charger","cable","earbuds","battery","case","watch","speaker","box"];
+}
+function renderAddProductIconPicker(){
+const picker=$("shekhIconPicker");if(!picker)return;
+const allowed=addProductIconChoices(),current=$("pIcon").value;
+if(!allowed.includes(current)){$("pIcon").dataset.manual="false";$("pIcon").value=addProductDefaultIcon($("pType").value==="mobile"?"mobile":$("pSubType").value==="repair-part"?"repair-part":"accessory");}
+const visible=allowed.includes($("pIcon").value)?$("pIcon").value:allowed[0];
+picker.innerHTML=allowed.map(key=>'<button type="button" data-icon="'+key+'" class="'+(key===visible?'active':'')+'" aria-pressed="'+String(key===visible)+'" title="'+key+'" onclick="chooseAddProductIcon(\''+key+'\')">'+addProductIconSvg(key)+'<small>'+({phone:"Phone",charger:"Charger",cable:"Cable",earbuds:"Earbuds",battery:"Battery",case:"Cover",watch:"Watch",speaker:"Speaker",box:"Other",parts:"Parts",screen:"Screen"}[key]||key)+'</small></button>').join("");
+}
 function addProductDefaultIcon(kind){
 const source=((document.getElementById("pCategory")?.value||"")+" "+(document.getElementById("pName")?.value||"")).toLowerCase();
 if(kind==="mobile")return "phone";if(kind==="repair-part")return "parts";
@@ -2646,7 +2685,7 @@ return "box";
 }
 function setAddProductType(kind){
 $("pType").value=kind==="mobile"?"mobile":"accessory";$("pSubType").value=kind==="repair-part"?"repair-part":"accessory";
-$("pIcon").dataset.manual="false";$("pIcon").value=addProductDefaultIcon(kind);toggleType();toggleCustomIcon();refreshAddProductSummary();
+$("pIcon").dataset.manual="false";$("pIcon").value=addProductDefaultIcon(kind);toggleType();toggleCustomIcon();renderAddProductIconPicker();refreshAddProductSummary();
 }
 function toggleType(){
 let m=$("pType").value==="mobile";$("mobileFields").style.display=m?"block":"none";$("accessoryFields").style.display=m?"none":"block";
@@ -3290,6 +3329,7 @@ const val=id=>document.getElementById(id)?.value||"";
 const subtype=val("pSubType"),type=val("pType")==="mobile"?"Mobile":subtype==="repair-part"?"Repair Part":"Accessory";
 const name=val("pName").trim()||"New Product";
 const category=val("pCategory").trim()||"Not selected";
+renderAddProductIconPicker();
 const iconField=document.getElementById("pIcon");if(iconField&&iconField.dataset.manual!=="true"&&val("pIcon")!=="custom"){const kind=val("pType")==="mobile"?"mobile":val("pSubType")==="repair-part"?"repair-part":"accessory";iconField.value=addProductDefaultIcon(kind);}
 const icon=val("pCustomIcon").trim()&&val("pIcon")==="custom"?val("pCustomIcon"):({phone:"▯",charger:"▣",earbuds:"♬",battery:"▰",box:"◇",case:"▱",watch:"◷",laptop:"▣",parts:"⚙",gadget:"✧"}[val("pIcon")]||"◇");
 const imeiCount=val("pImeis").split(/[\\n,]+/).map(x=>x.trim()).filter(Boolean).length;const stock=type==="Mobile"?imeiCount:(Number(val("pQty"))||0);const qtyField=document.getElementById("pQty");if(qtyField){qtyField.readOnly=type==="Mobile";qtyField.value=type==="Mobile"?String(imeiCount):String(Math.max(0,Number(qtyField.value)||0));}
