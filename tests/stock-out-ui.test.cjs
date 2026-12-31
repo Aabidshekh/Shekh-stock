@@ -34,7 +34,7 @@ test("Stock Out layout matches the compact reference with purpose, location, aut
 });
 
 test("Stock Out keeps the approved in-card heading and hides the extra outer page heading",()=>{
-  assert.ok(html.includes('@media(min-width:761px){#stockout>h2,#stockout>p.muted{display:none!important}}'));
+  assert.ok(html.includes('@media(min-width:761px){html body main>section#stockout.active>h2,html body main>section#stockout.active>p.muted{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}}'));
   assert.ok(html.includes('body.ss-desktop-mode #stockout.active #sqliteStockOutPanel>.stockout-panel-heading{display:flex!important}'));
 });
 
