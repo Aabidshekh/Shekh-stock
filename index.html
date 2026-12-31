@@ -1643,6 +1643,27 @@ main>section .panel,.add-edit-reference-page .add-edit-reference-form{width:100%
 @media(max-width:1180px){.shekh-add-layout{grid-template-columns:minmax(190px,.7fr) minmax(380px,1.5fr)}.shekh-add-right{grid-column:1/-1}.shekh-summary-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.shekh-summary-heading,.shekh-summary-product,.shekh-summary-note{grid-column:1/-1}.shekh-summary-heading{margin-bottom:10px}}
 @media(max-width:760px){#addProduct.shekh-add-product{padding:14px}.shekh-add-layout{grid-template-columns:1fr}.shekh-add-right{grid-column:auto}.shekh-summary-card{display:block}.shekh-add-heading{align-items:flex-start;flex-wrap:wrap}.shekh-add-heading-shop{margin-left:0}.shekh-card-heading small{display:none}.shekh-pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shekh-add-footer{grid-column:auto}}
 @media(max-width:480px){.shekh-fields-grid,.shekh-pricing-grid{grid-template-columns:1fr}.shekh-add-footer{flex-direction:column-reverse}.shekh-add-footer button{width:100%}}
+
+/* Approved Add Product reference refinements + restrained premium motion */
+#addProduct.shekh-add-product{background:#fbf8ff!important;border:0;border-radius:0;padding:14px 14px 12px;min-height:calc(100vh - 110px)}
+.shekh-add-layout{grid-template-columns:minmax(270px,.94fr) minmax(500px,1.72fr) minmax(300px,1.08fr);gap:14px;align-items:stretch}
+.shekh-type-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.shekh-type-option{min-height:112px}
+.shekh-icon-preview{height:310px;margin:16px 0 7px}
+.shekh-fields-grid{gap:12px 14px}
+.shekh-add-center .shekh-add-card{padding:0 16px 15px}
+.shekh-card-heading{min-height:43px}
+.shekh-summary-card{min-height:100%}
+.shekh-summary-line{min-height:39px}
+.shekh-summary-price{background:#f4e8ff;border-radius:8px;padding:0 9px;margin:4px -2px}
+.shekh-add-product input,.shekh-add-product select,.shekh-add-product textarea,.shekh-add-product button{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.shekh-add-product .shekh-type-option:hover{transform:translateY(-2px);border-color:#a34de0;box-shadow:0 7px 16px #6d21a51a}
+.shekh-add-product .shekh-save-button:hover{transform:translateY(-1px);box-shadow:0 8px 20px #761acb38}
+.shekh-add-product .shekh-cancel-button:hover{background:#f6efff}
+.shekh-add-product input:focus,.shekh-add-product select:focus,.shekh-add-product textarea:focus{border-color:#8b27d5;box-shadow:0 0 0 3px #8b27d51a}
+@media(max-width:1200px){.shekh-add-layout{grid-template-columns:minmax(230px,.8fr) minmax(0,1.7fr)}.shekh-add-right{grid-column:1/-1}.shekh-summary-card{min-height:0}}
+@media(max-width:760px){.shekh-add-layout{grid-template-columns:1fr}.shekh-add-right{grid-column:auto}.shekh-icon-preview{height:190px}}
+@media(prefers-reduced-motion:reduce){.shekh-add-product *{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -1729,9 +1750,11 @@ main>section .panel,.add-edit-reference-page .add-edit-reference-form{width:100%
     <aside class="shekh-add-left">
       <div class="shekh-add-card shekh-type-card"><h3>Product Type <em>*</em></h3><div class="shekh-type-options">
         <button type="button" class="shekh-type-option is-active" data-type="mobile" onclick="document.getElementById('pType').value='mobile';toggleType();refreshAddProductSummary()"><span>▯</span><b>Mobile</b><i>✓</i></button>
-        <button type="button" class="shekh-type-option" data-type="accessory" onclick="document.getElementById('pType').value='accessory';toggleType();refreshAddProductSummary()"><span>♬</span><b>Accessory</b><i>✓</i></button>
+        <button type="button" class="shekh-type-option" data-type="accessory" onclick="document.getElementById('pType').value='accessory';document.getElementById('pSubType').value='accessory';toggleType();refreshAddProductSummary()"><span>♬</span><b>Accessory</b><i>✓</i></button>
+        <button type="button" class="shekh-type-option" data-type="repair-part" onclick="document.getElementById('pType').value='accessory';document.getElementById('pSubType').value='repair-part';toggleType();refreshAddProductSummary()"><span>⚒</span><b>Repair Part</b><i>✓</i></button>
+        <input type="hidden" id="pSubType" value="accessory">
       </div><select id="pType" class="shekh-hidden-type" onchange="toggleType();refreshAddProductSummary()"><option value="mobile">Mobile</option><option value="accessory">Accessory</option></select>
-      <div class="shekh-icon-preview" id="addProductIconPreview"><span>▯</span></div><div class="shekh-icon-caption">Product icon preview</div>
+      <div class="shekh-icon-preview" id="addProductIconPreview"><span>▯</span></div><div class="shekh-icon-caption">Product visual preview · photos are not stored</div>
       <label for="pIcon">Product Icon</label><select id="pIcon" onchange="toggleCustomIcon();refreshAddProductSummary()"><option value="phone">Mobile phone</option><option value="charger">Fast charger / adapter</option><option value="earbuds">Earbuds / headphones</option><option value="battery">Battery / power bank</option><option value="box">Accessories / other</option><option value="case">Cover / glass</option><option value="watch">Smartwatch</option><option value="laptop">Laptop / tablet</option><option value="parts">Repair parts</option><option value="gadget">Gadget</option><option value="custom">Custom emoji</option></select>
       <div id="pCustomIconWrap" class="shekh-custom-icon" style="display:none"><label for="pCustomIcon">Custom icon</label><input id="pCustomIcon" maxlength="8" placeholder="Enter emoji"></div>
     </div></aside>
@@ -1740,10 +1763,12 @@ main>section .panel,.add-edit-reference-page .add-edit-reference-form{width:100%
         <div class="add-edit-field"><label for="pName">Product Name <em>*</em></label><input id="pName" required placeholder="Enter product name" oninput="refreshAddProductSummary()"></div>
         <div class="add-edit-field"><label for="pCategory">Category <em>*</em></label><input id="pCategory" list="productCategoryOptions" required value="Mobile" placeholder="Select category" oninput="refreshAddProductSummary()"><datalist id="productCategoryOptions"><option value="Mobile"><option value="Charger"><option value="Earphone"><option value="Cable"><option value="Cover"><option value="Tempered Glass"><option value="Battery"><option value="Power Bank"><option value="Speaker"><option value="Watch"><option value="Other Accessories"></datalist></div>
         <div class="add-edit-field"><label for="pBrand">Brand</label><input id="pBrand" placeholder="Enter brand"></div>
-        <div class="add-edit-field"><label for="pModel">Model / Variant</label><input id="pModel" placeholder="Model number or variant"></div>
+        <div class="add-edit-field"><label for="pModel">Model</label><input id="pModel" placeholder="Model number or variant"></div>
+        <div class="add-edit-field"><label for="pColorVariant">Color / Variant</label><input id="pColorVariant" placeholder="e.g. Awesome Violet"></div>
+        <div class="add-edit-field"><label for="pStorageRam">Storage / RAM</label><input id="pStorageRam" placeholder="e.g. 8 GB / 256 GB"></div>
       </div></section>
       <section class="shekh-add-card"><div class="shekh-card-heading"><span>▥</span><h3>Identification</h3><small>IMEI, serial number and barcode details</small></div><div class="shekh-fields-grid">
-        <div class="add-edit-field shekh-imei-field"><label for="pImeis">IMEI / Serial Number <span class="shekh-info">ⓘ</span></label><div id="mobileFields"><textarea id="pImeis" rows="2" placeholder="Enter IMEI — one 15-digit IMEI per line"></textarea></div><div id="accessoryFields" style="display:none"><label for="pQty">Opening Quantity</label><input id="pQty" type="number" min="0" step="1" value="0" placeholder="Enter opening quantity" oninput="refreshAddProductSummary()"></div></div>
+        <div class="add-edit-field shekh-imei-field"><label for="pImeis">IMEI / Serial Tracking <span class="shekh-info">ⓘ</span></label><div id="mobileFields"><textarea id="pImeis" rows="2" placeholder="Enter IMEI 1 — one 15-digit IMEI per line"></textarea><input id="pImei2" inputmode="numeric" maxlength="15" placeholder="IMEI 2 (optional)" style="margin-top:8px"></div><div id="accessoryFields" style="display:none"><label for="pQty">Opening Quantity</label><input id="pQty" type="number" min="0" step="1" value="0" placeholder="Enter opening quantity" oninput="refreshAddProductSummary()"></div></div>
         <div class="add-edit-field"><label for="pBarcode">Barcode / SKU</label><div class="add-edit-input-action"><input id="pBarcode" placeholder="Enter or scan barcode" oninput="refreshAddProductSummary()"><span aria-hidden="true">▥</span></div></div>
       </div></section>
       <section class="shekh-add-card"><div class="shekh-card-heading"><span>◎</span><h3>Pricing &amp; Stock</h3><small>Purchase, selling price, tax and stock details</small></div><div class="shekh-fields-grid shekh-pricing-grid">
@@ -1757,7 +1782,7 @@ main>section .panel,.add-edit-reference-page .add-edit-reference-form{width:100%
       </div></section>
     </div>
     <aside class="shekh-add-right"><div class="shekh-summary-card"><div class="shekh-summary-heading"><span>▱</span> Product Summary</div><div class="shekh-summary-product"><div class="shekh-summary-icon" id="addSummaryIcon">▯</div><div><strong id="addSummaryName">New Product</strong><small id="addSummaryBrand">Brand not added</small><span class="shekh-summary-type" id="addSummaryType">Mobile</span></div></div>
-      <div class="shekh-summary-line"><span>Product Type</span><b id="addSummaryTypeLine">Mobile</b></div><div class="shekh-summary-line"><span>Category</span><b id="addSummaryCategory">Mobile</b></div><div class="shekh-summary-line"><span>Barcode / SKU</span><b id="addSummaryBarcode">Not added</b></div><div class="shekh-summary-line"><span>Opening Stock</span><b id="addSummaryStock">0 Units</b></div><div class="shekh-summary-line"><span>Selling Price</span><b id="addSummaryPrice">₹0.00</b></div><div class="shekh-summary-line"><span>GST</span><b id="addSummaryGst">Not set</b></div>
+      <div class="shekh-summary-line"><span>Product Type</span><b id="addSummaryTypeLine">Mobile</b></div><div class="shekh-summary-line"><span>IMEI Tracking</span><b id="addSummaryTracking">Enabled</b></div><div class="shekh-summary-line"><span>Current Location</span><b id="addSummaryLocation">Shop 1</b></div><div class="shekh-summary-line"><span>Opening Stock</span><b id="addSummaryStock">0 Units</b></div><div class="shekh-summary-line shekh-summary-price"><span>Purchase Price</span><b id="addSummaryPurchase">₹0.00</b></div><div class="shekh-summary-line shekh-summary-price"><span>Selling Price</span><b id="addSummaryPrice">₹0.00</b></div><div class="shekh-summary-line"><span>GST</span><b id="addSummaryGst">Not set</b></div>
       <div class="shekh-summary-note"><strong>ⓘ　Note</strong><ul><li>Enter one 15-digit IMEI for each mobile device.</li><li>Purchase price is visible to Owner only.</li><li>Opening stock will be added to selected location.</li></ul></div>
     </div></aside>
     <div class="shekh-add-footer"><button type="button" class="shekh-cancel-button" onclick="showPage('products')">Cancel</button><button type="submit" class="shekh-save-button">▣　Save Product</button></div>
@@ -2987,7 +3012,7 @@ p.purchasePrice=unitPrice;db.purchases.push(record);save();e.target.reset();rend
 };
 function refreshAddProductSummary(){
 const val=id=>document.getElementById(id)?.value||"";
-const type=val("pType")==="mobile"?"Mobile":"Accessory";
+const subtype=val("pSubType"),type=val("pType")==="mobile"?"Mobile":subtype==="repair-part"?"Repair Part":"Accessory";
 const name=val("pName").trim()||"New Product";
 const category=val("pCategory").trim()||"Not selected";
 const icon=val("pCustomIcon").trim()&&val("pIcon")==="custom"?val("pCustomIcon"):({phone:"▯",charger:"▣",earbuds:"♬",battery:"▰",box:"◇",case:"▱",watch:"◷",laptop:"▣",parts:"⚙",gadget:"✧"}[val("pIcon")]||"◇");
@@ -2998,6 +3023,9 @@ document.getElementById("addSummaryName").textContent=name;
 document.getElementById("addSummaryBrand").textContent=val("pBrand").trim()||"Brand not added";
 document.getElementById("addSummaryType").textContent=type;
 document.getElementById("addSummaryTypeLine").textContent=type;
+document.getElementById("addSummaryTracking").textContent=val("pType")==="mobile"?"Enabled":"Not required";
+document.getElementById("addSummaryLocation").textContent=val("pLocation")||"Not selected";
+document.getElementById("addSummaryPurchase").textContent="₹"+(Number(val("pPurchasePrice"))||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 document.getElementById("addSummaryCategory").textContent=category;
 document.getElementById("addSummaryBarcode").textContent=val("pBarcode").trim()||"Auto generated";
 document.getElementById("addSummaryStock").textContent=stock+" "+(type==="Mobile"?"Devices":"Units");
@@ -3007,7 +3035,7 @@ document.getElementById("addSummaryIcon").textContent=icon;
 const preview=document.getElementById("addProductIconPreview");if(preview)preview.innerHTML="<span>"+icon+"</span>";
 document.querySelectorAll(".shekh-type-option").forEach(btn=>btn.classList.toggle("is-active",btn.dataset.type===val("pType")));
 }
-["pImeis","pBrand","pQty","pBarcode","pSalePrice","pGstRate","pLocation","pCustomIcon"].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener("input",refreshAddProductSummary);el.addEventListener("change",refreshAddProductSummary)}});
+["pImeis","pImei2","pBrand","pQty","pBarcode","pSalePrice","pPurchasePrice","pGstRate","pLocation","pCustomIcon","pColorVariant","pStorageRam"].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener("input",refreshAddProductSummary);el.addEventListener("change",refreshAddProductSummary)}});
 refreshAddProductSummary();
 $("productForm").onsubmit=e=>{
 e.preventDefault();
@@ -3019,14 +3047,14 @@ let gstRaw=$("pGstRate").value.trim(),gstRate=gstRaw===""?null:Number(gstRaw);if
 let purchaseRaw=$("pPurchasePrice").value.trim(),purchasePrice=purchaseRaw===""?null:Number(purchaseRaw);
 if(purchasePrice!==null&&(!Number.isFinite(purchasePrice)||purchasePrice<0))return appNotify("Enter a valid purchase price");
 let minStock=Number($("pMinStock").value||0);if(!Number.isInteger(minStock)||minStock<0)return appNotify("Minimum stock must be zero or a positive whole number");
-let selectedIcon=$("pIcon").value,customIcon=$("pCustomIcon").value.trim();if(selectedIcon==="custom"&&!customIcon)return appNotify("Enter a custom emoji icon.");let p={id:Date.now().toString(),type,name,brand:$("pBrand").value.trim(),model:$("pModel").value.trim(),category,barcode,icon:selectedIcon==="custom"?customIcon:selectedIcon,salePrice,purchasePrice,gstRate,saleTaxType,hsn,minStock,createdLocation:createdAtLocation,catalogLocations:[createdAtLocation]};
-let imeis=$("pImeis").value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
+let selectedIcon=$("pIcon").value,customIcon=$("pCustomIcon").value.trim();if(selectedIcon==="custom"&&!customIcon)return appNotify("Enter a custom emoji icon.");let p={id:Date.now().toString(),type,name,brand:$("pBrand").value.trim(),model:$("pModel").value.trim(),colorVariant:$("pColorVariant")?.value.trim()||"",storageRam:$("pStorageRam")?.value.trim()||"",productSubType:$("pSubType")?.value||"accessory",category,barcode,icon:selectedIcon==="custom"?customIcon:selectedIcon,salePrice,purchasePrice,gstRate,saleTaxType,hsn,minStock,createdLocation:createdAtLocation,catalogLocations:[createdAtLocation]};
+let imeis=$("pImeis").value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean),imei2=$("pImei2")?.value.trim()||"";
 if(type==="mobile"){
 if(imeis.some(x=>!/^\d{15}$/.test(x)))return appNotify("Every IMEI must be 15 digits");
-if(new Set(imeis).size!==imeis.length||imeis.some(x=>db.devices.some(d=>d.imei===x)))return appNotify("Duplicate IMEI found");
+if(new Set(imeis).size!==imeis.length||imeis.some(x=>db.devices.some(d=>d.imei===x||d.imei2===x))||(imei2&&(!/^\d{15}$/.test(imei2)||imeis.includes(imei2)||db.devices.some(d=>d.imei===imei2||d.imei2===imei2))))return appNotify("Duplicate or invalid IMEI found");
 }else{let qty=Number($("pQty").value);if(!Number.isInteger(qty)||qty<0)return appNotify("Enter valid quantity")}
 db.products.push(p);if(!db.categories.includes(category))db.categories.push(category);db.categoryLocations[category]=db.categoryLocations[category]||[];if(!db.categoryLocations[category].includes(createdAtLocation))db.categoryLocations[category].push(createdAtLocation);
-if(type==="mobile")imeis.forEach(imei=>{const batchId=crypto.randomUUID(),unitCost=purchasePrice!==null&&purchasePrice>0?purchasePrice:null,costVerified=unitCost!==null;db.batches.push({id:batchId,productId:p.id,location:createdAtLocation,qty:1,unitCost,source:"opening-stock",costVerified,barcode:imei,createdAt:now()});db.devices.push({id:crypto.randomUUID(),productId:p.id,imei,location:createdAtLocation,batchId,unitCost,costVerified});});
+if(type==="mobile")imeis.forEach(imei=>{const batchId=crypto.randomUUID(),unitCost=purchasePrice!==null&&purchasePrice>0?purchasePrice:null,costVerified=unitCost!==null;db.batches.push({id:batchId,productId:p.id,location:createdAtLocation,qty:1,unitCost,source:"opening-stock",costVerified,barcode:imei,createdAt:now()});db.devices.push({id:crypto.randomUUID(),productId:p.id,imei,imei2:imei===imeis[0]?imei2:"",location:createdAtLocation,batchId,unitCost,costVerified});});
 else{let qty=Number($("pQty").value);if(qty){db.accessories.push({productId:p.id,location:createdAtLocation,qty});addAccessoryBatch(p.id,createdAtLocation,qty,purchasePrice,"opening-stock");}}
 save();e.target.reset();toggleType();toggleCustomIcon();render();appNotify("Product saved");
 };
