@@ -1911,13 +1911,13 @@ body:has(#addProduct.active) .topbar-left:after{content:"◇  Add New Product"}
   <form id="productForm" class="shekh-add-layout">
     <aside class="shekh-add-left">
       <div class="shekh-add-card shekh-type-card"><h3>Product Type <em>*</em></h3><div class="shekh-type-options">
-        <button type="button" class="shekh-type-option is-active" data-type="mobile" onclick="document.getElementById('pType').value='mobile';toggleType();refreshAddProductSummary()"><span>▯</span><b>Mobile</b><i>✓</i></button>
-        <button type="button" class="shekh-type-option" data-type="accessory" onclick="document.getElementById('pType').value='accessory';document.getElementById('pSubType').value='accessory';toggleType();refreshAddProductSummary()"><span>♬</span><b>Accessory</b><i>✓</i></button>
-        <button type="button" class="shekh-type-option" data-type="repair-part" onclick="document.getElementById('pType').value='accessory';document.getElementById('pSubType').value='repair-part';document.getElementById('pIcon').value='parts';toggleType();toggleCustomIcon();refreshAddProductSummary()"><span>⚒</span><b>Repair Part</b><i>✓</i></button>
+        <button type="button" class="shekh-type-option is-active" data-type="mobile" aria-pressed="true" onclick="setAddProductType('mobile')"><span>${addProductIconSvg('phone')}</span><b>Mobile</b><i>✓</i></button>
+        <button type="button" class="shekh-type-option" data-type="accessory" aria-pressed="false" onclick="setAddProductType('accessory')"><span>${addProductIconSvg('charger')}</span><b>Accessory</b><i>✓</i></button>
+        <button type="button" class="shekh-type-option" data-type="repair-part" aria-pressed="false" onclick="setAddProductType('repair-part')"><span>${addProductIconSvg('parts')}</span><b>Repair Part</b><i>✓</i></button>
         <input type="hidden" id="pSubType" value="accessory">
       </div><select id="pType" class="shekh-hidden-type" onchange="toggleType();refreshAddProductSummary()"><option value="mobile">Mobile</option><option value="accessory">Accessory</option></select>
-      <div class="shekh-icon-preview" id="addProductIconPreview"><span>▯</span></div><div class="shekh-icon-caption">Product Image (Optional) · photo storage disabled</div>
-      <div class="shekh-icon-picker"><button type="button" data-icon="phone" class="active" onclick="chooseAddProductIcon('phone')">▯</button><button type="button" data-icon="earbuds" onclick="chooseAddProductIcon('earbuds')">♬</button><button type="button" data-icon="charger" onclick="chooseAddProductIcon('charger')">▣</button><button type="button" data-icon="parts" onclick="chooseAddProductIcon('parts')">⌁</button><button type="button" data-icon="custom" onclick="document.getElementById('pIcon').value='custom';toggleCustomIcon()">•••</button></div>
+      <div class="shekh-icon-preview" id="addProductIconPreview" aria-label="Product preview">${addProductIconSvg('phone')}</div><div class="shekh-icon-caption">Default product illustration · choose another icon below</div>
+      <div class="shekh-icon-picker"><button type="button" data-icon="phone" class="active" aria-label="Phone illustration" title="Phone" onclick="chooseAddProductIcon('phone')">${addProductIconSvg('phone')}</button><button type="button" data-icon="earbuds" aria-label="Earbuds illustration" title="Earbuds" onclick="chooseAddProductIcon('earbuds')">${addProductIconSvg('earbuds')}</button><button type="button" data-icon="charger" aria-label="Charger illustration" title="Charger" onclick="chooseAddProductIcon('charger')">${addProductIconSvg('charger')}</button><button type="button" data-icon="parts" aria-label="Repair parts illustration" title="Repair parts" onclick="chooseAddProductIcon('parts')">${addProductIconSvg('parts')}</button><button type="button" data-icon="custom" aria-label="Custom icon" title="Custom icon" onclick="document.getElementById('pIcon').value='custom';toggleCustomIcon();refreshAddProductSummary()">✎</button></div>
       <label for="pIcon" class="shekh-icon-select-label">Product Icon</label><select id="pIcon" onchange="toggleCustomIcon();refreshAddProductSummary()"><option value="phone">Mobile phone</option><option value="charger">Fast charger / adapter</option><option value="earbuds">Earbuds / headphones</option><option value="battery">Battery / power bank</option><option value="box">Accessories / other</option><option value="case">Cover / glass</option><option value="watch">Smartwatch</option><option value="laptop">Laptop / tablet</option><option value="parts">Repair parts</option><option value="gadget">Gadget</option><option value="custom">Custom emoji</option></select>
       <div id="pCustomIconWrap" class="shekh-custom-icon" style="display:none"><label for="pCustomIcon">Custom icon</label><input id="pCustomIcon" maxlength="8" placeholder="Enter emoji"></div>
     </div></aside>
@@ -2555,7 +2555,29 @@ if(activeLocation===name){activeLocation=locations.find(x=>db.locationTypes[x]==
 save();render();
 }
 
-function toggleType(){let m=$("pType").value==="mobile";$("mobileFields").style.display=m?"block":"none";$("accessoryFields").style.display=m?"none":"block";const c=$("pCategory");if(m&&(!c.value||c.value==="Accessories"))c.value="Mobile";else if(!m&&c.value==="Mobile")c.value="";}
+function addProductIconSvg(key){
+const paths={phone:'<rect x="7" y="2.8" width="10" height="18.4" rx="2.1"/><path d="M10 5.5h4M11 18.2h2"/>',charger:'<rect x="6.5" y="7" width="11" height="11" rx="2"/><path d="M9 7V3m6 4V3M10 11h4m-2-2v4"/>',earbuds:'<path d="M6.5 12V9a3.5 3.5 0 0 1 7 0v3a2 2 0 0 1-4 0V9m8 3V9a3.5 3.5 0 0 0-7 0"/><path d="M17.5 12v3a2 2 0 0 1-4 0v-3"/>',battery:'<rect x="4" y="7" width="16" height="11" rx="2"/><path d="M20 10h1.5v5H20M11 9.5 8.5 13h3l-1 2.5 4-4h-3z"/>',box:'<path d="m3 7 9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/>',case:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 6h6m-3 12h.01"/>',watch:'<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6 10 2h4l1 4m-6 12-1 4h8l-1-4m-3-9v3l2 1"/>',laptop:'<rect x="5" y="3.5" width="14" height="12" rx="1.5"/><path d="M2.5 19h19l-2-3.5h-15z"/>',parts:'<path d="M14 3a5 5 0 0 0-5.8 6.5L3 14.7 7.3 19l5.2-5.2A5 5 0 0 0 19 8l-3 3-3-3z"/><path d="m6 16 2 2"/>',gadget:'<path d="m12 3 2.2 5.1 5.4-1.7-1.7 5.4 5.1 2.2-5.1 2.2 1.7 5.4-5.4-1.7-2.2 5.1-2.2-5.1-5.4 1.7 1.7-5.4L1 14l5.1-2.2-1.7-5.4 5.4 1.7z"/>'};
+return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[key]||paths.gadget)+'</svg>';
+}
+function addProductDefaultIcon(kind){
+const source=((document.getElementById("pCategory")?.value||"")+" "+(document.getElementById("pName")?.value||"")).toLowerCase();
+if(kind==="mobile")return "phone";if(kind==="repair-part")return "parts";
+if(/ear|headphone|buds|handsfree/.test(source))return "earbuds";
+if(/battery|power.?bank/.test(source))return "battery";
+if(/cover|case|tempered|glass|screen guard/.test(source))return "case";
+if(/watch/.test(source))return "watch";if(/charger|adapter|cable/.test(source))return "charger";
+return "box";
+}
+function setAddProductType(kind){
+$("pType").value=kind==="mobile"?"mobile":"accessory";$("pSubType").value=kind==="repair-part"?"repair-part":"accessory";
+$("pIcon").value=addProductDefaultIcon(kind);toggleType();toggleCustomIcon();refreshAddProductSummary();
+}
+function toggleType(){
+let m=$("pType").value==="mobile";$("mobileFields").style.display=m?"block":"none";$("accessoryFields").style.display=m?"none":"block";
+const c=$("pCategory");if(m&&(!c.value||c.value==="Accessories"))c.value="Mobile";else if(!m&&c.value==="Mobile")c.value="";
+const kind=m?"mobile":$("pSubType").value==="repair-part"?"repair-part":"accessory";
+document.querySelectorAll(".shekh-type-option").forEach(btn=>{const active=btn.dataset.type===kind;btn.classList.toggle("is-active",active);btn.setAttribute("aria-pressed",String(active));});
+}
 function toggleCustomIcon(){$("pCustomIconWrap").style.display=$("pIcon").value==="custom"?"block":"none";}
 function toggleEditCustomIcon(){$("editCustomIconWrap").style.display=$("editProductIcon").value==="custom"?"block":"none";}
 function addOptions(){let stockOpts=catalogProducts(activeLocation).map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");let from=$("fromLocation")?.value||activeLocation,transferOpts=catalogProducts(from).map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");$("stockProduct").innerHTML=stockOpts;$("transferProduct").innerHTML=transferOpts;syncStock();syncTransfer()}
