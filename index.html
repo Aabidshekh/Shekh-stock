@@ -1585,6 +1585,61 @@ main>section .panel,.add-edit-reference-page .add-edit-reference-form{width:100%
  .add-edit-reference-footer button{flex:1}
 }
 
+
+/* Shekh Stock approved Add Product design — fixed purple/white visual */
+#addProduct.shekh-add-product{background:#f8f5ff!important;color:#21143d!important;border:1px solid #eee7fb;border-radius:16px;padding:22px 24px 18px;min-height:calc(100vh - 120px);font-family:Arial,sans-serif}
+.shekh-add-heading{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:0 2px}
+.shekh-add-heading-icon{width:52px;height:52px;border-radius:14px;background:linear-gradient(145deg,#8b27db,#5a13ad);color:#fff;display:grid;place-items:center;font-size:34px;box-shadow:0 5px 14px #6419b52b}
+.shekh-add-heading h2{margin:0;color:#21143d;font-size:25px;font-weight:800;letter-spacing:-.5px}
+.shekh-add-heading p{margin:3px 0 0;color:#766b89;font-size:13px}
+.shekh-add-breadcrumb{margin-top:8px;color:#7b35c5;font-size:11px;font-weight:600}
+.shekh-add-heading-shop{margin-left:auto;padding:10px 14px;border:1px solid #e5d9f6;border-radius:9px;background:#fff;color:#54218d;font-size:12px;font-weight:700}
+.shekh-add-layout{display:grid;grid-template-columns:minmax(220px, .88fr) minmax(420px,1.7fr) minmax(250px,1fr);gap:14px;align-items:stretch}
+.shekh-add-card,.shekh-summary-card{background:#fff;border:1px solid #e5dcf4;border-radius:15px;box-shadow:0 4px 15px #4420640c;overflow:hidden}
+.shekh-type-card{padding:17px 16px}
+.shekh-type-card h3{margin:0 0 14px;font-size:15px;color:#24153f}
+.shekh-type-card h3 em,.shekh-add-product em{color:#d83d69;font-style:normal}
+.shekh-type-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.shekh-type-option{position:relative;min-height:92px;border:1px solid #ded5ee;border-radius:11px;background:#fff;color:#30204d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.shekh-type-option span{font-size:27px;color:#6c29b9}.shekh-type-option b{font-size:12px}.shekh-type-option i{display:none;position:absolute;right:7px;top:6px;font-style:normal;background:#7622c8;color:#fff;border-radius:50%;width:19px;height:19px;font-size:12px}
+.shekh-type-option.is-active{border:1.5px solid #8528d9;background:#faf5ff;box-shadow:0 0 0 2px #8a35d411}.shekh-type-option.is-active i{display:grid;place-items:center}
+.shekh-hidden-type{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+.shekh-icon-preview{height:210px;margin:16px 0 7px;border:1px solid #e9def8;border-radius:12px;background:linear-gradient(145deg,#fbf8ff,#f1e8ff);display:grid;place-items:center;color:#7623c6;font-size:86px}
+.shekh-icon-caption{text-align:center;color:#82778f;font-size:11px;margin-bottom:12px}
+.shekh-type-card>label,.shekh-custom-icon label{display:block;margin:10px 0 5px;color:#3b2b52;font-size:12px;font-weight:700}
+.shekh-type-card>select,.shekh-custom-icon input{width:100%;height:39px;border:1px solid #dcd2eb;border-radius:8px;padding:0 10px;background:#fff;color:#2e2142;font-size:12px}
+.shekh-add-center{display:flex;flex-direction:column;gap:12px;min-width:0}
+.shekh-add-center .shekh-add-card{padding:0 16px 16px}
+.shekh-card-heading{display:flex;align-items:center;gap:10px;margin:0 -16px 14px;padding:12px 16px;background:#f3e8ff;border-bottom:1px solid #eadcf8;color:#4f168e}
+.shekh-card-heading>span{font-size:23px;font-weight:700}.shekh-card-heading h3{margin:0;color:#39116c;font-size:16px;font-weight:800}.shekh-card-heading small{margin-left:auto;color:#7732b6;font-size:10px}
+.shekh-fields-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 14px}
+.shekh-fields-grid .add-edit-field{min-width:0}
+.shekh-fields-grid .add-edit-field label{display:block;margin:0 0 6px;color:#302342;font-size:12px;font-weight:700}
+.shekh-fields-grid .add-edit-field label em{color:#d83d69;font-style:normal}
+.shekh-fields-grid .add-edit-field input,.shekh-fields-grid .add-edit-field select,.shekh-fields-grid .add-edit-field textarea{width:100%;height:39px;min-height:39px;margin:0;padding:8px 11px;border:1px solid #d9d0e8;border-radius:8px;background:#fff;color:#2b2140;font-size:12px;box-shadow:none}
+.shekh-fields-grid .add-edit-field textarea{height:62px;resize:vertical}
+.shekh-fields-grid .add-edit-field input:focus,.shekh-fields-grid .add-edit-field select:focus,.shekh-fields-grid .add-edit-field textarea:focus{outline:none;border-color:#8c35d1;box-shadow:0 0 0 3px #8c35d117}
+.shekh-imei-field{min-width:0}.shekh-info{color:#7e3ac0}.shekh-owner-tag{color:#7a4aa6;font-size:9px;font-weight:500}
+.shekh-pricing-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shekh-summary-card{height:100%;padding:0 14px 15px}
+.shekh-summary-heading{display:flex;align-items:center;gap:10px;margin:0 -14px 13px;padding:15px 16px;background:linear-gradient(110deg,#7c1bc7,#9b2de2);color:#fff;font-size:17px;font-weight:800}
+.shekh-summary-heading span{font-size:23px}
+.shekh-summary-product{display:flex;align-items:center;gap:12px;padding:4px 0 14px;border-bottom:1px solid #eee7f6}
+.shekh-summary-icon{width:65px;height:65px;flex:0 0 65px;display:grid;place-items:center;border-radius:12px;background:#f3eaff;color:#7727c4;font-size:38px}
+.shekh-summary-product strong{display:block;color:#27163f;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.shekh-summary-product small{display:block;margin-top:3px;color:#81758f;font-size:10px}
+.shekh-summary-type{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:20px;background:#f0e2ff;color:#7122b8;font-size:10px;font-weight:700}
+.shekh-summary-line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 1px;border-bottom:1px solid #eee8f5;font-size:11px;color:#554967}
+.shekh-summary-line b{color:#2d1d46;text-align:right;font-size:11px;overflow-wrap:anywhere}
+.shekh-summary-note{margin-top:15px;padding:13px;border:1px solid #e8d9fa;border-radius:11px;background:#f7f0ff;color:#4e2679}
+.shekh-summary-note strong{font-size:12px}.shekh-summary-note ul{padding-left:17px;margin:8px 0 0;color:#594b6b;font-size:10px;line-height:1.8}
+.shekh-add-footer{grid-column:1/-1;display:flex;justify-content:flex-end;gap:12px;padding:12px 14px;background:#fff;border:1px solid #e7def3;border-radius:13px;box-shadow:0 3px 12px #4420640b}
+.shekh-add-footer button{min-width:130px;height:43px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer}
+.shekh-cancel-button{background:#fff!important;border:1px solid #b68bdc!important;color:#48256b!important}
+.shekh-save-button{background:linear-gradient(100deg,#8c22d4,#6412b5)!important;border:1px solid #6e1cba!important;color:#fff!important;box-shadow:0 4px 10px #6e1cba2b}
+@media(max-width:1180px){.shekh-add-layout{grid-template-columns:minmax(190px,.7fr) minmax(380px,1.5fr)}.shekh-add-right{grid-column:1/-1}.shekh-summary-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.shekh-summary-heading,.shekh-summary-product,.shekh-summary-note{grid-column:1/-1}.shekh-summary-heading{margin-bottom:10px}}
+@media(max-width:760px){#addProduct.shekh-add-product{padding:14px}.shekh-add-layout{grid-template-columns:1fr}.shekh-add-right{grid-column:auto}.shekh-summary-card{display:block}.shekh-add-heading{align-items:flex-start;flex-wrap:wrap}.shekh-add-heading-shop{margin-left:0}.shekh-card-heading small{display:none}.shekh-pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shekh-add-footer{grid-column:auto}}
+@media(max-width:480px){.shekh-fields-grid,.shekh-pricing-grid{grid-template-columns:1fr}.shekh-add-footer{flex-direction:column-reverse}.shekh-add-footer button{width:100%}}
 </style>
 </head>
 <body>
@@ -1665,23 +1720,44 @@ main>section .panel,.add-edit-reference-page .add-edit-reference-form{width:100%
 <div class="panel"><h3>Typing Preferences</h3><p class="muted">Choose whether names should be automatically formatted while typing. You can turn this off and type names exactly as you prefer.</p>
 <label style="display:flex;align-items:center;gap:10px;font-weight:600"><input id="autoTitleCaseToggle" type="checkbox" style="width:auto"> Automatically Capitalize Names</label>
 <p class="muted">When enabled, names such as customer, staff, product, brand, supplier and shop names use Title Case. Codes, IMEI, barcode, phone numbers and email addresses are not changed.</p></div></section>
-<section id="backup"><h2>Backup & Restore</h2><p class="muted">Download a full JSON backup of products, IMEIs, stock, sales, returns, damage records, locations and history. Keep a copy on another drive.</p><div class="panel"><h3>Download Backup</h3><p>Save a copy of your complete current data on your computer.</p><button type="button" onclick="downloadBackup()">Download Full Backup</button></div><div class="panel"><h3>Restore Backup</h3><p class="muted">Restoring replaces current browser data. Download a backup of current data first.</p><label>Select Shekh Stock JSON backup</label><input id="restoreFile" type="file" accept=".json,application/json"><button type="button" onclick="restoreBackup()">Restore Selected Backup</button></div><div class="panel"><h3>Backup Reminder</h3><p id="backupInfo" class="muted">Remember to download a backup regularly and keep it on a separate drive.</p></div></section><section id="addProduct" class="add-product-page add-edit-reference-page">
-  <div class="add-edit-page-heading"><div><h2>Add Product</h2><p>Add a new mobile, accessory or other product to your catalog.</p></div><span class="add-edit-heading-shop">Shop 1 ▾</span></div>
-  <form id="productForm" class="add-edit-reference-form">
-    <div class="add-edit-product-visual"><div class="add-edit-product-icon" id="addProductIconPreview"><span>▯</span></div><small>Product icon preview</small><label class="add-edit-type-label" for="pType">Product Type</label><select id="pType" onchange="toggleType()"><option value="mobile">Mobile</option><option value="accessory">Accessory</option></select><label class="add-edit-icon-label" for="pIcon">Icon</label><select id="pIcon" onchange="toggleCustomIcon()"><option value="phone">Mobile phone</option><option value="charger">Fast charger / adapter</option><option value="earbuds">Earbuds / headphones</option><option value="battery">Battery / power bank</option><option value="box">Accessories / other</option><option value="case">Cover / glass</option><option value="watch">Smartwatch</option><option value="laptop">Laptop / tablet</option><option value="parts">Repair parts</option><option value="gadget">Gadget</option><option value="custom">Custom emoji</option></select><div id="pCustomIconWrap" class="add-edit-custom-icon" style="display:none"><label for="pCustomIcon">Custom icon</label><input id="pCustomIcon" maxlength="8" placeholder="Emoji"></div></div>
-    <div class="add-edit-reference-fields">
-      <div class="add-edit-field"><label for="pName">Product Name <em>*</em></label><input id="pName" required placeholder="Samsung A54 5G"></div>
-      <div class="add-edit-field"><label for="pCategory">Category <em>*</em></label><input id="pCategory" list="productCategoryOptions" required value="Mobile" placeholder="Select category"><datalist id="productCategoryOptions"><option value="Mobile"><option value="Charger"><option value="Earphone"><option value="Cable"><option value="Cover"><option value="Tempered Glass"><option value="Battery"><option value="Power Bank"><option value="Speaker"><option value="Watch"><option value="Other Accessories"></datalist></div>
-      <div class="add-edit-field"><label for="pBrand">Brand</label><input id="pBrand" placeholder="Samsung"></div>
-      <div class="add-edit-field add-edit-imei-field"><label for="pImeis">IMEI / Serial (Optional)</label><div id="mobileFields" class="add-edit-imei-wrap"><textarea id="pImeis" rows="2" placeholder="Add IMEI (for mobile) — one 15-digit IMEI per line"></textarea></div><div id="accessoryFields" class="add-edit-imei-wrap" style="display:none"><label for="pQty">Opening Quantity</label><input id="pQty" type="number" min="0" step="1" value="0" placeholder="Enter opening quantity"></div></div>
-      <div class="add-edit-field add-edit-barcode-field"><label for="pBarcode">Barcode / SKU <em>*</em></label><div class="add-edit-input-action"><input id="pBarcode" placeholder="8806095112345"><span aria-hidden="true">▥</span></div></div>
-      <div class="add-edit-field"><label for="pPurchasePrice">Purchase Price (Owner Only)</label><input id="pPurchasePrice" type="number" min="0" step="0.01" placeholder="₹ 28,500.00"></div>
-      <div class="add-edit-field"><label for="pSalePrice">Selling Price <em>*</em></label><input id="pSalePrice" type="number" min="0" step="0.01" value="0" placeholder="₹ 34,999.00"></div>
-      <div class="add-edit-field"><label for="pGstRate">GST %</label><select id="pGstRate"><option value="">No GST / Set at sale</option><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option></select></div>
-      <div class="add-edit-advanced"><details><summary>More product settings</summary><div class="add-edit-advanced-grid"><div class="add-edit-field"><label for="pModel">Model / Variant</label><input id="pModel" placeholder="Model number or variant"></div><div class="add-edit-field"><label for="pSaleTaxType">Sale Price Type</label><select id="pSaleTaxType"><option value="exclusive">Without GST (Exclusive)</option><option value="inclusive">Including GST (Inclusive)</option></select></div><div class="add-edit-field"><label for="pHsn">HSN / SAC Code</label><input id="pHsn" maxlength="20" placeholder="HSN / SAC"></div><div class="add-edit-field"><label for="pMinStock">Minimum Stock Alert</label><input id="pMinStock" type="number" min="0" step="1" value="0"></div></div></details></div>
-      <label for="pLocation" class="add-product-hidden-label">Opening Location</label><select id="pLocation" class="add-product-hidden-location"></select>
+<section id="backup"><h2>Backup & Restore</h2><p class="muted">Download a full JSON backup of products, IMEIs, stock, sales, returns, damage records, locations and history. Keep a copy on another drive.</p><div class="panel"><h3>Download Backup</h3><p>Save a copy of your complete current data on your computer.</p><button type="button" onclick="downloadBackup()">Download Full Backup</button></div><div class="panel"><h3>Restore Backup</h3><p class="muted">Restoring replaces current browser data. Download a backup of current data first.</p><label>Select Shekh Stock JSON backup</label><input id="restoreFile" type="file" accept=".json,application/json"><button type="button" onclick="restoreBackup()">Restore Selected Backup</button></div><div class="panel"><h3>Backup Reminder</h3><p id="backupInfo" class="muted">Remember to download a backup regularly and keep it on a separate drive.</p></div></section><section id="addProduct" class="add-product-page add-edit-reference-page shekh-add-product">
+  <div class="shekh-add-heading"><div class="shekh-add-heading-icon">◇</div><div><h2>Add New Product</h2><p>Create a new product in your inventory with complete details.</p><div class="shekh-add-breadcrumb">⌂　›　Products　›　<strong>Add New Product</strong></div></div><div class="shekh-add-heading-shop">⌂　<span>Shop 1</span>　⌄</div></div>
+  <form id="productForm" class="shekh-add-layout">
+    <aside class="shekh-add-left">
+      <div class="shekh-add-card shekh-type-card"><h3>Product Type <em>*</em></h3><div class="shekh-type-options">
+        <button type="button" class="shekh-type-option is-active" data-type="mobile" onclick="document.getElementById('pType').value='mobile';toggleType();refreshAddProductSummary()"><span>▯</span><b>Mobile</b><i>✓</i></button>
+        <button type="button" class="shekh-type-option" data-type="accessory" onclick="document.getElementById('pType').value='accessory';toggleType();refreshAddProductSummary()"><span>♬</span><b>Accessory</b><i>✓</i></button>
+      </div><select id="pType" class="shekh-hidden-type" onchange="toggleType();refreshAddProductSummary()"><option value="mobile">Mobile</option><option value="accessory">Accessory</option></select>
+      <div class="shekh-icon-preview" id="addProductIconPreview"><span>▯</span></div><div class="shekh-icon-caption">Product icon preview</div>
+      <label for="pIcon">Product Icon</label><select id="pIcon" onchange="toggleCustomIcon();refreshAddProductSummary()"><option value="phone">Mobile phone</option><option value="charger">Fast charger / adapter</option><option value="earbuds">Earbuds / headphones</option><option value="battery">Battery / power bank</option><option value="box">Accessories / other</option><option value="case">Cover / glass</option><option value="watch">Smartwatch</option><option value="laptop">Laptop / tablet</option><option value="parts">Repair parts</option><option value="gadget">Gadget</option><option value="custom">Custom emoji</option></select>
+      <div id="pCustomIconWrap" class="shekh-custom-icon" style="display:none"><label for="pCustomIcon">Custom icon</label><input id="pCustomIcon" maxlength="8" placeholder="Enter emoji"></div>
+    </div></aside>
+    <div class="shekh-add-center">
+      <section class="shekh-add-card"><div class="shekh-card-heading"><span>◇</span><h3>Product Details</h3><small>Basic information about the product</small></div><div class="shekh-fields-grid">
+        <div class="add-edit-field"><label for="pName">Product Name <em>*</em></label><input id="pName" required placeholder="Enter product name" oninput="refreshAddProductSummary()"></div>
+        <div class="add-edit-field"><label for="pCategory">Category <em>*</em></label><input id="pCategory" list="productCategoryOptions" required value="Mobile" placeholder="Select category" oninput="refreshAddProductSummary()"><datalist id="productCategoryOptions"><option value="Mobile"><option value="Charger"><option value="Earphone"><option value="Cable"><option value="Cover"><option value="Tempered Glass"><option value="Battery"><option value="Power Bank"><option value="Speaker"><option value="Watch"><option value="Other Accessories"></datalist></div>
+        <div class="add-edit-field"><label for="pBrand">Brand</label><input id="pBrand" placeholder="Enter brand"></div>
+        <div class="add-edit-field"><label for="pModel">Model / Variant</label><input id="pModel" placeholder="Model number or variant"></div>
+      </div></section>
+      <section class="shekh-add-card"><div class="shekh-card-heading"><span>▥</span><h3>Identification</h3><small>IMEI, serial number and barcode details</small></div><div class="shekh-fields-grid">
+        <div class="add-edit-field shekh-imei-field"><label for="pImeis">IMEI / Serial Number <span class="shekh-info">ⓘ</span></label><div id="mobileFields"><textarea id="pImeis" rows="2" placeholder="Enter IMEI — one 15-digit IMEI per line"></textarea></div><div id="accessoryFields" style="display:none"><label for="pQty">Opening Quantity</label><input id="pQty" type="number" min="0" step="1" value="0" placeholder="Enter opening quantity" oninput="refreshAddProductSummary()"></div></div>
+        <div class="add-edit-field"><label for="pBarcode">Barcode / SKU</label><div class="add-edit-input-action"><input id="pBarcode" placeholder="Enter or scan barcode" oninput="refreshAddProductSummary()"><span aria-hidden="true">▥</span></div></div>
+      </div></section>
+      <section class="shekh-add-card"><div class="shekh-card-heading"><span>◎</span><h3>Pricing &amp; Stock</h3><small>Purchase, selling price, tax and stock details</small></div><div class="shekh-fields-grid shekh-pricing-grid">
+        <div class="add-edit-field"><label for="pPurchasePrice">Purchase Price (₹) <small class="shekh-owner-tag">Owner only</small></label><input id="pPurchasePrice" type="number" min="0" step="0.01" placeholder="0.00"></div>
+        <div class="add-edit-field"><label for="pSalePrice">Selling Price (₹) <em>*</em></label><input id="pSalePrice" type="number" min="0" step="0.01" value="0" placeholder="0.00" oninput="refreshAddProductSummary()"></div>
+        <div class="add-edit-field"><label for="pGstRate">GST %</label><select id="pGstRate" onchange="refreshAddProductSummary()"><option value="">No GST / Set at sale</option><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option></select></div>
+        <div class="add-edit-field"><label for="pSaleTaxType">Tax Type</label><select id="pSaleTaxType"><option value="exclusive">Exclusive</option><option value="inclusive">Inclusive</option></select></div>
+        <div class="add-edit-field"><label for="pHsn">HSN / SAC Code</label><input id="pHsn" maxlength="20" placeholder="Enter HSN / SAC"></div>
+        <div class="add-edit-field"><label for="pMinStock">Minimum Stock Alert</label><input id="pMinStock" type="number" min="0" step="1" value="0"></div>
+        <div class="add-edit-field"><label for="pLocation">Opening Location <em>*</em></label><select id="pLocation" onchange="refreshAddProductSummary()"></select></div>
+      </div></section>
     </div>
-    <div class="add-edit-reference-footer"><button type="button" class="secondary" onclick="showPage('products')">Cancel</button><button type="submit" class="add-edit-save-button">Save Product</button></div>
+    <aside class="shekh-add-right"><div class="shekh-summary-card"><div class="shekh-summary-heading"><span>▱</span> Product Summary</div><div class="shekh-summary-product"><div class="shekh-summary-icon" id="addSummaryIcon">▯</div><div><strong id="addSummaryName">New Product</strong><small id="addSummaryBrand">Brand not added</small><span class="shekh-summary-type" id="addSummaryType">Mobile</span></div></div>
+      <div class="shekh-summary-line"><span>Product Type</span><b id="addSummaryTypeLine">Mobile</b></div><div class="shekh-summary-line"><span>Category</span><b id="addSummaryCategory">Mobile</b></div><div class="shekh-summary-line"><span>Barcode / SKU</span><b id="addSummaryBarcode">Not added</b></div><div class="shekh-summary-line"><span>Opening Stock</span><b id="addSummaryStock">0 Units</b></div><div class="shekh-summary-line"><span>Selling Price</span><b id="addSummaryPrice">₹0.00</b></div><div class="shekh-summary-line"><span>GST</span><b id="addSummaryGst">Not set</b></div>
+      <div class="shekh-summary-note"><strong>ⓘ　Note</strong><ul><li>IMEI is required for mobile stock entries.</li><li>Purchase price is visible to Owner only.</li><li>Opening stock will be added to selected location.</li></ul></div>
+    </div></aside>
+    <div class="shekh-add-footer"><button type="button" class="shekh-cancel-button" onclick="showPage('products')">Cancel</button><button type="submit" class="shekh-save-button">▣　Save Product</button></div>
   </form>
 </section>
 <section id="barcodes"><h2>Barcode Generate & Print</h2><p class="muted">Generate missing batch barcodes and print labels for accessories or individual mobile IMEIs.</p><div class="panel"><form id="barcodeForm"><label>Product</label><select id="barcodeProduct"></select><label>Location</label><select id="barcodeLocation"></select><label>Barcode Item / Batch / IMEI</label><select id="barcodeItem"></select><p class="muted" id="barcodeItemHint">Select a product and available batch or IMEI.</p><div class="row"><button type="button" class="secondary" id="barcodeGenerateMissing">Generate Missing Barcode</button><button type="button" class="secondary" id="barcodeUseBatchQty">Use Batch Quantity</button></div><div class="row"><div><label>Copies</label><input id="barcodeCopies" type="number" min="1" max="500" value="1"></div><div><label>Label Size</label><select id="barcodeSize"><option value="50x30">Small - 50 x 30 mm</option><option value="70x35">Medium - 70 x 35 mm</option></select></div></div><button type="submit">Print Barcode Labels</button></form><p class="muted">Print dialog opens in the browser. Check printer alignment with one test label first.</p></div></section><section id="categories">
@@ -2906,6 +2982,30 @@ record.batchId=batchId;record.barcode=batchBarcode;record.qty=qty;
 }
 p.purchasePrice=unitPrice;db.purchases.push(record);save();e.target.reset();render();appNotify("Purchase recorded. New stock has been added as a separate cost batch.");
 };
+function refreshAddProductSummary(){
+const val=id=>document.getElementById(id)?.value||"";
+const type=val("pType")==="mobile"?"Mobile":"Accessory";
+const name=val("pName").trim()||"New Product";
+const category=val("pCategory").trim()||"Not selected";
+const icon=val("pCustomIcon").trim()&&val("pIcon")==="custom"?val("pCustomIcon"):({phone:"▯",charger:"▣",earbuds:"♬",battery:"▰",box:"◇",case:"▱",watch:"◷",laptop:"▣",parts:"⚙",gadget:"✧"}[val("pIcon")]||"◇");
+const stock=type==="Mobile"?(val("pImeis").split(/[\\n,]+/).map(x=>x.trim()).filter(Boolean).length):(Number(val("pQty"))||0);
+const price=Number(val("pSalePrice"))||0;
+const gst=val("pGstRate");
+document.getElementById("addSummaryName").textContent=name;
+document.getElementById("addSummaryBrand").textContent=val("pBrand").trim()||"Brand not added";
+document.getElementById("addSummaryType").textContent=type;
+document.getElementById("addSummaryTypeLine").textContent=type;
+document.getElementById("addSummaryCategory").textContent=category;
+document.getElementById("addSummaryBarcode").textContent=val("pBarcode").trim()||"Auto generated";
+document.getElementById("addSummaryStock").textContent=stock+" "+(type==="Mobile"?"Devices":"Units");
+document.getElementById("addSummaryPrice").textContent="₹"+price.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+document.getElementById("addSummaryGst").textContent=gst===""?"Not set":gst+"%";
+document.getElementById("addSummaryIcon").textContent=icon;
+const preview=document.getElementById("addProductIconPreview");if(preview)preview.innerHTML="<span>"+icon+"</span>";
+document.querySelectorAll(".shekh-type-option").forEach(btn=>btn.classList.toggle("is-active",btn.dataset.type===val("pType")));
+}
+["pImeis","pBrand","pQty","pBarcode","pSalePrice","pGstRate","pLocation","pCustomIcon"].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener("input",refreshAddProductSummary);el.addEventListener("change",refreshAddProductSummary)}});
+refreshAddProductSummary();
 $("productForm").onsubmit=e=>{
 e.preventDefault();
 let type=$("pType").value,name=$("pName").value.trim(),category=$("pCategory").value.trim(),barcode=$("pBarcode").value.trim(),createdAtLocation=$("pLocation").value||activeLocation;if(!category)return appNotify("Select or enter a category.");if(!barcode)barcode="SHK"+Date.now().toString().slice(-10);
