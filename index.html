@@ -1229,6 +1229,42 @@ main>section#productList .product-category-browser .product-category-grid button
 #backup #backupInfo{padding:12px;border-radius:10px;background:#faf7ff;border:1px solid #eee5f7}
 @media(max-width:760px){#reports>.panel,#settings>.panel,#backup>.panel{padding:13px!important}#reports .cards{grid-template-columns:repeat(2,minmax(0,1fr))}#reports>.panel>.row{grid-template-columns:1fr}}
 
+
+
+/* Barcode, Category and Location management workspaces */
+#barcodes,#categories,#locations{max-width:1280px;margin:0 auto;color:#302442}
+#barcodes>h2,#categories>h2,#locations>h2{margin:3px 0 6px!important;color:#292039!important;font-size:26px!important;font-weight:850!important;letter-spacing:-.55px}
+#barcodes>p.muted,#categories>p.muted,#locations>p.muted{margin:0 0 18px!important;color:#81778f!important;font-size:12px!important}
+#barcodes>.panel,#categories>.panel,#locations>.panel{margin:0 0 15px!important;padding:19px!important;border:1px solid #e8e0f1!important;border-radius:16px!important;background:linear-gradient(155deg,#fff 0%,#fdfbff 100%)!important;box-shadow:0 5px 16px rgba(48,30,77,.05)!important}
+#barcodes form,#locations form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px;align-items:end}
+#barcodes form>label,#locations form>label,#categories .category-manager-form label{display:block;margin:7px 0 5px!important;color:#655773!important;font-size:10px!important;font-weight:800!important}
+#barcodes form>select,#barcodes form>input,#barcodes form>div input,#barcodes form>div select,#locations form>select,#locations form>input,#categories input{width:100%;min-width:0;min-height:40px;padding:9px 11px!important;border:1px solid #e5dcef!important;border-radius:10px!important;background:#fff!important;color:#34264a!important;font-size:12px!important}
+#barcodes form>p{grid-column:1/-1;margin:3px 0 9px!important;padding:9px 11px;border-radius:9px;background:#faf7ff;color:#81758f;font-size:10px}
+#barcodes form>.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end;margin:8px 0}
+#barcodes form>.row>div{min-width:0}
+#barcodes form>.row label{display:block;margin:6px 0 5px!important;color:#655773!important;font-size:10px!important;font-weight:800!important}
+#barcodes form button,#locations form button,#categories .category-manager-form button{min-height:40px;padding:0 15px!important;border:1px solid #6d3db0!important;border-radius:10px!important;background:linear-gradient(135deg,#8050c1,#63389f)!important;color:#fff!important;font-size:11px!important;font-weight:850!important}
+#barcodes form button.secondary,#categories .category-manager-form button.secondary{background:#f6f0fc!important;color:#69429a!important;border-color:#e4d6f2!important}
+#barcodes form>button[type=submit]{grid-column:1/-1;justify-self:start;margin-top:10px}
+#barcodes>.panel>p.muted{margin:12px 0 0!important;font-size:10px;color:#81758f}
+#categories .category-manager{padding:19px!important}
+#categories .category-manager-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+#categories .category-manager-head h3{margin:0 0 4px!important;color:#342447;font-size:15px;font-weight:850}
+#categories .category-manager-head p{margin:0!important;font-size:10px;color:#81758f}
+#categories .category-manager-count{padding:7px 11px;border:1px solid #e7daf4;border-radius:999px;background:#f8f2ff;color:#7044a3;font-size:10px;font-weight:850;white-space:nowrap}
+#categories .category-manager-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin:12px 0}
+#categories .category-manager-actions{display:flex;gap:8px}
+#categories #categoryManagerSearch{max-width:360px;margin:6px 0 13px}
+#categories .category-manager-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+#categories .category-manager-list>div,#categories .category-manager-list>button{border:1px solid #e9e1f2!important;border-radius:12px!important;background:linear-gradient(145deg,#fff,#faf7ff)!important;box-shadow:0 3px 10px rgba(48,30,77,.035)!important}
+#categories .category-manager-note{margin:14px 0 0!important;padding:10px 12px;border-left:3px solid #a77bd0;border-radius:0 8px 8px 0;background:#faf6ff;font-size:10px;line-height:1.5}
+#locations .panel h3{margin:0 0 12px!important;color:#342447;font-size:14px;font-weight:850}
+#locations .tablewrap{border:1px solid #eee8f4;border-radius:12px;overflow:auto}
+#locations table{width:100%;border-collapse:separate;border-spacing:0;min-width:520px}
+#locations th{padding:11px 12px;background:#f7f3fc;color:#756786;font-size:9px;font-weight:850;letter-spacing:.45px;text-transform:uppercase;border-bottom:1px solid #e9e1f1}
+#locations td{padding:11px 12px;border-bottom:1px solid #f0ebf5;color:#51465f;font-size:11px}
+@media(max-width:700px){#barcodes>.panel,#categories>.panel,#locations>.panel{padding:13px!important}#barcodes form,#locations form{grid-template-columns:1fr}#barcodes form>.row{grid-template-columns:1fr}#barcodes form>button[type=submit]{grid-column:1}#categories .category-manager-form{grid-template-columns:1fr}#categories .category-manager-head{align-items:flex-start;flex-direction:column}}
+
 </style>
 </head>
 <body>
