@@ -3269,7 +3269,7 @@ const preview=document.getElementById("addProductIconPreview");if(preview)previe
 document.querySelectorAll(".shekh-icon-picker button").forEach(btn=>{const active=btn.dataset.icon===selectedIcon;btn.classList.toggle("active",active);btn.setAttribute("aria-pressed",String(active));});
 document.querySelectorAll(".shekh-type-option").forEach(btn=>btn.classList.toggle("is-active",btn.dataset.type===(val("pType")==="mobile"?"mobile":val("pSubType")||"accessory")));
 }
-["pName","pCategory","pImeis","pImei2","pBrand","pQty","pBarcode","pSalePrice","pPurchasePrice","pGstRate","pLocation","pCustomIcon","pColorVariant","pStorageRam","pModel"].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener("input",refreshAddProductSummary);el.addEventListener("change",refreshAddProductSummary)}});
+["pName","pCategory","pImeis","pImei2","pBrand","pQty","pBarcode","pSalePrice","pPurchasePrice","pGstRate","pLocation","pCustomIcon","pColorVariant","pStorageRam","pModel","pSaleTaxType","pHsn","pMinStock","pIcon"].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener("input",refreshAddProductSummary);el.addEventListener("change",refreshAddProductSummary)}});
 refreshAddProductSummary();
 $("productForm").onsubmit=e=>{
 e.preventDefault();
