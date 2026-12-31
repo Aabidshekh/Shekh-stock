@@ -4911,3 +4911,14 @@ html body.ss-desktop-mode #returns.active #sqliteCustomerReturnForm>.customer-re
 </style>
 </body>
 </html>
+
+
+/* Reports: align the navigation and report workspace with the approved left-rail layout. */
+@media(min-width:1100px){
+ body.ss-desktop-mode #reports{display:grid!important;grid-template-columns:minmax(190px,220px) minmax(0,1fr)!important;column-gap:16px!important;row-gap:12px!important;align-items:start!important}
+ body.ss-desktop-mode #reports>h2{grid-column:1/-1!important;grid-row:1!important}
+ body.ss-desktop-mode #reports>.reports-subnav{grid-column:1!important;grid-row:2!important;position:sticky!important;top:88px!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;margin:0!important;padding:12px!important}
+ body.ss-desktop-mode #reports>.reports-subnav a{justify-content:flex-start!important;min-height:38px!important;padding:9px 11px!important}
+ body.ss-desktop-mode #reports>.panel{grid-column:2!important;grid-row:2!important;min-width:0!important}
+ body.ss-desktop-mode #reports>#reportActivitySection{grid-column:2!important;grid-row:3!important;min-width:0!important}
+}
